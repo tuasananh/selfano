@@ -47,6 +47,12 @@
       "title": "Tier 8 - Romantic Texture, Rubato & Wide LH Strides",
       "subtitle": "Henle 5-6 Chopin & Bach Sinfonia",
       "focus": "12/8 bel canto voicing, blind 2-octave LH leaps, fioritura & 3-voice polyphony"
+    },
+    {
+      "tier": 9,
+      "title": "Tier 9 - Chopin Technique Lab & Etude Excerpts",
+      "subtitle": "Henle 6-7 Mechanical Toolkit",
+      "focus": "6:4 sextuplet voicing, 3:2 polyrhythms, LH 16th torrents, octaves & double-thirds"
     }
   ],
   "lessons": [
@@ -86,6 +92,11 @@
     "t8_01",
     "t8_02",
     "t8_03",
-    "t8_04"
+    "t8_04",
+    "t9_01",
+    "t9_02",
+    "t9_03",
+    "t9_04",
+    "t9_05"
   ]
 }

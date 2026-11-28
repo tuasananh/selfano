@@ -255,6 +255,38 @@
           "chords": ["Fm", "Db", "Bbm", "C7", "Fm"]
         }
       ]
+    },
+    {
+      "tier": 9,
+      "title": "Tier 9 Chapter Guide: The Chopin Mechanics Toolkit",
+      "subtitle": "Arm Weight, Wrist Rotation & Zero-Tension Velocity (Henle 6-7)",
+      "reading_time": "2 min read",
+      "sections": [
+        {
+          "heading": "1. Voicing Inside Sweeping Arpeggios & Polyrhythms",
+          "body": "In Op. 25 No. 1 ('Aeolian Harp') and Op. 25 No. 2, speed comes from lightness rather than finger force. Drop gentle arm weight onto each soprano melody peak while letting the inner arpeggios and triplets whisper at pp."
+        },
+        {
+          "heading": "2. Wrist Rotation & Octave Ergonomics (1-4 / 1-5)",
+          "body": "In Op. 10 No. 12 ('Revolutionary') and Op. 25 No. 10, never lock your wrist. Use continuous circular forearm rotation for LH 16th-note torrents, and alternate 1-4 (black keys) with 1-5 (white keys) for relaxed legato octaves."
+        },
+        {
+          "heading": "3. Speed Lab & MIDI Evenness Before Full Tempo",
+          "body": "Pair every 16-20 bar etude with Speed Lab '4+1 Bursts' and 'Long-Short' rhythmic alteration. Watch your MIDI Evenness score and Thumb-Spike count in the Post-Run Coach before ramping toward concert tempo."
+        }
+      ],
+      "audio_examples": [
+        {
+          "label": "Aeolian Harp Voicing Progression (Op. 25 No. 1)",
+          "caption": "Ab -> Db -> Bb7 -> Eb7 -> Ab",
+          "chords": ["Ab", "Db", "Bb7", "Eb7", "Ab"]
+        },
+        {
+          "label": "Revolutionary & Double-Thirds Minor Storm",
+          "caption": "Cm -> Fm -> G7 -> Cm",
+          "chords": ["Cm", "Fm", "G7", "Cm"]
+        }
+      ]
     }
   ]
 }
