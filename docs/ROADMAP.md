@@ -54,7 +54,7 @@ Live session state: [`docs/STATE.md`](./STATE.md)
 | **Phase 31** | Harmonic Ear Training & Tier-Adaptive Autopilot *(Track C)* | [phase-31-harmonic-ear-training-and-adaptive-autopilot.md](./phases/phase-31-harmonic-ear-training-and-adaptive-autopilot.md) | `[x] Complete` |
 | **Phase 32** | Tier 7: Counterpoint & Classical Velocity (Henle 4–5) *(Track D)* | [phase-32-tier7-counterpoint-and-classical-velocity.md](./phases/phase-32-tier7-counterpoint-and-classical-velocity.md) | `[x] Complete` |
 | **Phase 33** | Tier 8: Romantic Texture, Rubato & Wide LH Strides (Henle 5–6) *(Track D)* | [phase-33-tier8-romantic-texture-and-lh-strides.md](./phases/phase-33-tier8-romantic-texture-and-lh-strides.md) | `[x] Complete` |
-| **Phase 34** | Tier 9: Chopin Technique Lab & Étude Excerpts (Henle 6–7) *(Track D)* | [phase-34-tier9-chopin-technique-lab-etudes.md](./phases/phase-34-tier9-chopin-technique-lab-etudes.md) | `[ ] Planned` |
+| **Phase 34** | Tier 9: Chopin Technique Lab & Étude Excerpts (Henle 6–7) *(Track D)* | [phase-34-tier9-chopin-technique-lab-etudes.md](./phases/phase-34-tier9-chopin-technique-lab-etudes.md) | `[x] Complete` |
 | **Phase 35** | Tier 10A: Chopin *Ballade No. 1, Op. 23* — First Half (mm. 1–125) *(Track D)* | [phase-35-tier10a-ballade-no1-first-half.md](./phases/phase-35-tier10a-ballade-no1-first-half.md) | `[ ] Planned` |
 | **Phase 36** | Tier 10B: Chopin *Ballade No. 1, Op. 23* — Second Half & Coda (mm. 126–264) *(Track D)* | [phase-36-tier10b-ballade-no1-second-half-and-coda.md](./phases/phase-36-tier10b-ballade-no1-second-half-and-coda.md) | `[ ] Planned` |
 
