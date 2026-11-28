@@ -38,16 +38,16 @@ namespace {
 
 } // namespace
 
-TEST_CASE("LessonLibrary loads and validates all 37 built-in curriculum lessons",
+TEST_CASE("LessonLibrary loads and validates all 42 built-in curriculum lessons",
           "[lesson_library]") {
   LessonLibrary lib;
   const auto res = lib.load_built_in_from_directory(source_lessons_dir());
   REQUIRE(res.has_value());
-  REQUIRE(lib.tiers().size() == 8U);
-  REQUIRE(lib.built_in_lessons().size() == 37U);
+  REQUIRE(lib.tiers().size() == 8U + 1U);
+  REQUIRE(lib.built_in_lessons().size() == 42U);
 
-  constexpr std::array<std::size_t, 8> kExpectedPerTier{{5U, 5U, 5U, 5U, 4U, 4U, 5U, 4U}};
-  for (std::uint8_t tier = 1; tier <= 8; ++tier) {
+  constexpr std::array<std::size_t, 9> kExpectedPerTier{{5U, 5U, 5U, 5U, 4U, 4U, 5U, 4U, 5U}};
+  for (std::uint8_t tier = 1; tier <= 9; ++tier) {
     const auto in_tier = lib.lessons_in_tier(tier);
     REQUIRE(in_tier.size() == kExpectedPerTier[tier - 1U]);
     for (std::size_t i = 0; i < in_tier.size(); ++i) {
@@ -256,9 +256,9 @@ TEST_CASE("LessonLibrary loads and validates all 37 built-in curriculum lessons"
   // Circle-of-fifths key coverage across at least 13 distinct major/minor keys
   REQUIRE(distinct_keys.size() >= 13U);
 
-  // Tier Chapter Guides 1..8 must all load with non-empty sections and playable audio examples
-  REQUIRE(lib.tier_guides().size() == 8U);
-  for (std::uint8_t tier = 1; tier <= 8; ++tier) {
+  // Tier Chapter Guides 1..9 must all load with non-empty sections and playable audio examples
+  REQUIRE(lib.tier_guides().size() == 9U);
+  for (std::uint8_t tier = 1; tier <= 9; ++tier) {
     const auto* g = lib.find_tier_guide(tier);
     REQUIRE(g != nullptr);
     REQUIRE_FALSE(g->title.empty());
@@ -294,15 +294,15 @@ TEST_CASE("LessonLibrary loads and validates all 37 built-in curriculum lessons"
   REQUIRE(t103 != nullptr);
   REQUIRE(t103->meta.title != "Natural Minor Lament");
 
-  // Full next_lesson_id progression from t1_01 to t8_04 (36 hops)
+  // Full next_lesson_id progression from t1_01 to t9_05 (41 hops)
   std::string cur = "t1_01";
   std::size_t hops = 0;
   while (const auto nxt = lib.next_lesson_id(cur)) {
     cur = *nxt;
     ++hops;
   }
-  REQUIRE(hops == 36U);
-  REQUIRE(cur == "t8_04");
+  REQUIRE(hops == 41U);
+  REQUIRE(cur == "t9_05");
 
   // Tier 7 specific invariants (extended 24-52 bar forms, 3/8 meter, 16th-note velocity)
   for (const auto* l : lib.lessons_in_tier(7U)) {
@@ -358,6 +358,23 @@ TEST_CASE("LessonLibrary loads and validates all 37 built-in curriculum lessons"
     }
   }
   REQUIRE(has_voice1);
+
+  // Tier 9 Chopin Technique Lab invariants (sextuplets, 2/2 polyrhythms, LH torrents, octaves,
+  // double-thirds)
+  const auto* t901 = lib.find_lesson("t9_01");
+  REQUIRE(t901 != nullptr);
+  REQUIRE(t901->measures[0].treble_events[0].tuplet.has_value());
+  REQUIRE(t901->measures[0].treble_events[0].tuplet->actual == 6U);
+  REQUIRE(t901->measures[0].treble_events[0].notes[0].is_melody);
+
+  const auto* t902 = lib.find_lesson("t9_02");
+  REQUIRE(t902 != nullptr);
+  REQUIRE(t902->meta.time_signature == TimeSignature{.numerator = 2, .denominator = 2});
+  REQUIRE(t902->measures[0].treble_events[0].tuplet->actual == 3U);
+
+  const auto* t904 = lib.find_lesson("t9_04");
+  REQUIRE(t904 != nullptr);
+  REQUIRE(t904->measures[0].treble_events[0].notes.size() == 2U);
 }
 
 TEST_CASE("LessonLibrary My Books CRUD saves, reloads, updates, and deletes imported lessons",
@@ -430,16 +447,16 @@ TEST_CASE("LessonLibrary sequential previous/next stepping and positions", "[les
   LessonLibrary lib;
   REQUIRE(lib.load_built_in_from_directory(source_lessons_dir()).has_value());
 
-  SECTION("Built-in 37-lesson track boundaries and reverse round-trip") {
+  SECTION("Built-in 42-lesson track boundaries and reverse round-trip") {
     CHECK_FALSE(lib.previous_lesson_id("t1_01").has_value());
     CHECK(lib.lesson_position("t1_01") ==
-          LessonPosition{.index = 1U, .total = 37U, .is_imported = false});
+          LessonPosition{.index = 1U, .total = 42U, .is_imported = false});
 
-    CHECK_FALSE(lib.next_lesson_id("t8_04").has_value());
-    CHECK(lib.lesson_position("t8_04") ==
-          LessonPosition{.index = 37U, .total = 37U, .is_imported = false});
+    CHECK_FALSE(lib.next_lesson_id("t9_05").has_value());
+    CHECK(lib.lesson_position("t9_05") ==
+          LessonPosition{.index = 42U, .total = 42U, .is_imported = false});
 
-    std::string cur = "t8_04";
+    std::string cur = "t9_05";
     std::size_t hops = 0U;
     while (const auto prev = lib.previous_lesson_id(cur)) {
       const auto round_trip_next = lib.next_lesson_id(*prev);
@@ -448,11 +465,11 @@ TEST_CASE("LessonLibrary sequential previous/next stepping and positions", "[les
       cur = *prev;
       ++hops;
     }
-    CHECK(hops == 36U);
+    CHECK(hops == 41U);
     CHECK(cur == "t1_01");
 
     const auto mid_pos = lib.lesson_position("t3_01");
-    CHECK(mid_pos == LessonPosition{.index = 11U, .total = 37U, .is_imported = false});
+    CHECK(mid_pos == LessonPosition{.index = 11U, .total = 42U, .is_imported = false});
   }
 
   SECTION("Single and multi-item My Books track never bleeds into built-ins") {
@@ -473,7 +490,7 @@ TEST_CASE("LessonLibrary sequential previous/next stepping and positions", "[les
     CHECK_FALSE(lib.next_lesson_id("imp_1").has_value());
     CHECK(lib.lesson_position("imp_1") ==
           LessonPosition{.index = 1U, .total = 1U, .is_imported = true});
-    CHECK_FALSE(lib.next_lesson_id("t8_04").has_value());
+    CHECK_FALSE(lib.next_lesson_id("t9_05").has_value());
 
     lib.add_or_replace_lesson(make_imp("imp_2", "Book Two"));
     lib.add_or_replace_lesson(make_imp("imp_3", "Book Three"));
@@ -491,7 +508,7 @@ TEST_CASE("LessonLibrary sequential previous/next stepping and positions", "[les
           LessonPosition{.index = 2U, .total = 3U, .is_imported = true});
     CHECK(lib.lesson_position("imp_3") ==
           LessonPosition{.index = 3U, .total = 3U, .is_imported = true});
-    CHECK_FALSE(lib.next_lesson_id("t8_04").has_value());
+    CHECK_FALSE(lib.next_lesson_id("t9_05").has_value());
   }
 
   SECTION("Unknown ID returns nullopt and zero position") {
