@@ -441,6 +441,61 @@ TEST_CASE("compute_beam_groups groups 8th and 16th notes cleanly per meter", "[s
     REQUIRE(groups[1].event_indices == std::vector<std::size_t>{2, 3});
   }
 
+  SECTION("3/8 groups pure 8ths across full bar and splits by eighth beat for 16ths") {
+    std::vector<BeamEventInput> pure_eighths{
+        {.event_index = 0,
+         .start_tick = 0,
+         .duration_ticks = 240,
+         .base_duration = NoteBaseDuration::Eighth,
+         .dotted = false,
+         .is_rest = false,
+         .x_spaces = 2.0f,
+         .min_step = 31,
+         .max_step = 31},
+        {.event_index = 1,
+         .start_tick = 240,
+         .duration_ticks = 240,
+         .base_duration = NoteBaseDuration::Eighth,
+         .dotted = false,
+         .is_rest = false,
+         .x_spaces = 5.0f,
+         .min_step = 32,
+         .max_step = 32},
+        {.event_index = 2,
+         .start_tick = 480,
+         .duration_ticks = 240,
+         .base_duration = NoteBaseDuration::Eighth,
+         .dotted = false,
+         .is_rest = false,
+         .x_spaces = 8.0f,
+         .min_step = 33,
+         .max_step = 33},
+    };
+    const auto g_eighths = compute_beam_groups(
+        pure_eighths, TimeSignature{.numerator = 3, .denominator = 8}, Clef::Treble);
+    REQUIRE(g_eighths.size() == 1);
+    REQUIRE(g_eighths[0].event_indices == std::vector<std::size_t>{0, 1, 2});
+
+    std::vector<BeamEventInput> sixteenths;
+    for (int i = 0; i < 6; ++i) {
+      sixteenths.push_back(BeamEventInput{.event_index = static_cast<std::size_t>(i),
+                                          .start_tick = i * 120,
+                                          .duration_ticks = 120,
+                                          .base_duration = NoteBaseDuration::Sixteenth,
+                                          .dotted = false,
+                                          .is_rest = false,
+                                          .x_spaces = 2.0f + static_cast<float>(i) * 2.5f,
+                                          .min_step = 30 + i,
+                                          .max_step = 30 + i});
+    }
+    const auto g_sixteenths = compute_beam_groups(
+        sixteenths, TimeSignature{.numerator = 3, .denominator = 8}, Clef::Treble);
+    REQUIRE(g_sixteenths.size() == 3);
+    REQUIRE(g_sixteenths[0].event_indices == std::vector<std::size_t>{0, 1});
+    REQUIRE(g_sixteenths[1].event_indices == std::vector<std::size_t>{2, 3});
+    REQUIRE(g_sixteenths[2].event_indices == std::vector<std::size_t>{4, 5});
+  }
+
   SECTION("Secondary 16th beams and dotted-8th + 16th fractional hooks") {
     std::vector<BeamEventInput> evs{
         // Beat 1: dotted 8th + lone 16th -> hook

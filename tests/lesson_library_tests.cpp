@@ -38,16 +38,16 @@ namespace {
 
 } // namespace
 
-TEST_CASE("LessonLibrary loads and validates all 28 built-in curriculum lessons",
+TEST_CASE("LessonLibrary loads and validates all 33 built-in curriculum lessons",
           "[lesson_library]") {
   LessonLibrary lib;
   const auto res = lib.load_built_in_from_directory(source_lessons_dir());
   REQUIRE(res.has_value());
-  REQUIRE(lib.tiers().size() == 6U);
-  REQUIRE(lib.built_in_lessons().size() == 28U);
+  REQUIRE(lib.tiers().size() == 7U);
+  REQUIRE(lib.built_in_lessons().size() == 33U);
 
-  constexpr std::array<std::size_t, 6> kExpectedPerTier{{5U, 5U, 5U, 5U, 4U, 4U}};
-  for (std::uint8_t tier = 1; tier <= 6; ++tier) {
+  constexpr std::array<std::size_t, 7> kExpectedPerTier{{5U, 5U, 5U, 5U, 4U, 4U, 5U}};
+  for (std::uint8_t tier = 1; tier <= 7; ++tier) {
     const auto in_tier = lib.lessons_in_tier(tier);
     REQUIRE(in_tier.size() == kExpectedPerTier[tier - 1U]);
     for (std::size_t i = 0; i < in_tier.size(); ++i) {
@@ -160,11 +160,11 @@ TEST_CASE("LessonLibrary loads and validates all 28 built-in curriculum lessons"
 
       // Cross-voice simultaneous chord span must also remain playable by one hand
       for (std::size_t i = 0; i < events.size(); ++i) {
-        if (events[i].is_rest || events[i].notes.empty()) {
+        if (events[i].is_rest || events[i].is_grace || events[i].notes.empty()) {
           continue;
         }
         const int a0 = events[i].start_tick;
-        const int a1 = a0 + events[i].duration.ticks();
+        const int a1 = a0 + events[i].event_ticks();
         int min_m = 127;
         int max_m = 0;
         for (const auto& n : events[i].notes) {
@@ -172,11 +172,12 @@ TEST_CASE("LessonLibrary loads and validates all 28 built-in curriculum lessons"
           max_m = std::max<int>(max_m, n.midi);
         }
         for (std::size_t j = i + 1U; j < events.size(); ++j) {
-          if (events[j].is_rest || events[j].notes.empty() || events[j].voice == events[i].voice) {
+          if (events[j].is_rest || events[j].is_grace || events[j].notes.empty() ||
+              events[j].voice == events[i].voice) {
             continue;
           }
           const int b0 = events[j].start_tick;
-          const int b1 = b0 + events[j].duration.ticks();
+          const int b1 = b0 + events[j].event_ticks();
           if (std::max(a0, b0) < std::min(a1, b1)) {
             for (const auto& n : events[j].notes) {
               min_m = std::min<int>(min_m, n.midi);
@@ -253,9 +254,9 @@ TEST_CASE("LessonLibrary loads and validates all 28 built-in curriculum lessons"
   // Circle-of-fifths key coverage across at least 13 distinct major/minor keys
   REQUIRE(distinct_keys.size() >= 13U);
 
-  // Tier Chapter Guides 1..6 must all load with non-empty sections and playable audio examples
-  REQUIRE(lib.tier_guides().size() == 6U);
-  for (std::uint8_t tier = 1; tier <= 6; ++tier) {
+  // Tier Chapter Guides 1..7 must all load with non-empty sections and playable audio examples
+  REQUIRE(lib.tier_guides().size() == 7U);
+  for (std::uint8_t tier = 1; tier <= 7; ++tier) {
     const auto* g = lib.find_tier_guide(tier);
     REQUIRE(g != nullptr);
     REQUIRE_FALSE(g->title.empty());
@@ -291,15 +292,24 @@ TEST_CASE("LessonLibrary loads and validates all 28 built-in curriculum lessons"
   REQUIRE(t103 != nullptr);
   REQUIRE(t103->meta.title != "Natural Minor Lament");
 
-  // Full next_lesson_id progression from t1_01 to t6_04 (27 hops)
+  // Full next_lesson_id progression from t1_01 to t7_05 (32 hops)
   std::string cur = "t1_01";
   std::size_t hops = 0;
   while (const auto nxt = lib.next_lesson_id(cur)) {
     cur = *nxt;
     ++hops;
   }
-  REQUIRE(hops == 27U);
-  REQUIRE(cur == "t6_04");
+  REQUIRE(hops == 32U);
+  REQUIRE(cur == "t7_05");
+
+  // Tier 7 specific invariants (extended 24-52 bar forms, 3/8 meter, 16th-note velocity)
+  for (const auto* l : lib.lessons_in_tier(7U)) {
+    REQUIRE(l->measures.size() >= 24U);
+  }
+  const auto* t701 = lib.find_lesson("t7_01");
+  REQUIRE(t701 != nullptr);
+  REQUIRE(t701->meta.time_signature == TimeSignature{.numerator = 3, .denominator = 8});
+  REQUIRE(t701->measures.size() == 52U);
 
   // True two-voice per-hand showcase present in Tier 6 (t6_02)
   const auto* t602 = lib.find_lesson("t6_02");
@@ -385,16 +395,16 @@ TEST_CASE("LessonLibrary sequential previous/next stepping and positions", "[les
   LessonLibrary lib;
   REQUIRE(lib.load_built_in_from_directory(source_lessons_dir()).has_value());
 
-  SECTION("Built-in 28-lesson track boundaries and reverse round-trip") {
+  SECTION("Built-in 33-lesson track boundaries and reverse round-trip") {
     CHECK_FALSE(lib.previous_lesson_id("t1_01").has_value());
     CHECK(lib.lesson_position("t1_01") ==
-          LessonPosition{.index = 1U, .total = 28U, .is_imported = false});
+          LessonPosition{.index = 1U, .total = 33U, .is_imported = false});
 
-    CHECK_FALSE(lib.next_lesson_id("t6_04").has_value());
-    CHECK(lib.lesson_position("t6_04") ==
-          LessonPosition{.index = 28U, .total = 28U, .is_imported = false});
+    CHECK_FALSE(lib.next_lesson_id("t7_05").has_value());
+    CHECK(lib.lesson_position("t7_05") ==
+          LessonPosition{.index = 33U, .total = 33U, .is_imported = false});
 
-    std::string cur = "t6_04";
+    std::string cur = "t7_05";
     std::size_t hops = 0U;
     while (const auto prev = lib.previous_lesson_id(cur)) {
       const auto round_trip_next = lib.next_lesson_id(*prev);
@@ -403,11 +413,11 @@ TEST_CASE("LessonLibrary sequential previous/next stepping and positions", "[les
       cur = *prev;
       ++hops;
     }
-    CHECK(hops == 27U);
+    CHECK(hops == 32U);
     CHECK(cur == "t1_01");
 
     const auto mid_pos = lib.lesson_position("t3_01");
-    CHECK(mid_pos == LessonPosition{.index = 11U, .total = 28U, .is_imported = false});
+    CHECK(mid_pos == LessonPosition{.index = 11U, .total = 33U, .is_imported = false});
   }
 
   SECTION("Single and multi-item My Books track never bleeds into built-ins") {
@@ -428,7 +438,7 @@ TEST_CASE("LessonLibrary sequential previous/next stepping and positions", "[les
     CHECK_FALSE(lib.next_lesson_id("imp_1").has_value());
     CHECK(lib.lesson_position("imp_1") ==
           LessonPosition{.index = 1U, .total = 1U, .is_imported = true});
-    CHECK_FALSE(lib.next_lesson_id("t6_04").has_value());
+    CHECK_FALSE(lib.next_lesson_id("t7_05").has_value());
 
     lib.add_or_replace_lesson(make_imp("imp_2", "Book Two"));
     lib.add_or_replace_lesson(make_imp("imp_3", "Book Three"));
@@ -446,7 +456,7 @@ TEST_CASE("LessonLibrary sequential previous/next stepping and positions", "[les
           LessonPosition{.index = 2U, .total = 3U, .is_imported = true});
     CHECK(lib.lesson_position("imp_3") ==
           LessonPosition{.index = 3U, .total = 3U, .is_imported = true});
-    CHECK_FALSE(lib.next_lesson_id("t6_04").has_value());
+    CHECK_FALSE(lib.next_lesson_id("t7_05").has_value());
   }
 
   SECTION("Unknown ID returns nullopt and zero position") {
