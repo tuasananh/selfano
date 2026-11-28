@@ -191,6 +191,38 @@
           "chords": ["Gm", "Cm", "A7", "Ab/C", "Gm/D", "D7", "Gm"]
         }
       ]
+    },
+    {
+      "tier": 7,
+      "title": "Tier 7 Chapter Guide: Counterpoint & Classical Velocity",
+      "subtitle": "Two-Part Independence, Thumb-Crossing Velocity & Speed Lab Bursts (Henle 4-5)",
+      "reading_time": "2 min read",
+      "sections": [
+        {
+          "heading": "1. True Two-Voice Autonomy Without Pedal",
+          "body": "In Bach's Inventions (BWV 775, 779, 784), both hands carry equal melodic weight across 25 to 52 continuous bars. Keep the damper pedal completely off so every detached staccato leap and singing legato 16th-note line projects with crystalline clarity."
+        },
+        {
+          "heading": "2. Thumb-Under Rotation & Forearm Alignment",
+          "body": "In Mozart's K. 545 and Czerny's Op. 299, rapid 16th-note scales fail when the wrist freezes or the elbow flares out. Tuck the thumb early beneath fingers 2 and 3 while keeping the forearm supple behind each active finger."
+        },
+        {
+          "heading": "3. Training Velocity With Speed Lab Bursts",
+          "body": "Never grind 16th-note passages blindly. Use Selfano's Speed Lab transforms ('Long-Short', 'Short-Long', '4+1 Bursts', and 'Block Chords') at moderate tempo before letting Auto-Ramp climb toward Allegro."
+        }
+      ],
+      "audio_examples": [
+        {
+          "label": "Invention No. 4 (D Minor -> F Major -> A Minor)",
+          "caption": "Dm -> F -> C7 -> F -> E7 -> Am",
+          "chords": ["Dm", "F", "C7", "F", "E7", "Am"]
+        },
+        {
+          "label": "Classical Sonata Dominant Modulation (K. 545)",
+          "caption": "C -> F -> Dm -> G7 -> C -> D7 -> G",
+          "chords": ["C", "F", "Dm", "G7", "C", "D7", "G"]
+        }
+      ]
     }
   ]
 }

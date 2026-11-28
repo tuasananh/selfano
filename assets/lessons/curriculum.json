@@ -35,6 +35,12 @@
       "title": "Tier 6 - Bridge to Chopin Ballade No. 1",
       "subtitle": "Op. 23 Keys & Idioms",
       "focus": "Neapolitan 6th (bII6), 6/4 waltz-barcarolle lilt, sharp/flat fluency"
+    },
+    {
+      "tier": 7,
+      "title": "Tier 7 - Counterpoint & Classical Velocity",
+      "subtitle": "Henle 4-5 Complete Forms",
+      "focus": "Two-part Bach counterpoint, 16th-note finger independence, thumb-crossing velocity"
     }
   ],
   "lessons": [
@@ -65,6 +71,11 @@
     "t6_01",
     "t6_02",
     "t6_03",
-    "t6_04"
+    "t6_04",
+    "t7_01",
+    "t7_02",
+    "t7_03",
+    "t7_04",
+    "t7_05"
   ]
 }

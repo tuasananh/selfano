@@ -381,7 +381,7 @@ struct TheoryLens {
 
 struct LessonMetadata {
   std::string id;
-  std::uint8_t tier{1}; // 1..6 built-in, 0 imported
+  std::uint8_t tier{1}; // 1..10 built-in, 0 imported
   std::uint8_t order_in_tier{1};
   std::string title;
   std::string composer_source;

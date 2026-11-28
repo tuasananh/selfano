@@ -125,12 +125,23 @@ CurriculumModalActions CurriculumModal::draw(const core::LessonLibrary& library,
         begin_card("##cg_audio_card", ImVec2(0.0f, 0.0f), 14.0f, 12.0f, true, true);
         section_kicker("HEAR & COMPARE EXAMPLES");
         ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
-        const core::KeySignature preview_key =
-            (active_guide->tier == 6U)
-                ? core::KeySignature{.fifths = -2, .mode = core::Mode::Minor}
-                : ((active_guide->tier == 5U)
-                       ? core::KeySignature{.fifths = 1, .mode = core::Mode::Minor}
-                       : core::KeySignature{.fifths = 0, .mode = core::Mode::Major});
+        const core::KeySignature preview_key = [&]() {
+          switch (active_guide->tier) {
+          case 5U:
+            return core::KeySignature{.fifths = 1, .mode = core::Mode::Minor};
+          case 6U:
+          case 10U:
+            return core::KeySignature{.fifths = -2, .mode = core::Mode::Minor};
+          case 7U:
+            return core::KeySignature{.fifths = -1, .mode = core::Mode::Minor};
+          case 8U:
+            return core::KeySignature{.fifths = -3, .mode = core::Mode::Major};
+          case 9U:
+            return core::KeySignature{.fifths = -4, .mode = core::Mode::Major};
+          default:
+            return core::KeySignature{.fifths = 0, .mode = core::Mode::Major};
+          }
+        }();
         for (std::size_t ei = 0; ei < active_guide->audio_examples.size(); ++ei) {
           const auto& ex = active_guide->audio_examples[ei];
           const std::string btn_id = std::format("Listen##cg_ex_{}", ei);
@@ -172,8 +183,8 @@ CurriculumModalActions CurriculumModal::draw(const core::LessonLibrary& library,
     ImGui::TextUnformatted("Classical Curriculum");
   }
   ImGui::SameLine(0.0f, 14.0f * scale);
-  static constexpr std::array<std::string_view, 2> kTabs{"Tiers 1-6", "My Books"};
-  segmented_control("##curr_tab_seg", &tab_, kTabs, 196.0f, 30.0f);
+  static constexpr std::array<std::string_view, 2> kTabs{"Curriculum", "My Books"};
+  segmented_control("##curr_tab_seg", &tab_, kTabs, 206.0f, 30.0f);
 
   const auto built_in_all = library.built_in_lessons();
   std::size_t built_in_mastered = 0U;
@@ -206,10 +217,24 @@ CurriculumModalActions CurriculumModal::draw(const core::LessonLibrary& library,
       }
     }
     ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
-    static constexpr std::array<std::string_view, 7> kTierFilters{"All", "T1", "T2", "T3",
-                                                                  "T4",  "T5", "T6"};
-    const float filter_w = std::min(380.0f, ImGui::GetContentRegionAvail().x / scale);
-    segmented_control("##curr_tier_filter", &tier_filter_, kTierFilters, filter_w, 26.0f);
+    const float row_right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
+    auto draw_filter_pill = [&](std::string_view label, int target_tier, float pill_w) {
+      const bool selected = (tier_filter_ == target_tier);
+      const std::string btn_id = std::format("{}##curr_tf_{}", label, target_tier);
+      if (pill_button(btn_id.c_str(), selected ? ButtonTone::Primary : ButtonTone::Secondary,
+                      IconId::None, 26.0f, pill_w, true)) {
+        tier_filter_ = target_tier;
+      }
+    };
+    draw_filter_pill("All", 0, 44.0f);
+    for (const auto& t : library.tiers()) {
+      const std::string lbl = std::format("T{}", t.tier);
+      const float pill_w = (t.tier >= 10U) ? 46.0f : 40.0f;
+      if (ImGui::GetItemRectMax().x + 6.0f * scale + pill_w * scale <= row_right) {
+        ImGui::SameLine(0.0f, 6.0f * scale);
+      }
+      draw_filter_pill(lbl, static_cast<int>(t.tier), pill_w);
+    }
   }
 
   hairline_separator(8.0f);
