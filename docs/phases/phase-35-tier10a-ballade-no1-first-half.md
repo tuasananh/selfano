@@ -1,6 +1,6 @@
 # Phase 35: Tier 10A — Chopin *Ballade No. 1, Op. 23* First Half (Urtext mm. 1–125)
 
-**Status:** `[ ] Planned` (Depends on Phase 26 & Phase 34 — Track D: Missing Middle to Ballade No. 1)  
+**Status:** `[x] Complete` (Depends on Phase 26 & Phase 34 — Track D: Missing Middle to Ballade No. 1)  
 **Goal:** Deliver the complete, unsimplified Urtext **First Half of Chopin's *Ballade No. 1 in G Minor, Op. 23* (mm. 1–125)** as **5 sequenced mastery modules** in Tier 10—covering the *Largo*, full *Moderato*, *Agitato* buildup, *Meno mosso* Eb-major cantabile, and the towering *Eb-major ff climax*—with full harmonic maps, voicing tags, authentic fingerings, pedal markings, and conservatory briefs.
 
 **Required Skills:** `spec-phase-workflow`, `cpp23-tdd`, `music-notation-imgui`, `verification-and-review`
@@ -46,3 +46,13 @@ Chopin's *Ballade No. 1* is 264 dense, multi-voice measures with shifting keys (
 2. `emcmake cmake --preset web-release && cmake --build --preset web-release` compiles cleanly with **0 warnings**.
 3. `src/core/` purity check returns 0 matches; `clang-format --dry-run --Werror` clean.
 4. Headless Light & Dark screenshots confirm clean engraving across `4/4 -> 6/4` meter transitions, LH treble clefs, `8va` climaxes, and dense chord voicings with zero collisions.
+
+---
+
+## 5. Verification Evidence
+
+- `cmake --build --preset native-debug` compiled cleanly with **0 warnings** (`-Wall -Wextra -Wpedantic`).
+- `ctest --preset native-debug --output-on-failure` passed **139/139** test cases (100%), validating all 47 built-in lessons, 10 Tier Chapter Guides, and contiguous Urtext `bar_number` `1..125` across `t10_01..t10_05`.
+- `emcmake cmake --preset web-release && cmake --build --preset web-release` compiled cleanly with **0 warnings**, bundling `t10_01.json..t10_05.json` into `selfano.data`.
+- `src/core/` purity grep returned 0 matches; `clang-format --dry-run --Werror` clean across `src/` and `tests/`.
+- Headless Light & Dark screenshots inspected on `t10_01` (`--bar-range 4-11` showing `4/4 -> 6/4` transition), `t10_03`, `t10_05`, and `--chapter-guide 10`.
