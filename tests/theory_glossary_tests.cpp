@@ -89,6 +89,45 @@ TEST_CASE(
     REQUIRE(b2_6.resolution_caption == "Ab/C -> D7 -> Gm");
     REQUIRE_FALSE(b2_6.preview_notes.empty());
   }
+
+  SECTION("Romantic chromatic harmonies: bIII, bVI, bVII, Ger+6/It+6/Fr+6, #ivo7, iio6/5, V9") {
+    const auto b3 = explain_harmony("bIII", "Gb", {.fifths = -3, .mode = Mode::Major});
+    REQUIRE(b3.function == HarmonicFunction::Chromatic);
+    REQUIRE(b3.title.find("Chromatic Mediant") != std::string::npos);
+
+    const auto b6 = explain_harmony("bVI", "Cb", {.fifths = -3, .mode = Mode::Major});
+    REQUIRE(b6.function == HarmonicFunction::Chromatic);
+    REQUIRE(b6.title.find("Flat Submediant") != std::string::npos);
+
+    const auto b7 = explain_harmony("bVII", "F", g_min);
+    REQUIRE(b7.function == HarmonicFunction::Chromatic);
+    REQUIRE(b7.title.find("Subtonic") != std::string::npos);
+
+    const auto ger = explain_harmony("Ger+6", "Eb7", g_min);
+    REQUIRE(ger.function == HarmonicFunction::Chromatic);
+    REQUIRE(ger.title.find("German Augmented Sixth") != std::string::npos);
+
+    const auto it6 = explain_harmony("It+6", "Eb7", g_min);
+    REQUIRE(it6.function == HarmonicFunction::Chromatic);
+    REQUIRE(it6.title.find("Italian Augmented Sixth") != std::string::npos);
+
+    const auto fr6 = explain_harmony("Fr+6", "Eb7", g_min);
+    REQUIRE(fr6.function == HarmonicFunction::Chromatic);
+    REQUIRE(fr6.title.find("French Augmented Sixth") != std::string::npos);
+
+    const auto sharp4 = explain_harmony("#ivo7", "C#dim7", g_min);
+    REQUIRE(sharp4.function == HarmonicFunction::Chromatic);
+    REQUIRE(sharp4.title.find("Raised Subdominant") != std::string::npos);
+
+    const auto ii65 = explain_harmony("iio6/5", "Am7b5/C", g_min);
+    REQUIRE(ii65.function == HarmonicFunction::Predominant);
+    REQUIRE(ii65.title.find("Half-Diminished") != std::string::npos);
+
+    const auto v9 = explain_harmony("V9", "D9", g_min);
+    REQUIRE(v9.function == HarmonicFunction::Dominant);
+    REQUIRE(v9.title.find("Dominant") != std::string::npos);
+    REQUIRE(v9.title.find("Ninth") != std::string::npos);
+  }
 }
 
 TEST_CASE("build_chord_sequence_preview builds playable voice-led audio notes",
