@@ -41,6 +41,12 @@
       "title": "Tier 7 - Counterpoint & Classical Velocity",
       "subtitle": "Henle 4-5 Complete Forms",
       "focus": "Two-part Bach counterpoint, 16th-note finger independence, thumb-crossing velocity"
+    },
+    {
+      "tier": 8,
+      "title": "Tier 8 - Romantic Texture, Rubato & Wide LH Strides",
+      "subtitle": "Henle 5-6 Chopin & Bach Sinfonia",
+      "focus": "12/8 bel canto voicing, blind 2-octave LH leaps, fioritura & 3-voice polyphony"
     }
   ],
   "lessons": [
@@ -76,6 +82,10 @@
     "t7_02",
     "t7_03",
     "t7_04",
-    "t7_05"
+    "t7_05",
+    "t8_01",
+    "t8_02",
+    "t8_03",
+    "t8_04"
   ]
 }

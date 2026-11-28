@@ -223,6 +223,38 @@
           "chords": ["C", "F", "Dm", "G7", "C", "D7", "G"]
         }
       ]
+    },
+    {
+      "tier": 8,
+      "title": "Tier 8 Chapter Guide: Romantic Texture, Rubato & Blind LH Strides",
+      "subtitle": "Chopin Bel Canto, Fioritura Ornamentation, Wide LH Leaps & 3-Voice Polyphony (Henle 5-6)",
+      "reading_time": "2 min read",
+      "sections": [
+        {
+          "heading": "1. Chopin's Rubato Grammar: Singing Soprano Over Steady Bass",
+          "body": "Chopin famously compared rubato to a tree whose trunk stands firm in the wind while its branches sway freely. In Op. 64 No. 2 and Op. 9 No. 2, keep the Left Hand's bass-to-chord pulse grounded and velvety while the Right Hand shapes expressive appoggiaturas and fioritura."
+        },
+        {
+          "heading": "2. Blind Two-Octave Left-Hand Stride Trajectories",
+          "body": "Looking down at every low bass octave breaks your melodic line. Practice landing silently on the low bass root (Eb2, F2, C#2) first, then sweeping in a low, relaxed horizontal arc to the mid-register chord so your hand learns the keyboard's geography by touch."
+        },
+        {
+          "heading": "3. Voicing Three Independent Lines Inside One Hand",
+          "body": "In Bach's Sinfonia No. 1 (BWV 787) and Chopin's inner-voice textures, two voices share the Right Hand. Lean subtle arm weight toward whichever voice carries the subject (marked in blue/melody) while keeping the companion voice translucent."
+        }
+      ],
+      "audio_examples": [
+        {
+          "label": "Eb-Major Nocturne Harmonic Glow (Op. 9 No. 2)",
+          "caption": "Eb -> Cm -> Fm7 -> Bb7 -> Eb",
+          "chords": ["Eb", "Cm", "Fm7", "Bb7", "Eb"]
+        },
+        {
+          "label": "F-Minor Nocturne Dramatic Arch (Op. 55 No. 1)",
+          "caption": "Fm -> Db -> Bbm -> C7 -> Fm",
+          "chords": ["Fm", "Db", "Bbm", "C7", "Fm"]
+        }
+      ]
     }
   ]
 }
