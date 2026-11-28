@@ -3,7 +3,7 @@
     "id": "t9_05",
     "tier": 9,
     "order_in_tier": 5,
-    "title": "Chromatic Double-Thirds & Rapid Shifts (G Minor)",
+    "title": "Chromatic Double-Thirds & Shifts (G Minor)",
     "composer_source": "Chopin Op. 10 No. 4 / Op. 25 No. 6 Idiom (16 Bars)",
     "key": {
       "fifths": -2,
@@ -16,36 +16,39 @@
     "target_bpm": 104.0,
     "tempo_marking": "Allegro",
     "theory": {
-      "summary": "G-minor chromatic double-thirds (1-3 / 2-4 / 3-5) and rapid LH 2-octave shifts directly unlocking Ballade No. 1's Presto Coda.",
-      "pattern_tip": "Keep the top voice of each double-third singing while alternating finger pairs (1-3 -> 2-4 -> 3-5) cleanly.",
-      "technique_tip": "Never squeeze the hand in double-notes—align the wrist behind the 3-5 pair and let the 1-3 pair glide lightly.",
-      "ballade_link": "Direct mechanical bridge in G minor (2 flats) to Op. 23's Presto con fuoco Coda (mm. 208-264).",
-      "concept_title": "Double-Thirds Ergonomics & G-Minor Coda Readiness",
+      "summary": "Targeted G-minor laboratory for chromatic double-thirds (1-3 / 2-4 / 3-5) and wide LH stride shifts—directly unlocking Ballade No. 1's Presto Coda.",
+      "pattern_tip": "Slide cleanly through the three-pair fingering cycle (1-3 -> 2-4 -> 3-5) on every chromatic ascent so both notes of each third land simultaneously.",
+      "technique_tip": "Keep the hand arched and relaxed; voice the upper note of each third slightly brighter than the lower thumb/index note.",
+      "ballade_link": "Direct mechanical bridge to Ballade No. 1 mm. 208-264 (same G-minor key, rapid double-notes, and 2-octave LH strides).",
+      "concept_title": "Chromatic Double-Thirds & High-Speed Hand Shifts",
       "concept_paragraphs": [
-        "Double-thirds require two fingers to strike simultaneously with zero wobble. Alternating 1-3, 2-4, and 3-5 finger pairs allows genuine legato in the upper voice.",
-        "Combined with blind G2->chord and D2->chord Left-Hand strides, this 16-bar module completes your physical preparation for Tier 10: Ballade No. 1."
+        "Double-thirds fail when both fingers strike with heavy stiffness. Cycling 1-3 -> 2-4 -> 3-5 lets the hand glide sideways across chromatic steps like a skater on ice.",
+        "Pair this module with Speed Lab 'Long-Short' and '4+1 Bursts' before entering Tier 10 (Chopin's Ballade No. 1, Op. 23)."
       ],
       "form_map": [
         {
-          "phrase_label": "Double-Thirds Scales (Bars 1-8)",
-          "role": "Ascending and descending G-minor 16th-note double-thirds."
+          "phrase_label": "Diatonic & Chromatic Thirds (Bars 1-8)",
+          "role": "Alternating G-minor scalar thirds and chromatic slides over LH strides."
         },
         {
-          "phrase_label": "Coda Velocity Drive (Bars 9-16)",
-          "role": "Fortissimo drive into a decisive G-minor tonic close."
+          "phrase_label": "Coda-Speed Double-Note Surge (Bars 9-16)",
+          "role": "Fortissimo drive culminating in a decisive G-minor tonic."
         }
       ],
       "practice_steps": [
-        "Practice the top line alone (3-4-5) and bottom line alone (1-2-3) before combining.",
-        "Use Speed Lab 'Long-Short' on Bars 1-8 to equalize finger pairs.",
-        "Ramp from 60% (62 BPM) to 104 BPM with zero wrist stiffness."
+        "Practice the top voice alone (fingers 3-4-5) and bottom voice alone (fingers 1-2-3) before combining.",
+        "Use Speed Lab '4+1 Bursts' on Bars 1-2 to lock in simultaneous double-note attacks.",
+        "Ramp from 60% (62 BPM) up to 104 BPM with clean LH stride accuracy."
       ],
       "audio_examples": [
         {
-          "label": "G-Minor Coda Cadence",
-          "caption": "Gm -> D7 -> Gm",
+          "label": "G-Minor Coda Prep Progression",
+          "caption": "Gm -> D7 -> Cm -> Eb -> D7 -> Gm",
           "chords": [
             "Gm",
+            "D7",
+            "Cm",
+            "Eb",
             "D7",
             "Gm"
           ]
@@ -111,145 +114,19 @@
             {
               "spell": "Bb4",
               "midi": 70,
-              "finger": 1,
+              "finger": 3,
               "is_melody": true
             },
             {
               "spell": "D5",
               "midi": 74,
-              "finger": 3,
+              "finger": 5,
               "is_melody": true
             }
           ]
         },
         {
           "start_tick": 360,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "C5",
-              "midi": 72,
-              "finger": 2,
-              "is_melody": true
-            },
-            {
-              "spell": "Eb5",
-              "midi": 75,
-              "finger": 4,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 480,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
-              "is_melody": true
-            },
-            {
-              "spell": "F#5",
-              "midi": 78,
-              "finger": 5,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 600,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "Eb5",
-              "midi": 75,
-              "finger": 2,
-              "is_melody": true
-            },
-            {
-              "spell": "G5",
-              "midi": 79,
-              "finger": 4,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 720,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
-              "is_melody": true
-            },
-            {
-              "spell": "F#5",
-              "midi": 78,
-              "finger": 5,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 840,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "C5",
-              "midi": 72,
-              "finger": 2,
-              "is_melody": true
-            },
-            {
-              "spell": "Eb5",
-              "midi": 75,
-              "finger": 4,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 960,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "Bb4",
-              "midi": 70,
-              "finger": 1,
-              "is_melody": true
-            },
-            {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 1080,
           "dur": "16th",
           "dotted": false,
           "is_rest": false,
@@ -270,7 +147,7 @@
           ]
         },
         {
-          "start_tick": 1200,
+          "start_tick": 480,
           "dur": "16th",
           "dotted": false,
           "is_rest": false,
@@ -291,7 +168,7 @@
           ]
         },
         {
-          "start_tick": 1320,
+          "start_tick": 600,
           "dur": "16th",
           "dotted": false,
           "is_rest": false,
@@ -312,7 +189,7 @@
           ]
         },
         {
-          "start_tick": 1440,
+          "start_tick": 720,
           "dur": "16th",
           "dotted": false,
           "is_rest": false,
@@ -321,13 +198,139 @@
             {
               "spell": "G4",
               "midi": 67,
-              "finger": 1,
+              "finger": 3,
               "is_melody": true
             },
             {
               "spell": "Bb4",
               "midi": 70,
+              "finger": 5,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 840,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "A4",
+              "midi": 69,
+              "finger": 1,
+              "is_melody": true
+            },
+            {
+              "spell": "C5",
+              "midi": 72,
               "finger": 3,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 960,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb4",
+              "midi": 70,
+              "finger": 2,
+              "is_melody": true
+            },
+            {
+              "spell": "D5",
+              "midi": 74,
+              "finger": 4,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1080,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "C5",
+              "midi": 72,
+              "finger": 3,
+              "is_melody": true
+            },
+            {
+              "spell": "Eb5",
+              "midi": 75,
+              "finger": 5,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1200,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "D5",
+              "midi": 74,
+              "finger": 2,
+              "is_melody": true
+            },
+            {
+              "spell": "F#5",
+              "midi": 78,
+              "finger": 4,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1320,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Eb5",
+              "midi": 75,
+              "finger": 3,
+              "is_melody": true
+            },
+            {
+              "spell": "G5",
+              "midi": 79,
+              "finger": 5,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "D5",
+              "midi": 74,
+              "finger": 2,
+              "is_melody": true
+            },
+            {
+              "spell": "F#5",
+              "midi": 78,
+              "finger": 4,
               "is_melody": true
             }
           ]
@@ -340,15 +343,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "A4",
-              "midi": 69,
-              "finger": 2,
+              "spell": "C5",
+              "midi": 72,
+              "finger": 3,
               "is_melody": true
             },
             {
-              "spell": "C5",
-              "midi": 72,
-              "finger": 4,
+              "spell": "Eb5",
+              "midi": 75,
+              "finger": 5,
               "is_melody": true
             }
           ]
@@ -363,13 +366,13 @@
             {
               "spell": "Bb4",
               "midi": 70,
-              "finger": 1,
+              "finger": 2,
               "is_melody": true
             },
             {
               "spell": "D5",
               "midi": 74,
-              "finger": 3,
+              "finger": 4,
               "is_melody": true
             }
           ]
@@ -382,15 +385,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "G4",
-              "midi": 67,
-              "finger": 2,
+              "spell": "A4",
+              "midi": 69,
+              "finger": 1,
               "is_melody": true
             },
             {
-              "spell": "Bb4",
-              "midi": 70,
-              "finger": 4,
+              "spell": "C5",
+              "midi": 72,
+              "finger": 3,
               "is_melody": true
             }
           ]
@@ -443,8 +446,8 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "D2",
-              "midi": 38,
+              "spell": "D3",
+              "midi": 50,
               "finger": 5
             }
           ]
@@ -525,14 +528,14 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "A4",
-              "midi": 69,
+              "spell": "G#4",
+              "midi": 68,
               "finger": 2,
               "is_melody": true
             },
             {
-              "spell": "C5",
-              "midi": 72,
+              "spell": "B4",
+              "midi": 71,
               "finger": 4,
               "is_melody": true
             }
@@ -546,15 +549,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "Bb4",
-              "midi": 70,
-              "finger": 1,
+              "spell": "A4",
+              "midi": 69,
+              "finger": 3,
               "is_melody": true
             },
             {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
+              "spell": "C5",
+              "midi": 72,
+              "finger": 5,
               "is_melody": true
             }
           ]
@@ -567,15 +570,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "C5",
-              "midi": 72,
-              "finger": 2,
+              "spell": "Bb4",
+              "midi": 70,
+              "finger": 1,
               "is_melody": true
             },
             {
-              "spell": "Eb5",
-              "midi": 75,
-              "finger": 4,
+              "spell": "Db5",
+              "midi": 73,
+              "finger": 3,
               "is_melody": true
             }
           ]
@@ -588,15 +591,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
+              "spell": "B4",
+              "midi": 71,
+              "finger": 2,
               "is_melody": true
             },
             {
-              "spell": "F#5",
-              "midi": 78,
-              "finger": 5,
+              "spell": "D5",
+              "midi": 74,
+              "finger": 4,
               "is_melody": true
             }
           ]
@@ -609,15 +612,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "Eb5",
-              "midi": 75,
-              "finger": 2,
+              "spell": "C5",
+              "midi": 72,
+              "finger": 3,
               "is_melody": true
             },
             {
-              "spell": "G5",
-              "midi": 79,
-              "finger": 4,
+              "spell": "Eb5",
+              "midi": 75,
+              "finger": 5,
               "is_melody": true
             }
           ]
@@ -630,15 +633,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
+              "spell": "C#5",
+              "midi": 73,
+              "finger": 1,
               "is_melody": true
             },
             {
-              "spell": "F#5",
-              "midi": 78,
-              "finger": 5,
+              "spell": "E5",
+              "midi": 76,
+              "finger": 3,
               "is_melody": true
             }
           ]
@@ -651,14 +654,14 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "C5",
-              "midi": 72,
+              "spell": "D5",
+              "midi": 74,
               "finger": 2,
               "is_melody": true
             },
             {
-              "spell": "Eb5",
-              "midi": 75,
+              "spell": "F5",
+              "midi": 77,
               "finger": 4,
               "is_melody": true
             }
@@ -672,14 +675,14 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "Bb4",
-              "midi": 70,
+              "spell": "C#5",
+              "midi": 73,
               "finger": 1,
               "is_melody": true
             },
             {
-              "spell": "D5",
-              "midi": 74,
+              "spell": "E5",
+              "midi": 76,
               "finger": 3,
               "is_melody": true
             }
@@ -693,21 +696,105 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "A4",
-              "midi": 69,
-              "finger": 2,
+              "spell": "C5",
+              "midi": 72,
+              "finger": 3,
               "is_melody": true
             },
             {
-              "spell": "C5",
-              "midi": 72,
-              "finger": 4,
+              "spell": "Eb5",
+              "midi": 75,
+              "finger": 5,
               "is_melody": true
             }
           ]
         },
         {
           "start_tick": 1200,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "B4",
+              "midi": 71,
+              "finger": 2,
+              "is_melody": true
+            },
+            {
+              "spell": "D5",
+              "midi": 74,
+              "finger": 4,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1320,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb4",
+              "midi": 70,
+              "finger": 1,
+              "is_melody": true
+            },
+            {
+              "spell": "Db5",
+              "midi": 73,
+              "finger": 3,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "A4",
+              "midi": 69,
+              "finger": 3,
+              "is_melody": true
+            },
+            {
+              "spell": "C5",
+              "midi": 72,
+              "finger": 5,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1560,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab4",
+              "midi": 68,
+              "finger": 2,
+              "is_melody": true
+            },
+            {
+              "spell": "Cb5",
+              "midi": 71,
+              "finger": 4,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1680,
           "dur": "16th",
           "dotted": false,
           "is_rest": false,
@@ -728,7 +815,7 @@
           ]
         },
         {
-          "start_tick": 1320,
+          "start_tick": 1800,
           "dur": "16th",
           "dotted": false,
           "is_rest": false,
@@ -747,90 +834,6 @@
               "is_melody": true
             }
           ]
-        },
-        {
-          "start_tick": 1440,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "G4",
-              "midi": 67,
-              "finger": 1,
-              "is_melody": true
-            },
-            {
-              "spell": "Bb4",
-              "midi": 70,
-              "finger": 3,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 1560,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "A4",
-              "midi": 69,
-              "finger": 2,
-              "is_melody": true
-            },
-            {
-              "spell": "C5",
-              "midi": 72,
-              "finger": 4,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 1680,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "Bb4",
-              "midi": 70,
-              "finger": 1,
-              "is_melody": true
-            },
-            {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 1800,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "G4",
-              "midi": 67,
-              "finger": 2,
-              "is_melody": true
-            },
-            {
-              "spell": "Bb4",
-              "midi": 70,
-              "finger": 4,
-              "is_melody": true
-            }
-          ]
         }
       ],
       "bass_events": [
@@ -842,8 +845,8 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "G2",
-              "midi": 43,
+              "spell": "C2",
+              "midi": 36,
               "finger": 5
             }
           ]
@@ -861,13 +864,13 @@
               "finger": 3
             },
             {
-              "spell": "Bb3",
-              "midi": 58,
+              "spell": "C4",
+              "midi": 60,
               "finger": 2
             },
             {
-              "spell": "D4",
-              "midi": 62,
+              "spell": "Eb4",
+              "midi": 63,
               "finger": 1
             }
           ]
@@ -899,13 +902,13 @@
               "finger": 3
             },
             {
-              "spell": "C4",
-              "midi": 60,
+              "spell": "A3",
+              "midi": 57,
               "finger": 2
             },
             {
-              "spell": "D4",
-              "midi": 62,
+              "spell": "C4",
+              "midi": 60,
               "finger": 1
             }
           ]
@@ -914,8 +917,8 @@
       "harmony": [
         {
           "start_tick": 0,
-          "chord_symbol": "Gm",
-          "roman_numeral": "i"
+          "chord_symbol": "Cm",
+          "roman_numeral": "iv"
         },
         {
           "start_tick": 960,
@@ -979,145 +982,19 @@
             {
               "spell": "Bb4",
               "midi": 70,
-              "finger": 1,
+              "finger": 3,
               "is_melody": true
             },
             {
               "spell": "D5",
               "midi": 74,
-              "finger": 3,
+              "finger": 5,
               "is_melody": true
             }
           ]
         },
         {
           "start_tick": 360,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "C5",
-              "midi": 72,
-              "finger": 2,
-              "is_melody": true
-            },
-            {
-              "spell": "Eb5",
-              "midi": 75,
-              "finger": 4,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 480,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
-              "is_melody": true
-            },
-            {
-              "spell": "F#5",
-              "midi": 78,
-              "finger": 5,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 600,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "Eb5",
-              "midi": 75,
-              "finger": 2,
-              "is_melody": true
-            },
-            {
-              "spell": "G5",
-              "midi": 79,
-              "finger": 4,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 720,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
-              "is_melody": true
-            },
-            {
-              "spell": "F#5",
-              "midi": 78,
-              "finger": 5,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 840,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "C5",
-              "midi": 72,
-              "finger": 2,
-              "is_melody": true
-            },
-            {
-              "spell": "Eb5",
-              "midi": 75,
-              "finger": 4,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 960,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "Bb4",
-              "midi": 70,
-              "finger": 1,
-              "is_melody": true
-            },
-            {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 1080,
           "dur": "16th",
           "dotted": false,
           "is_rest": false,
@@ -1138,7 +1015,7 @@
           ]
         },
         {
-          "start_tick": 1200,
+          "start_tick": 480,
           "dur": "16th",
           "dotted": false,
           "is_rest": false,
@@ -1159,7 +1036,7 @@
           ]
         },
         {
-          "start_tick": 1320,
+          "start_tick": 600,
           "dur": "16th",
           "dotted": false,
           "is_rest": false,
@@ -1180,7 +1057,7 @@
           ]
         },
         {
-          "start_tick": 1440,
+          "start_tick": 720,
           "dur": "16th",
           "dotted": false,
           "is_rest": false,
@@ -1189,13 +1066,139 @@
             {
               "spell": "G4",
               "midi": 67,
-              "finger": 1,
+              "finger": 3,
               "is_melody": true
             },
             {
               "spell": "Bb4",
               "midi": 70,
+              "finger": 5,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 840,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "A4",
+              "midi": 69,
+              "finger": 1,
+              "is_melody": true
+            },
+            {
+              "spell": "C5",
+              "midi": 72,
               "finger": 3,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 960,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb4",
+              "midi": 70,
+              "finger": 2,
+              "is_melody": true
+            },
+            {
+              "spell": "D5",
+              "midi": 74,
+              "finger": 4,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1080,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "C5",
+              "midi": 72,
+              "finger": 3,
+              "is_melody": true
+            },
+            {
+              "spell": "Eb5",
+              "midi": 75,
+              "finger": 5,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1200,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "D5",
+              "midi": 74,
+              "finger": 2,
+              "is_melody": true
+            },
+            {
+              "spell": "F#5",
+              "midi": 78,
+              "finger": 4,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1320,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Eb5",
+              "midi": 75,
+              "finger": 3,
+              "is_melody": true
+            },
+            {
+              "spell": "G5",
+              "midi": 79,
+              "finger": 5,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "D5",
+              "midi": 74,
+              "finger": 2,
+              "is_melody": true
+            },
+            {
+              "spell": "F#5",
+              "midi": 78,
+              "finger": 4,
               "is_melody": true
             }
           ]
@@ -1208,15 +1211,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "A4",
-              "midi": 69,
-              "finger": 2,
+              "spell": "C5",
+              "midi": 72,
+              "finger": 3,
               "is_melody": true
             },
             {
-              "spell": "C5",
-              "midi": 72,
-              "finger": 4,
+              "spell": "Eb5",
+              "midi": 75,
+              "finger": 5,
               "is_melody": true
             }
           ]
@@ -1231,13 +1234,13 @@
             {
               "spell": "Bb4",
               "midi": 70,
-              "finger": 1,
+              "finger": 2,
               "is_melody": true
             },
             {
               "spell": "D5",
               "midi": 74,
-              "finger": 3,
+              "finger": 4,
               "is_melody": true
             }
           ]
@@ -1250,15 +1253,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "G4",
-              "midi": 67,
-              "finger": 2,
+              "spell": "A4",
+              "midi": 69,
+              "finger": 1,
               "is_melody": true
             },
             {
-              "spell": "Bb4",
-              "midi": 70,
-              "finger": 4,
+              "spell": "C5",
+              "midi": 72,
+              "finger": 3,
               "is_melody": true
             }
           ]
@@ -1273,8 +1276,8 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "G2",
-              "midi": 43,
+              "spell": "Eb2",
+              "midi": 39,
               "finger": 5
             }
           ]
@@ -1297,8 +1300,8 @@
               "finger": 2
             },
             {
-              "spell": "D4",
-              "midi": 62,
+              "spell": "Eb4",
+              "midi": 63,
               "finger": 1
             }
           ]
@@ -1311,8 +1314,8 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "D2",
-              "midi": 38,
+              "spell": "C2",
+              "midi": 36,
               "finger": 5
             }
           ]
@@ -1325,8 +1328,8 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "F#3",
-              "midi": 54,
+              "spell": "G3",
+              "midi": 55,
               "finger": 3
             },
             {
@@ -1335,8 +1338,8 @@
               "finger": 2
             },
             {
-              "spell": "D4",
-              "midi": 62,
+              "spell": "Eb4",
+              "midi": 63,
               "finger": 1
             }
           ]
@@ -1345,13 +1348,13 @@
       "harmony": [
         {
           "start_tick": 0,
-          "chord_symbol": "Gm",
-          "roman_numeral": "i"
+          "chord_symbol": "Eb",
+          "roman_numeral": "VI"
         },
         {
           "start_tick": 960,
-          "chord_symbol": "D7",
-          "roman_numeral": "V7"
+          "chord_symbol": "Cm",
+          "roman_numeral": "iv"
         }
       ]
     },
@@ -1387,14 +1390,14 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "A4",
-              "midi": 69,
+              "spell": "G#4",
+              "midi": 68,
               "finger": 2,
               "is_melody": true
             },
             {
-              "spell": "C5",
-              "midi": 72,
+              "spell": "B4",
+              "midi": 71,
               "finger": 4,
               "is_melody": true
             }
@@ -1408,15 +1411,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "Bb4",
-              "midi": 70,
-              "finger": 1,
+              "spell": "A4",
+              "midi": 69,
+              "finger": 3,
               "is_melody": true
             },
             {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
+              "spell": "C5",
+              "midi": 72,
+              "finger": 5,
               "is_melody": true
             }
           ]
@@ -1429,15 +1432,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "C5",
-              "midi": 72,
-              "finger": 2,
+              "spell": "Bb4",
+              "midi": 70,
+              "finger": 1,
               "is_melody": true
             },
             {
-              "spell": "Eb5",
-              "midi": 75,
-              "finger": 4,
+              "spell": "Db5",
+              "midi": 73,
+              "finger": 3,
               "is_melody": true
             }
           ]
@@ -1450,15 +1453,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
+              "spell": "B4",
+              "midi": 71,
+              "finger": 2,
               "is_melody": true
             },
             {
-              "spell": "F#5",
-              "midi": 78,
-              "finger": 5,
+              "spell": "D5",
+              "midi": 74,
+              "finger": 4,
               "is_melody": true
             }
           ]
@@ -1471,15 +1474,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "Eb5",
-              "midi": 75,
-              "finger": 2,
+              "spell": "C5",
+              "midi": 72,
+              "finger": 3,
               "is_melody": true
             },
             {
-              "spell": "G5",
-              "midi": 79,
-              "finger": 4,
+              "spell": "Eb5",
+              "midi": 75,
+              "finger": 5,
               "is_melody": true
             }
           ]
@@ -1492,15 +1495,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
+              "spell": "C#5",
+              "midi": 73,
+              "finger": 1,
               "is_melody": true
             },
             {
-              "spell": "F#5",
-              "midi": 78,
-              "finger": 5,
+              "spell": "E5",
+              "midi": 76,
+              "finger": 3,
               "is_melody": true
             }
           ]
@@ -1513,14 +1516,14 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "C5",
-              "midi": 72,
+              "spell": "D5",
+              "midi": 74,
               "finger": 2,
               "is_melody": true
             },
             {
-              "spell": "Eb5",
-              "midi": 75,
+              "spell": "F5",
+              "midi": 77,
               "finger": 4,
               "is_melody": true
             }
@@ -1534,14 +1537,14 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "Bb4",
-              "midi": 70,
+              "spell": "C#5",
+              "midi": 73,
               "finger": 1,
               "is_melody": true
             },
             {
-              "spell": "D5",
-              "midi": 74,
+              "spell": "E5",
+              "midi": 76,
               "finger": 3,
               "is_melody": true
             }
@@ -1555,21 +1558,105 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "A4",
-              "midi": 69,
-              "finger": 2,
+              "spell": "C5",
+              "midi": 72,
+              "finger": 3,
               "is_melody": true
             },
             {
-              "spell": "C5",
-              "midi": 72,
-              "finger": 4,
+              "spell": "Eb5",
+              "midi": 75,
+              "finger": 5,
               "is_melody": true
             }
           ]
         },
         {
           "start_tick": 1200,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "B4",
+              "midi": 71,
+              "finger": 2,
+              "is_melody": true
+            },
+            {
+              "spell": "D5",
+              "midi": 74,
+              "finger": 4,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1320,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb4",
+              "midi": 70,
+              "finger": 1,
+              "is_melody": true
+            },
+            {
+              "spell": "Db5",
+              "midi": 73,
+              "finger": 3,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "A4",
+              "midi": 69,
+              "finger": 3,
+              "is_melody": true
+            },
+            {
+              "spell": "C5",
+              "midi": 72,
+              "finger": 5,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1560,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab4",
+              "midi": 68,
+              "finger": 2,
+              "is_melody": true
+            },
+            {
+              "spell": "Cb5",
+              "midi": 71,
+              "finger": 4,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1680,
           "dur": "16th",
           "dotted": false,
           "is_rest": false,
@@ -1590,7 +1677,7 @@
           ]
         },
         {
-          "start_tick": 1320,
+          "start_tick": 1800,
           "dur": "16th",
           "dotted": false,
           "is_rest": false,
@@ -1609,90 +1696,6 @@
               "is_melody": true
             }
           ]
-        },
-        {
-          "start_tick": 1440,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "G4",
-              "midi": 67,
-              "finger": 1,
-              "is_melody": true
-            },
-            {
-              "spell": "Bb4",
-              "midi": 70,
-              "finger": 3,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 1560,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "A4",
-              "midi": 69,
-              "finger": 2,
-              "is_melody": true
-            },
-            {
-              "spell": "C5",
-              "midi": 72,
-              "finger": 4,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 1680,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "Bb4",
-              "midi": 70,
-              "finger": 1,
-              "is_melody": true
-            },
-            {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 1800,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "G4",
-              "midi": 67,
-              "finger": 2,
-              "is_melody": true
-            },
-            {
-              "spell": "Bb4",
-              "midi": 70,
-              "finger": 4,
-              "is_melody": true
-            }
-          ]
         }
       ],
       "bass_events": [
@@ -1704,8 +1707,8 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "G2",
-              "midi": 43,
+              "spell": "D2",
+              "midi": 38,
               "finger": 5
             }
           ]
@@ -1718,13 +1721,13 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "G3",
-              "midi": 55,
+              "spell": "F#3",
+              "midi": 54,
               "finger": 3
             },
             {
-              "spell": "Bb3",
-              "midi": 58,
+              "spell": "A3",
+              "midi": 57,
               "finger": 2
             },
             {
@@ -1776,8 +1779,8 @@
       "harmony": [
         {
           "start_tick": 0,
-          "chord_symbol": "Gm",
-          "roman_numeral": "i"
+          "chord_symbol": "D7",
+          "roman_numeral": "V7"
         },
         {
           "start_tick": 960,
@@ -1841,145 +1844,19 @@
             {
               "spell": "Bb4",
               "midi": 70,
-              "finger": 1,
+              "finger": 3,
               "is_melody": true
             },
             {
               "spell": "D5",
               "midi": 74,
-              "finger": 3,
+              "finger": 5,
               "is_melody": true
             }
           ]
         },
         {
           "start_tick": 360,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "C5",
-              "midi": 72,
-              "finger": 2,
-              "is_melody": true
-            },
-            {
-              "spell": "Eb5",
-              "midi": 75,
-              "finger": 4,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 480,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
-              "is_melody": true
-            },
-            {
-              "spell": "F#5",
-              "midi": 78,
-              "finger": 5,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 600,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "Eb5",
-              "midi": 75,
-              "finger": 2,
-              "is_melody": true
-            },
-            {
-              "spell": "G5",
-              "midi": 79,
-              "finger": 4,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 720,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
-              "is_melody": true
-            },
-            {
-              "spell": "F#5",
-              "midi": 78,
-              "finger": 5,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 840,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "C5",
-              "midi": 72,
-              "finger": 2,
-              "is_melody": true
-            },
-            {
-              "spell": "Eb5",
-              "midi": 75,
-              "finger": 4,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 960,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "Bb4",
-              "midi": 70,
-              "finger": 1,
-              "is_melody": true
-            },
-            {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 1080,
           "dur": "16th",
           "dotted": false,
           "is_rest": false,
@@ -2000,7 +1877,7 @@
           ]
         },
         {
-          "start_tick": 1200,
+          "start_tick": 480,
           "dur": "16th",
           "dotted": false,
           "is_rest": false,
@@ -2021,7 +1898,7 @@
           ]
         },
         {
-          "start_tick": 1320,
+          "start_tick": 600,
           "dur": "16th",
           "dotted": false,
           "is_rest": false,
@@ -2042,7 +1919,7 @@
           ]
         },
         {
-          "start_tick": 1440,
+          "start_tick": 720,
           "dur": "16th",
           "dotted": false,
           "is_rest": false,
@@ -2051,13 +1928,139 @@
             {
               "spell": "G4",
               "midi": 67,
-              "finger": 1,
+              "finger": 3,
               "is_melody": true
             },
             {
               "spell": "Bb4",
               "midi": 70,
+              "finger": 5,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 840,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "A4",
+              "midi": 69,
+              "finger": 1,
+              "is_melody": true
+            },
+            {
+              "spell": "C5",
+              "midi": 72,
               "finger": 3,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 960,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb4",
+              "midi": 70,
+              "finger": 2,
+              "is_melody": true
+            },
+            {
+              "spell": "D5",
+              "midi": 74,
+              "finger": 4,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1080,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "C5",
+              "midi": 72,
+              "finger": 3,
+              "is_melody": true
+            },
+            {
+              "spell": "Eb5",
+              "midi": 75,
+              "finger": 5,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1200,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "D5",
+              "midi": 74,
+              "finger": 2,
+              "is_melody": true
+            },
+            {
+              "spell": "F#5",
+              "midi": 78,
+              "finger": 4,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1320,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Eb5",
+              "midi": 75,
+              "finger": 3,
+              "is_melody": true
+            },
+            {
+              "spell": "G5",
+              "midi": 79,
+              "finger": 5,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "D5",
+              "midi": 74,
+              "finger": 2,
+              "is_melody": true
+            },
+            {
+              "spell": "F#5",
+              "midi": 78,
+              "finger": 4,
               "is_melody": true
             }
           ]
@@ -2070,15 +2073,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "A4",
-              "midi": 69,
-              "finger": 2,
+              "spell": "C5",
+              "midi": 72,
+              "finger": 3,
               "is_melody": true
             },
             {
-              "spell": "C5",
-              "midi": 72,
-              "finger": 4,
+              "spell": "Eb5",
+              "midi": 75,
+              "finger": 5,
               "is_melody": true
             }
           ]
@@ -2093,13 +2096,13 @@
             {
               "spell": "Bb4",
               "midi": 70,
-              "finger": 1,
+              "finger": 2,
               "is_melody": true
             },
             {
               "spell": "D5",
               "midi": 74,
-              "finger": 3,
+              "finger": 4,
               "is_melody": true
             }
           ]
@@ -2112,15 +2115,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "G4",
-              "midi": 67,
-              "finger": 2,
+              "spell": "A4",
+              "midi": 69,
+              "finger": 1,
               "is_melody": true
             },
             {
-              "spell": "Bb4",
-              "midi": 70,
-              "finger": 4,
+              "spell": "C5",
+              "midi": 72,
+              "finger": 3,
               "is_melody": true
             }
           ]
@@ -2173,8 +2176,8 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "D2",
-              "midi": 38,
+              "spell": "D3",
+              "midi": 50,
               "finger": 5
             }
           ]
@@ -2249,14 +2252,14 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "A4",
-              "midi": 69,
+              "spell": "G#4",
+              "midi": 68,
               "finger": 2,
               "is_melody": true
             },
             {
-              "spell": "C5",
-              "midi": 72,
+              "spell": "B4",
+              "midi": 71,
               "finger": 4,
               "is_melody": true
             }
@@ -2270,15 +2273,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "Bb4",
-              "midi": 70,
-              "finger": 1,
+              "spell": "A4",
+              "midi": 69,
+              "finger": 3,
               "is_melody": true
             },
             {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
+              "spell": "C5",
+              "midi": 72,
+              "finger": 5,
               "is_melody": true
             }
           ]
@@ -2291,15 +2294,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "C5",
-              "midi": 72,
-              "finger": 2,
+              "spell": "Bb4",
+              "midi": 70,
+              "finger": 1,
               "is_melody": true
             },
             {
-              "spell": "Eb5",
-              "midi": 75,
-              "finger": 4,
+              "spell": "Db5",
+              "midi": 73,
+              "finger": 3,
               "is_melody": true
             }
           ]
@@ -2312,15 +2315,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
+              "spell": "B4",
+              "midi": 71,
+              "finger": 2,
               "is_melody": true
             },
             {
-              "spell": "F#5",
-              "midi": 78,
-              "finger": 5,
+              "spell": "D5",
+              "midi": 74,
+              "finger": 4,
               "is_melody": true
             }
           ]
@@ -2333,15 +2336,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "Eb5",
-              "midi": 75,
-              "finger": 2,
+              "spell": "C5",
+              "midi": 72,
+              "finger": 3,
               "is_melody": true
             },
             {
-              "spell": "G5",
-              "midi": 79,
-              "finger": 4,
+              "spell": "Eb5",
+              "midi": 75,
+              "finger": 5,
               "is_melody": true
             }
           ]
@@ -2354,15 +2357,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
+              "spell": "C#5",
+              "midi": 73,
+              "finger": 1,
               "is_melody": true
             },
             {
-              "spell": "F#5",
-              "midi": 78,
-              "finger": 5,
+              "spell": "E5",
+              "midi": 76,
+              "finger": 3,
               "is_melody": true
             }
           ]
@@ -2375,14 +2378,14 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "C5",
-              "midi": 72,
+              "spell": "D5",
+              "midi": 74,
               "finger": 2,
               "is_melody": true
             },
             {
-              "spell": "Eb5",
-              "midi": 75,
+              "spell": "F5",
+              "midi": 77,
               "finger": 4,
               "is_melody": true
             }
@@ -2396,14 +2399,14 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "Bb4",
-              "midi": 70,
+              "spell": "C#5",
+              "midi": 73,
               "finger": 1,
               "is_melody": true
             },
             {
-              "spell": "D5",
-              "midi": 74,
+              "spell": "E5",
+              "midi": 76,
               "finger": 3,
               "is_melody": true
             }
@@ -2417,21 +2420,105 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "A4",
-              "midi": 69,
-              "finger": 2,
+              "spell": "C5",
+              "midi": 72,
+              "finger": 3,
               "is_melody": true
             },
             {
-              "spell": "C5",
-              "midi": 72,
-              "finger": 4,
+              "spell": "Eb5",
+              "midi": 75,
+              "finger": 5,
               "is_melody": true
             }
           ]
         },
         {
           "start_tick": 1200,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "B4",
+              "midi": 71,
+              "finger": 2,
+              "is_melody": true
+            },
+            {
+              "spell": "D5",
+              "midi": 74,
+              "finger": 4,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1320,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb4",
+              "midi": 70,
+              "finger": 1,
+              "is_melody": true
+            },
+            {
+              "spell": "Db5",
+              "midi": 73,
+              "finger": 3,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "A4",
+              "midi": 69,
+              "finger": 3,
+              "is_melody": true
+            },
+            {
+              "spell": "C5",
+              "midi": 72,
+              "finger": 5,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1560,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab4",
+              "midi": 68,
+              "finger": 2,
+              "is_melody": true
+            },
+            {
+              "spell": "Cb5",
+              "midi": 71,
+              "finger": 4,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1680,
           "dur": "16th",
           "dotted": false,
           "is_rest": false,
@@ -2452,7 +2539,7 @@
           ]
         },
         {
-          "start_tick": 1320,
+          "start_tick": 1800,
           "dur": "16th",
           "dotted": false,
           "is_rest": false,
@@ -2471,90 +2558,6 @@
               "is_melody": true
             }
           ]
-        },
-        {
-          "start_tick": 1440,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "G4",
-              "midi": 67,
-              "finger": 1,
-              "is_melody": true
-            },
-            {
-              "spell": "Bb4",
-              "midi": 70,
-              "finger": 3,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 1560,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "A4",
-              "midi": 69,
-              "finger": 2,
-              "is_melody": true
-            },
-            {
-              "spell": "C5",
-              "midi": 72,
-              "finger": 4,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 1680,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "Bb4",
-              "midi": 70,
-              "finger": 1,
-              "is_melody": true
-            },
-            {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 1800,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "G4",
-              "midi": 67,
-              "finger": 2,
-              "is_melody": true
-            },
-            {
-              "spell": "Bb4",
-              "midi": 70,
-              "finger": 4,
-              "is_melody": true
-            }
-          ]
         }
       ],
       "bass_events": [
@@ -2566,8 +2569,8 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "G2",
-              "midi": 43,
+              "spell": "C2",
+              "midi": 36,
               "finger": 5
             }
           ]
@@ -2585,13 +2588,13 @@
               "finger": 3
             },
             {
-              "spell": "Bb3",
-              "midi": 58,
+              "spell": "C4",
+              "midi": 60,
               "finger": 2
             },
             {
-              "spell": "D4",
-              "midi": 62,
+              "spell": "Eb4",
+              "midi": 63,
               "finger": 1
             }
           ]
@@ -2623,13 +2626,13 @@
               "finger": 3
             },
             {
-              "spell": "C4",
-              "midi": 60,
+              "spell": "A3",
+              "midi": 57,
               "finger": 2
             },
             {
-              "spell": "D4",
-              "midi": 62,
+              "spell": "C4",
+              "midi": 60,
               "finger": 1
             }
           ]
@@ -2638,8 +2641,8 @@
       "harmony": [
         {
           "start_tick": 0,
-          "chord_symbol": "Gm",
-          "roman_numeral": "i"
+          "chord_symbol": "Cm",
+          "roman_numeral": "iv"
         },
         {
           "start_tick": 960,
@@ -2703,145 +2706,19 @@
             {
               "spell": "Bb4",
               "midi": 70,
-              "finger": 1,
+              "finger": 3,
               "is_melody": true
             },
             {
               "spell": "D5",
               "midi": 74,
-              "finger": 3,
+              "finger": 5,
               "is_melody": true
             }
           ]
         },
         {
           "start_tick": 360,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "C5",
-              "midi": 72,
-              "finger": 2,
-              "is_melody": true
-            },
-            {
-              "spell": "Eb5",
-              "midi": 75,
-              "finger": 4,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 480,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
-              "is_melody": true
-            },
-            {
-              "spell": "F#5",
-              "midi": 78,
-              "finger": 5,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 600,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "Eb5",
-              "midi": 75,
-              "finger": 2,
-              "is_melody": true
-            },
-            {
-              "spell": "G5",
-              "midi": 79,
-              "finger": 4,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 720,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
-              "is_melody": true
-            },
-            {
-              "spell": "F#5",
-              "midi": 78,
-              "finger": 5,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 840,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "C5",
-              "midi": 72,
-              "finger": 2,
-              "is_melody": true
-            },
-            {
-              "spell": "Eb5",
-              "midi": 75,
-              "finger": 4,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 960,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "Bb4",
-              "midi": 70,
-              "finger": 1,
-              "is_melody": true
-            },
-            {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 1080,
           "dur": "16th",
           "dotted": false,
           "is_rest": false,
@@ -2862,7 +2739,7 @@
           ]
         },
         {
-          "start_tick": 1200,
+          "start_tick": 480,
           "dur": "16th",
           "dotted": false,
           "is_rest": false,
@@ -2883,7 +2760,7 @@
           ]
         },
         {
-          "start_tick": 1320,
+          "start_tick": 600,
           "dur": "16th",
           "dotted": false,
           "is_rest": false,
@@ -2904,7 +2781,7 @@
           ]
         },
         {
-          "start_tick": 1440,
+          "start_tick": 720,
           "dur": "16th",
           "dotted": false,
           "is_rest": false,
@@ -2913,13 +2790,139 @@
             {
               "spell": "G4",
               "midi": 67,
-              "finger": 1,
+              "finger": 3,
               "is_melody": true
             },
             {
               "spell": "Bb4",
               "midi": 70,
+              "finger": 5,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 840,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "A4",
+              "midi": 69,
+              "finger": 1,
+              "is_melody": true
+            },
+            {
+              "spell": "C5",
+              "midi": 72,
               "finger": 3,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 960,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb4",
+              "midi": 70,
+              "finger": 2,
+              "is_melody": true
+            },
+            {
+              "spell": "D5",
+              "midi": 74,
+              "finger": 4,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1080,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "C5",
+              "midi": 72,
+              "finger": 3,
+              "is_melody": true
+            },
+            {
+              "spell": "Eb5",
+              "midi": 75,
+              "finger": 5,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1200,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "D5",
+              "midi": 74,
+              "finger": 2,
+              "is_melody": true
+            },
+            {
+              "spell": "F#5",
+              "midi": 78,
+              "finger": 4,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1320,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Eb5",
+              "midi": 75,
+              "finger": 3,
+              "is_melody": true
+            },
+            {
+              "spell": "G5",
+              "midi": 79,
+              "finger": 5,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "D5",
+              "midi": 74,
+              "finger": 2,
+              "is_melody": true
+            },
+            {
+              "spell": "F#5",
+              "midi": 78,
+              "finger": 4,
               "is_melody": true
             }
           ]
@@ -2932,15 +2935,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "A4",
-              "midi": 69,
-              "finger": 2,
+              "spell": "C5",
+              "midi": 72,
+              "finger": 3,
               "is_melody": true
             },
             {
-              "spell": "C5",
-              "midi": 72,
-              "finger": 4,
+              "spell": "Eb5",
+              "midi": 75,
+              "finger": 5,
               "is_melody": true
             }
           ]
@@ -2955,13 +2958,13 @@
             {
               "spell": "Bb4",
               "midi": 70,
-              "finger": 1,
+              "finger": 2,
               "is_melody": true
             },
             {
               "spell": "D5",
               "midi": 74,
-              "finger": 3,
+              "finger": 4,
               "is_melody": true
             }
           ]
@@ -2974,15 +2977,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "G4",
-              "midi": 67,
-              "finger": 2,
+              "spell": "A4",
+              "midi": 69,
+              "finger": 1,
               "is_melody": true
             },
             {
-              "spell": "Bb4",
-              "midi": 70,
-              "finger": 4,
+              "spell": "C5",
+              "midi": 72,
+              "finger": 3,
               "is_melody": true
             }
           ]
@@ -2997,8 +3000,8 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "G2",
-              "midi": 43,
+              "spell": "Eb2",
+              "midi": 39,
               "finger": 5
             }
           ]
@@ -3021,8 +3024,8 @@
               "finger": 2
             },
             {
-              "spell": "D4",
-              "midi": 62,
+              "spell": "Eb4",
+              "midi": 63,
               "finger": 1
             }
           ]
@@ -3035,8 +3038,8 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "D2",
-              "midi": 38,
+              "spell": "C2",
+              "midi": 36,
               "finger": 5
             }
           ]
@@ -3049,8 +3052,8 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "F#3",
-              "midi": 54,
+              "spell": "G3",
+              "midi": 55,
               "finger": 3
             },
             {
@@ -3059,8 +3062,8 @@
               "finger": 2
             },
             {
-              "spell": "D4",
-              "midi": 62,
+              "spell": "Eb4",
+              "midi": 63,
               "finger": 1
             }
           ]
@@ -3069,13 +3072,13 @@
       "harmony": [
         {
           "start_tick": 0,
-          "chord_symbol": "Gm",
-          "roman_numeral": "i"
+          "chord_symbol": "Eb",
+          "roman_numeral": "VI"
         },
         {
           "start_tick": 960,
-          "chord_symbol": "D7",
-          "roman_numeral": "V7"
+          "chord_symbol": "Cm",
+          "roman_numeral": "iv"
         }
       ],
       "hairpins": [
@@ -3118,14 +3121,14 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "A4",
-              "midi": 69,
+              "spell": "G#4",
+              "midi": 68,
               "finger": 2,
               "is_melody": true
             },
             {
-              "spell": "C5",
-              "midi": 72,
+              "spell": "B4",
+              "midi": 71,
               "finger": 4,
               "is_melody": true
             }
@@ -3139,15 +3142,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "Bb4",
-              "midi": 70,
-              "finger": 1,
+              "spell": "A4",
+              "midi": 69,
+              "finger": 3,
               "is_melody": true
             },
             {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
+              "spell": "C5",
+              "midi": 72,
+              "finger": 5,
               "is_melody": true
             }
           ]
@@ -3160,15 +3163,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "C5",
-              "midi": 72,
-              "finger": 2,
+              "spell": "Bb4",
+              "midi": 70,
+              "finger": 1,
               "is_melody": true
             },
             {
-              "spell": "Eb5",
-              "midi": 75,
-              "finger": 4,
+              "spell": "Db5",
+              "midi": 73,
+              "finger": 3,
               "is_melody": true
             }
           ]
@@ -3181,15 +3184,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
+              "spell": "B4",
+              "midi": 71,
+              "finger": 2,
               "is_melody": true
             },
             {
-              "spell": "F#5",
-              "midi": 78,
-              "finger": 5,
+              "spell": "D5",
+              "midi": 74,
+              "finger": 4,
               "is_melody": true
             }
           ]
@@ -3202,15 +3205,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "Eb5",
-              "midi": 75,
-              "finger": 2,
+              "spell": "C5",
+              "midi": 72,
+              "finger": 3,
               "is_melody": true
             },
             {
-              "spell": "G5",
-              "midi": 79,
-              "finger": 4,
+              "spell": "Eb5",
+              "midi": 75,
+              "finger": 5,
               "is_melody": true
             }
           ]
@@ -3223,15 +3226,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
+              "spell": "C#5",
+              "midi": 73,
+              "finger": 1,
               "is_melody": true
             },
             {
-              "spell": "F#5",
-              "midi": 78,
-              "finger": 5,
+              "spell": "E5",
+              "midi": 76,
+              "finger": 3,
               "is_melody": true
             }
           ]
@@ -3244,14 +3247,14 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "C5",
-              "midi": 72,
+              "spell": "D5",
+              "midi": 74,
               "finger": 2,
               "is_melody": true
             },
             {
-              "spell": "Eb5",
-              "midi": 75,
+              "spell": "F5",
+              "midi": 77,
               "finger": 4,
               "is_melody": true
             }
@@ -3265,14 +3268,14 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "Bb4",
-              "midi": 70,
+              "spell": "C#5",
+              "midi": 73,
               "finger": 1,
               "is_melody": true
             },
             {
-              "spell": "D5",
-              "midi": 74,
+              "spell": "E5",
+              "midi": 76,
               "finger": 3,
               "is_melody": true
             }
@@ -3286,21 +3289,105 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "A4",
-              "midi": 69,
-              "finger": 2,
+              "spell": "C5",
+              "midi": 72,
+              "finger": 3,
               "is_melody": true
             },
             {
-              "spell": "C5",
-              "midi": 72,
-              "finger": 4,
+              "spell": "Eb5",
+              "midi": 75,
+              "finger": 5,
               "is_melody": true
             }
           ]
         },
         {
           "start_tick": 1200,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "B4",
+              "midi": 71,
+              "finger": 2,
+              "is_melody": true
+            },
+            {
+              "spell": "D5",
+              "midi": 74,
+              "finger": 4,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1320,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb4",
+              "midi": 70,
+              "finger": 1,
+              "is_melody": true
+            },
+            {
+              "spell": "Db5",
+              "midi": 73,
+              "finger": 3,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "A4",
+              "midi": 69,
+              "finger": 3,
+              "is_melody": true
+            },
+            {
+              "spell": "C5",
+              "midi": 72,
+              "finger": 5,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1560,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab4",
+              "midi": 68,
+              "finger": 2,
+              "is_melody": true
+            },
+            {
+              "spell": "Cb5",
+              "midi": 71,
+              "finger": 4,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1680,
           "dur": "16th",
           "dotted": false,
           "is_rest": false,
@@ -3321,7 +3408,7 @@
           ]
         },
         {
-          "start_tick": 1320,
+          "start_tick": 1800,
           "dur": "16th",
           "dotted": false,
           "is_rest": false,
@@ -3340,90 +3427,6 @@
               "is_melody": true
             }
           ]
-        },
-        {
-          "start_tick": 1440,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "G4",
-              "midi": 67,
-              "finger": 1,
-              "is_melody": true
-            },
-            {
-              "spell": "Bb4",
-              "midi": 70,
-              "finger": 3,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 1560,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "A4",
-              "midi": 69,
-              "finger": 2,
-              "is_melody": true
-            },
-            {
-              "spell": "C5",
-              "midi": 72,
-              "finger": 4,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 1680,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "Bb4",
-              "midi": 70,
-              "finger": 1,
-              "is_melody": true
-            },
-            {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 1800,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "G4",
-              "midi": 67,
-              "finger": 2,
-              "is_melody": true
-            },
-            {
-              "spell": "Bb4",
-              "midi": 70,
-              "finger": 4,
-              "is_melody": true
-            }
-          ]
         }
       ],
       "bass_events": [
@@ -3435,8 +3438,8 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "G2",
-              "midi": 43,
+              "spell": "D2",
+              "midi": 38,
               "finger": 5
             }
           ]
@@ -3449,13 +3452,13 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "G3",
-              "midi": 55,
+              "spell": "F#3",
+              "midi": 54,
               "finger": 3
             },
             {
-              "spell": "Bb3",
-              "midi": 58,
+              "spell": "A3",
+              "midi": 57,
               "finger": 2
             },
             {
@@ -3507,8 +3510,8 @@
       "harmony": [
         {
           "start_tick": 0,
-          "chord_symbol": "Gm",
-          "roman_numeral": "i"
+          "chord_symbol": "D7",
+          "roman_numeral": "V7"
         },
         {
           "start_tick": 960,
@@ -3572,145 +3575,19 @@
             {
               "spell": "Bb4",
               "midi": 70,
-              "finger": 1,
+              "finger": 3,
               "is_melody": true
             },
             {
               "spell": "D5",
               "midi": 74,
-              "finger": 3,
+              "finger": 5,
               "is_melody": true
             }
           ]
         },
         {
           "start_tick": 360,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "C5",
-              "midi": 72,
-              "finger": 2,
-              "is_melody": true
-            },
-            {
-              "spell": "Eb5",
-              "midi": 75,
-              "finger": 4,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 480,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
-              "is_melody": true
-            },
-            {
-              "spell": "F#5",
-              "midi": 78,
-              "finger": 5,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 600,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "Eb5",
-              "midi": 75,
-              "finger": 2,
-              "is_melody": true
-            },
-            {
-              "spell": "G5",
-              "midi": 79,
-              "finger": 4,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 720,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
-              "is_melody": true
-            },
-            {
-              "spell": "F#5",
-              "midi": 78,
-              "finger": 5,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 840,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "C5",
-              "midi": 72,
-              "finger": 2,
-              "is_melody": true
-            },
-            {
-              "spell": "Eb5",
-              "midi": 75,
-              "finger": 4,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 960,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "Bb4",
-              "midi": 70,
-              "finger": 1,
-              "is_melody": true
-            },
-            {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 1080,
           "dur": "16th",
           "dotted": false,
           "is_rest": false,
@@ -3731,7 +3608,7 @@
           ]
         },
         {
-          "start_tick": 1200,
+          "start_tick": 480,
           "dur": "16th",
           "dotted": false,
           "is_rest": false,
@@ -3752,7 +3629,7 @@
           ]
         },
         {
-          "start_tick": 1320,
+          "start_tick": 600,
           "dur": "16th",
           "dotted": false,
           "is_rest": false,
@@ -3773,7 +3650,7 @@
           ]
         },
         {
-          "start_tick": 1440,
+          "start_tick": 720,
           "dur": "16th",
           "dotted": false,
           "is_rest": false,
@@ -3782,13 +3659,139 @@
             {
               "spell": "G4",
               "midi": 67,
-              "finger": 1,
+              "finger": 3,
               "is_melody": true
             },
             {
               "spell": "Bb4",
               "midi": 70,
+              "finger": 5,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 840,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "A4",
+              "midi": 69,
+              "finger": 1,
+              "is_melody": true
+            },
+            {
+              "spell": "C5",
+              "midi": 72,
               "finger": 3,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 960,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb4",
+              "midi": 70,
+              "finger": 2,
+              "is_melody": true
+            },
+            {
+              "spell": "D5",
+              "midi": 74,
+              "finger": 4,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1080,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "C5",
+              "midi": 72,
+              "finger": 3,
+              "is_melody": true
+            },
+            {
+              "spell": "Eb5",
+              "midi": 75,
+              "finger": 5,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1200,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "D5",
+              "midi": 74,
+              "finger": 2,
+              "is_melody": true
+            },
+            {
+              "spell": "F#5",
+              "midi": 78,
+              "finger": 4,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1320,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Eb5",
+              "midi": 75,
+              "finger": 3,
+              "is_melody": true
+            },
+            {
+              "spell": "G5",
+              "midi": 79,
+              "finger": 5,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "D5",
+              "midi": 74,
+              "finger": 2,
+              "is_melody": true
+            },
+            {
+              "spell": "F#5",
+              "midi": 78,
+              "finger": 4,
               "is_melody": true
             }
           ]
@@ -3801,15 +3804,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "A4",
-              "midi": 69,
-              "finger": 2,
+              "spell": "C5",
+              "midi": 72,
+              "finger": 3,
               "is_melody": true
             },
             {
-              "spell": "C5",
-              "midi": 72,
-              "finger": 4,
+              "spell": "Eb5",
+              "midi": 75,
+              "finger": 5,
               "is_melody": true
             }
           ]
@@ -3824,13 +3827,13 @@
             {
               "spell": "Bb4",
               "midi": 70,
-              "finger": 1,
+              "finger": 2,
               "is_melody": true
             },
             {
               "spell": "D5",
               "midi": 74,
-              "finger": 3,
+              "finger": 4,
               "is_melody": true
             }
           ]
@@ -3843,15 +3846,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "G4",
-              "midi": 67,
-              "finger": 2,
+              "spell": "A4",
+              "midi": 69,
+              "finger": 1,
               "is_melody": true
             },
             {
-              "spell": "Bb4",
-              "midi": 70,
-              "finger": 4,
+              "spell": "C5",
+              "midi": 72,
+              "finger": 3,
               "is_melody": true
             }
           ]
@@ -3904,8 +3907,8 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "D2",
-              "midi": 38,
+              "spell": "D3",
+              "midi": 50,
               "finger": 5
             }
           ]
@@ -3986,14 +3989,14 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "A4",
-              "midi": 69,
+              "spell": "G#4",
+              "midi": 68,
               "finger": 2,
               "is_melody": true
             },
             {
-              "spell": "C5",
-              "midi": 72,
+              "spell": "B4",
+              "midi": 71,
               "finger": 4,
               "is_melody": true
             }
@@ -4007,15 +4010,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "Bb4",
-              "midi": 70,
-              "finger": 1,
+              "spell": "A4",
+              "midi": 69,
+              "finger": 3,
               "is_melody": true
             },
             {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
+              "spell": "C5",
+              "midi": 72,
+              "finger": 5,
               "is_melody": true
             }
           ]
@@ -4028,15 +4031,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "C5",
-              "midi": 72,
-              "finger": 2,
+              "spell": "Bb4",
+              "midi": 70,
+              "finger": 1,
               "is_melody": true
             },
             {
-              "spell": "Eb5",
-              "midi": 75,
-              "finger": 4,
+              "spell": "Db5",
+              "midi": 73,
+              "finger": 3,
               "is_melody": true
             }
           ]
@@ -4049,15 +4052,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
+              "spell": "B4",
+              "midi": 71,
+              "finger": 2,
               "is_melody": true
             },
             {
-              "spell": "F#5",
-              "midi": 78,
-              "finger": 5,
+              "spell": "D5",
+              "midi": 74,
+              "finger": 4,
               "is_melody": true
             }
           ]
@@ -4070,15 +4073,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "Eb5",
-              "midi": 75,
-              "finger": 2,
+              "spell": "C5",
+              "midi": 72,
+              "finger": 3,
               "is_melody": true
             },
             {
-              "spell": "G5",
-              "midi": 79,
-              "finger": 4,
+              "spell": "Eb5",
+              "midi": 75,
+              "finger": 5,
               "is_melody": true
             }
           ]
@@ -4091,15 +4094,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
+              "spell": "C#5",
+              "midi": 73,
+              "finger": 1,
               "is_melody": true
             },
             {
-              "spell": "F#5",
-              "midi": 78,
-              "finger": 5,
+              "spell": "E5",
+              "midi": 76,
+              "finger": 3,
               "is_melody": true
             }
           ]
@@ -4112,14 +4115,14 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "C5",
-              "midi": 72,
+              "spell": "D5",
+              "midi": 74,
               "finger": 2,
               "is_melody": true
             },
             {
-              "spell": "Eb5",
-              "midi": 75,
+              "spell": "F5",
+              "midi": 77,
               "finger": 4,
               "is_melody": true
             }
@@ -4133,14 +4136,14 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "Bb4",
-              "midi": 70,
+              "spell": "C#5",
+              "midi": 73,
               "finger": 1,
               "is_melody": true
             },
             {
-              "spell": "D5",
-              "midi": 74,
+              "spell": "E5",
+              "midi": 76,
               "finger": 3,
               "is_melody": true
             }
@@ -4154,21 +4157,105 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "A4",
-              "midi": 69,
-              "finger": 2,
+              "spell": "C5",
+              "midi": 72,
+              "finger": 3,
               "is_melody": true
             },
             {
-              "spell": "C5",
-              "midi": 72,
-              "finger": 4,
+              "spell": "Eb5",
+              "midi": 75,
+              "finger": 5,
               "is_melody": true
             }
           ]
         },
         {
           "start_tick": 1200,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "B4",
+              "midi": 71,
+              "finger": 2,
+              "is_melody": true
+            },
+            {
+              "spell": "D5",
+              "midi": 74,
+              "finger": 4,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1320,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb4",
+              "midi": 70,
+              "finger": 1,
+              "is_melody": true
+            },
+            {
+              "spell": "Db5",
+              "midi": 73,
+              "finger": 3,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "A4",
+              "midi": 69,
+              "finger": 3,
+              "is_melody": true
+            },
+            {
+              "spell": "C5",
+              "midi": 72,
+              "finger": 5,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1560,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab4",
+              "midi": 68,
+              "finger": 2,
+              "is_melody": true
+            },
+            {
+              "spell": "Cb5",
+              "midi": 71,
+              "finger": 4,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1680,
           "dur": "16th",
           "dotted": false,
           "is_rest": false,
@@ -4189,7 +4276,7 @@
           ]
         },
         {
-          "start_tick": 1320,
+          "start_tick": 1800,
           "dur": "16th",
           "dotted": false,
           "is_rest": false,
@@ -4208,90 +4295,6 @@
               "is_melody": true
             }
           ]
-        },
-        {
-          "start_tick": 1440,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "G4",
-              "midi": 67,
-              "finger": 1,
-              "is_melody": true
-            },
-            {
-              "spell": "Bb4",
-              "midi": 70,
-              "finger": 3,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 1560,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "A4",
-              "midi": 69,
-              "finger": 2,
-              "is_melody": true
-            },
-            {
-              "spell": "C5",
-              "midi": 72,
-              "finger": 4,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 1680,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "Bb4",
-              "midi": 70,
-              "finger": 1,
-              "is_melody": true
-            },
-            {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 1800,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "G4",
-              "midi": 67,
-              "finger": 2,
-              "is_melody": true
-            },
-            {
-              "spell": "Bb4",
-              "midi": 70,
-              "finger": 4,
-              "is_melody": true
-            }
-          ]
         }
       ],
       "bass_events": [
@@ -4303,8 +4306,8 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "G2",
-              "midi": 43,
+              "spell": "C2",
+              "midi": 36,
               "finger": 5
             }
           ]
@@ -4322,13 +4325,13 @@
               "finger": 3
             },
             {
-              "spell": "Bb3",
-              "midi": 58,
+              "spell": "C4",
+              "midi": 60,
               "finger": 2
             },
             {
-              "spell": "D4",
-              "midi": 62,
+              "spell": "Eb4",
+              "midi": 63,
               "finger": 1
             }
           ]
@@ -4360,13 +4363,13 @@
               "finger": 3
             },
             {
-              "spell": "C4",
-              "midi": 60,
+              "spell": "A3",
+              "midi": 57,
               "finger": 2
             },
             {
-              "spell": "D4",
-              "midi": 62,
+              "spell": "C4",
+              "midi": 60,
               "finger": 1
             }
           ]
@@ -4375,8 +4378,8 @@
       "harmony": [
         {
           "start_tick": 0,
-          "chord_symbol": "Gm",
-          "roman_numeral": "i"
+          "chord_symbol": "Cm",
+          "roman_numeral": "iv"
         },
         {
           "start_tick": 960,
@@ -4440,145 +4443,19 @@
             {
               "spell": "Bb4",
               "midi": 70,
-              "finger": 1,
+              "finger": 3,
               "is_melody": true
             },
             {
               "spell": "D5",
               "midi": 74,
-              "finger": 3,
+              "finger": 5,
               "is_melody": true
             }
           ]
         },
         {
           "start_tick": 360,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "C5",
-              "midi": 72,
-              "finger": 2,
-              "is_melody": true
-            },
-            {
-              "spell": "Eb5",
-              "midi": 75,
-              "finger": 4,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 480,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
-              "is_melody": true
-            },
-            {
-              "spell": "F#5",
-              "midi": 78,
-              "finger": 5,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 600,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "Eb5",
-              "midi": 75,
-              "finger": 2,
-              "is_melody": true
-            },
-            {
-              "spell": "G5",
-              "midi": 79,
-              "finger": 4,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 720,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
-              "is_melody": true
-            },
-            {
-              "spell": "F#5",
-              "midi": 78,
-              "finger": 5,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 840,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "C5",
-              "midi": 72,
-              "finger": 2,
-              "is_melody": true
-            },
-            {
-              "spell": "Eb5",
-              "midi": 75,
-              "finger": 4,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 960,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "Bb4",
-              "midi": 70,
-              "finger": 1,
-              "is_melody": true
-            },
-            {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 1080,
           "dur": "16th",
           "dotted": false,
           "is_rest": false,
@@ -4599,7 +4476,7 @@
           ]
         },
         {
-          "start_tick": 1200,
+          "start_tick": 480,
           "dur": "16th",
           "dotted": false,
           "is_rest": false,
@@ -4620,7 +4497,7 @@
           ]
         },
         {
-          "start_tick": 1320,
+          "start_tick": 600,
           "dur": "16th",
           "dotted": false,
           "is_rest": false,
@@ -4641,7 +4518,7 @@
           ]
         },
         {
-          "start_tick": 1440,
+          "start_tick": 720,
           "dur": "16th",
           "dotted": false,
           "is_rest": false,
@@ -4650,13 +4527,139 @@
             {
               "spell": "G4",
               "midi": 67,
-              "finger": 1,
+              "finger": 3,
               "is_melody": true
             },
             {
               "spell": "Bb4",
               "midi": 70,
+              "finger": 5,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 840,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "A4",
+              "midi": 69,
+              "finger": 1,
+              "is_melody": true
+            },
+            {
+              "spell": "C5",
+              "midi": 72,
               "finger": 3,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 960,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb4",
+              "midi": 70,
+              "finger": 2,
+              "is_melody": true
+            },
+            {
+              "spell": "D5",
+              "midi": 74,
+              "finger": 4,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1080,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "C5",
+              "midi": 72,
+              "finger": 3,
+              "is_melody": true
+            },
+            {
+              "spell": "Eb5",
+              "midi": 75,
+              "finger": 5,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1200,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "D5",
+              "midi": 74,
+              "finger": 2,
+              "is_melody": true
+            },
+            {
+              "spell": "F#5",
+              "midi": 78,
+              "finger": 4,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1320,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Eb5",
+              "midi": 75,
+              "finger": 3,
+              "is_melody": true
+            },
+            {
+              "spell": "G5",
+              "midi": 79,
+              "finger": 5,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "D5",
+              "midi": 74,
+              "finger": 2,
+              "is_melody": true
+            },
+            {
+              "spell": "F#5",
+              "midi": 78,
+              "finger": 4,
               "is_melody": true
             }
           ]
@@ -4669,15 +4672,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "A4",
-              "midi": 69,
-              "finger": 2,
+              "spell": "C5",
+              "midi": 72,
+              "finger": 3,
               "is_melody": true
             },
             {
-              "spell": "C5",
-              "midi": 72,
-              "finger": 4,
+              "spell": "Eb5",
+              "midi": 75,
+              "finger": 5,
               "is_melody": true
             }
           ]
@@ -4692,13 +4695,13 @@
             {
               "spell": "Bb4",
               "midi": 70,
-              "finger": 1,
+              "finger": 2,
               "is_melody": true
             },
             {
               "spell": "D5",
               "midi": 74,
-              "finger": 3,
+              "finger": 4,
               "is_melody": true
             }
           ]
@@ -4711,15 +4714,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "G4",
-              "midi": 67,
-              "finger": 2,
+              "spell": "A4",
+              "midi": 69,
+              "finger": 1,
               "is_melody": true
             },
             {
-              "spell": "Bb4",
-              "midi": 70,
-              "finger": 4,
+              "spell": "C5",
+              "midi": 72,
+              "finger": 3,
               "is_melody": true
             }
           ]
@@ -4734,8 +4737,8 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "G2",
-              "midi": 43,
+              "spell": "Eb2",
+              "midi": 39,
               "finger": 5
             }
           ]
@@ -4758,8 +4761,8 @@
               "finger": 2
             },
             {
-              "spell": "D4",
-              "midi": 62,
+              "spell": "Eb4",
+              "midi": 63,
               "finger": 1
             }
           ]
@@ -4772,8 +4775,8 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "D2",
-              "midi": 38,
+              "spell": "C2",
+              "midi": 36,
               "finger": 5
             }
           ]
@@ -4786,8 +4789,8 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "F#3",
-              "midi": 54,
+              "spell": "G3",
+              "midi": 55,
               "finger": 3
             },
             {
@@ -4796,8 +4799,8 @@
               "finger": 2
             },
             {
-              "spell": "D4",
-              "midi": 62,
+              "spell": "Eb4",
+              "midi": 63,
               "finger": 1
             }
           ]
@@ -4806,13 +4809,13 @@
       "harmony": [
         {
           "start_tick": 0,
-          "chord_symbol": "Gm",
-          "roman_numeral": "i"
+          "chord_symbol": "Eb",
+          "roman_numeral": "VI"
         },
         {
           "start_tick": 960,
-          "chord_symbol": "D7",
-          "roman_numeral": "V7"
+          "chord_symbol": "Cm",
+          "roman_numeral": "iv"
         }
       ]
     },
@@ -4848,14 +4851,14 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "A4",
-              "midi": 69,
+              "spell": "G#4",
+              "midi": 68,
               "finger": 2,
               "is_melody": true
             },
             {
-              "spell": "C5",
-              "midi": 72,
+              "spell": "B4",
+              "midi": 71,
               "finger": 4,
               "is_melody": true
             }
@@ -4869,15 +4872,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "Bb4",
-              "midi": 70,
-              "finger": 1,
+              "spell": "A4",
+              "midi": 69,
+              "finger": 3,
               "is_melody": true
             },
             {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
+              "spell": "C5",
+              "midi": 72,
+              "finger": 5,
               "is_melody": true
             }
           ]
@@ -4890,15 +4893,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "C5",
-              "midi": 72,
-              "finger": 2,
+              "spell": "Bb4",
+              "midi": 70,
+              "finger": 1,
               "is_melody": true
             },
             {
-              "spell": "Eb5",
-              "midi": 75,
-              "finger": 4,
+              "spell": "Db5",
+              "midi": 73,
+              "finger": 3,
               "is_melody": true
             }
           ]
@@ -4911,15 +4914,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
+              "spell": "B4",
+              "midi": 71,
+              "finger": 2,
               "is_melody": true
             },
             {
-              "spell": "F#5",
-              "midi": 78,
-              "finger": 5,
+              "spell": "D5",
+              "midi": 74,
+              "finger": 4,
               "is_melody": true
             }
           ]
@@ -4932,15 +4935,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "Eb5",
-              "midi": 75,
-              "finger": 2,
+              "spell": "C5",
+              "midi": 72,
+              "finger": 3,
               "is_melody": true
             },
             {
-              "spell": "G5",
-              "midi": 79,
-              "finger": 4,
+              "spell": "Eb5",
+              "midi": 75,
+              "finger": 5,
               "is_melody": true
             }
           ]
@@ -4953,15 +4956,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
+              "spell": "C#5",
+              "midi": 73,
+              "finger": 1,
               "is_melody": true
             },
             {
-              "spell": "F#5",
-              "midi": 78,
-              "finger": 5,
+              "spell": "E5",
+              "midi": 76,
+              "finger": 3,
               "is_melody": true
             }
           ]
@@ -4974,14 +4977,14 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "C5",
-              "midi": 72,
+              "spell": "D5",
+              "midi": 74,
               "finger": 2,
               "is_melody": true
             },
             {
-              "spell": "Eb5",
-              "midi": 75,
+              "spell": "F5",
+              "midi": 77,
               "finger": 4,
               "is_melody": true
             }
@@ -4995,14 +4998,14 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "Bb4",
-              "midi": 70,
+              "spell": "C#5",
+              "midi": 73,
               "finger": 1,
               "is_melody": true
             },
             {
-              "spell": "D5",
-              "midi": 74,
+              "spell": "E5",
+              "midi": 76,
               "finger": 3,
               "is_melody": true
             }
@@ -5016,21 +5019,105 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "A4",
-              "midi": 69,
-              "finger": 2,
+              "spell": "C5",
+              "midi": 72,
+              "finger": 3,
               "is_melody": true
             },
             {
-              "spell": "C5",
-              "midi": 72,
-              "finger": 4,
+              "spell": "Eb5",
+              "midi": 75,
+              "finger": 5,
               "is_melody": true
             }
           ]
         },
         {
           "start_tick": 1200,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "B4",
+              "midi": 71,
+              "finger": 2,
+              "is_melody": true
+            },
+            {
+              "spell": "D5",
+              "midi": 74,
+              "finger": 4,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1320,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb4",
+              "midi": 70,
+              "finger": 1,
+              "is_melody": true
+            },
+            {
+              "spell": "Db5",
+              "midi": 73,
+              "finger": 3,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "A4",
+              "midi": 69,
+              "finger": 3,
+              "is_melody": true
+            },
+            {
+              "spell": "C5",
+              "midi": 72,
+              "finger": 5,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1560,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab4",
+              "midi": 68,
+              "finger": 2,
+              "is_melody": true
+            },
+            {
+              "spell": "Cb5",
+              "midi": 71,
+              "finger": 4,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1680,
           "dur": "16th",
           "dotted": false,
           "is_rest": false,
@@ -5051,7 +5138,7 @@
           ]
         },
         {
-          "start_tick": 1320,
+          "start_tick": 1800,
           "dur": "16th",
           "dotted": false,
           "is_rest": false,
@@ -5070,90 +5157,6 @@
               "is_melody": true
             }
           ]
-        },
-        {
-          "start_tick": 1440,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "G4",
-              "midi": 67,
-              "finger": 1,
-              "is_melody": true
-            },
-            {
-              "spell": "Bb4",
-              "midi": 70,
-              "finger": 3,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 1560,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "A4",
-              "midi": 69,
-              "finger": 2,
-              "is_melody": true
-            },
-            {
-              "spell": "C5",
-              "midi": 72,
-              "finger": 4,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 1680,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "Bb4",
-              "midi": 70,
-              "finger": 1,
-              "is_melody": true
-            },
-            {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 1800,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "G4",
-              "midi": 67,
-              "finger": 2,
-              "is_melody": true
-            },
-            {
-              "spell": "Bb4",
-              "midi": 70,
-              "finger": 4,
-              "is_melody": true
-            }
-          ]
         }
       ],
       "bass_events": [
@@ -5165,8 +5168,8 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "G2",
-              "midi": 43,
+              "spell": "D2",
+              "midi": 38,
               "finger": 5
             }
           ]
@@ -5179,13 +5182,13 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "G3",
-              "midi": 55,
+              "spell": "F#3",
+              "midi": 54,
               "finger": 3
             },
             {
-              "spell": "Bb3",
-              "midi": 58,
+              "spell": "A3",
+              "midi": 57,
               "finger": 2
             },
             {
@@ -5237,8 +5240,8 @@
       "harmony": [
         {
           "start_tick": 0,
-          "chord_symbol": "Gm",
-          "roman_numeral": "i"
+          "chord_symbol": "D7",
+          "roman_numeral": "V7"
         },
         {
           "start_tick": 960,
@@ -5302,145 +5305,19 @@
             {
               "spell": "Bb4",
               "midi": 70,
-              "finger": 1,
+              "finger": 3,
               "is_melody": true
             },
             {
               "spell": "D5",
               "midi": 74,
-              "finger": 3,
+              "finger": 5,
               "is_melody": true
             }
           ]
         },
         {
           "start_tick": 360,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "C5",
-              "midi": 72,
-              "finger": 2,
-              "is_melody": true
-            },
-            {
-              "spell": "Eb5",
-              "midi": 75,
-              "finger": 4,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 480,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
-              "is_melody": true
-            },
-            {
-              "spell": "F#5",
-              "midi": 78,
-              "finger": 5,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 600,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "Eb5",
-              "midi": 75,
-              "finger": 2,
-              "is_melody": true
-            },
-            {
-              "spell": "G5",
-              "midi": 79,
-              "finger": 4,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 720,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
-              "is_melody": true
-            },
-            {
-              "spell": "F#5",
-              "midi": 78,
-              "finger": 5,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 840,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "C5",
-              "midi": 72,
-              "finger": 2,
-              "is_melody": true
-            },
-            {
-              "spell": "Eb5",
-              "midi": 75,
-              "finger": 4,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 960,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "Bb4",
-              "midi": 70,
-              "finger": 1,
-              "is_melody": true
-            },
-            {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 1080,
           "dur": "16th",
           "dotted": false,
           "is_rest": false,
@@ -5461,7 +5338,7 @@
           ]
         },
         {
-          "start_tick": 1200,
+          "start_tick": 480,
           "dur": "16th",
           "dotted": false,
           "is_rest": false,
@@ -5482,7 +5359,7 @@
           ]
         },
         {
-          "start_tick": 1320,
+          "start_tick": 600,
           "dur": "16th",
           "dotted": false,
           "is_rest": false,
@@ -5503,7 +5380,7 @@
           ]
         },
         {
-          "start_tick": 1440,
+          "start_tick": 720,
           "dur": "16th",
           "dotted": false,
           "is_rest": false,
@@ -5512,13 +5389,139 @@
             {
               "spell": "G4",
               "midi": 67,
-              "finger": 1,
+              "finger": 3,
               "is_melody": true
             },
             {
               "spell": "Bb4",
               "midi": 70,
+              "finger": 5,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 840,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "A4",
+              "midi": 69,
+              "finger": 1,
+              "is_melody": true
+            },
+            {
+              "spell": "C5",
+              "midi": 72,
               "finger": 3,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 960,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb4",
+              "midi": 70,
+              "finger": 2,
+              "is_melody": true
+            },
+            {
+              "spell": "D5",
+              "midi": 74,
+              "finger": 4,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1080,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "C5",
+              "midi": 72,
+              "finger": 3,
+              "is_melody": true
+            },
+            {
+              "spell": "Eb5",
+              "midi": 75,
+              "finger": 5,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1200,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "D5",
+              "midi": 74,
+              "finger": 2,
+              "is_melody": true
+            },
+            {
+              "spell": "F#5",
+              "midi": 78,
+              "finger": 4,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1320,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Eb5",
+              "midi": 75,
+              "finger": 3,
+              "is_melody": true
+            },
+            {
+              "spell": "G5",
+              "midi": 79,
+              "finger": 5,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "D5",
+              "midi": 74,
+              "finger": 2,
+              "is_melody": true
+            },
+            {
+              "spell": "F#5",
+              "midi": 78,
+              "finger": 4,
               "is_melody": true
             }
           ]
@@ -5531,15 +5534,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "A4",
-              "midi": 69,
-              "finger": 2,
+              "spell": "C5",
+              "midi": 72,
+              "finger": 3,
               "is_melody": true
             },
             {
-              "spell": "C5",
-              "midi": 72,
-              "finger": 4,
+              "spell": "Eb5",
+              "midi": 75,
+              "finger": 5,
               "is_melody": true
             }
           ]
@@ -5554,13 +5557,13 @@
             {
               "spell": "Bb4",
               "midi": 70,
-              "finger": 1,
+              "finger": 2,
               "is_melody": true
             },
             {
               "spell": "D5",
               "midi": 74,
-              "finger": 3,
+              "finger": 4,
               "is_melody": true
             }
           ]
@@ -5573,15 +5576,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "G4",
-              "midi": 67,
-              "finger": 2,
+              "spell": "A4",
+              "midi": 69,
+              "finger": 1,
               "is_melody": true
             },
             {
-              "spell": "Bb4",
-              "midi": 70,
-              "finger": 4,
+              "spell": "C5",
+              "midi": 72,
+              "finger": 3,
               "is_melody": true
             }
           ]
@@ -5634,8 +5637,8 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "D2",
-              "midi": 38,
+              "spell": "D3",
+              "midi": 50,
               "finger": 5
             }
           ]
@@ -5717,14 +5720,14 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "A4",
-              "midi": 69,
+              "spell": "G#4",
+              "midi": 68,
               "finger": 2,
               "is_melody": true
             },
             {
-              "spell": "C5",
-              "midi": 72,
+              "spell": "B4",
+              "midi": 71,
               "finger": 4,
               "is_melody": true
             }
@@ -5738,15 +5741,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "Bb4",
-              "midi": 70,
-              "finger": 1,
+              "spell": "A4",
+              "midi": 69,
+              "finger": 3,
               "is_melody": true
             },
             {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
+              "spell": "C5",
+              "midi": 72,
+              "finger": 5,
               "is_melody": true
             }
           ]
@@ -5759,15 +5762,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "C5",
-              "midi": 72,
-              "finger": 2,
+              "spell": "Bb4",
+              "midi": 70,
+              "finger": 1,
               "is_melody": true
             },
             {
-              "spell": "Eb5",
-              "midi": 75,
-              "finger": 4,
+              "spell": "Db5",
+              "midi": 73,
+              "finger": 3,
               "is_melody": true
             }
           ]
@@ -5780,15 +5783,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
+              "spell": "B4",
+              "midi": 71,
+              "finger": 2,
               "is_melody": true
             },
             {
-              "spell": "F#5",
-              "midi": 78,
-              "finger": 5,
+              "spell": "D5",
+              "midi": 74,
+              "finger": 4,
               "is_melody": true
             }
           ]
@@ -5801,15 +5804,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "Eb5",
-              "midi": 75,
-              "finger": 2,
+              "spell": "C5",
+              "midi": 72,
+              "finger": 3,
               "is_melody": true
             },
             {
-              "spell": "G5",
-              "midi": 79,
-              "finger": 4,
+              "spell": "Eb5",
+              "midi": 75,
+              "finger": 5,
               "is_melody": true
             }
           ]
@@ -5822,15 +5825,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
+              "spell": "C#5",
+              "midi": 73,
+              "finger": 1,
               "is_melody": true
             },
             {
-              "spell": "F#5",
-              "midi": 78,
-              "finger": 5,
+              "spell": "E5",
+              "midi": 76,
+              "finger": 3,
               "is_melody": true
             }
           ]
@@ -5843,14 +5846,14 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "C5",
-              "midi": 72,
+              "spell": "D5",
+              "midi": 74,
               "finger": 2,
               "is_melody": true
             },
             {
-              "spell": "Eb5",
-              "midi": 75,
+              "spell": "F5",
+              "midi": 77,
               "finger": 4,
               "is_melody": true
             }
@@ -5864,14 +5867,14 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "Bb4",
-              "midi": 70,
+              "spell": "C#5",
+              "midi": 73,
               "finger": 1,
               "is_melody": true
             },
             {
-              "spell": "D5",
-              "midi": 74,
+              "spell": "E5",
+              "midi": 76,
               "finger": 3,
               "is_melody": true
             }
@@ -5885,21 +5888,105 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "A4",
-              "midi": 69,
-              "finger": 2,
+              "spell": "C5",
+              "midi": 72,
+              "finger": 3,
               "is_melody": true
             },
             {
-              "spell": "C5",
-              "midi": 72,
-              "finger": 4,
+              "spell": "Eb5",
+              "midi": 75,
+              "finger": 5,
               "is_melody": true
             }
           ]
         },
         {
           "start_tick": 1200,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "B4",
+              "midi": 71,
+              "finger": 2,
+              "is_melody": true
+            },
+            {
+              "spell": "D5",
+              "midi": 74,
+              "finger": 4,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1320,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb4",
+              "midi": 70,
+              "finger": 1,
+              "is_melody": true
+            },
+            {
+              "spell": "Db5",
+              "midi": 73,
+              "finger": 3,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "A4",
+              "midi": 69,
+              "finger": 3,
+              "is_melody": true
+            },
+            {
+              "spell": "C5",
+              "midi": 72,
+              "finger": 5,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1560,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab4",
+              "midi": 68,
+              "finger": 2,
+              "is_melody": true
+            },
+            {
+              "spell": "Cb5",
+              "midi": 71,
+              "finger": 4,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1680,
           "dur": "16th",
           "dotted": false,
           "is_rest": false,
@@ -5920,7 +6007,7 @@
           ]
         },
         {
-          "start_tick": 1320,
+          "start_tick": 1800,
           "dur": "16th",
           "dotted": false,
           "is_rest": false,
@@ -5939,90 +6026,6 @@
               "is_melody": true
             }
           ]
-        },
-        {
-          "start_tick": 1440,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "G4",
-              "midi": 67,
-              "finger": 1,
-              "is_melody": true
-            },
-            {
-              "spell": "Bb4",
-              "midi": 70,
-              "finger": 3,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 1560,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "A4",
-              "midi": 69,
-              "finger": 2,
-              "is_melody": true
-            },
-            {
-              "spell": "C5",
-              "midi": 72,
-              "finger": 4,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 1680,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "Bb4",
-              "midi": 70,
-              "finger": 1,
-              "is_melody": true
-            },
-            {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 1800,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "G4",
-              "midi": 67,
-              "finger": 2,
-              "is_melody": true
-            },
-            {
-              "spell": "Bb4",
-              "midi": 70,
-              "finger": 4,
-              "is_melody": true
-            }
-          ]
         }
       ],
       "bass_events": [
@@ -6034,8 +6037,8 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "G2",
-              "midi": 43,
+              "spell": "C2",
+              "midi": 36,
               "finger": 5
             }
           ]
@@ -6053,13 +6056,13 @@
               "finger": 3
             },
             {
-              "spell": "Bb3",
-              "midi": 58,
+              "spell": "C4",
+              "midi": 60,
               "finger": 2
             },
             {
-              "spell": "D4",
-              "midi": 62,
+              "spell": "Eb4",
+              "midi": 63,
               "finger": 1
             }
           ]
@@ -6091,13 +6094,13 @@
               "finger": 3
             },
             {
-              "spell": "C4",
-              "midi": 60,
+              "spell": "A3",
+              "midi": 57,
               "finger": 2
             },
             {
-              "spell": "D4",
-              "midi": 62,
+              "spell": "C4",
+              "midi": 60,
               "finger": 1
             }
           ]
@@ -6106,8 +6109,8 @@
       "harmony": [
         {
           "start_tick": 0,
-          "chord_symbol": "Gm",
-          "roman_numeral": "i"
+          "chord_symbol": "Cm",
+          "roman_numeral": "iv"
         },
         {
           "start_tick": 960,
@@ -6171,145 +6174,19 @@
             {
               "spell": "Bb4",
               "midi": 70,
-              "finger": 1,
+              "finger": 3,
               "is_melody": true
             },
             {
               "spell": "D5",
               "midi": 74,
-              "finger": 3,
+              "finger": 5,
               "is_melody": true
             }
           ]
         },
         {
           "start_tick": 360,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "C5",
-              "midi": 72,
-              "finger": 2,
-              "is_melody": true
-            },
-            {
-              "spell": "Eb5",
-              "midi": 75,
-              "finger": 4,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 480,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
-              "is_melody": true
-            },
-            {
-              "spell": "F#5",
-              "midi": 78,
-              "finger": 5,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 600,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "Eb5",
-              "midi": 75,
-              "finger": 2,
-              "is_melody": true
-            },
-            {
-              "spell": "G5",
-              "midi": 79,
-              "finger": 4,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 720,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
-              "is_melody": true
-            },
-            {
-              "spell": "F#5",
-              "midi": 78,
-              "finger": 5,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 840,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "C5",
-              "midi": 72,
-              "finger": 2,
-              "is_melody": true
-            },
-            {
-              "spell": "Eb5",
-              "midi": 75,
-              "finger": 4,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 960,
-          "dur": "16th",
-          "dotted": false,
-          "is_rest": false,
-          "voice": 0,
-          "notes": [
-            {
-              "spell": "Bb4",
-              "midi": 70,
-              "finger": 1,
-              "is_melody": true
-            },
-            {
-              "spell": "D5",
-              "midi": 74,
-              "finger": 3,
-              "is_melody": true
-            }
-          ]
-        },
-        {
-          "start_tick": 1080,
           "dur": "16th",
           "dotted": false,
           "is_rest": false,
@@ -6330,7 +6207,7 @@
           ]
         },
         {
-          "start_tick": 1200,
+          "start_tick": 480,
           "dur": "16th",
           "dotted": false,
           "is_rest": false,
@@ -6351,7 +6228,7 @@
           ]
         },
         {
-          "start_tick": 1320,
+          "start_tick": 600,
           "dur": "16th",
           "dotted": false,
           "is_rest": false,
@@ -6372,7 +6249,7 @@
           ]
         },
         {
-          "start_tick": 1440,
+          "start_tick": 720,
           "dur": "16th",
           "dotted": false,
           "is_rest": false,
@@ -6381,13 +6258,139 @@
             {
               "spell": "G4",
               "midi": 67,
-              "finger": 1,
+              "finger": 3,
               "is_melody": true
             },
             {
               "spell": "Bb4",
               "midi": 70,
+              "finger": 5,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 840,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "A4",
+              "midi": 69,
+              "finger": 1,
+              "is_melody": true
+            },
+            {
+              "spell": "C5",
+              "midi": 72,
               "finger": 3,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 960,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb4",
+              "midi": 70,
+              "finger": 2,
+              "is_melody": true
+            },
+            {
+              "spell": "D5",
+              "midi": 74,
+              "finger": 4,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1080,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "C5",
+              "midi": 72,
+              "finger": 3,
+              "is_melody": true
+            },
+            {
+              "spell": "Eb5",
+              "midi": 75,
+              "finger": 5,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1200,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "D5",
+              "midi": 74,
+              "finger": 2,
+              "is_melody": true
+            },
+            {
+              "spell": "F#5",
+              "midi": 78,
+              "finger": 4,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1320,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Eb5",
+              "midi": 75,
+              "finger": 3,
+              "is_melody": true
+            },
+            {
+              "spell": "G5",
+              "midi": 79,
+              "finger": 5,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "16th",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "D5",
+              "midi": 74,
+              "finger": 2,
+              "is_melody": true
+            },
+            {
+              "spell": "F#5",
+              "midi": 78,
+              "finger": 4,
               "is_melody": true
             }
           ]
@@ -6400,15 +6403,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "A4",
-              "midi": 69,
-              "finger": 2,
+              "spell": "C5",
+              "midi": 72,
+              "finger": 3,
               "is_melody": true
             },
             {
-              "spell": "C5",
-              "midi": 72,
-              "finger": 4,
+              "spell": "Eb5",
+              "midi": 75,
+              "finger": 5,
               "is_melody": true
             }
           ]
@@ -6423,13 +6426,13 @@
             {
               "spell": "Bb4",
               "midi": 70,
-              "finger": 1,
+              "finger": 2,
               "is_melody": true
             },
             {
               "spell": "D5",
               "midi": 74,
-              "finger": 3,
+              "finger": 4,
               "is_melody": true
             }
           ]
@@ -6442,15 +6445,15 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "G4",
-              "midi": 67,
-              "finger": 2,
+              "spell": "A4",
+              "midi": 69,
+              "finger": 1,
               "is_melody": true
             },
             {
-              "spell": "Bb4",
-              "midi": 70,
-              "finger": 4,
+              "spell": "C5",
+              "midi": 72,
+              "finger": 3,
               "is_melody": true
             }
           ]
@@ -6465,8 +6468,8 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "G2",
-              "midi": 43,
+              "spell": "Eb2",
+              "midi": 39,
               "finger": 5
             }
           ]
@@ -6489,8 +6492,8 @@
               "finger": 2
             },
             {
-              "spell": "D4",
-              "midi": 62,
+              "spell": "Eb4",
+              "midi": 63,
               "finger": 1
             }
           ]
@@ -6503,8 +6506,8 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "D2",
-              "midi": 38,
+              "spell": "C2",
+              "midi": 36,
               "finger": 5
             }
           ]
@@ -6517,8 +6520,8 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "F#3",
-              "midi": 54,
+              "spell": "G3",
+              "midi": 55,
               "finger": 3
             },
             {
@@ -6527,8 +6530,8 @@
               "finger": 2
             },
             {
-              "spell": "D4",
-              "midi": 62,
+              "spell": "Eb4",
+              "midi": 63,
               "finger": 1
             }
           ]
@@ -6537,13 +6540,13 @@
       "harmony": [
         {
           "start_tick": 0,
-          "chord_symbol": "Gm",
-          "roman_numeral": "i"
+          "chord_symbol": "Eb",
+          "roman_numeral": "VI"
         },
         {
           "start_tick": 960,
-          "chord_symbol": "D7",
-          "roman_numeral": "V7"
+          "chord_symbol": "Cm",
+          "roman_numeral": "iv"
         }
       ],
       "dynamics": [
@@ -6608,6 +6611,11 @@
               "finger": 5
             },
             {
+              "spell": "D3",
+              "midi": 50,
+              "finger": 2
+            },
+            {
               "spell": "G3",
               "midi": 55,
               "finger": 1
@@ -6630,12 +6638,12 @@
   ],
   "phrases": [
     {
-      "label": "Double-Thirds Scales (Bars 1-8)",
+      "label": "Diatonic & Chromatic Thirds (Bars 1-8)",
       "start_bar": 0,
       "end_bar": 7
     },
     {
-      "label": "Coda Velocity Drive (Bars 9-16)",
+      "label": "Coda-Speed Double-Note Surge (Bars 9-16)",
       "start_bar": 8,
       "end_bar": 15
     }
@@ -6651,11 +6659,108 @@
     {
       "start_bar": 8,
       "start_tick": 0,
-      "end_bar": 15,
+      "end_bar": 14,
       "end_tick": 1920,
       "treble": true
     }
   ],
-  "pedals": [],
+  "pedals": [
+    {
+      "start_bar": 0,
+      "start_tick": 0,
+      "end_bar": 0,
+      "end_tick": 960
+    },
+    {
+      "start_bar": 1,
+      "start_tick": 0,
+      "end_bar": 1,
+      "end_tick": 960
+    },
+    {
+      "start_bar": 2,
+      "start_tick": 0,
+      "end_bar": 2,
+      "end_tick": 960
+    },
+    {
+      "start_bar": 3,
+      "start_tick": 0,
+      "end_bar": 3,
+      "end_tick": 960
+    },
+    {
+      "start_bar": 4,
+      "start_tick": 0,
+      "end_bar": 4,
+      "end_tick": 960
+    },
+    {
+      "start_bar": 5,
+      "start_tick": 0,
+      "end_bar": 5,
+      "end_tick": 960
+    },
+    {
+      "start_bar": 6,
+      "start_tick": 0,
+      "end_bar": 6,
+      "end_tick": 960
+    },
+    {
+      "start_bar": 7,
+      "start_tick": 0,
+      "end_bar": 7,
+      "end_tick": 960
+    },
+    {
+      "start_bar": 8,
+      "start_tick": 0,
+      "end_bar": 8,
+      "end_tick": 960
+    },
+    {
+      "start_bar": 9,
+      "start_tick": 0,
+      "end_bar": 9,
+      "end_tick": 960
+    },
+    {
+      "start_bar": 10,
+      "start_tick": 0,
+      "end_bar": 10,
+      "end_tick": 960
+    },
+    {
+      "start_bar": 11,
+      "start_tick": 0,
+      "end_bar": 11,
+      "end_tick": 960
+    },
+    {
+      "start_bar": 12,
+      "start_tick": 0,
+      "end_bar": 12,
+      "end_tick": 960
+    },
+    {
+      "start_bar": 13,
+      "start_tick": 0,
+      "end_bar": 13,
+      "end_tick": 960
+    },
+    {
+      "start_bar": 14,
+      "start_tick": 0,
+      "end_bar": 14,
+      "end_tick": 960
+    },
+    {
+      "start_bar": 15,
+      "start_tick": 0,
+      "end_bar": 15,
+      "end_tick": 960
+    }
+  ],
   "ottavas": []
 }
