@@ -287,6 +287,38 @@
           "chords": ["Cm", "Fm", "G7", "Cm"]
         }
       ]
+    },
+    {
+      "tier": 10,
+      "title": "Tier 10 Chapter Guide: Mastering Ballade No. 1, Op. 23",
+      "subtitle": "Complete Dramatic Arch Form, Tonal Architecture & Conservatory Rehearsal Strategy",
+      "reading_time": "3 min read",
+      "sections": [
+        {
+          "heading": "1. The Grand Arch: Gm -> Eb -> Am -> A -> Eb -> Gm",
+          "body": "Chopin's Ballade No. 1 is a 264-bar epic told across shifting keys and meters. The 4/4 Neapolitan Largo (mm. 1-7) opens into the 6/4 G-minor Moderato (mm. 8-35) and Agitato storm (mm. 36-67), then blossoms into the luminous Eb-major Meno Mosso (mm. 68-93), surges through A minor (mm. 94-105) to the Eb ff climax (mm. 106-125), dances in A-major Scherzando, and plunges into the 2/2 Presto con fuoco Coda."
+        },
+        {
+          "heading": "2. Rehearsal Strategy: Skeleton -> Phrases -> Speed Lab -> Seams",
+          "body": "Never play straight through from Bar 1 to Bar 264 on autopilot. Map each module in Chord Skeleton mode first, isolate dense trouble spots with Bars A-B looping and Speed Lab '4+1 Bursts', and test your retention with Memory Fade."
+        },
+        {
+          "heading": "3. Voicing, Pedaling & Rubato Restraint",
+          "body": "Save your loudest ff for the true structural peaks (mm. 106-125 and the Presto Coda). Keep the Meno Mosso sotto voce and clear the damper pedal cleanly on every harmonic shift."
+        }
+      ],
+      "audio_examples": [
+        {
+          "label": "Op. 23 Tonal Pillars (Largo bII6 -> Moderato i -> Meno Mosso VI)",
+          "caption": "Ab/C -> D7 -> Gm -> Bb7 -> Eb",
+          "chords": ["Ab/C", "D7", "Gm", "Bb7", "Eb"]
+        },
+        {
+          "label": "Op. 23 Development Pivot & Grand Climax",
+          "caption": "Am -> E7 -> Dm -> Bb7 -> Eb",
+          "chords": ["Am", "E7", "Dm", "Bb7", "Eb"]
+        }
+      ]
     }
   ]
 }

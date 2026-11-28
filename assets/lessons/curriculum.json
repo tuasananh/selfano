@@ -53,6 +53,12 @@
       "title": "Tier 9 - Chopin Technique Lab & Etude Excerpts",
       "subtitle": "Henle 6-7 Mechanical Toolkit",
       "focus": "6:4 sextuplet voicing, 3:2 polyrhythms, LH 16th torrents, octaves & double-thirds"
+    },
+    {
+      "tier": 10,
+      "title": "Tier 10 - Summit: Chopin Ballade No. 1 in G Minor, Op. 23",
+      "subtitle": "Complete Urtext Concert Mastery",
+      "focus": "Full 264-bar dramatic arch, bII6 Largo, 6/4 barcarolle, Eb cantabile, Presto Coda"
     }
   ],
   "lessons": [
@@ -97,6 +103,11 @@
     "t9_02",
     "t9_03",
     "t9_04",
-    "t9_05"
+    "t9_05",
+    "t10_01",
+    "t10_02",
+    "t10_03",
+    "t10_04",
+    "t10_05"
   ]
 }
