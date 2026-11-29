@@ -417,6 +417,10 @@ validate_lesson_score(const LessonScore& score);
 [[nodiscard]] std::vector<LessonPhrase> auto_partition_phrases(std::size_t bar_count);
 [[nodiscard]] std::vector<LessonPhrase> effective_phrases(const LessonScore& score);
 
+[[nodiscard]] std::expected<LessonScore, std::string>
+build_seam_practice_score(const LessonScore& current, const LessonScore& next,
+                          std::size_t tail_bars = 4U, std::size_t head_bars = 4U);
+
 [[nodiscard]] std::string lesson_score_to_json(const LessonScore& score);
 [[nodiscard]] std::expected<LessonScore, std::string>
 lesson_score_from_json(std::string_view json_text);

@@ -53,6 +53,7 @@ struct LessonViewActions {
   std::optional<std::size_t> launch_trouble_spot_index{};
   std::string hud_toast{};
   std::optional<std::pair<std::string, core::SrsRating>> completed_memory_srs_review{};
+  std::optional<std::pair<std::string, std::string>> launch_seam_practice{};
 };
 
 class LessonView {
@@ -60,6 +61,7 @@ public:
   LessonView() = default;
 
   void load_lesson(const core::LessonScore& score, const core::LessonProgress& progress);
+  void load_seam_practice(const core::LessonScore& seam_score, std::string next_lesson_id);
   void launch_trouble_spot_drill(const core::LessonScore& score,
                                  const core::LessonProgress& progress,
                                  const core::TroubleSpotCard& card);
@@ -186,6 +188,7 @@ private:
   std::string linked_srs_card_id_{};
   std::optional<std::pair<std::string, core::SrsRating>> pending_memory_srs_review_{};
   bool pending_open_settings_{false};
+  std::optional<std::string> seam_next_lesson_id_{};
 };
 
 } // namespace selfano::ui

@@ -145,8 +145,30 @@ void LessonView::load_lesson(const core::LessonScore& score, const core::LessonP
   pending_memory_srs_review_.reset();
   last_run_summary_.reset();
   active_harmony_explanation_.reset();
+  seam_next_lesson_id_.reset();
   active_tab_ = step.open_learn_brief ? LessonViewTab::Learn : LessonViewTab::Practice;
   engine_.load_score(score, step.target_config);
+}
+
+void LessonView::load_seam_practice(const core::LessonScore& seam_score,
+                                    std::string next_lesson_id) {
+  just_mastered_banner_ = false;
+  show_post_run_coach_ = false;
+  coach_focus_bar_.reset();
+  last_loop_accuracy_.reset();
+  trouble_spot_saved_for_run_ = false;
+  linked_srs_card_id_.clear();
+  pending_memory_srs_review_.reset();
+  last_run_summary_.reset();
+  active_harmony_explanation_.reset();
+  seam_next_lesson_id_ = std::move(next_lesson_id);
+  active_tab_ = LessonViewTab::Practice;
+
+  core::LessonConfig cfg{};
+  cfg.practice_mode = core::LessonPracticeMode::WaitForNote;
+  cfg.hand_mode = core::LessonHandMode::HandsTogether;
+  cfg.tempo_step = core::TempoLadderStep::Slow60;
+  engine_.load_score(seam_score, cfg);
 }
 
 void LessonView::launch_trouble_spot_drill(const core::LessonScore& score,
@@ -1332,8 +1354,13 @@ void LessonView::draw_result(const core::LessonLibrary& library,
                              std::int64_t today_epoch_day, LessonViewActions& actions) {
   const auto& score = engine_.score();
   const auto next = core::suggest_next_practice_step(score, progress);
+  const auto tier10_next = (score.meta.tier == 10U && !seam_next_lesson_id_.has_value())
+                               ? library.next_lesson_id(score.meta.id)
+                               : std::nullopt;
   const auto next_lesson =
-      just_mastered_banner_ ? library.next_lesson_id(score.meta.id) : std::nullopt;
+      seam_next_lesson_id_.has_value()
+          ? seam_next_lesson_id_
+          : (just_mastered_banner_ ? library.next_lesson_id(score.meta.id) : std::nullopt);
   const bool clean =
       last_run_summary_ &&
       last_run_summary_->accuracy >=
@@ -1536,6 +1563,21 @@ void LessonView::draw_result(const core::LessonLibrary& library,
     if (pill_button("Try again##coach_retry", ButtonTone::Secondary, IconId::Refresh)) {
       reset_phrase();
       actions.stop_all_playback = true;
+    }
+  }
+  if (tier10_next.has_value()) {
+    if (const auto* nxt_sc = library.find_lesson(*tier10_next);
+        nxt_sc != nullptr && nxt_sc->meta.tier == 10U) {
+      if (ImGui::GetItemRectMax().x + 8.0f * scale + 178.0f * scale <= row_right) {
+        ImGui::SameLine(0.0f, 8.0f * scale);
+      }
+      if (pill_button("Practice Seam (8 bars)##coach_seam", ButtonTone::SoftAccent,
+                      IconId::Layers)) {
+        actions.launch_seam_practice = {score.meta.id, *tier10_next};
+        show_post_run_coach_ = false;
+        coach_focus_bar_.reset();
+        actions.stop_all_playback = true;
+      }
     }
   }
   if (ImGui::GetItemRectMax().x + 8.0f * scale + 126.0f * scale <= row_right) {
