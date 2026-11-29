@@ -1,6 +1,6 @@
 # Phase 36: Tier 10B — Chopin *Ballade No. 1, Op. 23* Second Half, Coda & Seam Stitching (Urtext mm. 126–264)
 
-**Status:** `[ ] Planned` (Depends on Phase 35 — Track D: Missing Middle to Ballade No. 1)  
+**Status:** `[x] Complete` (Depends on Phase 35 — Track D: Missing Middle to Ballade No. 1)  
 **Goal:** Complete the entire 264-measure Urtext **Chopin *Ballade No. 1 in G Minor, Op. 23*** by authoring **mm. 126–264** across **5 sequenced modules** (the *A-major Scherzando waltz*, *Più animato* filigree, *Grand Return*, and the legendary *Presto con fuoco Coda*), plus a lightweight **Section Seam-Stitching / Continuous Run** flow linking Tier 10 modules end-to-end.
 
 **Required Skills:** `spec-phase-workflow`, `cpp23-tdd`, `music-notation-imgui`, `apple-hig-imgui`, `verification-and-review`
@@ -47,3 +47,14 @@ With mm. 126–264 authored, fingered, harmonically mapped, and paired with Spee
 3. Live Chromium CDP verification on `build/web-release` passes with **0 console errors, 0 JS/WASM exceptions, 0 HTTP errors** on `t10_09` and `t10_10`.
 4. `src/core/` purity check returns 0 matches; `clang-format --dry-run --Werror` clean.
 5. Headless Light & Dark screenshots verify crisp engraving on *Scherzando* leaps and *Presto con fuoco* Coda passages with zero collisions.
+
+---
+
+## 5. Verification Evidence
+
+- **`cmake --build --preset native-debug`:** Compiled cleanly with **0 warnings** under `-Wall -Wextra -Wpedantic`.
+- **`ctest --preset native-debug --output-on-failure`:** **140/140** Catch2 test cases passed (100%), validating all **52 lessons**, **10 tiers**, **10 Tier Chapter Guides**, **51 sequential hops** (`t1_01` → `t10_10`), contiguous `bar_number` `1..264` across `t10_01..t10_10`, and all **9 adjacent Tier 10 seam-practice scores** (`build_seam_practice_score`).
+- **`emcmake cmake --preset web-release && cmake --build --preset web-release`:** Compiled cleanly with **0 warnings**, bundling `curriculum.json`, `tier_guides.json`, and all 52 lesson JSON files (`t1_01.json..t10_10.json`) into `selfano.data`.
+- **Live Headless Chromium CDP (`build/web-release`):** Verified `54` lesson/manifest files in Emscripten VirtualFS and smooth WebGL rendering on `t10_09` (*Presto con Fuoco Coda Part 1*) and `t10_10` (*Presto Coda Finale mm. 242–264*) with **0 console errors, 0 JS/WASM exceptions, and 0 HTTP errors**.
+- **Code Hygiene:** `src/core/` purity grep returned **0 matches**; `clang-format --dry-run --Werror` clean across `src/` and `tests/`.
+- **Visual Inspection:** Headless Light & Dark PNG screenshots verified crisp engraving on `t10_06` (*Scherzando* waltz leaps), `t10_09` (*Presto con fuoco* `2/2` Coda), `t10_10` (`ff` double-octave Finale), and `t10_08` post-run `"Practice Seam (8 bars)"` coach button.
