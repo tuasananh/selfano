@@ -38,15 +38,15 @@ namespace {
 
 } // namespace
 
-TEST_CASE("LessonLibrary loads and validates all 47 built-in curriculum lessons",
+TEST_CASE("LessonLibrary loads and validates all 52 built-in curriculum lessons",
           "[lesson_library]") {
   LessonLibrary lib;
   const auto res = lib.load_built_in_from_directory(source_lessons_dir());
   REQUIRE(res.has_value());
   REQUIRE(lib.tiers().size() == 10U);
-  REQUIRE(lib.built_in_lessons().size() == 47U);
+  REQUIRE(lib.built_in_lessons().size() == 52U);
 
-  constexpr std::array<std::size_t, 10> kExpectedPerTier{{5U, 5U, 5U, 5U, 4U, 4U, 5U, 4U, 5U, 5U}};
+  constexpr std::array<std::size_t, 10> kExpectedPerTier{{5U, 5U, 5U, 5U, 4U, 4U, 5U, 4U, 5U, 10U}};
   for (std::uint8_t tier = 1; tier <= 10; ++tier) {
     const auto in_tier = lib.lessons_in_tier(tier);
     REQUIRE(in_tier.size() == kExpectedPerTier[tier - 1U]);
@@ -294,15 +294,15 @@ TEST_CASE("LessonLibrary loads and validates all 47 built-in curriculum lessons"
   REQUIRE(t103 != nullptr);
   REQUIRE(t103->meta.title != "Natural Minor Lament");
 
-  // Full next_lesson_id progression from t1_01 to t10_05 (46 hops)
+  // Full next_lesson_id progression from t1_01 to t10_10 (51 hops)
   std::string cur = "t1_01";
   std::size_t hops = 0;
   while (const auto nxt = lib.next_lesson_id(cur)) {
     cur = *nxt;
     ++hops;
   }
-  REQUIRE(hops == 46U);
-  REQUIRE(cur == "t10_05");
+  REQUIRE(hops == 51U);
+  REQUIRE(cur == "t10_10");
 
   // Tier 7 specific invariants (extended 24-52 bar forms, 3/8 meter, 16th-note velocity)
   for (const auto* l : lib.lessons_in_tier(7U)) {
@@ -376,9 +376,11 @@ TEST_CASE("LessonLibrary loads and validates all 47 built-in curriculum lessons"
   REQUIRE(t904 != nullptr);
   REQUIRE(t904->measures[0].treble_events[0].notes.size() == 2U);
 
-  // Tier 10A Ballade No. 1 Op. 23 First Half: contiguous Urtext bar numbering 1..125
+  // Tier 10 Complete Ballade No. 1 Op. 23: contiguous Urtext bar numbering 1..264 & 9 seam scores
   std::uint32_t expected_bar = 1U;
-  for (const char* id : {"t10_01", "t10_02", "t10_03", "t10_04", "t10_05"}) {
+  const std::array<const char*, 10> t10_ids{{"t10_01", "t10_02", "t10_03", "t10_04", "t10_05",
+                                             "t10_06", "t10_07", "t10_08", "t10_09", "t10_10"}};
+  for (const char* id : t10_ids) {
     const auto* mod = lib.find_lesson(id);
     REQUIRE(mod != nullptr);
     for (const auto& m : mod->measures) {
@@ -386,7 +388,23 @@ TEST_CASE("LessonLibrary loads and validates all 47 built-in curriculum lessons"
       ++expected_bar;
     }
   }
-  REQUIRE(expected_bar == 126U);
+  REQUIRE(expected_bar == 265U);
+
+  for (std::size_t i = 0; i + 1U < t10_ids.size(); ++i) {
+    const auto* a = lib.find_lesson(t10_ids[i]);
+    const auto* b = lib.find_lesson(t10_ids[i + 1U]);
+    REQUIRE(a != nullptr);
+    REQUIRE(b != nullptr);
+    const auto seam = build_seam_practice_score(*a, *b, 4U, 4U);
+    REQUIRE(seam.has_value());
+    REQUIRE(seam->measures.size() == 8U);
+    REQUIRE(validate_lesson_score(*seam).has_value());
+    LessonEngine seam_eng;
+    seam_eng.load_score(*seam, LessonConfig{.practice_mode = LessonPracticeMode::WaitForNote,
+                                            .hand_mode = LessonHandMode::HandsTogether});
+    REQUIRE_FALSE(seam_eng.targets().empty());
+    REQUIRE_FALSE(seam_eng.build_demo_playback().empty());
+  }
 
   const auto* t1001 = lib.find_lesson("t10_01");
   REQUIRE(t1001 != nullptr);
@@ -476,16 +494,16 @@ TEST_CASE("LessonLibrary sequential previous/next stepping and positions", "[les
   LessonLibrary lib;
   REQUIRE(lib.load_built_in_from_directory(source_lessons_dir()).has_value());
 
-  SECTION("Built-in 47-lesson track boundaries and reverse round-trip") {
+  SECTION("Built-in 52-lesson track boundaries and reverse round-trip") {
     CHECK_FALSE(lib.previous_lesson_id("t1_01").has_value());
     CHECK(lib.lesson_position("t1_01") ==
-          LessonPosition{.index = 1U, .total = 47U, .is_imported = false});
+          LessonPosition{.index = 1U, .total = 52U, .is_imported = false});
 
-    CHECK_FALSE(lib.next_lesson_id("t10_05").has_value());
-    CHECK(lib.lesson_position("t10_05") ==
-          LessonPosition{.index = 47U, .total = 47U, .is_imported = false});
+    CHECK_FALSE(lib.next_lesson_id("t10_10").has_value());
+    CHECK(lib.lesson_position("t10_10") ==
+          LessonPosition{.index = 52U, .total = 52U, .is_imported = false});
 
-    std::string cur = "t10_05";
+    std::string cur = "t10_10";
     std::size_t hops = 0U;
     while (const auto prev = lib.previous_lesson_id(cur)) {
       const auto round_trip_next = lib.next_lesson_id(*prev);
@@ -494,11 +512,11 @@ TEST_CASE("LessonLibrary sequential previous/next stepping and positions", "[les
       cur = *prev;
       ++hops;
     }
-    CHECK(hops == 46U);
+    CHECK(hops == 51U);
     CHECK(cur == "t1_01");
 
     const auto mid_pos = lib.lesson_position("t3_01");
-    CHECK(mid_pos == LessonPosition{.index = 11U, .total = 47U, .is_imported = false});
+    CHECK(mid_pos == LessonPosition{.index = 11U, .total = 52U, .is_imported = false});
   }
 
   SECTION("Single and multi-item My Books track never bleeds into built-ins") {
@@ -519,7 +537,7 @@ TEST_CASE("LessonLibrary sequential previous/next stepping and positions", "[les
     CHECK_FALSE(lib.next_lesson_id("imp_1").has_value());
     CHECK(lib.lesson_position("imp_1") ==
           LessonPosition{.index = 1U, .total = 1U, .is_imported = true});
-    CHECK_FALSE(lib.next_lesson_id("t10_05").has_value());
+    CHECK_FALSE(lib.next_lesson_id("t10_10").has_value());
 
     lib.add_or_replace_lesson(make_imp("imp_2", "Book Two"));
     lib.add_or_replace_lesson(make_imp("imp_3", "Book Three"));
@@ -537,7 +555,7 @@ TEST_CASE("LessonLibrary sequential previous/next stepping and positions", "[les
           LessonPosition{.index = 2U, .total = 3U, .is_imported = true});
     CHECK(lib.lesson_position("imp_3") ==
           LessonPosition{.index = 3U, .total = 3U, .is_imported = true});
-    CHECK_FALSE(lib.next_lesson_id("t10_05").has_value());
+    CHECK_FALSE(lib.next_lesson_id("t10_10").has_value());
   }
 
   SECTION("Unknown ID returns nullopt and zero position") {
