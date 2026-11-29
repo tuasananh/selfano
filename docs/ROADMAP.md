@@ -45,18 +45,18 @@ Live session state: [`docs/STATE.md`](./STATE.md)
 | **Phase 22** | Chopin Speed Lab: Rhythmic Alteration, `4+1` Bursts & Hand Blocking *(Track A)* | [phase-22-chopin-speed-lab-practice-methods.md](./phases/phase-22-chopin-speed-lab-practice-methods.md) | `[x] Complete` |
 | **Phase 23** | MIDI-Verified Memory Fade Mode *(Track A)* | [phase-23-midi-verified-memory-fade.md](./phases/phase-23-midi-verified-memory-fade.md) | `[x] Complete` |
 | **Phase 24** | Fine Subdivisions & Tuplets (`32nd`, Triplets, Quintuplets/Sextuplets) *(Track B)* | [phase-24-fine-subdivisions-and-tuplets.md](./phases/phase-24-fine-subdivisions-and-tuplets.md) | `[x] Complete` |
-| **Phase 25** | Grace Notes, Mid-Piece Clef Changes & `8va`/`8vb` Ottava *(Track B)* | [phase-25-grace-notes-clef-changes-and-ottava.md](./phases/phase-25-grace-notes-clef-changes-and-ottava.md) | `[ ] Planned` |
-| **Phase 26** | Multi-Section Tempo Maps, Rolled Chords & Elastic Rubato Mode *(Track B)* | [phase-26-tempo-maps-rolled-chords-and-rubato.md](./phases/phase-26-tempo-maps-rolled-chords-and-rubato.md) | `[ ] Planned` |
-| **Phase 27** | Automatic Harmonic Analyzer for Imported Scores *(Track B)* | [phase-27-auto-harmonic-analyzer-for-imports.md](./phases/phase-27-auto-harmonic-analyzer-for-imports.md) | `[ ] Planned` |
+| **Phase 25** | Grace Notes, Mid-Piece Clef Changes & `8va`/`8vb` Ottava *(Track B)* | [phase-25-grace-notes-clef-changes-and-ottava.md](./phases/phase-25-grace-notes-clef-changes-and-ottava.md) | `[x] Complete` |
+| **Phase 26** | Multi-Section Tempo Maps, Rolled Chords & Elastic Rubato Mode *(Track B)* | [phase-26-tempo-maps-rolled-chords-and-rubato.md](./phases/phase-26-tempo-maps-rolled-chords-and-rubato.md) | `[x] Complete` |
+| **Phase 27** | Automatic Harmonic Analyzer for Imported Scores *(Track B)* | [phase-27-auto-harmonic-analyzer-for-imports.md](./phases/phase-27-auto-harmonic-analyzer-for-imports.md) | `[x] Complete` |
 | **Phase 28** | Advanced Warm-Up Circuits & Printed Scale Fingerings *(Track C)* | [phase-28-advanced-warmups-and-scale-fingerings.md](./phases/phase-28-advanced-warmups-and-scale-fingerings.md) | `[x] Complete` |
 | **Phase 29** | MIDI Evenness, Thumb-Crossing & Dynamic Contour Coaching *(Track C)* | [phase-29-midi-evenness-and-dynamic-coaching.md](./phases/phase-29-midi-evenness-and-dynamic-coaching.md) | `[x] Complete` |
 | **Phase 30** | Tiered Multi-Meter Sight-Reading & Hybrid Micro-Corpus *(Track C)* | [phase-30-tiered-sight-reading-and-hybrid-corpus.md](./phases/phase-30-tiered-sight-reading-and-hybrid-corpus.md) | `[x] Complete` |
 | **Phase 31** | Harmonic Ear Training & Tier-Adaptive Autopilot *(Track C)* | [phase-31-harmonic-ear-training-and-adaptive-autopilot.md](./phases/phase-31-harmonic-ear-training-and-adaptive-autopilot.md) | `[x] Complete` |
-| **Phase 32** | Tier 7: Counterpoint & Classical Velocity (Henle 4–5) *(Track D)* | [phase-32-tier7-counterpoint-and-classical-velocity.md](./phases/phase-32-tier7-counterpoint-and-classical-velocity.md) | `[ ] Planned` |
-| **Phase 33** | Tier 8: Romantic Texture, Rubato & Wide LH Strides (Henle 5–6) *(Track D)* | [phase-33-tier8-romantic-texture-and-lh-strides.md](./phases/phase-33-tier8-romantic-texture-and-lh-strides.md) | `[ ] Planned` |
-| **Phase 34** | Tier 9: Chopin Technique Lab & Étude Excerpts (Henle 6–7) *(Track D)* | [phase-34-tier9-chopin-technique-lab-etudes.md](./phases/phase-34-tier9-chopin-technique-lab-etudes.md) | `[ ] Planned` |
-| **Phase 35** | Tier 10A: Chopin *Ballade No. 1, Op. 23* — First Half (mm. 1–125) *(Track D)* | [phase-35-tier10a-ballade-no1-first-half.md](./phases/phase-35-tier10a-ballade-no1-first-half.md) | `[ ] Planned` |
-| **Phase 36** | Tier 10B: Chopin *Ballade No. 1, Op. 23* — Second Half & Coda (mm. 126–264) *(Track D)* | [phase-36-tier10b-ballade-no1-second-half-and-coda.md](./phases/phase-36-tier10b-ballade-no1-second-half-and-coda.md) | `[ ] Planned` |
+| **Phase 32** | Tier 7: Counterpoint & Classical Velocity (Henle 4–5) *(Track D)* | [phase-32-tier7-counterpoint-and-classical-velocity.md](./phases/phase-32-tier7-counterpoint-and-classical-velocity.md) | `[x] Complete` |
+| **Phase 33** | Tier 8: Romantic Texture, Rubato & Wide LH Strides (Henle 5–6) *(Track D)* | [phase-33-tier8-romantic-texture-and-lh-strides.md](./phases/phase-33-tier8-romantic-texture-and-lh-strides.md) | `[x] Complete` |
+| **Phase 34** | Tier 9: Chopin Technique Lab & Étude Excerpts (Henle 6–7) *(Track D)* | [phase-34-tier9-chopin-technique-lab-etudes.md](./phases/phase-34-tier9-chopin-technique-lab-etudes.md) | `[x] Complete` |
+| **Phase 35** | Tier 10A: Chopin *Ballade No. 1, Op. 23* — First Half (mm. 1–125) *(Track D)* | [phase-35-tier10a-ballade-no1-first-half.md](./phases/phase-35-tier10a-ballade-no1-first-half.md) | `[x] Complete` |
+| **Phase 36** | Tier 10B: Chopin *Ballade No. 1, Op. 23* — Second Half & Coda (mm. 126–264) *(Track D)* | [phase-36-tier10b-ballade-no1-second-half-and-coda.md](./phases/phase-36-tier10b-ballade-no1-second-half-and-coda.md) | `[x] Complete` |
 
 ---
 
@@ -111,11 +111,11 @@ Phase 0 (Workflow/Repo)
   - [Phase 18 — Interactive Practice Strip, Visible Lesson Progress & Above-the-Fold Score Fit](./phases/phase-18-practice-bar-progress-and-viewport.md)
   - [Phase 19 — Non-Blocking Post-Run Coach & Upgraded Curriculum Browser](./phases/phase-19-post-run-coach-and-curriculum-browser.md)
   - [Phase 20 — Apple HIG Learn Brief, System Measure Numbers & Input Polish](./phases/phase-20-lesson-brief-and-score-ergonomics.md)
-- **Phases 21–36 (Planned — Conservatory Mastery & Full *Ballade No. 1, Op. 23*):**
+- **Phases 21–36 (Complete — Conservatory Mastery & Full *Ballade No. 1, Op. 23*):**
   - **Track A — Learning Speed Multipliers (Phases 21–23):**
-    - [Phase 21 — Micro-Increment Tempo Ramp & Trouble-Spot Micro-SRS](./phases/phase-21-tempo-ramp-and-trouble-spot-srs.md)
-    - [Phase 22 — Chopin Speed Lab (Rhythmic Alteration, `4+1` Bursts & Hand Blocking)](./phases/phase-22-chopin-speed-lab-practice-methods.md)
-    - [Phase 23 — MIDI-Verified Memory Fade Mode](./phases/phase-23-midi-verified-memory-fade.md)
+    - [x] [Phase 21 — Micro-Increment Tempo Ramp & Trouble-Spot Micro-SRS](./phases/phase-21-tempo-ramp-and-trouble-spot-srs.md)
+    - [x] [Phase 22 — Chopin Speed Lab (Rhythmic Alteration, `4+1` Bursts & Hand Blocking)](./phases/phase-22-chopin-speed-lab-practice-methods.md)
+    - [x] [Phase 23 — MIDI-Verified Memory Fade Mode](./phases/phase-23-midi-verified-memory-fade.md)
   - **Track B — Romantic Score & Importer Foundations (Phases 24–27):**
     - [x] [Phase 24 — Fine Subdivisions & Tuplets (`32nd`, Triplets, Quintuplets/Sextuplets)](./phases/phase-24-fine-subdivisions-and-tuplets.md)
     - [x] [Phase 25 — Grace Notes, Mid-Piece Clef Changes & `8va`/`8vb` Ottava](./phases/phase-25-grace-notes-clef-changes-and-ottava.md)
@@ -127,8 +127,8 @@ Phase 0 (Workflow/Repo)
     - [Phase 30 — Tiered Multi-Meter Sight-Reading & Hybrid Micro-Corpus](./phases/phase-30-tiered-sight-reading-and-hybrid-corpus.md)
     - [Phase 31 — Harmonic Ear Training & Tier-Adaptive Autopilot](./phases/phase-31-harmonic-ear-training-and-adaptive-autopilot.md)
   - **Track D — Curriculum Expansion: Missing Middle to Full *Ballade No. 1* (Phases 32–36):**
-    - [Phase 32 — Tier 7: Counterpoint & Classical Velocity (Henle 4–5)](./phases/phase-32-tier7-counterpoint-and-classical-velocity.md)
-    - [Phase 33 — Tier 8: Romantic Texture, Rubato & Wide LH Strides (Henle 5–6)](./phases/phase-33-tier8-romantic-texture-and-lh-strides.md)
-    - [Phase 34 — Tier 9: Chopin Technique Lab & Étude Excerpts (Henle 6–7)](./phases/phase-34-tier9-chopin-technique-lab-etudes.md)
-    - [Phase 35 — Tier 10A: Chopin *Ballade No. 1, Op. 23* — First Half (mm. 1–125)](./phases/phase-35-tier10a-ballade-no1-first-half.md)
-    - [Phase 36 — Tier 10B: Chopin *Ballade No. 1, Op. 23* — Second Half & Coda (mm. 126–264)](./phases/phase-36-tier10b-ballade-no1-second-half-and-coda.md)
+    - [x] [Phase 32 — Tier 7: Counterpoint & Classical Velocity (Henle 4–5)](./phases/phase-32-tier7-counterpoint-and-classical-velocity.md)
+    - [x] [Phase 33 — Tier 8: Romantic Texture, Rubato & Wide LH Strides (Henle 5–6)](./phases/phase-33-tier8-romantic-texture-and-lh-strides.md)
+    - [x] [Phase 34 — Tier 9: Chopin Technique Lab & Étude Excerpts (Henle 6–7)](./phases/phase-34-tier9-chopin-technique-lab-etudes.md)
+    - [x] [Phase 35 — Tier 10A: Chopin *Ballade No. 1, Op. 23* — First Half (mm. 1–125)](./phases/phase-35-tier10a-ballade-no1-first-half.md)
+    - [x] [Phase 36 — Tier 10B: Chopin *Ballade No. 1, Op. 23* — Second Half & Coda (mm. 126–264)](./phases/phase-36-tier10b-ballade-no1-second-half-and-coda.md)

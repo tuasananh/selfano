@@ -1,6 +1,6 @@
 # Phase 32: Tier 7 Curriculum — Counterpoint & Classical Velocity (Henle 4–5)
 
-**Status:** `[ ] Planned` (Depends on Phase 24 & Phase 25 — Track D: Missing Middle to Ballade No. 1)  
+**Status:** `[x] Complete` (Depends on Phase 24 & Phase 25 — Track D: Missing Middle to Ballade No. 1)  
 **Goal:** Begin bridging the gap from early-intermediate (Tier 6, Henle ~3.5) toward concert Chopin by authoring **Tier 7 (4–5 extended 24–40 bar Urtext/classical studies)** focused on full two-part Bach counterpoint, Classical sonata agility, and 16th-note finger velocity, complete with a **Tier 7 Chapter Guide** and automated musical-integrity verification.
 
 **Required Skills:** `spec-phase-workflow`, `cpp23-tdd`, `music-notation-imgui`, `verification-and-review`
@@ -46,3 +46,13 @@ Learners finishing Tier 6 have only played 8–17 bar excerpts and one 8-bar sni
 2. `emcmake cmake --preset web-release && cmake --build --preset web-release` compiles cleanly with **0 warnings**.
 3. `src/core/` purity check returns 0 matches; `clang-format --dry-run --Werror` clean.
 4. Headless Light & Dark screenshots confirm crisp 16th-note beaming, ornaments, fingerings, and scrollable Tier 7 browser layout with zero collisions.
+
+---
+
+## 5. Verification Evidence
+
+- `cmake --build --preset native-debug` compiled cleanly with **0 warnings** (`-Wall -Wextra -Wpedantic`).
+- `ctest --preset native-debug --output-on-failure` passed **139/139** test cases (100%), including `3/8` beam grouping (`staff_layout_tests.cpp`) and all 33 built-in lessons + 7 Tier Chapter Guides (`lesson_library_tests.cpp`).
+- `emcmake cmake --preset web-release && cmake --build --preset web-release` compiled cleanly with **0 warnings**, bundling `t7_01.json..t7_05.json` into `selfano.data`.
+- `src/core/` purity grep returned 0 matches; `clang-format --dry-run --Werror` clean across `src/` and `tests/`.
+- Headless Light & Dark screenshots inspected on `t7_01`, `t7_03`, `t7_04`, `--open-curriculum` (dynamic `T1..T7` filter), and `--chapter-guide 7`.

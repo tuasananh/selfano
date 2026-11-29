@@ -1088,6 +1088,22 @@ void AppController::draw_stage_body(core::AutopilotStage stage, double now_ms,
       lesson_view_.set_revision_context(false);
       (void)select_active_lesson(*lv_act.next_lesson_id, now_ms, true);
     }
+    if (lv_act.launch_seam_practice.has_value()) {
+      const auto& [cur_id, nxt_id] = *lv_act.launch_seam_practice;
+      const auto* cur_sc = lesson_library_.find_lesson(cur_id);
+      const auto* nxt_sc = lesson_library_.find_lesson(nxt_id);
+      if (cur_sc != nullptr && nxt_sc != nullptr) {
+        if (const auto seam = core::build_seam_practice_score(*cur_sc, *nxt_sc, 4U, 4U);
+            seam.has_value()) {
+          for (const auto& act : playback_scheduler_.panic_all_notes_off()) {
+            send_outbound_note_logged(act.note, 0, act.channel, false, now_ms);
+          }
+          lesson_view_.set_revision_context(false);
+          lesson_view_.load_seam_practice(*seam, nxt_id);
+          show_hud_toast("Seam Practice (8 bars)", now_ms);
+        }
+      }
+    }
     if (lv_act.weekly_key_sync_requested) {
       sync_weekly_key_to_active_lesson(now_ms);
     }

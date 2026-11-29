@@ -1,0 +1,5220 @@
+{
+  "meta": {
+    "id": "t10_03",
+    "tier": 10,
+    "order_in_tier": 3,
+    "title": "Op. 23 Part 3 — Meno Mosso, Eb Cantabile (mm. 68-93)",
+    "composer_source": "Frederic Chopin, Ballade No. 1 Op. 23 mm. 68-93",
+    "key": {
+      "fifths": -3,
+      "mode": "major"
+    },
+    "time_signature": {
+      "numerator": 6,
+      "denominator": 4
+    },
+    "target_bpm": 76.0,
+    "tempo_marking": "Meno mosso",
+    "theory": {
+      "summary": "The luminous Eb-major second theme (sotto voce): singing bel canto melody floating over wide undulating 6/4 accompaniment.",
+      "pattern_tip": "Hear the melody's long G4 -> Ab4 -> Bb4 -> Eb5 arch over warm Eb -> Ab -> Cm -> Bb7 -> Eb harmonies.",
+      "technique_tip": "Use flat, cushioned fingertips on the pp cantabile melody while keeping the LH 6/4 strides velvety and unobtrusive.",
+      "ballade_link": "Part 3 of 10 in Op. 23 (mm. 68-93)—everything practiced in Tier 8's Eb Nocturne Op. 9 No. 2 pays off right here.",
+      "concept_title": "Sotto Voce Bel Canto & Syncopated Pedaling",
+      "concept_paragraphs": [
+        "After G minor's storm, Chopin's Eb-major second theme arrives like sunlight breaking through clouds. Keep the tempo unhurried (76 BPM) and let the melody breathe in 4-bar arches.",
+        "Use syncopated pedaling (depress immediately after beat 1) so the low Eb2 bass root resonates warmly underneath without blurring melodic steps."
+      ],
+      "form_map": [
+        {
+          "phrase_label": "Sotto Voce Cantabile (Bars 68-75)",
+          "role": "Intimate pp statement of the Eb-major second theme."
+        },
+        {
+          "phrase_label": "Warm Expansion (Bars 76-85)",
+          "role": "Glowing harmonic expansion with LH treble-clef color."
+        },
+        {
+          "phrase_label": "Hushed Transition (Bars 86-93)",
+          "role": "Fading pp close before the A-minor Agitato erupts."
+        }
+      ],
+      "practice_steps": [
+        "Practice RH melody alone singing out every phrase peak in Rubato Follow mode.",
+        "Aim for >= +10 velocity Voicing delta in the Post-Run Coach.",
+        "Practice the seam from Bar 93 into Part 4 (A minor, Bar 94)."
+      ],
+      "audio_examples": [
+        {
+          "label": "Meno Mosso Eb Cantabile",
+          "caption": "Eb -> Ab -> Cm -> Bb7 -> Eb",
+          "chords": [
+            "Eb",
+            "Ab",
+            "Cm",
+            "Bb7",
+            "Eb"
+          ]
+        }
+      ]
+    },
+    "is_imported": false,
+    "source_filename": ""
+  },
+  "measures": [
+    {
+      "bar_number": 68,
+      "treble_events": [
+        {
+          "start_tick": 0,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G4",
+              "midi": 67,
+              "finger": 2,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 480,
+          "dur": "half",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G4",
+              "midi": 67,
+              "finger": 2,
+              "is_melody": true
+            }
+          ],
+          "articulations": [
+            "tenuto"
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab4",
+              "midi": 68,
+              "finger": 3,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "half",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb4",
+              "midi": 70,
+              "finger": 4,
+              "is_melody": true
+            }
+          ]
+        }
+      ],
+      "bass_events": [
+        {
+          "start_tick": 0,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Eb2",
+              "midi": 39,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 480,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 960,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb2",
+              "midi": 46,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 2400,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        }
+      ],
+      "harmony": [
+        {
+          "start_tick": 0,
+          "chord_symbol": "Eb",
+          "roman_numeral": "I"
+        }
+      ],
+      "dynamics": [
+        {
+          "start_tick": 0,
+          "level": "pp"
+        }
+      ]
+    },
+    {
+      "bar_number": 69,
+      "treble_events": [
+        {
+          "start_tick": 0,
+          "dur": "half",
+          "dotted": true,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Eb5",
+              "midi": 75,
+              "finger": 5,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "D5",
+              "midi": 74,
+              "finger": 4,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "half",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "C5",
+              "midi": 72,
+              "finger": 3,
+              "is_melody": true
+            }
+          ]
+        }
+      ],
+      "bass_events": [
+        {
+          "start_tick": 0,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab2",
+              "midi": 44,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 480,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab3",
+              "midi": 56,
+              "finger": 3
+            },
+            {
+              "spell": "C4",
+              "midi": 60,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 960,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab3",
+              "midi": 56,
+              "finger": 3
+            },
+            {
+              "spell": "C4",
+              "midi": 60,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb2",
+              "midi": 46,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab3",
+              "midi": 56,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "D4",
+              "midi": 62,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 2400,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab3",
+              "midi": 56,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "D4",
+              "midi": 62,
+              "finger": 1
+            }
+          ]
+        }
+      ],
+      "harmony": [
+        {
+          "start_tick": 0,
+          "chord_symbol": "Ab",
+          "roman_numeral": "IV"
+        }
+      ]
+    },
+    {
+      "bar_number": 70,
+      "treble_events": [
+        {
+          "start_tick": 0,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb4",
+              "midi": 70,
+              "finger": 2,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 480,
+          "dur": "half",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab4",
+              "midi": 68,
+              "finger": 1,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G4",
+              "midi": 67,
+              "finger": 2,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "half",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "F4",
+              "midi": 65,
+              "finger": 1,
+              "is_melody": true
+            }
+          ]
+        }
+      ],
+      "bass_events": [
+        {
+          "start_tick": 0,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "C2",
+              "midi": 36,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 480,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "C4",
+              "midi": 60,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 960,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "C4",
+              "midi": 60,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "F2",
+              "midi": 41,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "A3",
+              "midi": 57,
+              "finger": 3
+            },
+            {
+              "spell": "C4",
+              "midi": 60,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 2400,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "A3",
+              "midi": 57,
+              "finger": 3
+            },
+            {
+              "spell": "C4",
+              "midi": 60,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        }
+      ],
+      "harmony": [
+        {
+          "start_tick": 0,
+          "chord_symbol": "Cm",
+          "roman_numeral": "vi"
+        }
+      ]
+    },
+    {
+      "bar_number": 71,
+      "treble_events": [
+        {
+          "start_tick": 0,
+          "dur": "whole",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1,
+              "is_melody": true
+            },
+            {
+              "spell": "G4",
+              "midi": 67,
+              "finger": 3,
+              "is_melody": true
+            }
+          ],
+          "articulations": [
+            "arpeggiate"
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "half",
+          "dotted": false,
+          "is_rest": true,
+          "voice": 0,
+          "notes": []
+        }
+      ],
+      "bass_events": [
+        {
+          "start_tick": 0,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb2",
+              "midi": 46,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 480,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab3",
+              "midi": 56,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "D4",
+              "midi": 62,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 960,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab3",
+              "midi": 56,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "D4",
+              "midi": 62,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Eb2",
+              "midi": 39,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 2400,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        }
+      ],
+      "harmony": [
+        {
+          "start_tick": 0,
+          "chord_symbol": "Eb",
+          "roman_numeral": "I"
+        }
+      ]
+    },
+    {
+      "bar_number": 72,
+      "treble_events": [
+        {
+          "start_tick": 0,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G4",
+              "midi": 67,
+              "finger": 2,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 480,
+          "dur": "half",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G4",
+              "midi": 67,
+              "finger": 2,
+              "is_melody": true
+            }
+          ],
+          "articulations": [
+            "tenuto"
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab4",
+              "midi": 68,
+              "finger": 3,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "half",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb4",
+              "midi": 70,
+              "finger": 4,
+              "is_melody": true
+            }
+          ]
+        }
+      ],
+      "bass_events": [
+        {
+          "start_tick": 0,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Eb2",
+              "midi": 39,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 480,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 960,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb2",
+              "midi": 46,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 2400,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        }
+      ],
+      "harmony": [
+        {
+          "start_tick": 0,
+          "chord_symbol": "Eb",
+          "roman_numeral": "I"
+        }
+      ]
+    },
+    {
+      "bar_number": 73,
+      "treble_events": [
+        {
+          "start_tick": 0,
+          "dur": "half",
+          "dotted": true,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Eb5",
+              "midi": 75,
+              "finger": 5,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "D5",
+              "midi": 74,
+              "finger": 4,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "half",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "C5",
+              "midi": 72,
+              "finger": 3,
+              "is_melody": true
+            }
+          ]
+        }
+      ],
+      "bass_events": [
+        {
+          "start_tick": 0,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab2",
+              "midi": 44,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 480,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab3",
+              "midi": 56,
+              "finger": 3
+            },
+            {
+              "spell": "C4",
+              "midi": 60,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 960,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab3",
+              "midi": 56,
+              "finger": 3
+            },
+            {
+              "spell": "C4",
+              "midi": 60,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb2",
+              "midi": 46,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab3",
+              "midi": 56,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "D4",
+              "midi": 62,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 2400,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab3",
+              "midi": 56,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "D4",
+              "midi": 62,
+              "finger": 1
+            }
+          ]
+        }
+      ],
+      "harmony": [
+        {
+          "start_tick": 0,
+          "chord_symbol": "Ab",
+          "roman_numeral": "IV"
+        }
+      ]
+    },
+    {
+      "bar_number": 74,
+      "treble_events": [
+        {
+          "start_tick": 0,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb4",
+              "midi": 70,
+              "finger": 2,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 480,
+          "dur": "half",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab4",
+              "midi": 68,
+              "finger": 1,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G4",
+              "midi": 67,
+              "finger": 2,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "half",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "F4",
+              "midi": 65,
+              "finger": 1,
+              "is_melody": true
+            }
+          ]
+        }
+      ],
+      "bass_events": [
+        {
+          "start_tick": 0,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "C2",
+              "midi": 36,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 480,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "C4",
+              "midi": 60,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 960,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "C4",
+              "midi": 60,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "F2",
+              "midi": 41,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "A3",
+              "midi": 57,
+              "finger": 3
+            },
+            {
+              "spell": "C4",
+              "midi": 60,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 2400,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "A3",
+              "midi": 57,
+              "finger": 3
+            },
+            {
+              "spell": "C4",
+              "midi": 60,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        }
+      ],
+      "harmony": [
+        {
+          "start_tick": 0,
+          "chord_symbol": "Cm",
+          "roman_numeral": "vi"
+        }
+      ]
+    },
+    {
+      "bar_number": 75,
+      "treble_events": [
+        {
+          "start_tick": 0,
+          "dur": "whole",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1,
+              "is_melody": true
+            },
+            {
+              "spell": "G4",
+              "midi": 67,
+              "finger": 3,
+              "is_melody": true
+            }
+          ],
+          "articulations": [
+            "arpeggiate"
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "half",
+          "dotted": false,
+          "is_rest": true,
+          "voice": 0,
+          "notes": []
+        }
+      ],
+      "bass_events": [
+        {
+          "start_tick": 0,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb2",
+              "midi": 46,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 480,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab3",
+              "midi": 56,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "D4",
+              "midi": 62,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 960,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab3",
+              "midi": 56,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "D4",
+              "midi": 62,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Eb2",
+              "midi": 39,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 2400,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        }
+      ],
+      "harmony": [
+        {
+          "start_tick": 0,
+          "chord_symbol": "Eb",
+          "roman_numeral": "I"
+        }
+      ]
+    },
+    {
+      "bar_number": 76,
+      "treble_events": [
+        {
+          "start_tick": 0,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G4",
+              "midi": 67,
+              "finger": 2,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 480,
+          "dur": "half",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G4",
+              "midi": 67,
+              "finger": 2,
+              "is_melody": true
+            }
+          ],
+          "articulations": [
+            "tenuto"
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab4",
+              "midi": 68,
+              "finger": 3,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "half",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb4",
+              "midi": 70,
+              "finger": 4,
+              "is_melody": true
+            }
+          ]
+        }
+      ],
+      "bass_events": [
+        {
+          "start_tick": 0,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Eb2",
+              "midi": 39,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 480,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 960,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb2",
+              "midi": 46,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 2400,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        }
+      ],
+      "harmony": [
+        {
+          "start_tick": 0,
+          "chord_symbol": "Eb",
+          "roman_numeral": "I"
+        }
+      ],
+      "dynamics": [
+        {
+          "start_tick": 0,
+          "level": "p"
+        }
+      ]
+    },
+    {
+      "bar_number": 77,
+      "treble_events": [
+        {
+          "start_tick": 0,
+          "dur": "half",
+          "dotted": true,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Eb5",
+              "midi": 75,
+              "finger": 5,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "D5",
+              "midi": 74,
+              "finger": 4,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "half",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "C5",
+              "midi": 72,
+              "finger": 3,
+              "is_melody": true
+            }
+          ]
+        }
+      ],
+      "bass_events": [
+        {
+          "start_tick": 0,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab2",
+              "midi": 44,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 480,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab3",
+              "midi": 56,
+              "finger": 3
+            },
+            {
+              "spell": "C4",
+              "midi": 60,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 960,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab3",
+              "midi": 56,
+              "finger": 3
+            },
+            {
+              "spell": "C4",
+              "midi": 60,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb2",
+              "midi": 46,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab3",
+              "midi": 56,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "D4",
+              "midi": 62,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 2400,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab3",
+              "midi": 56,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "D4",
+              "midi": 62,
+              "finger": 1
+            }
+          ]
+        }
+      ],
+      "harmony": [
+        {
+          "start_tick": 0,
+          "chord_symbol": "Ab",
+          "roman_numeral": "IV"
+        }
+      ]
+    },
+    {
+      "bar_number": 78,
+      "treble_events": [
+        {
+          "start_tick": 0,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb4",
+              "midi": 70,
+              "finger": 2,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 480,
+          "dur": "half",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab4",
+              "midi": 68,
+              "finger": 1,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G4",
+              "midi": 67,
+              "finger": 2,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "half",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "F4",
+              "midi": 65,
+              "finger": 1,
+              "is_melody": true
+            }
+          ]
+        }
+      ],
+      "bass_events": [
+        {
+          "start_tick": 0,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "C2",
+              "midi": 36,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 480,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "C4",
+              "midi": 60,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 960,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "C4",
+              "midi": 60,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "F2",
+              "midi": 41,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "A3",
+              "midi": 57,
+              "finger": 3
+            },
+            {
+              "spell": "C4",
+              "midi": 60,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 2400,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "A3",
+              "midi": 57,
+              "finger": 3
+            },
+            {
+              "spell": "C4",
+              "midi": 60,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        }
+      ],
+      "harmony": [
+        {
+          "start_tick": 0,
+          "chord_symbol": "Cm",
+          "roman_numeral": "vi"
+        }
+      ],
+      "clef_changes": [
+        {
+          "start_tick": 1440,
+          "clef": "treble",
+          "treble_staff": false
+        }
+      ]
+    },
+    {
+      "bar_number": 79,
+      "treble_events": [
+        {
+          "start_tick": 0,
+          "dur": "whole",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1,
+              "is_melody": true
+            },
+            {
+              "spell": "G4",
+              "midi": 67,
+              "finger": 3,
+              "is_melody": true
+            }
+          ],
+          "articulations": [
+            "arpeggiate"
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "half",
+          "dotted": false,
+          "is_rest": true,
+          "voice": 0,
+          "notes": []
+        }
+      ],
+      "bass_events": [
+        {
+          "start_tick": 0,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb2",
+              "midi": 46,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 480,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab3",
+              "midi": 56,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "D4",
+              "midi": 62,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 960,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab3",
+              "midi": 56,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "D4",
+              "midi": 62,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Eb2",
+              "midi": 39,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 2400,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        }
+      ],
+      "harmony": [
+        {
+          "start_tick": 0,
+          "chord_symbol": "Eb",
+          "roman_numeral": "I"
+        }
+      ],
+      "clef_changes": [
+        {
+          "start_tick": 0,
+          "clef": "bass",
+          "treble_staff": false
+        }
+      ]
+    },
+    {
+      "bar_number": 80,
+      "treble_events": [
+        {
+          "start_tick": 0,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G4",
+              "midi": 67,
+              "finger": 2,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 480,
+          "dur": "half",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G4",
+              "midi": 67,
+              "finger": 2,
+              "is_melody": true
+            }
+          ],
+          "articulations": [
+            "tenuto"
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab4",
+              "midi": 68,
+              "finger": 3,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "half",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb4",
+              "midi": 70,
+              "finger": 4,
+              "is_melody": true
+            }
+          ]
+        }
+      ],
+      "bass_events": [
+        {
+          "start_tick": 0,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Eb2",
+              "midi": 39,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 480,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 960,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb2",
+              "midi": 46,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 2400,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        }
+      ],
+      "harmony": [
+        {
+          "start_tick": 0,
+          "chord_symbol": "Eb",
+          "roman_numeral": "I"
+        }
+      ],
+      "hairpins": [
+        {
+          "start_tick": 0,
+          "end_tick": 2880,
+          "kind": "crescendo"
+        }
+      ]
+    },
+    {
+      "bar_number": 81,
+      "treble_events": [
+        {
+          "start_tick": 0,
+          "dur": "half",
+          "dotted": true,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Eb5",
+              "midi": 75,
+              "finger": 5,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "D5",
+              "midi": 74,
+              "finger": 4,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "half",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "C5",
+              "midi": 72,
+              "finger": 3,
+              "is_melody": true
+            }
+          ]
+        }
+      ],
+      "bass_events": [
+        {
+          "start_tick": 0,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab2",
+              "midi": 44,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 480,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab3",
+              "midi": 56,
+              "finger": 3
+            },
+            {
+              "spell": "C4",
+              "midi": 60,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 960,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab3",
+              "midi": 56,
+              "finger": 3
+            },
+            {
+              "spell": "C4",
+              "midi": 60,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb2",
+              "midi": 46,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab3",
+              "midi": 56,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "D4",
+              "midi": 62,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 2400,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab3",
+              "midi": 56,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "D4",
+              "midi": 62,
+              "finger": 1
+            }
+          ]
+        }
+      ],
+      "harmony": [
+        {
+          "start_tick": 0,
+          "chord_symbol": "Ab",
+          "roman_numeral": "IV"
+        }
+      ]
+    },
+    {
+      "bar_number": 82,
+      "treble_events": [
+        {
+          "start_tick": 0,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb4",
+              "midi": 70,
+              "finger": 2,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 480,
+          "dur": "half",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab4",
+              "midi": 68,
+              "finger": 1,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G4",
+              "midi": 67,
+              "finger": 2,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "half",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "F4",
+              "midi": 65,
+              "finger": 1,
+              "is_melody": true
+            }
+          ]
+        }
+      ],
+      "bass_events": [
+        {
+          "start_tick": 0,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "C2",
+              "midi": 36,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 480,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "C4",
+              "midi": 60,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 960,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "C4",
+              "midi": 60,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "F2",
+              "midi": 41,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "A3",
+              "midi": 57,
+              "finger": 3
+            },
+            {
+              "spell": "C4",
+              "midi": 60,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 2400,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "A3",
+              "midi": 57,
+              "finger": 3
+            },
+            {
+              "spell": "C4",
+              "midi": 60,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        }
+      ],
+      "harmony": [
+        {
+          "start_tick": 0,
+          "chord_symbol": "Cm",
+          "roman_numeral": "vi"
+        }
+      ]
+    },
+    {
+      "bar_number": 83,
+      "treble_events": [
+        {
+          "start_tick": 0,
+          "dur": "whole",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1,
+              "is_melody": true
+            },
+            {
+              "spell": "G4",
+              "midi": 67,
+              "finger": 3,
+              "is_melody": true
+            }
+          ],
+          "articulations": [
+            "arpeggiate"
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "half",
+          "dotted": false,
+          "is_rest": true,
+          "voice": 0,
+          "notes": []
+        }
+      ],
+      "bass_events": [
+        {
+          "start_tick": 0,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb2",
+              "midi": 46,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 480,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab3",
+              "midi": 56,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "D4",
+              "midi": 62,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 960,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab3",
+              "midi": 56,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "D4",
+              "midi": 62,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Eb2",
+              "midi": 39,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 2400,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        }
+      ],
+      "harmony": [
+        {
+          "start_tick": 0,
+          "chord_symbol": "Eb",
+          "roman_numeral": "I"
+        }
+      ]
+    },
+    {
+      "bar_number": 84,
+      "treble_events": [
+        {
+          "start_tick": 0,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G4",
+              "midi": 67,
+              "finger": 2,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 480,
+          "dur": "half",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G4",
+              "midi": 67,
+              "finger": 2,
+              "is_melody": true
+            }
+          ],
+          "articulations": [
+            "tenuto"
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab4",
+              "midi": 68,
+              "finger": 3,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "half",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb4",
+              "midi": 70,
+              "finger": 4,
+              "is_melody": true
+            }
+          ]
+        }
+      ],
+      "bass_events": [
+        {
+          "start_tick": 0,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Eb2",
+              "midi": 39,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 480,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 960,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb2",
+              "midi": 46,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 2400,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        }
+      ],
+      "harmony": [
+        {
+          "start_tick": 0,
+          "chord_symbol": "Eb",
+          "roman_numeral": "I"
+        }
+      ],
+      "dynamics": [
+        {
+          "start_tick": 0,
+          "level": "mp"
+        }
+      ]
+    },
+    {
+      "bar_number": 85,
+      "treble_events": [
+        {
+          "start_tick": 0,
+          "dur": "half",
+          "dotted": true,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Eb5",
+              "midi": 75,
+              "finger": 5,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "D5",
+              "midi": 74,
+              "finger": 4,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "half",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "C5",
+              "midi": 72,
+              "finger": 3,
+              "is_melody": true
+            }
+          ]
+        }
+      ],
+      "bass_events": [
+        {
+          "start_tick": 0,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab2",
+              "midi": 44,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 480,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab3",
+              "midi": 56,
+              "finger": 3
+            },
+            {
+              "spell": "C4",
+              "midi": 60,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 960,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab3",
+              "midi": 56,
+              "finger": 3
+            },
+            {
+              "spell": "C4",
+              "midi": 60,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb2",
+              "midi": 46,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab3",
+              "midi": 56,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "D4",
+              "midi": 62,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 2400,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab3",
+              "midi": 56,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "D4",
+              "midi": 62,
+              "finger": 1
+            }
+          ]
+        }
+      ],
+      "harmony": [
+        {
+          "start_tick": 0,
+          "chord_symbol": "Ab",
+          "roman_numeral": "IV"
+        }
+      ]
+    },
+    {
+      "bar_number": 86,
+      "treble_events": [
+        {
+          "start_tick": 0,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb4",
+              "midi": 70,
+              "finger": 2,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 480,
+          "dur": "half",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab4",
+              "midi": 68,
+              "finger": 1,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G4",
+              "midi": 67,
+              "finger": 2,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "half",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "F4",
+              "midi": 65,
+              "finger": 1,
+              "is_melody": true
+            }
+          ]
+        }
+      ],
+      "bass_events": [
+        {
+          "start_tick": 0,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "C2",
+              "midi": 36,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 480,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "C4",
+              "midi": 60,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 960,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "C4",
+              "midi": 60,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "F2",
+              "midi": 41,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "A3",
+              "midi": 57,
+              "finger": 3
+            },
+            {
+              "spell": "C4",
+              "midi": 60,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 2400,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "A3",
+              "midi": 57,
+              "finger": 3
+            },
+            {
+              "spell": "C4",
+              "midi": 60,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        }
+      ],
+      "harmony": [
+        {
+          "start_tick": 0,
+          "chord_symbol": "Cm",
+          "roman_numeral": "vi"
+        }
+      ],
+      "hairpins": [
+        {
+          "start_tick": 0,
+          "end_tick": 2880,
+          "kind": "crescendo"
+        }
+      ]
+    },
+    {
+      "bar_number": 87,
+      "treble_events": [
+        {
+          "start_tick": 0,
+          "dur": "whole",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1,
+              "is_melody": true
+            },
+            {
+              "spell": "G4",
+              "midi": 67,
+              "finger": 3,
+              "is_melody": true
+            }
+          ],
+          "articulations": [
+            "arpeggiate"
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "half",
+          "dotted": false,
+          "is_rest": true,
+          "voice": 0,
+          "notes": []
+        }
+      ],
+      "bass_events": [
+        {
+          "start_tick": 0,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb2",
+              "midi": 46,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 480,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab3",
+              "midi": 56,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "D4",
+              "midi": 62,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 960,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab3",
+              "midi": 56,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "D4",
+              "midi": 62,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Eb2",
+              "midi": 39,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 2400,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        }
+      ],
+      "harmony": [
+        {
+          "start_tick": 0,
+          "chord_symbol": "Eb",
+          "roman_numeral": "I"
+        }
+      ]
+    },
+    {
+      "bar_number": 88,
+      "treble_events": [
+        {
+          "start_tick": 0,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G4",
+              "midi": 67,
+              "finger": 2,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 480,
+          "dur": "half",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G4",
+              "midi": 67,
+              "finger": 2,
+              "is_melody": true
+            }
+          ],
+          "articulations": [
+            "tenuto"
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab4",
+              "midi": 68,
+              "finger": 3,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "half",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb4",
+              "midi": 70,
+              "finger": 4,
+              "is_melody": true
+            }
+          ]
+        }
+      ],
+      "bass_events": [
+        {
+          "start_tick": 0,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Eb2",
+              "midi": 39,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 480,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 960,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb2",
+              "midi": 46,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 2400,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        }
+      ],
+      "harmony": [
+        {
+          "start_tick": 0,
+          "chord_symbol": "Eb",
+          "roman_numeral": "I"
+        }
+      ]
+    },
+    {
+      "bar_number": 89,
+      "treble_events": [
+        {
+          "start_tick": 0,
+          "dur": "half",
+          "dotted": true,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Eb5",
+              "midi": 75,
+              "finger": 5,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "D5",
+              "midi": 74,
+              "finger": 4,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "half",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "C5",
+              "midi": 72,
+              "finger": 3,
+              "is_melody": true
+            }
+          ]
+        }
+      ],
+      "bass_events": [
+        {
+          "start_tick": 0,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab2",
+              "midi": 44,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 480,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab3",
+              "midi": 56,
+              "finger": 3
+            },
+            {
+              "spell": "C4",
+              "midi": 60,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 960,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab3",
+              "midi": 56,
+              "finger": 3
+            },
+            {
+              "spell": "C4",
+              "midi": 60,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb2",
+              "midi": 46,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab3",
+              "midi": 56,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "D4",
+              "midi": 62,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 2400,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab3",
+              "midi": 56,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "D4",
+              "midi": 62,
+              "finger": 1
+            }
+          ]
+        }
+      ],
+      "harmony": [
+        {
+          "start_tick": 0,
+          "chord_symbol": "Ab",
+          "roman_numeral": "IV"
+        }
+      ]
+    },
+    {
+      "bar_number": 90,
+      "treble_events": [
+        {
+          "start_tick": 0,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb4",
+              "midi": 70,
+              "finger": 2,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 480,
+          "dur": "half",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab4",
+              "midi": 68,
+              "finger": 1,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G4",
+              "midi": 67,
+              "finger": 2,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "half",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "F4",
+              "midi": 65,
+              "finger": 1,
+              "is_melody": true
+            }
+          ]
+        }
+      ],
+      "bass_events": [
+        {
+          "start_tick": 0,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "C2",
+              "midi": 36,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 480,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "C4",
+              "midi": 60,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 960,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "C4",
+              "midi": 60,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "F2",
+              "midi": 41,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "A3",
+              "midi": 57,
+              "finger": 3
+            },
+            {
+              "spell": "C4",
+              "midi": 60,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 2400,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "A3",
+              "midi": 57,
+              "finger": 3
+            },
+            {
+              "spell": "C4",
+              "midi": 60,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        }
+      ],
+      "harmony": [
+        {
+          "start_tick": 0,
+          "chord_symbol": "Cm",
+          "roman_numeral": "vi"
+        }
+      ],
+      "hairpins": [
+        {
+          "start_tick": 0,
+          "end_tick": 2880,
+          "kind": "diminuendo"
+        }
+      ]
+    },
+    {
+      "bar_number": 91,
+      "treble_events": [
+        {
+          "start_tick": 0,
+          "dur": "whole",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1,
+              "is_melody": true
+            },
+            {
+              "spell": "G4",
+              "midi": 67,
+              "finger": 3,
+              "is_melody": true
+            }
+          ],
+          "articulations": [
+            "arpeggiate"
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "half",
+          "dotted": false,
+          "is_rest": true,
+          "voice": 0,
+          "notes": []
+        }
+      ],
+      "bass_events": [
+        {
+          "start_tick": 0,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb2",
+              "midi": 46,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 480,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab3",
+              "midi": 56,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "D4",
+              "midi": 62,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 960,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab3",
+              "midi": 56,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "D4",
+              "midi": 62,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Eb2",
+              "midi": 39,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 2400,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        }
+      ],
+      "harmony": [
+        {
+          "start_tick": 0,
+          "chord_symbol": "Eb",
+          "roman_numeral": "I"
+        }
+      ]
+    },
+    {
+      "bar_number": 92,
+      "treble_events": [
+        {
+          "start_tick": 0,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G4",
+              "midi": 67,
+              "finger": 2,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 480,
+          "dur": "half",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G4",
+              "midi": 67,
+              "finger": 2,
+              "is_melody": true
+            }
+          ],
+          "articulations": [
+            "tenuto"
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab4",
+              "midi": 68,
+              "finger": 3,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "half",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb4",
+              "midi": 70,
+              "finger": 4,
+              "is_melody": true
+            }
+          ]
+        }
+      ],
+      "bass_events": [
+        {
+          "start_tick": 0,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Eb2",
+              "midi": 39,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 480,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 960,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb2",
+              "midi": 46,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 2400,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "G3",
+              "midi": 55,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        }
+      ],
+      "harmony": [
+        {
+          "start_tick": 0,
+          "chord_symbol": "Eb",
+          "roman_numeral": "I"
+        }
+      ],
+      "dynamics": [
+        {
+          "start_tick": 0,
+          "level": "pp"
+        }
+      ]
+    },
+    {
+      "bar_number": 93,
+      "treble_events": [
+        {
+          "start_tick": 0,
+          "dur": "half",
+          "dotted": true,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Eb5",
+              "midi": 75,
+              "finger": 5,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "D5",
+              "midi": 74,
+              "finger": 4,
+              "is_melody": true
+            }
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "half",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "C5",
+              "midi": 72,
+              "finger": 3,
+              "is_melody": true
+            }
+          ]
+        }
+      ],
+      "bass_events": [
+        {
+          "start_tick": 0,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab2",
+              "midi": 44,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 480,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab3",
+              "midi": 56,
+              "finger": 3
+            },
+            {
+              "spell": "C4",
+              "midi": 60,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 960,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab3",
+              "midi": 56,
+              "finger": 3
+            },
+            {
+              "spell": "C4",
+              "midi": 60,
+              "finger": 2
+            },
+            {
+              "spell": "Eb4",
+              "midi": 63,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 1440,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Bb2",
+              "midi": 46,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "start_tick": 1920,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab3",
+              "midi": 56,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "D4",
+              "midi": 62,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "start_tick": 2400,
+          "dur": "quarter",
+          "dotted": false,
+          "is_rest": false,
+          "voice": 0,
+          "notes": [
+            {
+              "spell": "Ab3",
+              "midi": 56,
+              "finger": 3
+            },
+            {
+              "spell": "Bb3",
+              "midi": 58,
+              "finger": 2
+            },
+            {
+              "spell": "D4",
+              "midi": 62,
+              "finger": 1
+            }
+          ]
+        }
+      ],
+      "harmony": [
+        {
+          "start_tick": 0,
+          "chord_symbol": "Ab",
+          "roman_numeral": "IV"
+        }
+      ]
+    }
+  ],
+  "phrases": [
+    {
+      "label": "Sotto Voce Cantabile (Bars 68-75)",
+      "start_bar": 0,
+      "end_bar": 7
+    },
+    {
+      "label": "Warm Expansion (Bars 76-85)",
+      "start_bar": 8,
+      "end_bar": 17
+    },
+    {
+      "label": "Hushed Transition (Bars 86-93)",
+      "start_bar": 18,
+      "end_bar": 25
+    }
+  ],
+  "slurs": [
+    {
+      "start_bar": 0,
+      "start_tick": 0,
+      "end_bar": 7,
+      "end_tick": 2880,
+      "treble": true
+    },
+    {
+      "start_bar": 8,
+      "start_tick": 0,
+      "end_bar": 17,
+      "end_tick": 2880,
+      "treble": true
+    },
+    {
+      "start_bar": 18,
+      "start_tick": 0,
+      "end_bar": 25,
+      "end_tick": 2880,
+      "treble": true
+    }
+  ],
+  "pedals": [
+    {
+      "start_bar": 0,
+      "start_tick": 0,
+      "end_bar": 0,
+      "end_tick": 2400
+    },
+    {
+      "start_bar": 1,
+      "start_tick": 0,
+      "end_bar": 1,
+      "end_tick": 2400
+    },
+    {
+      "start_bar": 2,
+      "start_tick": 0,
+      "end_bar": 2,
+      "end_tick": 2400
+    },
+    {
+      "start_bar": 3,
+      "start_tick": 0,
+      "end_bar": 3,
+      "end_tick": 2400
+    },
+    {
+      "start_bar": 4,
+      "start_tick": 0,
+      "end_bar": 4,
+      "end_tick": 2400
+    },
+    {
+      "start_bar": 5,
+      "start_tick": 0,
+      "end_bar": 5,
+      "end_tick": 2400
+    },
+    {
+      "start_bar": 6,
+      "start_tick": 0,
+      "end_bar": 6,
+      "end_tick": 2400
+    },
+    {
+      "start_bar": 7,
+      "start_tick": 0,
+      "end_bar": 7,
+      "end_tick": 2400
+    },
+    {
+      "start_bar": 8,
+      "start_tick": 0,
+      "end_bar": 8,
+      "end_tick": 2400
+    },
+    {
+      "start_bar": 9,
+      "start_tick": 0,
+      "end_bar": 9,
+      "end_tick": 2400
+    },
+    {
+      "start_bar": 10,
+      "start_tick": 0,
+      "end_bar": 10,
+      "end_tick": 2400
+    },
+    {
+      "start_bar": 11,
+      "start_tick": 0,
+      "end_bar": 11,
+      "end_tick": 2400
+    },
+    {
+      "start_bar": 12,
+      "start_tick": 0,
+      "end_bar": 12,
+      "end_tick": 2400
+    },
+    {
+      "start_bar": 13,
+      "start_tick": 0,
+      "end_bar": 13,
+      "end_tick": 2400
+    },
+    {
+      "start_bar": 14,
+      "start_tick": 0,
+      "end_bar": 14,
+      "end_tick": 2400
+    },
+    {
+      "start_bar": 15,
+      "start_tick": 0,
+      "end_bar": 15,
+      "end_tick": 2400
+    },
+    {
+      "start_bar": 16,
+      "start_tick": 0,
+      "end_bar": 16,
+      "end_tick": 2400
+    },
+    {
+      "start_bar": 17,
+      "start_tick": 0,
+      "end_bar": 17,
+      "end_tick": 2400
+    },
+    {
+      "start_bar": 18,
+      "start_tick": 0,
+      "end_bar": 18,
+      "end_tick": 2400
+    },
+    {
+      "start_bar": 19,
+      "start_tick": 0,
+      "end_bar": 19,
+      "end_tick": 2400
+    },
+    {
+      "start_bar": 20,
+      "start_tick": 0,
+      "end_bar": 20,
+      "end_tick": 2400
+    },
+    {
+      "start_bar": 21,
+      "start_tick": 0,
+      "end_bar": 21,
+      "end_tick": 2400
+    },
+    {
+      "start_bar": 22,
+      "start_tick": 0,
+      "end_bar": 22,
+      "end_tick": 2400
+    },
+    {
+      "start_bar": 23,
+      "start_tick": 0,
+      "end_bar": 23,
+      "end_tick": 2400
+    },
+    {
+      "start_bar": 24,
+      "start_tick": 0,
+      "end_bar": 24,
+      "end_tick": 2400
+    },
+    {
+      "start_bar": 25,
+      "start_tick": 0,
+      "end_bar": 25,
+      "end_tick": 2400
+    }
+  ],
+  "ottavas": []
+}

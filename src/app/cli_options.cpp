@@ -134,7 +134,7 @@ CliOptions parse_cli(int argc, char* argv[]) {
       }
     } else if (arg == "--chapter-guide" && i + 1 < argc) {
       if (const auto tier = parse_strict_int(argv[++i]);
-          tier.has_value() && *tier >= 1 && *tier <= 6) {
+          tier.has_value() && *tier >= 1 && *tier <= 16) {
         opts.open_chapter_guide_tier = static_cast<std::uint8_t>(*tier);
       }
     } else if (arg == "--theory-popover" && i + 1 < argc) {

@@ -186,8 +186,8 @@ struct ParsedRoman {
   }
   res.primary = p;
 
-  constexpr std::array<std::string_view, 7> kFigures{
-      "6/4", "6/5", "4/3", "4/2", "o7", "7", "6",
+  constexpr std::array<std::string_view, 9> kFigures{
+      "6/4", "6/5", "4/3", "4/2", "o7", "+6", "9", "7", "6",
   };
   for (const auto fig : kFigures) {
     if (p.ends_with(fig) && p.size() > fig.size()) {
@@ -207,19 +207,19 @@ struct ParsedRoman {
   if (core == "II" || core == "ii" || core == "iio" || core == "bII") {
     return 2;
   }
-  if (core == "III" || core == "iii") {
+  if (core == "III" || core == "iii" || core == "bIII") {
     return 3;
   }
-  if (core == "IV" || core == "iv") {
+  if (core == "IV" || core == "iv" || core == "#iv" || core == "#ivo") {
     return 4;
   }
   if (core == "V" || core == "v") {
     return 5;
   }
-  if (core == "VI" || core == "vi") {
+  if (core == "VI" || core == "vi" || core == "bVI") {
     return 6;
   }
-  if (core == "VII" || core == "vii" || core == "viio") {
+  if (core == "VII" || core == "vii" || core == "viio" || core == "bVII") {
     return 7;
   }
   return 0;
@@ -474,8 +474,52 @@ HarmonyExplanation explain_harmony(std::string_view roman_in, std::string_view c
     preview_seq.push_back(out.chord_symbol);
   }
 
-  // 1. Neapolitan (bII6 / bII)
-  if (pr.core == "bII") {
+  // 1. Neapolitan (bII6 / bII) & Romantic chromatic harmonies (Aug6, #ivo7, bIII, bVI, bVII)
+  if (pr.core == "Ger" || pr.core == "It" || pr.core == "Fr") {
+    out.function = HarmonicFunction::Chromatic;
+    const std::string kind = (pr.core == "Ger")  ? "German"
+                             : (pr.core == "It") ? "Italian"
+                                                 : "French";
+    out.title = std::format("{} Augmented Sixth ({})", kind, roman);
+    out.explanation = std::format(
+        "This lush chromatic predominant frames the dominant root from both half-steps above and "
+        "below (b6 -> 5 and #4 -> 5), driving intensely toward {} and home to {}.",
+        dom_sym, tonic_sym);
+    preview_seq.push_back(dom_sym);
+    preview_seq.push_back(tonic_sym);
+  } else if (pr.core == "#iv" || pr.core == "#ivo") {
+    out.function = HarmonicFunction::Chromatic;
+    out.title = std::format("Raised Subdominant Diminished ({})", roman);
+    out.explanation = std::format(
+        "Built on the raised 4th scale degree, this chromatic diminished chord intensifies upward "
+        "chromatic voice-leading into {} (often via cadential 6/4) and home to {}.",
+        dom7_sym, tonic_sym);
+    preview_seq.push_back(dom7_sym);
+    preview_seq.push_back(tonic_sym);
+  } else if (pr.core == "bIII" || pr.core == "bVI" || pr.core == "bVII") {
+    out.function = HarmonicFunction::Chromatic;
+    if (pr.core == "bIII") {
+      out.title = std::format("Chromatic Mediant ({})", roman);
+      out.explanation = std::format(
+          "Borrowed from the parallel minor, {} shifts the tonal horizon down a major 3rd for "
+          "warm Romantic color before returning toward {} and {}.",
+          roman, dom7_sym, tonic_sym);
+    } else if (pr.core == "bVI") {
+      out.title = std::format("Flat Submediant ({})", roman);
+      out.explanation = std::format(
+          "Borrowed from the parallel minor, {} creates a poignant Romantic deceptive or "
+          "mode-mixture lift before sliding down into {} and {}.",
+          roman, dom7_sym, tonic_sym);
+    } else {
+      out.title = std::format("Subtonic Major ({})", roman);
+      out.explanation = std::format(
+          "Built on the natural lowered 7th degree, {} softens the leading tone for modal warmth "
+          "or pivots smoothly toward the relative major before cadencing through {} to {}.",
+          roman, dom7_sym, tonic_sym);
+    }
+    preview_seq.push_back(dom7_sym);
+    preview_seq.push_back(tonic_sym);
+  } else if (pr.core == "bII") {
     out.function = HarmonicFunction::Chromatic;
     out.title = (pr.figure == "6") ? "Neapolitan Sixth (bII6)" : "Neapolitan Chord (bII)";
     out.explanation =
@@ -555,10 +599,18 @@ HarmonyExplanation explain_harmony(std::string_view roman_in, std::string_view c
 
     const std::string fig_prefix = figure_name_prefix(pr.figure);
     const std::string deg_title = degree_ordinal_name(deg, pr.core);
+    const bool is_ninth = (pr.figure == "9");
+    const bool is_half_dim =
+        (pr.core == "iio" || pr.core == "viio") &&
+        (pr.figure == "7" || pr.figure == "6/5" || pr.figure == "4/3" || pr.figure == "4/2");
     const bool is_seventh = (pr.figure == "7" || pr.figure == "6/5" || pr.figure == "4/3" ||
                              pr.figure == "4/2" || pr.figure == "o7");
     if (deg == 0) {
       out.title = roman.empty() ? out.chord_symbol : std::format("Harmony ({})", roman);
+    } else if (is_ninth) {
+      out.title = std::format("{}{} Ninth ({})", fig_prefix, deg_title, roman);
+    } else if (is_half_dim) {
+      out.title = std::format("{}Half-Diminished {} Seventh ({})", fig_prefix, deg_title, roman);
     } else {
       out.title =
           std::format("{}{}{} ({})", fig_prefix, deg_title, is_seventh ? " Seventh" : "", roman);

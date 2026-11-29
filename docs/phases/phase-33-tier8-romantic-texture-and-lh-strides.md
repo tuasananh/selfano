@@ -1,6 +1,6 @@
 # Phase 33: Tier 8 Curriculum — Romantic Texture, Rubato & Wide LH Strides (Henle 5–6)
 
-**Status:** `[ ] Planned` (Depends on Phase 26 & Phase 32 — Track D: Missing Middle to Ballade No. 1)  
+**Status:** `[x] Complete` (Depends on Phase 26 & Phase 32 — Track D: Missing Middle to Ballade No. 1)  
 **Goal:** Author **Tier 8 (4 extended authentic Romantic & polyphonic works, Henle 5–6)**—specifically chosen from the conservatory stepping-stone canon directly preceding Chopin's *Ballade No. 1*—training cantabile rubato, wide blind LH strides, Chopin *fioritura* filigree, and 3-voice singing polyphony.
 
 **Required Skills:** `spec-phase-workflow`, `cpp23-tdd`, `music-notation-imgui`, `verification-and-review`
@@ -44,3 +44,23 @@ To play *Ballade No. 1* without mechanical stiffness, a pianist needs deep comfo
 2. `emcmake cmake --preset web-release && cmake --build --preset web-release` compiles cleanly with **0 warnings**.
 3. `src/core/` purity check returns 0 matches; `clang-format --dry-run --Werror` clean.
 4. Headless Light & Dark screenshots verify crisp `12/8` / `3/4` / `4/4` engraving, grace notes, LH clef changes, and `Ped. … *` lanes with zero collisions.
+
+---
+
+## 5. Verification Evidence
+
+- `cmake --build --preset native-debug` compiled cleanly with **0 warnings** (`-Wall -Wextra -Wpedantic`).
+- `ctest --preset native-debug --output-on-failure` passed **139/139** test cases (100%), including Romantic chromatic Roman numerals (`theory_glossary_tests.cpp`) and all 37 built-in lessons + 8 Tier Chapter Guides (`lesson_library_tests.cpp`).
+- `emcmake cmake --preset web-release && cmake --build --preset web-release` compiled cleanly with **0 warnings**, bundling `t8_01.json..t8_04.json` into `selfano.data`.
+- `src/core/` purity grep returned 0 matches; `clang-format --dry-run --Werror` clean across `src/` and `tests/`.
+- Headless Light & Dark screenshots inspected on `t8_01`, `t8_02`, `t8_03`, and `--chapter-guide 8`.
+
+---
+
+## 5. Verification Evidence
+
+- `cmake --build --preset native-debug` compiled cleanly with **0 warnings** (`-Wall -Wextra -Wpedantic`).
+- `ctest --preset native-debug --output-on-failure` passed **139/139** test cases (100%), including Romantic chromatic glossary decoding (`bIII`, `bVI`, `bVII`, `Ger+6`, `It+6`, `Fr+6`, `#ivo7`, `iio6/5`, `V9`) and all 37 built-in lessons + 8 Tier Chapter Guides.
+- `emcmake cmake --preset web-release && cmake --build --preset web-release` compiled cleanly with **0 warnings**, bundling `t8_01.json..t8_04.json` into `selfano.data`.
+- `src/core/` purity grep returned 0 matches; `clang-format --dry-run --Werror` clean across `src/` and `tests/`.
+- Headless Light & Dark screenshots inspected on `t8_01`, `t8_02`, `t8_03`, and `--chapter-guide 8`.

@@ -195,6 +195,16 @@ namespace {
 
 [[nodiscard]] int beam_bucket_ticks(TimeSignature meter, std::span<const BeamEventInput> events,
                                     int start_tick) noexcept {
+  if (meter.numerator == 3 && meter.denominator == 8) {
+    for (const auto& ev : events) {
+      if (ev.base_duration == NoteBaseDuration::Sixteenth ||
+          ev.base_duration == NoteBaseDuration::ThirtySecond || ev.tuplet.has_value()) {
+        return meter
+            .beat_ticks(); // 240 ticks (split by eighth-note beat when 16ths/tuplets appear)
+      }
+    }
+    return meter.measure_ticks(); // 720 ticks (group pure 8ths across the full 3/8 bar)
+  }
   if (meter.is_compound()) {
     return meter.beat_ticks(); // 720 ticks (3 eighths in 6/8)
   }

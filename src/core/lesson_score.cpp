@@ -7,6 +7,7 @@
 #include <array>
 #include <cctype>
 #include <charconv>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
@@ -451,6 +452,237 @@ std::vector<LessonPhrase> effective_phrases(const LessonScore& score) {
     return score.phrases;
   }
   return auto_partition_phrases(score.measures.size());
+}
+
+std::expected<LessonScore, std::string> build_seam_practice_score(const LessonScore& current,
+                                                                  const LessonScore& next,
+                                                                  std::size_t tail_bars,
+                                                                  std::size_t head_bars) {
+  if (current.measures.empty() || next.measures.empty()) {
+    return std::unexpected("Cannot build seam practice score from empty measures");
+  }
+  const std::size_t n_tail =
+      std::min(std::max<std::size_t>(1U, tail_bars), current.measures.size());
+  const std::size_t n_head = std::min(std::max<std::size_t>(1U, head_bars), next.measures.size());
+  const std::size_t tail_start = current.measures.size() - n_tail;
+
+  KeySignature cur_key = current.meta.key;
+  TimeSignature cur_meter = current.meta.time_signature;
+  double cur_bpm = current.meta.target_bpm;
+  Clef cur_treble_clef = Clef::Treble;
+  Clef cur_bass_clef = Clef::Bass;
+
+  for (std::size_t i = 0; i < tail_start; ++i) {
+    const auto& m = current.measures[i];
+    if (m.key_change.has_value()) {
+      cur_key = *m.key_change;
+    }
+    if (m.meter_change.has_value()) {
+      cur_meter = *m.meter_change;
+    }
+    for (const auto& tc : m.tempo_changes) {
+      cur_bpm = tc.bpm;
+    }
+    for (const auto& cc : m.clef_changes) {
+      if (cc.treble_staff) {
+        cur_treble_clef = cc.clef;
+      } else {
+        cur_bass_clef = cc.clef;
+      }
+    }
+  }
+
+  LessonScore out{};
+  out.meta.id = std::format("seam_{}_{}", current.meta.id, next.meta.id);
+  out.meta.tier = current.meta.tier;
+  out.meta.order_in_tier = current.meta.order_in_tier;
+  out.meta.title = std::format("Seam Practice: {} -> {}", current.meta.title, next.meta.title);
+  out.meta.composer_source = current.meta.composer_source;
+  out.meta.key = cur_key;
+  out.meta.time_signature = cur_meter;
+  out.meta.target_bpm = cur_bpm;
+  out.meta.tempo_marking = current.meta.tempo_marking;
+  out.meta.theory.summary =
+      std::format("Focused {}-bar seam transition bridging the end of '{}' into '{}'.",
+                  n_tail + n_head, current.meta.title, next.meta.title);
+  out.meta.theory.pattern_tip =
+      "Watch for key, meter, tempo, and clef transitions right across the middle seam.";
+  out.meta.theory.technique_tip =
+      "Keep your hands relaxed and anticipate the upcoming hand position one beat before the seam.";
+  out.meta.theory.ballade_link = current.meta.theory.ballade_link;
+  out.meta.theory.concept_title = "Seam Stitching Across Ballade No. 1 Modules";
+  out.meta.theory.concept_paragraphs = {
+      out.meta.theory.summary,
+      "Practicing 4 bars before and 4 bars after each module boundary prevents hesitation when "
+      "performing the complete 264-bar Ballade end-to-end.",
+  };
+
+  auto strip_ties_at_boundary = [](std::vector<LessonEvent>& evs, bool clear_stop,
+                                   bool clear_start) {
+    for (auto& ev : evs) {
+      for (auto& n : ev.notes) {
+        if (clear_stop) {
+          n.tie_stop = false;
+        }
+        if (clear_start) {
+          n.tie_start = false;
+        }
+      }
+    }
+  };
+
+  KeySignature exit_key = cur_key;
+  TimeSignature exit_meter = cur_meter;
+  double exit_bpm = cur_bpm;
+  Clef exit_treble_clef = cur_treble_clef;
+  Clef exit_bass_clef = cur_bass_clef;
+
+  for (std::size_t i = tail_start; i < current.measures.size(); ++i) {
+    LessonMeasure m = current.measures[i];
+    if (m.key_change.has_value()) {
+      exit_key = *m.key_change;
+    }
+    if (m.meter_change.has_value()) {
+      exit_meter = *m.meter_change;
+    }
+    for (const auto& tc : m.tempo_changes) {
+      exit_bpm = tc.bpm;
+    }
+    for (const auto& cc : m.clef_changes) {
+      if (cc.treble_staff) {
+        exit_treble_clef = cc.clef;
+      } else {
+        exit_bass_clef = cc.clef;
+      }
+    }
+    if (i == tail_start) {
+      if (cur_treble_clef != Clef::Treble) {
+        m.clef_changes.insert(
+            m.clef_changes.begin(),
+            ClefChange{.start_tick = 0, .clef = cur_treble_clef, .treble_staff = true});
+      }
+      if (cur_bass_clef != Clef::Bass) {
+        m.clef_changes.insert(
+            m.clef_changes.begin(),
+            ClefChange{.start_tick = 0, .clef = cur_bass_clef, .treble_staff = false});
+      }
+    }
+    const bool is_first = (i == tail_start);
+    const bool is_last_tail = (i + 1U == current.measures.size());
+    strip_ties_at_boundary(m.treble_events, is_first, is_last_tail);
+    strip_ties_at_boundary(m.bass_events, is_first, is_last_tail);
+    out.measures.push_back(std::move(m));
+  }
+
+  for (std::size_t j = 0; j < n_head; ++j) {
+    LessonMeasure m = next.measures[j];
+    if (j == 0U) {
+      if (next.meta.key != exit_key && !m.key_change.has_value()) {
+        m.key_change = next.meta.key;
+      }
+      if (next.meta.time_signature != exit_meter && !m.meter_change.has_value()) {
+        m.meter_change = next.meta.time_signature;
+      }
+      if (std::abs(next.meta.target_bpm - exit_bpm) > 0.5 && m.tempo_changes.empty()) {
+        m.tempo_changes.push_back(TempoEvent{
+            .start_tick = 0, .bpm = next.meta.target_bpm, .label = next.meta.tempo_marking});
+      }
+      if (exit_treble_clef != Clef::Treble) {
+        m.clef_changes.insert(
+            m.clef_changes.begin(),
+            ClefChange{.start_tick = 0, .clef = Clef::Treble, .treble_staff = true});
+      }
+      if (exit_bass_clef != Clef::Bass) {
+        m.clef_changes.insert(
+            m.clef_changes.begin(),
+            ClefChange{.start_tick = 0, .clef = Clef::Bass, .treble_staff = false});
+      }
+    }
+    const bool is_first_head = (j == 0U);
+    const bool is_last = (j + 1U == n_head);
+    strip_ties_at_boundary(m.treble_events, is_first_head, is_last);
+    strip_ties_at_boundary(m.bass_events, is_first_head, is_last);
+    out.measures.push_back(std::move(m));
+  }
+
+  out.phrases = {
+      LessonPhrase{.label = std::format("Ending of {}", current.meta.title),
+                   .start_bar = 0U,
+                   .end_bar = n_tail - 1U},
+      LessonPhrase{.label = std::format("Entry of {}", next.meta.title),
+                   .start_bar = n_tail,
+                   .end_bar = n_tail + n_head - 1U},
+  };
+
+  auto remap_spans = [&](const LessonScore& src, std::size_t src_start, std::size_t src_end,
+                         std::size_t dst_offset, std::span<const int> bar_ticks) {
+    for (const auto& sl : src.slurs) {
+      if (sl.end_bar < src_start || sl.start_bar > src_end) {
+        continue;
+      }
+      const std::size_t sb =
+          dst_offset + (sl.start_bar < src_start ? 0U : sl.start_bar - src_start);
+      const std::size_t eb =
+          dst_offset + (sl.end_bar > src_end ? (src_end - src_start) : sl.end_bar - src_start);
+      const int st = (sl.start_bar < src_start) ? 0 : std::clamp(sl.start_tick, 0, bar_ticks[sb]);
+      const int et =
+          (sl.end_bar > src_end) ? bar_ticks[eb] : std::clamp(sl.end_tick, 0, bar_ticks[eb]);
+      if (sb < eb || (sb == eb && st < et)) {
+        out.slurs.push_back(SlurSpan{
+            .start_bar = sb, .start_tick = st, .end_bar = eb, .end_tick = et, .treble = sl.treble});
+      }
+    }
+    for (const auto& pd : src.pedals) {
+      if (pd.end_bar < src_start || pd.start_bar > src_end) {
+        continue;
+      }
+      const std::size_t sb =
+          dst_offset + (pd.start_bar < src_start ? 0U : pd.start_bar - src_start);
+      const std::size_t eb =
+          dst_offset + (pd.end_bar > src_end ? (src_end - src_start) : pd.end_bar - src_start);
+      const int st = (pd.start_bar < src_start) ? 0 : std::clamp(pd.start_tick, 0, bar_ticks[sb]);
+      const int et =
+          (pd.end_bar > src_end) ? bar_ticks[eb] : std::clamp(pd.end_tick, 0, bar_ticks[eb]);
+      if (sb < eb || (sb == eb && st < et)) {
+        out.pedals.push_back(
+            PedalSpan{.start_bar = sb, .start_tick = st, .end_bar = eb, .end_tick = et});
+      }
+    }
+    for (const auto& ov : src.ottavas) {
+      if (ov.end_bar < src_start || ov.start_bar > src_end) {
+        continue;
+      }
+      const std::size_t sb =
+          dst_offset + (ov.start_bar < src_start ? 0U : ov.start_bar - src_start);
+      const std::size_t eb =
+          dst_offset + (ov.end_bar > src_end ? (src_end - src_start) : ov.end_bar - src_start);
+      const int st = (ov.start_bar < src_start) ? 0 : std::clamp(ov.start_tick, 0, bar_ticks[sb]);
+      const int et =
+          (ov.end_bar > src_end) ? bar_ticks[eb] : std::clamp(ov.end_tick, 0, bar_ticks[eb]);
+      if (sb < eb || (sb == eb && st < et)) {
+        out.ottavas.push_back(OttavaSpan{.start_bar = sb,
+                                         .start_tick = st,
+                                         .end_bar = eb,
+                                         .end_tick = et,
+                                         .treble = ov.treble,
+                                         .octave_shift = ov.octave_shift});
+      }
+    }
+  };
+
+  std::vector<int> out_bar_ticks;
+  out_bar_ticks.reserve(out.measures.size());
+  TimeSignature m_run = out.meta.time_signature;
+  for (const auto& m : out.measures) {
+    if (m.meter_change.has_value()) {
+      m_run = *m.meter_change;
+    }
+    out_bar_ticks.push_back(effective_measure_ticks(m, m_run));
+  }
+  remap_spans(current, tail_start, current.measures.size() - 1U, 0U, out_bar_ticks);
+  remap_spans(next, 0U, n_head - 1U, n_tail, out_bar_ticks);
+
+  return out;
 }
 
 } // namespace selfano::core

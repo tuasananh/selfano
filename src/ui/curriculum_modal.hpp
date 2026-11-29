@@ -59,8 +59,8 @@ public:
 
 private:
   bool open_{false};
-  int tab_{0};         // 0 = Tiers 1-6, 1 = My Books
-  int tier_filter_{0}; // 0 = All, 1..6 = T1..T6
+  int tab_{0};         // 0 = Curriculum, 1 = My Books
+  int tier_filter_{0}; // 0 = All, 1..N = T1..TN
   int scroll_to_active_frames_{0};
   std::optional<std::uint8_t> active_guide_tier_{};
 };

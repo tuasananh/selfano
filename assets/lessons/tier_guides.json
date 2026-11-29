@@ -191,6 +191,134 @@
           "chords": ["Gm", "Cm", "A7", "Ab/C", "Gm/D", "D7", "Gm"]
         }
       ]
+    },
+    {
+      "tier": 7,
+      "title": "Tier 7 Chapter Guide: Counterpoint & Classical Velocity",
+      "subtitle": "Two-Part Independence, Thumb-Crossing Velocity & Speed Lab Bursts (Henle 4-5)",
+      "reading_time": "2 min read",
+      "sections": [
+        {
+          "heading": "1. True Two-Voice Autonomy Without Pedal",
+          "body": "In Bach's Inventions (BWV 775, 779, 784), both hands carry equal melodic weight across 25 to 52 continuous bars. Keep the damper pedal completely off so every detached staccato leap and singing legato 16th-note line projects with crystalline clarity."
+        },
+        {
+          "heading": "2. Thumb-Under Rotation & Forearm Alignment",
+          "body": "In Mozart's K. 545 and Czerny's Op. 299, rapid 16th-note scales fail when the wrist freezes or the elbow flares out. Tuck the thumb early beneath fingers 2 and 3 while keeping the forearm supple behind each active finger."
+        },
+        {
+          "heading": "3. Training Velocity With Speed Lab Bursts",
+          "body": "Never grind 16th-note passages blindly. Use Selfano's Speed Lab transforms ('Long-Short', 'Short-Long', '4+1 Bursts', and 'Block Chords') at moderate tempo before letting Auto-Ramp climb toward Allegro."
+        }
+      ],
+      "audio_examples": [
+        {
+          "label": "Invention No. 4 (D Minor -> F Major -> A Minor)",
+          "caption": "Dm -> F -> C7 -> F -> E7 -> Am",
+          "chords": ["Dm", "F", "C7", "F", "E7", "Am"]
+        },
+        {
+          "label": "Classical Sonata Dominant Modulation (K. 545)",
+          "caption": "C -> F -> Dm -> G7 -> C -> D7 -> G",
+          "chords": ["C", "F", "Dm", "G7", "C", "D7", "G"]
+        }
+      ]
+    },
+    {
+      "tier": 8,
+      "title": "Tier 8 Chapter Guide: Romantic Texture, Rubato & Blind LH Strides",
+      "subtitle": "Chopin Bel Canto, Fioritura Ornamentation, Wide LH Leaps & 3-Voice Polyphony (Henle 5-6)",
+      "reading_time": "2 min read",
+      "sections": [
+        {
+          "heading": "1. Chopin's Rubato Grammar: Singing Soprano Over Steady Bass",
+          "body": "Chopin famously compared rubato to a tree whose trunk stands firm in the wind while its branches sway freely. In Op. 64 No. 2 and Op. 9 No. 2, keep the Left Hand's bass-to-chord pulse grounded and velvety while the Right Hand shapes expressive appoggiaturas and fioritura."
+        },
+        {
+          "heading": "2. Blind Two-Octave Left-Hand Stride Trajectories",
+          "body": "Looking down at every low bass octave breaks your melodic line. Practice landing silently on the low bass root (Eb2, F2, C#2) first, then sweeping in a low, relaxed horizontal arc to the mid-register chord so your hand learns the keyboard's geography by touch."
+        },
+        {
+          "heading": "3. Voicing Three Independent Lines Inside One Hand",
+          "body": "In Bach's Sinfonia No. 1 (BWV 787) and Chopin's inner-voice textures, two voices share the Right Hand. Lean subtle arm weight toward whichever voice carries the subject (marked in blue/melody) while keeping the companion voice translucent."
+        }
+      ],
+      "audio_examples": [
+        {
+          "label": "Eb-Major Nocturne Harmonic Glow (Op. 9 No. 2)",
+          "caption": "Eb -> Cm -> Fm7 -> Bb7 -> Eb",
+          "chords": ["Eb", "Cm", "Fm7", "Bb7", "Eb"]
+        },
+        {
+          "label": "F-Minor Nocturne Dramatic Arch (Op. 55 No. 1)",
+          "caption": "Fm -> Db -> Bbm -> C7 -> Fm",
+          "chords": ["Fm", "Db", "Bbm", "C7", "Fm"]
+        }
+      ]
+    },
+    {
+      "tier": 9,
+      "title": "Tier 9 Chapter Guide: The Chopin Mechanics Toolkit",
+      "subtitle": "Arm Weight, Wrist Rotation & Zero-Tension Velocity (Henle 6-7)",
+      "reading_time": "2 min read",
+      "sections": [
+        {
+          "heading": "1. Voicing Inside Sweeping Arpeggios & Polyrhythms",
+          "body": "In Op. 25 No. 1 ('Aeolian Harp') and Op. 25 No. 2, speed comes from lightness rather than finger force. Drop gentle arm weight onto each soprano melody peak while letting the inner arpeggios and triplets whisper at pp."
+        },
+        {
+          "heading": "2. Wrist Rotation & Octave Ergonomics (1-4 / 1-5)",
+          "body": "In Op. 10 No. 12 ('Revolutionary') and Op. 25 No. 10, never lock your wrist. Use continuous circular forearm rotation for LH 16th-note torrents, and alternate 1-4 (black keys) with 1-5 (white keys) for relaxed legato octaves."
+        },
+        {
+          "heading": "3. Speed Lab & MIDI Evenness Before Full Tempo",
+          "body": "Pair every 16-20 bar etude with Speed Lab '4+1 Bursts' and 'Long-Short' rhythmic alteration. Watch your MIDI Evenness score and Thumb-Spike count in the Post-Run Coach before ramping toward concert tempo."
+        }
+      ],
+      "audio_examples": [
+        {
+          "label": "Aeolian Harp Voicing Progression (Op. 25 No. 1)",
+          "caption": "Ab -> Db -> Bb7 -> Eb7 -> Ab",
+          "chords": ["Ab", "Db", "Bb7", "Eb7", "Ab"]
+        },
+        {
+          "label": "Revolutionary & Double-Thirds Minor Storm",
+          "caption": "Cm -> Fm -> G7 -> Cm",
+          "chords": ["Cm", "Fm", "G7", "Cm"]
+        }
+      ]
+    },
+    {
+      "tier": 10,
+      "title": "Tier 10 Chapter Guide: Mastering Ballade No. 1, Op. 23",
+      "subtitle": "Complete Dramatic Arch Form, Tonal Architecture & Conservatory Rehearsal Strategy",
+      "reading_time": "3 min read",
+      "sections": [
+        {
+          "heading": "1. The Grand Arch: Gm -> Eb -> Am -> A -> Eb -> Gm",
+          "body": "Chopin's Ballade No. 1 is a 264-bar epic told across shifting keys and meters. The 4/4 Neapolitan Largo (mm. 1-7) opens into the 6/4 G-minor Moderato (mm. 8-35) and Agitato storm (mm. 36-67), then blossoms into the luminous Eb-major Meno Mosso (mm. 68-93), surges through A minor (mm. 94-105) to the Eb ff climax (mm. 106-125), dances in A-major Scherzando, and plunges into the 2/2 Presto con fuoco Coda."
+        },
+        {
+          "heading": "2. Rehearsal Strategy: Skeleton -> Phrases -> Speed Lab -> Seams",
+          "body": "Never play straight through from Bar 1 to Bar 264 on autopilot. Map each module in Chord Skeleton mode first, isolate dense trouble spots with Bars A-B looping and Speed Lab '4+1 Bursts', and test your retention with Memory Fade."
+        },
+        {
+          "heading": "3. Voicing, Pedaling & Coda Seam Stitching",
+          "body": "Save your loudest ff for the true structural peaks (mm. 106-125, mm. 166-193, and the 2/2 Presto con fuoco Coda). Use 'Practice Seam (8 bars)' at the end of each Tier 10 module to drill the 6/4 -> 2/2 Coda launch (mm. 204-211) and every key shift seamlessly."
+        }
+      ],
+      "audio_examples": [
+        {
+          "label": "Op. 23 Tonal Pillars (Largo bII6 -> Moderato i -> Meno Mosso VI)",
+          "caption": "Ab/C -> D7 -> Gm -> Bb7 -> Eb",
+          "chords": ["Ab/C", "D7", "Gm", "Bb7", "Eb"]
+        },
+        {
+          "label": "Op. 23 Development Pivot & Grand Climax",
+          "caption": "Am -> E7 -> Dm -> Bb7 -> Eb",
+          "chords": ["Am", "E7", "Dm", "Bb7", "Eb"]
+        }
+      ]
     }
   ]
 }

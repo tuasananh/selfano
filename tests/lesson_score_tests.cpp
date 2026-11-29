@@ -668,3 +668,42 @@ TEST_CASE("LessonNote is_melody flag round-trips in JSON with false default",
   REQUIRE_FALSE(reparsed->measures[0].treble_events[0].notes[0].is_melody);
   REQUIRE(reparsed->measures[0].bass_events[0].notes[0].is_melody);
 }
+
+TEST_CASE("build_seam_practice_score stitches tail and head bars with boundary changes",
+          "[lesson_score][phase36]") {
+  LessonScore cur = make_valid_two_bar_score();
+  cur.meta.id = "t10_08";
+  cur.meta.title = "Part 8";
+  cur.meta.key = {.fifths = -2, .mode = Mode::Minor};
+  cur.meta.time_signature = {.numerator = 6, .denominator = 4};
+  cur.meta.target_bpm = 112.0;
+
+  LessonScore nxt = make_valid_two_bar_score();
+  nxt.meta.id = "t10_09";
+  nxt.meta.title = "Part 9";
+  nxt.meta.key = {.fifths = -2, .mode = Mode::Minor};
+  nxt.meta.time_signature = {.numerator = 2, .denominator = 2};
+  nxt.meta.target_bpm = 108.0;
+
+  // Adjust cur to 6/4 ticks (2880)
+  for (auto& m : cur.measures) {
+    m.treble_events = {LessonEvent{.start_tick = 0,
+                                   .duration = {.base = NoteBaseDuration::Whole, .dotted = true},
+                                   .is_rest = false,
+                                   .voice = 0,
+                                   .notes = {make_ln(NoteLetter::G, Accidental::Natural, 4, 1)}}};
+    m.bass_events = {LessonEvent{.start_tick = 0,
+                                 .duration = {.base = NoteBaseDuration::Whole, .dotted = true},
+                                 .is_rest = false,
+                                 .voice = 0,
+                                 .notes = {make_ln(NoteLetter::G, Accidental::Natural, 3, 5)}}};
+  }
+
+  const auto seam = build_seam_practice_score(cur, nxt, 2U, 2U);
+  REQUIRE(seam.has_value());
+  REQUIRE(seam->measures.size() == 4U);
+  REQUIRE(seam->meta.time_signature == TimeSignature{.numerator = 6, .denominator = 4});
+  REQUIRE(seam->measures[2].meter_change == TimeSignature{.numerator = 2, .denominator = 2});
+  REQUIRE_FALSE(seam->measures[2].tempo_changes.empty());
+  REQUIRE(validate_lesson_score(*seam).has_value());
+}

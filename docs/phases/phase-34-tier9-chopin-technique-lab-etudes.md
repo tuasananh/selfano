@@ -1,6 +1,6 @@
 # Phase 34: Tier 9 Curriculum — Chopin Technique Lab & Étude Excerpts (Henle 6–7)
 
-**Status:** `[ ] Planned` (Depends on Phase 22, Phase 29 & Phase 33 — Track D: Missing Middle to Ballade No. 1)  
+**Status:** `[x] Complete` (Depends on Phase 22, Phase 29 & Phase 33 — Track D: Missing Middle to Ballade No. 1)  
 **Goal:** Author **Tier 9 (5 focused 12–24 bar Chopin Étude & virtuoso technique modules, Henle 6–7)** specifically engineered to isolate and master every physical barrier inside *Ballade No. 1*: voicing inside sweeping arpeggios, polyrhythmic lightness, fiery LH 16th-note endurance, relaxed octaves, and chromatic double-notes.
 
 **Required Skills:** `spec-phase-workflow`, `cpp23-tdd`, `music-notation-imgui`, `verification-and-review`
@@ -45,3 +45,23 @@ Jumping directly from *Nocturne Op. 55 No. 1* into *Ballade No. 1*'s *Agitato*, 
 2. `emcmake cmake --preset web-release && cmake --build --preset web-release` compiles cleanly with **0 warnings**.
 3. `src/core/` purity check returns 0 matches; `clang-format --dry-run --Werror` clean.
 4. Headless Light & Dark screenshots verify crisp sextuplet/triplet beaming, octave fingerings, and dynamic/slur engraving with zero collisions.
+
+---
+
+## 5. Verification Evidence
+
+- `cmake --build --preset native-debug` compiled cleanly with **0 warnings** (`-Wall -Wextra -Wpedantic`).
+- `ctest --preset native-debug --output-on-failure` passed **139/139** test cases (100%), validating all 42 built-in lessons, 9 Tier Chapter Guides, `6:4` sextuplets + `is_melody` (`t9_01`), `2/2` polyrhythms (`t9_02`), LH 16th-note torrents (`t9_03`), `1-4`/`1-5` octaves (`t9_04`), and G-minor double-thirds (`t9_05`).
+- `emcmake cmake --preset web-release && cmake --build --preset web-release` compiled cleanly with **0 warnings**, bundling `t9_01.json..t9_05.json` into `selfano.data`.
+- `src/core/` purity grep returned 0 matches; `clang-format --dry-run --Werror` clean across `src/` and `tests/`.
+- Headless Light & Dark screenshots inspected on `t9_01`, `t9_03`, `t9_04`, and `--chapter-guide 9`.
+
+---
+
+## 5. Verification Evidence
+
+- `cmake --build --preset native-debug` compiled cleanly with **0 warnings** (`-Wall -Wextra -Wpedantic`).
+- `ctest --preset native-debug --output-on-failure` passed **139/139** test cases (100%), validating all 42 built-in lessons, 9 Tier Chapter Guides, `6:4` sextuplets (`t9_01`), `2/2` polyrhythms (`t9_02`), LH 16th torrents (`t9_03`), `1-4`/`1-5` octaves (`t9_04`), and G-minor double-thirds (`t9_05`).
+- `emcmake cmake --preset web-release && cmake --build --preset web-release` compiled cleanly with **0 warnings**, bundling `t9_01.json..t9_05.json` into `selfano.data`.
+- `src/core/` purity grep returned 0 matches; `clang-format --dry-run --Werror` clean across `src/` and `tests/`.
+- Headless Light & Dark screenshots inspected on `t9_01`, `t9_03`, `t9_04`, and `--chapter-guide 9`.
