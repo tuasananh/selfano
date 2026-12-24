@@ -58,7 +58,7 @@ Live session state: [`docs/STATE.md`](./STATE.md)
 | **Phase 35** | Tier 10A: Chopin *Ballade No. 1, Op. 23* — First Half (mm. 1–125) *(Track D)* | [phase-35-tier10a-ballade-no1-first-half.md](./phases/phase-35-tier10a-ballade-no1-first-half.md) | `[x] Complete` |
 | **Phase 36** | Tier 10B: Chopin *Ballade No. 1, Op. 23* — Second Half & Coda (mm. 126–264) *(Track D)* | [phase-36-tier10b-ballade-no1-second-half-and-coda.md](./phases/phase-36-tier10b-ballade-no1-second-half-and-coda.md) | `[x] Complete` |
 | **Phase 37** | Emergency Friction Removal & Instant Musical Entry *(Track E)* | [phase-37-friction-removal-and-instant-entry.md](./phases/phase-37-friction-removal-and-instant-entry.md) | `[x] Complete` |
-| **Phase 38** | Repertoire-First "Studio Bench" Home & First-Class `My Pieces` *(Track E)* | [phase-38-studio-bench-home-and-my-pieces.md](./phases/phase-38-studio-bench-home-and-my-pieces.md) | `[ ] Planned` |
+| **Phase 38** | Repertoire-First "Studio Bench" Home & First-Class `My Pieces` *(Track E)* | [phase-38-studio-bench-home-and-my-pieces.md](./phases/phase-38-studio-bench-home-and-my-pieces.md) | `[x] Complete` |
 | **Phase 39** | Hands-On-Keys Direct Control Dock & `PianoRemote` v2 *(Track E)* | [phase-39-hands-on-keys-dock-and-piano-remote-v2.md](./phases/phase-39-hands-on-keys-dock-and-piano-remote-v2.md) | `[ ] Planned` |
 | **Phase 40** | Bar Mastery Heatmap, Focus Re-Engraving & Pull-Based Lenses *(Track E)* | [phase-40-bar-heatmap-focus-engraving-and-pull-lenses.md](./phases/phase-40-bar-heatmap-focus-engraving-and-pull-lenses.md) | `[ ] Planned` |
 | **Phase 41** | Peak-End Session Closure, Weekly Rhythm & Lapse Recovery *(Track E)* | [phase-41-peak-end-closure-weekly-rhythm-and-recovery.md](./phases/phase-41-peak-end-closure-weekly-rhythm-and-recovery.md) | `[ ] Planned` |
@@ -140,7 +140,7 @@ Phase 0 (Workflow/Repo)
     - [x] [Phase 36 — Tier 10B: Chopin *Ballade No. 1, Op. 23* — Second Half & Coda (mm. 126–264)](./phases/phase-36-tier10b-ballade-no1-second-half-and-coda.md)
 - **Phases 37–41 (Planned — Track E: Self-Directed Studio Bench Redesign, grounded in [`docs/ux-sdl-research.md`](./ux-sdl-research.md)):**
   - [x] [Phase 37 — Emergency Friction Removal & Instant Musical Entry](./phases/phase-37-friction-removal-and-instant-entry.md)
-  - [ ] [Phase 38 — Repertoire-First "Studio Bench" Home & First-Class `My Pieces`](./phases/phase-38-studio-bench-home-and-my-pieces.md)
+  - [x] [Phase 38 — Repertoire-First "Studio Bench" Home & First-Class `My Pieces`](./phases/phase-38-studio-bench-home-and-my-pieces.md)
   - [ ] [Phase 39 — Hands-On-Keys Direct Control Dock & `PianoRemote` v2](./phases/phase-39-hands-on-keys-dock-and-piano-remote-v2.md)
   - [ ] [Phase 40 — Bar Mastery Heatmap, Focus Re-Engraving & Pull-Based Contextual Lenses](./phases/phase-40-bar-heatmap-focus-engraving-and-pull-lenses.md)
   - [ ] [Phase 41 — Peak-End Session Closure, Weekly Rhythm & Lapse Recovery](./phases/phase-41-peak-end-closure-weekly-rhythm-and-recovery.md)

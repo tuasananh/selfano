@@ -3,8 +3,8 @@
 > Read this file first at the start of every session. Update it at the end of every phase or mid-phase handoff.
 
 - **Last Updated:** 2026-12-24
-- **Active Phase:** **Phase 38 — Repertoire-First "Studio Bench" Home & First-Class `My Pieces`** *(Track E: Self-Directed Studio Bench Redesign — In Progress)*
-- **Last Completed Phase:** Phase 37 — Emergency Friction Removal & Instant Musical Entry *(Track E)*
+- **Active Phase:** **Phase 39 — Hands-On-Keys Direct Control Dock & `PianoRemote` v2** *(Track E: Self-Directed Studio Bench Redesign — In Progress)*
+- **Last Completed Phase:** Phase 38 — Repertoire-First "Studio Bench" Home & First-Class `My Pieces` *(Track E)*
 
 ---
 
@@ -301,8 +301,8 @@
 
 - **Phases 37–41 In Progress — Track E: Self-Directed Studio Bench Redesign** (Research & redesign spec: [`docs/ux-sdl-research.md`](./ux-sdl-research.md)):
   - **Phase 37:** Emergency Friction Removal & Instant Musical Entry ([`docs/phases/phase-37-friction-removal-and-instant-entry.md`](./phases/phase-37-friction-removal-and-instant-entry.md)) (`[x] Complete` — `cmake --build --preset native-debug` 0 warnings, `ctest` 141/141 passed, `web-release` 0 warnings, core purity 0 matches, `clang-format` clean, headless `.mxl` / `t1_01` / `--profile` persistence & Light/Dark screenshots verified)
-  - **Phase 38:** Repertoire-First "Studio Bench" Home & First-Class `My Pieces` ([`docs/phases/phase-38-studio-bench-home-and-my-pieces.md`](./phases/phase-38-studio-bench-home-and-my-pieces.md)) (`[ ] In Progress` — **NEXT:** Hero Resume card, 5-destination sidebar, top-level `My Pieces` + global drop overlay, Reach Piece analysis, `10m/15m` Piece-Synced Autopilot)
-  - **Phase 39:** Hands-On-Keys Direct Control Dock & `PianoRemote` v2 ([`docs/phases/phase-39-hands-on-keys-dock-and-piano-remote-v2.md`](./phases/phase-39-hands-on-keys-dock-and-piano-remote-v2.md)) (`[ ] Planned` — auto-dimming single-row direct dock, complete `PianoRemote` lesson/Coach controls, 1-key desktop shortcuts, widget keyboard focus rings)
+  - **Phase 38:** Repertoire-First "Studio Bench" Home & First-Class `My Pieces` ([`docs/phases/phase-38-studio-bench-home-and-my-pieces.md`](./phases/phase-38-studio-bench-home-and-my-pieces.md)) (`[x] Complete` — `cmake --build --preset native-debug` 0 warnings, `ctest` 144/144 passed, `web-release` 0 warnings, core purity 0 matches, `clang-format` clean, Light/Dark screenshots at `1360x860` & `980x710` verified, live Chromium CDP passed with 0 console/JS/HTTP errors + `IDBFS` reload persistence)
+  - **Phase 39:** Hands-On-Keys Direct Control Dock & `PianoRemote` v2 ([`docs/phases/phase-39-hands-on-keys-dock-and-piano-remote-v2.md`](./phases/phase-39-hands-on-keys-dock-and-piano-remote-v2.md)) (`[ ] In Progress` — **NEXT:** auto-dimming single-row direct dock, complete `PianoRemote` lesson/Coach controls, 1-key desktop shortcuts, widget keyboard focus rings)
   - **Phase 40:** Bar Mastery Heatmap, Focus Re-Engraving & Pull-Based Contextual Lenses ([`docs/phases/phase-40-bar-heatmap-focus-engraving-and-pull-lenses.md`](./phases/phase-40-bar-heatmap-focus-engraving-and-pull-lenses.md)) (`[ ] Planned` — click/drag bar-snapped `ImDrawList` heatmap, Focus Mode re-engraving, 90s piece-derived Warm-Up, trouble-bar Flashcards, piece-key Etudes, A/B interleaving)
   - **Phase 41:** Peak-End Session Closure, Weekly Rhythm & Lapse Recovery ([`docs/phases/phase-41-peak-end-closure-weekly-rhythm-and-recovery.md`](./phases/phase-41-peak-end-closure-weekly-rhythm-and-recovery.md)) (`[ ] Planned` — Peak-End Musical Gains Closure Card + optional 30s Encore, Zeigarnik Next-Session Bookmark, voluntary Practice Ritual, warm Fresh Start lapse recovery)
 
