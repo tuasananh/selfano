@@ -611,20 +611,40 @@ CourseViewActions CourseView::draw(const core::LessonLibrary& library,
                                                           : std::format("Tier {}", item.tier)),
                       StatusTone::Neutral);
 
-          const float act_w = 248.0f * scale;
+          const auto lp_it = profile.lesson_progress.find(item.lesson_id);
+          const bool has_take =
+              (lp_it != profile.lesson_progress.end() && lp_it->second.last_recorded_epoch_day > 0);
+
+          const float act_w = (has_take ? 492.0f : 368.0f) * scale;
           const float card_right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
           if (ImGui::GetItemRectMax().x + 10.0f * scale + act_w <= card_right) {
             ImGui::SameLine(0.0f,
                             std::max(8.0f * scale, card_right - ImGui::GetItemRectMax().x - act_w));
+          } else {
+            ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
           }
           const std::string mem_btn = std::format("Play from Memory##cv_mem_{}", item.lesson_id);
-          if (pill_button(mem_btn.c_str(), ButtonTone::Primary, IconId::Play, 28.0f, 150.0f,
+          if (pill_button(mem_btn.c_str(), ButtonTone::Primary, IconId::Play, 28.0f, 148.0f,
                           true)) {
             actions.play_from_memory = {item.lesson_id, item.linked_srs_card_id};
           }
           ImGui::SameLine(0.0f, 6.0f * scale);
+          const std::string rec_btn = std::format("Record Take##cv_rec_{}", item.lesson_id);
+          if (pill_button(rec_btn.c_str(), ButtonTone::SoftAccent, IconId::Record, 28.0f, 114.0f,
+                          true)) {
+            actions.record_take_lesson_id = item.lesson_id;
+          }
+          if (has_take) {
+            ImGui::SameLine(0.0f, 6.0f * scale);
+            const std::string play_btn = std::format("Play Last Take##cv_ptk_{}", item.lesson_id);
+            if (pill_button(play_btn.c_str(), ButtonTone::Secondary, IconId::Headphones, 28.0f,
+                            120.0f, true)) {
+              actions.play_last_take_lesson_id = item.lesson_id;
+            }
+          }
+          ImGui::SameLine(0.0f, 6.0f * scale);
           const std::string prac_btn = std::format("Practice##cv_prac_{}", item.lesson_id);
-          if (pill_button(prac_btn.c_str(), ButtonTone::Secondary, IconId::None, 28.0f, 88.0f,
+          if (pill_button(prac_btn.c_str(), ButtonTone::Secondary, IconId::None, 28.0f, 84.0f,
                           true)) {
             actions.open_lesson_id = item.lesson_id;
           }

@@ -53,6 +53,8 @@ struct CliOptions {
   bool force_onboarding{false};
   int onboarding_screen_override{0};          // 0..3
   std::optional<int> unit0_lesson_override{}; // 1..6
+  bool simulate_take{false};
+  bool simulate_self_check{false};
   std::optional<ui::ShowcasePreset> showcase_preset;
   std::optional<ui::AppTheme> theme_override;
   bool open_keymap{false};

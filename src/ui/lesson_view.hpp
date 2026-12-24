@@ -34,6 +34,19 @@ enum class LessonViewTab : std::uint8_t {
 
 enum class SmokeCoachSimMode : std::uint8_t { Clean = 0, Imperfect = 1, Virtual = 2 };
 
+struct TakeUiState {
+  bool is_recording{false};
+  double recording_elapsed_ms{0.0};
+  std::size_t recording_note_count{0};
+  bool has_active_take{false};
+  bool active_take_saved{false};
+  bool is_replaying_take{false};
+  double replay_elapsed_ms{0.0};
+  double replay_duration_ms{0.0};
+  bool mini_performance_context{false};
+  std::vector<core::MidiPitch> replay_active_notes{};
+};
+
 struct LessonViewActions {
   bool metronome_click{false};
   bool metronome_accent{false};
@@ -59,6 +72,15 @@ struct LessonViewActions {
   bool pull_piece_etude{false};
   bool request_end_session{false};
   bool request_back_navigation{false};
+  bool toggle_record_take{false};
+  bool play_recorded_take{false};
+  bool stop_recorded_take{false};
+  bool compare_with_demo{false};
+  bool record_again{false};
+  bool keep_recorded_take{false};
+  bool discard_recorded_take{false};
+  bool confirm_mastery_self_check{false};
+  bool decline_mastery_self_check{false};
 };
 
 class LessonView {
@@ -78,6 +100,14 @@ public:
   void set_studio_tools_open(bool open) noexcept { studio_tools_open_ = open; }
   [[nodiscard]] bool studio_tools_open() const noexcept { return studio_tools_open_; }
   void set_breadcrumb_origin(std::string origin) { breadcrumb_origin_ = std::move(origin); }
+  void set_take_state(TakeUiState state) { take_state_ = std::move(state); }
+  void set_mastery_self_check_pending(bool pending) noexcept {
+    pending_mastery_self_check_ = pending;
+  }
+  [[nodiscard]] bool is_mastery_self_check_pending() const noexcept {
+    return pending_mastery_self_check_;
+  }
+  [[nodiscard]] bool should_show_guided_record_button() const noexcept;
   void open_chapter_guide(std::uint8_t tier) noexcept {
     curriculum_modal_.open_chapter_guide(tier);
   }
@@ -183,6 +213,9 @@ private:
                       LessonViewActions& actions, bool& out_open_settings);
   void draw_guided_header(core::UserProfile& profile, LessonViewActions& actions);
   void draw_guided_prompt(LessonViewActions& actions);
+  void draw_listen_back_bar(LessonViewActions& actions);
+  void draw_mastery_self_check(core::UserProfile& profile, std::int64_t today_epoch_day,
+                               LessonViewActions& actions);
   [[nodiscard]] std::string guided_instruction_text() const;
   void draw_practice_settings(const core::LessonProgress& prog, LessonViewActions& actions);
   void draw_practice_prompt(const core::LessonProgress& prog, LessonViewActions& actions,
@@ -236,6 +269,8 @@ private:
   std::size_t heatmap_drag_cur_bar_{0};
   float wait_stall_sec_{0.0f};
   std::size_t last_stall_target_idx_{0};
+  TakeUiState take_state_{};
+  bool pending_mastery_self_check_{false};
 };
 
 } // namespace selfano::ui

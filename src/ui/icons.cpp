@@ -392,6 +392,12 @@ void draw_icon(ImDrawList* dl, IconId icon, ImVec2 c, float size, ImU32 col, flo
     dl->AddCircle(c, r * 0.24f, col, 14, s);
     break;
   }
+
+  case IconId::Record: {
+    dl->AddCircle(c, r * 0.72f, col, 20, s);
+    dl->AddCircleFilled(c, r * 0.42f, col, 16);
+    break;
+  }
   }
 }
 

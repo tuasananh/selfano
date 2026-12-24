@@ -484,9 +484,12 @@ void AppController::launch_today_step(std::size_t step_index, double now_ms,
       (void)select_active_lesson(step.target_lesson_id, now_ms, false);
       lesson_view_.mutable_engine().set_phrase_index(std::nullopt);
       lesson_view_.mutable_engine().set_hand_mode(core::LessonHandMode::HandsTogether);
+      lesson_view_.mutable_engine().set_practice_mode(core::LessonPracticeMode::SteadyPulse);
       lesson_view_.set_studio_tools_open(false);
       lesson_view_.set_breadcrumb_origin("Today \xC2\xB7 Step 4 of 4");
+      mini_performance_context_ = true;
       free_stage_ = core::AutopilotStage::Stage3Lessons;
+      show_hud_toast("Mini-Performance: press Record, play through & listen back", now_ms);
     } else {
       ear_trainer_view_.set_key(key);
       ear_trainer_view_.trigger_replay(now_ms, pending_playback_);
@@ -525,6 +528,133 @@ void AppController::complete_unit0_lesson(core::FoundationLessonId id, std::int6
   }
   persist_profile_now();
   show_hud_toast("Unit 0 Mini-Lesson Mastered!", now_ms);
+}
+
+void AppController::toggle_take_recording(double now_ms, std::int64_t today_epoch_day) {
+  if (take_recorder_.is_recording()) {
+    core::RecordedTake take = take_recorder_.stop_recording(now_ms, today_epoch_day, true);
+    if (take.events.empty()) {
+      show_hud_toast("No notes captured — play a phrase while recording", now_ms);
+      return;
+    }
+    active_take_ = std::move(take);
+    active_take_saved_ = false;
+    show_hud_toast("Take captured — press Play My Take to listen back", now_ms);
+  } else {
+    stop_take_replay(now_ms);
+    for (const auto& act : playback_scheduler_.panic_all_notes_off()) {
+      send_outbound_note_logged(act.note, 0, act.channel, false, now_ms);
+    }
+    const auto& sc = lesson_view_.engine().score();
+    take_recorder_.start_recording(sc.meta.id, lesson_view_.engine().effective_bpm(), now_ms);
+    active_take_.reset();
+    active_take_saved_ = false;
+    show_hud_toast("Recording started — play freely, press Stop when done", now_ms);
+  }
+}
+
+void AppController::start_take_replay(double now_ms) {
+  if (!active_take_.has_value()) {
+    return;
+  }
+  for (const auto& act : playback_scheduler_.panic_all_notes_off()) {
+    send_outbound_note_logged(act.note, 0, act.channel, false, now_ms);
+  }
+  const auto notes = core::build_playback_notes(*active_take_);
+  if (notes.empty()) {
+    show_hud_toast("Nothing to play back in this take", now_ms);
+    return;
+  }
+  std::vector<midi::ScheduledMidiNote> batch;
+  batch.reserve(notes.size());
+  for (const auto& n : notes) {
+    batch.push_back(midi::ScheduledMidiNote{
+        .note = n.midi,
+        .velocity = n.velocity,
+        .start_ms = now_ms + n.start_ms,
+        .duration_ms = n.duration_ms,
+        .channel = n.channel,
+    });
+  }
+  playback_scheduler_.schedule_batch(batch);
+  replaying_take_ = true;
+  take_replay_start_ms_ = now_ms;
+}
+
+void AppController::stop_take_replay(double now_ms) {
+  if (!replaying_take_) {
+    return;
+  }
+  replaying_take_ = false;
+  for (const auto& act : playback_scheduler_.panic_all_notes_off()) {
+    send_outbound_note_logged(act.note, 0, act.channel, false, now_ms);
+  }
+}
+
+void AppController::keep_active_take(double now_ms, std::int64_t today_epoch_day) {
+  if (!active_take_.has_value() || active_take_->lesson_id.empty()) {
+    return;
+  }
+  const std::filesystem::path take_path =
+      takes_dir_ / core::sanitize_take_filename(active_take_->lesson_id);
+  const auto saved = core::save_take_file(take_path, *active_take_);
+  if (!saved.has_value()) {
+    show_hud_toast("Could not save take: " + saved.error(), now_ms);
+    return;
+  }
+  auto& lp = profile_.lesson_progress[active_take_->lesson_id];
+  lp.last_recorded_epoch_day = today_epoch_day;
+  lp.recorded_bpm = active_take_->bpm;
+  active_take_saved_ = true;
+
+  if (today_session_.active && today_session_.current_step_index == 3U &&
+      today_session_.plan.steps[3].step4_rotation == core::Step4Rotation::MiniPerformance) {
+    today_session_.step_goal_reached = true;
+    today_session_.completed_steps[3] = true;
+    today_session_.evidence_summary = "Mini-Performance recorded & saved";
+  }
+
+  persist_profile_now();
+  audio_synth_.play_confirmation_chime();
+  show_hud_toast("Take saved locally!", now_ms);
+}
+
+void AppController::play_saved_take_for_lesson(std::string_view lesson_id, double now_ms) {
+  const std::filesystem::path take_path = takes_dir_ / core::sanitize_take_filename(lesson_id);
+  const auto loaded = core::load_take_file(take_path);
+  if (!loaded.has_value()) {
+    show_hud_toast("No saved take found for this piece yet", now_ms);
+    return;
+  }
+  active_take_ = *loaded;
+  active_take_saved_ = true;
+  start_take_replay(now_ms);
+  show_hud_toast("Playing your last saved take", now_ms);
+}
+
+void AppController::sync_take_ui_state(double now_ms) {
+  const std::string& cur_id = lesson_view_.engine().score().meta.id;
+  if (active_take_.has_value() && !cur_id.empty() && active_take_->lesson_id != cur_id &&
+      !replaying_take_) {
+    active_take_.reset();
+    active_take_saved_ = false;
+  }
+  ui::TakeUiState st{};
+  st.is_recording = take_recorder_.is_recording();
+  st.recording_elapsed_ms = take_recorder_.elapsed_ms(now_ms);
+  st.recording_note_count = take_recorder_.recorded_note_count();
+  st.has_active_take = active_take_.has_value();
+  st.active_take_saved = active_take_saved_;
+  st.is_replaying_take = replaying_take_;
+  if (active_take_.has_value()) {
+    st.replay_duration_ms = active_take_->duration_ms;
+    if (replaying_take_) {
+      st.replay_elapsed_ms = std::clamp(now_ms - take_replay_start_ms_, 0.0, st.replay_duration_ms);
+      st.replay_active_notes = core::active_replay_midi_notes(*active_take_, st.replay_elapsed_ms);
+    }
+  }
+  st.mini_performance_context = mini_performance_context_;
+  lesson_view_.set_take_state(std::move(st));
 }
 
 void AppController::update_today_goal_progress(double now_ms, std::int64_t today_epoch_day) {

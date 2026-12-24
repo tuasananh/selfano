@@ -186,6 +186,9 @@ std::optional<core::AutopilotStage> AppController::active_practice_stage() const
 
 void AppController::cleanup_stage_transitions(double now_ms) {
   flush_free_practice_activity(current_epoch_day(), false);
+  take_recorder_.cancel();
+  replaying_take_ = false;
+  mini_performance_context_ = false;
   warmup_view_.pause_transport();
   etude_view_.stop();
   lesson_view_.stop();
@@ -483,6 +486,9 @@ void AppController::process_note_events(const std::vector<midi::MidiNoteEvent>& 
     }
 
     if (ev.is_damper_pedal()) {
+      if (take_recorder_.is_recording()) {
+        take_recorder_.record_damper_pedal(ev.is_note_on, now_ms);
+      }
       if (app_mode_ == AppMode::Onboarding) {
         onboarding_view_.on_sustain_pedal(ev.is_note_on);
       } else if (app_mode_ == AppMode::Foundations) {
@@ -506,6 +512,9 @@ void AppController::process_note_events(const std::vector<midi::MidiNoteEvent>& 
       continue;
     }
     if (!ev.is_note_on) {
+      if (take_recorder_.is_recording()) {
+        take_recorder_.record_note_off(ev.note, now_ms);
+      }
       if (app_mode_ == AppMode::Foundations) {
         foundations_view_.on_note_off(ev.note, now_ms);
       } else {
@@ -558,6 +567,10 @@ void AppController::process_note_events(const std::vector<midi::MidiNoteEvent>& 
       if (chime) {
         audio_synth_.play_confirmation_chime();
       }
+    }
+
+    if (take_recorder_.is_recording() && ev.is_note_on) {
+      take_recorder_.record_note_on(ev.note, ev.velocity, now_ms);
     }
 
     chord_grouper_.push_event(ev);
@@ -669,6 +682,7 @@ bool AppController::init(const CliOptions& cli_opts) {
 
   profile_path_ = resolve_profile_path(cli_.profile_path);
   imported_lessons_dir_ = resolve_imported_lessons_dir(profile_path_);
+  takes_dir_ = resolve_takes_dir(profile_path_);
   profile_path_str_ = profile_path_.string();
   const std::int64_t boot_epoch_day = current_epoch_day();
 
@@ -962,6 +976,26 @@ bool AppController::init(const CliOptions& cli_opts) {
     today_session_.offer_reading_promotion = true;
   }
 
+  if (cli_.simulate_take) {
+    core::TakeRecorder sim_rec;
+    sim_rec.start_recording(lesson_view_.engine().score().meta.id,
+                            lesson_view_.engine().effective_bpm(), 0.0);
+    sim_rec.record_damper_pedal(true, 100.0);
+    sim_rec.record_note_on(60, 82, 120.0);
+    sim_rec.record_note_off(60, 520.0);
+    sim_rec.record_note_on(64, 88, 560.0);
+    sim_rec.record_note_off(64, 960.0);
+    sim_rec.record_note_on(67, 92, 1000.0);
+    sim_rec.record_note_off(67, 1600.0);
+    sim_rec.record_damper_pedal(false, 1800.0);
+    active_take_ = sim_rec.stop_recording(1900.0, boot_epoch_day, true);
+    active_take_saved_ = false;
+  }
+  if (cli_.simulate_self_check) {
+    lesson_view_.set_active_tab(ui::LessonViewTab::Practice);
+    lesson_view_.set_mastery_self_check_pending(true);
+  }
+
   if (cli_.unit0_lesson_override.has_value()) {
     const auto u_id =
         static_cast<core::FoundationLessonId>(std::clamp(*cli_.unit0_lesson_override - 1, 0, 5));
@@ -975,7 +1009,8 @@ bool AppController::init(const CliOptions& cli_opts) {
   } else if (!profile_.onboarding.completed && !cli_.explicit_tab_requested &&
              cli_.lesson_id_override.empty() && cli_.import_lesson_path.empty() &&
              !cli_.simulate_today_step_done && !cli_.simulate_closure &&
-             !cli_.simulate_coach.has_value() && !cli_.open_keymap) {
+             !cli_.simulate_coach.has_value() && !cli_.open_keymap && !cli_.simulate_take &&
+             !cli_.simulate_self_check) {
     app_mode_ = AppMode::Onboarding;
     sidebar_collapsed_ = true;
     onboarding_view_.reset();
@@ -1498,8 +1533,48 @@ void AppController::draw_stage_body(core::AutopilotStage stage, double now_ms,
     break;
   }
   case core::AutopilotStage::Stage3Lessons: {
+    sync_take_ui_state(now_ms);
     const auto lv_act = lesson_view_.draw(fonts_.smufl_font, fonts_.ui_font, lesson_library_,
                                           profile_, today_epoch_day);
+    if (lv_act.toggle_record_take) {
+      toggle_take_recording(now_ms, today_epoch_day);
+    }
+    if (lv_act.play_recorded_take) {
+      start_take_replay(now_ms);
+    }
+    if (lv_act.stop_recorded_take) {
+      stop_take_replay(now_ms);
+    }
+    if (lv_act.compare_with_demo) {
+      stop_take_replay(now_ms);
+      bool demo_stopped = false;
+      std::vector<midi::ScheduledMidiNote> demo_stream;
+      lesson_view_.toggle_demo(now_ms, demo_stream, demo_stopped);
+      if (!demo_stopped && !demo_stream.empty()) {
+        playback_scheduler_.schedule_batch(demo_stream);
+      }
+    }
+    if (lv_act.record_again) {
+      stop_take_replay(now_ms);
+      active_take_.reset();
+      active_take_saved_ = false;
+      toggle_take_recording(now_ms, today_epoch_day);
+    }
+    if (lv_act.keep_recorded_take) {
+      keep_active_take(now_ms, today_epoch_day);
+    }
+    if (lv_act.discard_recorded_take) {
+      stop_take_replay(now_ms);
+      active_take_.reset();
+      active_take_saved_ = false;
+    }
+    if (lv_act.confirm_mastery_self_check) {
+      audio_synth_.play_confirmation_chime();
+      show_hud_toast("Confirmed Mastered \xE2\x80\x94 added to Concert List!", now_ms);
+    }
+    if (lv_act.decline_mastery_self_check) {
+      show_hud_toast("Kept in Learning \xE2\x80\x94 take your time", now_ms);
+    }
     if (lv_act.metronome_click) {
       audio_synth_.play_metronome_click(lv_act.metronome_accent);
     }
@@ -1898,6 +1973,21 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
             app_mode_ = AppMode::FreePractice;
             show_hud_toast("Concert Recall: " + sc->meta.title, now_ms);
           }
+        } else if (cv_act.record_take_lesson_id.has_value()) {
+          cleanup_stage_transitions(now_ms);
+          if (select_active_lesson(*cv_act.record_take_lesson_id, now_ms, true)) {
+            lesson_view_.mutable_engine().set_phrase_index(std::nullopt);
+            lesson_view_.mutable_engine().set_hand_mode(core::LessonHandMode::HandsTogether);
+            lesson_view_.mutable_engine().set_practice_mode(core::LessonPracticeMode::SteadyPulse);
+            lesson_view_.set_studio_tools_open(false);
+            lesson_view_.set_breadcrumb_origin("Course \xC2\xB7 Concert List");
+            mini_performance_context_ = true;
+            free_stage_ = core::AutopilotStage::Stage3Lessons;
+            app_mode_ = AppMode::FreePractice;
+            toggle_take_recording(now_ms, today_epoch_day);
+          }
+        } else if (cv_act.play_last_take_lesson_id.has_value()) {
+          play_saved_take_for_lesson(*cv_act.play_last_take_lesson_id, now_ms);
         } else if (cv_act.rerun_checkin_requested) {
           cleanup_stage_transitions(now_ms);
           onboarding_view_.reset();
@@ -2160,7 +2250,15 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
         const auto stage = active_practice_stage();
         ui::VirtualPianoHighlights hi{};
         hi.held = chord_grouper_.held_notes();
-        if (stage.has_value()) {
+        if (replaying_take_ && active_take_.has_value()) {
+          const double el =
+              std::clamp(now_ms - take_replay_start_ms_, 0.0, active_take_->duration_ms);
+          for (const auto m : core::active_replay_midi_notes(*active_take_, el)) {
+            if (m < 128U) {
+              hi.correct[m] = true;
+            }
+          }
+        } else if (stage.has_value()) {
           switch (*stage) {
           case core::AutopilotStage::Stage1WarmUp:
             hi = warmup_view_.virtual_piano_highlights(chord_grouper_.held_notes());
@@ -2330,6 +2428,10 @@ void AppController::tick() {
 
   update_autopilot(dt_ms, now_ms, today_epoch_day);
   update_active_stage(dt_ms, now_ms, today_epoch_day);
+  if (replaying_take_ && active_take_.has_value() &&
+      (now_ms - take_replay_start_ms_) >= active_take_->duration_ms + 120.0) {
+    replaying_take_ = false;
+  }
 
   for (const auto& act : playback_scheduler_.update(now_ms)) {
     send_outbound_note_logged(act.note, act.velocity, act.channel, act.is_note_on, now_ms);

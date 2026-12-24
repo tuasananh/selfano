@@ -79,6 +79,18 @@ std::filesystem::path resolve_imported_lessons_dir(const std::filesystem::path& 
 #endif
 }
 
+std::filesystem::path resolve_takes_dir(const std::filesystem::path& profile_path) {
+#ifdef __EMSCRIPTEN__
+  (void)profile_path;
+  return std::filesystem::path("/persist/takes");
+#else
+  if (profile_path.has_parent_path()) {
+    return profile_path.parent_path() / "takes";
+  }
+  return {"takes"};
+#endif
+}
+
 bool has_musicxml_extension(std::string_view filename) noexcept {
   auto ends_ci = [&](std::string_view ext) noexcept {
     if (filename.size() < ext.size()) {

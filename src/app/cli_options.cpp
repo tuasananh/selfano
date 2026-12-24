@@ -156,6 +156,10 @@ CliOptions parse_cli(int argc, char* argv[]) {
         opts.unit0_lesson_override = *u;
         opts.initial_mode = AppMode::Foundations;
       }
+    } else if (arg == "--simulate-take") {
+      opts.simulate_take = true;
+    } else if (arg == "--simulate-self-check") {
+      opts.simulate_self_check = true;
     } else if (arg == "--lesson-tab" && i + 1 < argc) {
       const std::string_view tab = argv[++i];
       if (tab == "learn") {

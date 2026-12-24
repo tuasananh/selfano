@@ -298,6 +298,9 @@ void LessonView::finalize_completed_run(core::UserProfile& profile, std::int64_t
   just_mastered_banner_ = upd.just_mastered;
   if (upd.just_mastered) {
     out_just_mastered = true;
+    if (!prog.mastery_self_check_confirmed) {
+      pending_mastery_self_check_ = true;
+    }
   }
 }
 
@@ -789,6 +792,15 @@ LessonView::virtual_piano_highlights(const std::array<bool, 128>& held_notes) co
     return hi;
   }
 
+  if (take_state_.is_replaying_take) {
+    for (const auto m : take_state_.replay_active_notes) {
+      if (m < 128U) {
+        hi.correct[m] = true;
+      }
+    }
+    return hi;
+  }
+
   const auto& targets = engine_.targets();
   const std::size_t idx = engine_.active_target_index();
   if (idx < targets.size()) {
@@ -1072,6 +1084,152 @@ void LessonView::draw_guided_header(core::UserProfile& profile, LessonViewAction
   }
 }
 
+bool LessonView::should_show_guided_record_button() const noexcept {
+  if (take_state_.is_recording || take_state_.mini_performance_context ||
+      pending_mastery_self_check_) {
+    return true;
+  }
+  const auto& cfg = engine_.config();
+  if (cfg.hand_mode != core::LessonHandMode::HandsTogether) {
+    return false;
+  }
+  return cfg.practice_mode == core::LessonPracticeMode::SteadyPulse ||
+         cfg.practice_mode == core::LessonPracticeMode::RubatoFollow ||
+         cfg.tempo_step == core::TempoLadderStep::Target100;
+}
+
+void LessonView::draw_listen_back_bar(LessonViewActions& actions) {
+  if (!take_state_.has_active_take && !take_state_.is_replaying_take) {
+    return;
+  }
+  const auto& c = colors();
+  const float scale = ImGui::GetStyle().FontScaleDpi;
+
+  auto fmt_mmss = [](double ms) {
+    const int sec = std::max(0, static_cast<int>(ms / 1000.0));
+    return std::format("{}:{:02d}", sec / 60, sec % 60);
+  };
+
+  begin_card("##listen_back_bar", {}, 10.0f, 12.0f, true);
+  status_pill(take_state_.is_replaying_take ? "Playing Take" : "Recorded Take",
+              take_state_.is_replaying_take ? StatusTone::Success : StatusTone::Accent,
+              IconId::None, true);
+  ImGui::SameLine(0.0f, 8.0f * scale);
+  {
+    ScopedFont sf(TypeStyle::Subheadline);
+    ImGui::AlignTextToFramePadding();
+    if (take_state_.is_replaying_take) {
+      ImGui::TextColored(c.text_secondary, "%s / %s",
+                         fmt_mmss(take_state_.replay_elapsed_ms).c_str(),
+                         fmt_mmss(take_state_.replay_duration_ms).c_str());
+    } else {
+      ImGui::TextColored(c.text_secondary, "%s \xC2\xB7 Listen back with fresh ears",
+                         fmt_mmss(take_state_.replay_duration_ms).c_str());
+    }
+  }
+
+  ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
+  if (take_state_.is_replaying_take) {
+    if (pill_button("Stop Take##lb_stop", ButtonTone::Primary, IconId::Stop, 28.0f, 0.0f, true)) {
+      actions.stop_recorded_take = true;
+    }
+  } else {
+    if (pill_button("Play My Take##lb_play", ButtonTone::Primary, IconId::Play, 28.0f, 0.0f,
+                    true)) {
+      actions.play_recorded_take = true;
+    }
+  }
+  ImGui::SameLine(0.0f, 6.0f * scale);
+  if (pill_button("Compare with Demo##lb_demo", ButtonTone::SoftAccent, IconId::Headphones, 28.0f,
+                  0.0f, true)) {
+    actions.compare_with_demo = true;
+  }
+  ImGui::SameLine(0.0f, 6.0f * scale);
+  if (pill_button("Record Again##lb_again", ButtonTone::Secondary, IconId::Record, 28.0f, 0.0f,
+                  true)) {
+    actions.record_again = true;
+  }
+  ImGui::SameLine(0.0f, 6.0f * scale);
+  if (take_state_.active_take_saved) {
+    status_pill("Saved", StatusTone::Success, IconId::Check, true);
+  } else {
+    if (pill_button("Keep##lb_keep", ButtonTone::Secondary, IconId::Check, 28.0f, 0.0f, true)) {
+      actions.keep_recorded_take = true;
+    }
+  }
+  ImGui::SameLine(0.0f, 6.0f * scale);
+  if (pill_button("Dismiss##lb_disc", ButtonTone::Ghost, IconId::None, 28.0f, 0.0f, true)) {
+    actions.discard_recorded_take = true;
+  }
+  end_card();
+}
+
+void LessonView::draw_mastery_self_check(core::UserProfile& profile, std::int64_t today_epoch_day,
+                                         LessonViewActions& actions) {
+  if (!pending_mastery_self_check_) {
+    return;
+  }
+  const auto& c = colors();
+  const float scale = ImGui::GetStyle().FontScaleDpi;
+
+  begin_card("##mastery_self_check", {}, 14.0f, 14.0f, true);
+  status_pill("Mastery Self-Check", StatusTone::Success, IconId::Sparkles, true);
+  ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
+  {
+    ScopedFont hf(TypeStyle::Headline);
+    ImGui::TextWrapped(
+        "Play it through once & listen back \xE2\x80\x94 did it feel relaxed and musical?");
+  }
+  {
+    ScopedFont sf(TypeStyle::Caption);
+    ImGui::TextColored(c.text_secondary,
+                       "Your ears are the final judge. Confirm mastery to add this piece to your "
+                       "Concert List, or keep polishing.");
+  }
+  ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
+
+  if (pill_button("Yes, Mastered!##msc_yes", ButtonTone::Primary, IconId::Check, 32.0f, 0.0f,
+                  true)) {
+    const auto& id = engine_.score().meta.id;
+    if (!id.empty()) {
+      auto& prog = profile.lesson_progress[id];
+      prog.status = core::LessonMasteryStatus::Mastered;
+      prog.mastery_self_check_confirmed = true;
+      if (prog.review_due_epoch_day == 0) {
+        core::rate_guided_revision(prog, core::SrsRating::Good, today_epoch_day);
+      }
+    }
+    pending_mastery_self_check_ = false;
+    just_mastered_banner_ = true;
+    actions.confirm_mastery_self_check = true;
+    actions.profile_dirty = true;
+  }
+  ImGui::SameLine(0.0f, 8.0f * scale);
+  if (pill_button(take_state_.is_recording ? "Stop Recording##msc_rec"
+                                           : "Record & Listen Back##msc_rec",
+                  take_state_.is_recording ? ButtonTone::Destructive : ButtonTone::SoftAccent,
+                  take_state_.is_recording ? IconId::Stop : IconId::Record, 32.0f, 0.0f, true)) {
+    actions.toggle_record_take = true;
+  }
+  ImGui::SameLine(0.0f, 8.0f * scale);
+  if (pill_button("Practice a bit more##msc_no", ButtonTone::Secondary, IconId::Refresh, 32.0f,
+                  0.0f, true)) {
+    const auto& id = engine_.score().meta.id;
+    if (!id.empty()) {
+      auto& prog = profile.lesson_progress[id];
+      prog.status = core::LessonMasteryStatus::Learning;
+      prog.mastery_self_check_confirmed = false;
+    }
+    pending_mastery_self_check_ = false;
+    just_mastered_banner_ = false;
+    show_post_run_coach_ = false;
+    reset_phrase();
+    actions.decline_mastery_self_check = true;
+    actions.profile_dirty = true;
+  }
+  end_card();
+}
+
 void LessonView::draw_guided_prompt(LessonViewActions& actions) {
   using State = core::LessonPlaybackState;
   using Mode = core::LessonPracticeMode;
@@ -1082,13 +1240,15 @@ void LessonView::draw_guided_prompt(LessonViewActions& actions) {
       (cfg.practice_mode == Mode::SteadyPulse || cfg.practice_mode == Mode::RubatoFollow);
   const bool demo = (state == State::DemoPlaying);
   const bool running = (state == State::CountIn || state == State::Playing);
+  const bool show_rec = should_show_guided_record_button();
   const float scale = ImGui::GetStyle().FontScaleDpi;
 
   begin_card("##guided_prompt_card", {}, 10.0f, 12.0f, true);
   const float row_right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
 
-  // Compact essential buttons width estimate: [Play?] [Listen] [Restart] [Tempo v]
-  const float controls_w = (timed && !demo ? 94.0f : 0.0f) * scale + 286.0f * scale;
+  // Compact essential buttons width estimate: [Play?] [Record?] [Listen] [Restart] [Tempo v]
+  const float controls_w =
+      (timed && !demo ? 94.0f : 0.0f) * scale + (show_rec ? 116.0f : 0.0f) * scale + 286.0f * scale;
   const std::string instruction = guided_instruction_text();
   {
     ScopedFont hf(TypeStyle::Headline);
@@ -1113,6 +1273,22 @@ void LessonView::draw_guided_prompt(LessonViewActions& actions) {
       bool stopped = false;
       toggle_play_pause(actions.metronome_click, actions.metronome_accent, &stopped);
       actions.stop_all_playback |= stopped;
+    }
+    ImGui::SameLine(0.0f, 6.0f * scale);
+  }
+
+  if (show_rec) {
+    const int rec_sec = std::max(0, static_cast<int>(take_state_.recording_elapsed_ms / 1000.0));
+    const std::string rec_lbl = take_state_.is_recording ? std::format("Stop ({}:{:02d})##gd_rec",
+                                                                       rec_sec / 60, rec_sec % 60)
+                                                         : std::string("Record##gd_rec");
+    if (pill_button(rec_lbl.c_str(),
+                    take_state_.is_recording ? ButtonTone::Destructive : ButtonTone::Secondary,
+                    take_state_.is_recording ? IconId::Stop : IconId::Record, 28.0f, 0.0f, true)) {
+      actions.toggle_record_take = true;
+    }
+    if (ImGui::IsItemHovered()) {
+      ImGui::SetTooltip("Record your playing & listen back through your piano or synth");
     }
     ImGui::SameLine(0.0f, 6.0f * scale);
   }
@@ -1518,6 +1694,21 @@ void LessonView::draw_practice_prompt(const core::LessonProgress& /*progress*/,
                   demo ? ButtonTone::Primary : ButtonTone::Secondary,
                   demo ? IconId::Stop : IconId::Headphones, 28.0f, 0.0f, true, "E7")) {
     actions.trigger_demo_playback = true;
+  }
+  // Studio Tools: [● Record] always available on the dock
+  const int rec_sec = std::max(0, static_cast<int>(take_state_.recording_elapsed_ms / 1000.0));
+  const std::string dock_rec_lbl =
+      take_state_.is_recording
+          ? std::format("Stop ({}:{:02d})##dock_rec", rec_sec / 60, rec_sec % 60)
+          : std::string("Record##dock_rec");
+  place_ctrl(take_state_.is_recording ? 116.0f * scale : 94.0f * scale);
+  if (pill_button(dock_rec_lbl.c_str(),
+                  take_state_.is_recording ? ButtonTone::Destructive : ButtonTone::Secondary,
+                  take_state_.is_recording ? IconId::Stop : IconId::Record, 28.0f, 0.0f, true)) {
+    actions.toggle_record_take = true;
+  }
+  if (ImGui::IsItemHovered()) {
+    ImGui::SetTooltip("Record your performance & listen back through your piano or synth");
   }
 
   // Compact conditional status line ONLY when count-in / demo / transform / memory fade / loop stat
@@ -2649,7 +2840,10 @@ LessonViewActions LessonView::draw(ImFont* smufl_font, ImFont* ui_font,
       start_practicing(profile, actions);
     }
   } else {
-    if (show_post_run_coach_) {
+    if (pending_mastery_self_check_) {
+      draw_mastery_self_check(profile, today_epoch_day, actions);
+      ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
+    } else if (show_post_run_coach_) {
       draw_result(library, prog, profile, today_epoch_day, actions);
     } else if (guided_chrome) {
       draw_guided_prompt(actions);
@@ -2693,6 +2887,10 @@ LessonViewActions LessonView::draw(ImFont* smufl_font, ImFont* ui_font,
         }
       }
       draw_practice_prompt(prog, actions, open_settings);
+    }
+    if (take_state_.has_active_take || take_state_.is_replaying_take) {
+      ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
+      draw_listen_back_bar(actions);
     }
     ImGui::Dummy(ImVec2(0.0f, 2.0f * scale));
 

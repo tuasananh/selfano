@@ -8,6 +8,7 @@
 #include "core/piano_remote.hpp"
 #include "core/profile_store.hpp"
 #include "core/sight_reading_corpus.hpp"
+#include "core/take_recorder.hpp"
 
 #include "midi/audio_synth.hpp"
 #include "midi/chord_grouper.hpp"
@@ -143,6 +144,12 @@ private:
   void launch_unit0_lesson(core::FoundationLessonId id, std::string origin, double now_ms);
   void complete_unit0_lesson(core::FoundationLessonId id, std::int64_t today_epoch_day,
                              double now_ms);
+  void toggle_take_recording(double now_ms, std::int64_t today_epoch_day);
+  void start_take_replay(double now_ms);
+  void stop_take_replay(double now_ms);
+  void keep_active_take(double now_ms, std::int64_t today_epoch_day);
+  void play_saved_take_for_lesson(std::string_view lesson_id, double now_ms);
+  void sync_take_ui_state(double now_ms);
   void update_today_goal_progress(double now_ms, std::int64_t today_epoch_day);
   void finish_today_step_and_advance(bool skip, double now_ms, std::int64_t today_epoch_day);
   void enter_stage3_autopilot_block(std::int64_t today_epoch_day, double now_ms);
@@ -202,8 +209,15 @@ private:
 
   std::filesystem::path profile_path_;
   std::filesystem::path imported_lessons_dir_;
+  std::filesystem::path takes_dir_;
   std::string profile_path_str_;
   core::UserProfile profile_{};
+  core::TakeRecorder take_recorder_{};
+  std::optional<core::RecordedTake> active_take_{};
+  bool active_take_saved_{false};
+  bool replaying_take_{false};
+  double take_replay_start_ms_{0.0};
+  bool mini_performance_context_{false};
   std::string last_saved_json_;
   double last_autosave_check_ms_{0.0};
 

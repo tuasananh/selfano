@@ -44,6 +44,7 @@ enum class IconId : std::uint8_t {
   DotsHorizontal,
   Edit,
   Eye,
+  Record,
 };
 
 // Draws a crisp SF-Symbols-inspired vector icon centered at `center` inside `size x size`.

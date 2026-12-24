@@ -21,6 +21,8 @@ enum class CourseSubView : std::uint8_t {
 struct CourseViewActions {
   std::optional<std::string> open_lesson_id{};
   std::optional<std::pair<std::string, std::string>> play_from_memory{};
+  std::optional<std::string> record_take_lesson_id{};
+  std::optional<std::string> play_last_take_lesson_id{};
   bool rerun_checkin_requested{false};
   std::vector<core::LessonPlaybackNote> preview_playback_notes{};
 };
