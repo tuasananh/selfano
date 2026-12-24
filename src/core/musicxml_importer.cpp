@@ -1576,12 +1576,10 @@ import_musicxml_string(std::string_view xml_text, MusicXmlImportOptions options)
       std::format("Imported MusicXML study in {} ({}/{}, {} bars).",
                   format_key_name(score.meta.key), score.meta.time_signature.numerator,
                   score.meta.time_signature.denominator, score.measures.size());
-  score.meta.theory.pattern_tip =
-      "Practice in 4-to-8 bar phrase chunks using Wait-for-Note before Steady Pulse.";
+  score.meta.theory.pattern_tip = "Practice in 4-to-8 bar phrase chunks using Wait before Steady.";
   score.meta.theory.technique_tip =
       "Isolate Left Hand and Right Hand separately at 60% tempo, then combine.";
-  score.meta.theory.ballade_link =
-      "Imported My Books repertoire integrated with Selfano's Tempo Ladder & SRS.";
+  score.meta.theory.ballade_link.clear();
 
   if (const auto valid = validate_lesson_score(score); !valid.has_value()) {
     return std::unexpected(

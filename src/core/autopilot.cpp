@@ -85,6 +85,7 @@ void AutopilotSession::start(std::string weekly_key_name,
   transition_elapsed_sec_ = 0.0;
   block_overtime_ = false;
   summary_ = SessionSummary{};
+  summary_.target_duration_min = autopilot_preset_minutes(preset);
   summary_.weekly_key_name = std::move(weekly_key_name);
 }
 
@@ -230,11 +231,13 @@ AutopilotTickResult AutopilotSession::update(double dt_sec, bool safe_boundary) 
 
 void AutopilotSession::update_metrics(const SessionSummary& metrics) {
   const int dur = static_cast<int>(total_elapsed_sec_);
+  const int target_min = autopilot_preset_minutes(preset_);
   const bool early = summary_.ended_early;
   const std::string key_name =
       metrics.weekly_key_name.empty() ? summary_.weekly_key_name : metrics.weekly_key_name;
   summary_ = metrics;
   summary_.duration_sec = dur;
+  summary_.target_duration_min = target_min;
   summary_.ended_early = early;
   summary_.weekly_key_name = key_name;
 }

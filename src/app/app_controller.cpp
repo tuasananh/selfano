@@ -184,6 +184,7 @@ std::optional<core::AutopilotStage> AppController::active_practice_stage() const
 }
 
 void AppController::cleanup_stage_transitions(double now_ms) {
+  flush_free_practice_activity(current_epoch_day(), false);
   warmup_view_.pause_transport();
   etude_view_.stop();
   lesson_view_.stop();
@@ -333,6 +334,7 @@ void AppController::route_played_chord(const midi::PlayedChord& chord, double no
     warmup_view_.resume_transport();
     if (warmup_view_.on_played_chord(chord)) {
       audio_synth_.play_confirmation_chime();
+      flush_free_practice_activity(today_epoch_day, true);
       if (warmup_view_.best_clean_bpm().has_value()) {
         persist_profile_now();
       }
@@ -345,11 +347,16 @@ void AppController::route_played_chord(const midi::PlayedChord& chord, double no
     etude_view_.on_played_chord(chord);
     break;
   case core::AutopilotStage::Stage3Lessons: {
+    if (lesson_view_.active_tab() == ui::LessonViewTab::Learn) {
+      show_hud_toast("Switch to Practice to play", now_ms);
+      break;
+    }
     bool chime = false;
     bool just_mastered = false;
     (void)lesson_view_.on_played_chord(chord, profile_, today_epoch_day, chime, just_mastered);
     if (chime) {
       audio_synth_.play_confirmation_chime();
+      flush_free_practice_activity(today_epoch_day, true);
       persist_profile_now();
     }
     if (just_mastered) {
@@ -632,6 +639,7 @@ bool AppController::init(const CliOptions& cli_opts) {
 #endif
 
   apply_profile_to_views(prev_now_ms_);
+  snapshot_free_practice_baselines();
 
 #ifndef __EMSCRIPTEN__
   if (!profile_loaded_cleanly && !std::filesystem::exists(profile_path_)) {
@@ -1047,10 +1055,26 @@ void AppController::update_active_stage(double dt_ms, double now_ms, std::int64_
       }
       if (chime) {
         audio_synth_.play_confirmation_chime();
+        flush_free_practice_activity(today_epoch_day, true);
         persist_profile_now();
       }
       if (just_mastered) {
         show_hud_toast("Piece Mastered!", now_ms);
+      }
+    }
+  }
+  if (app_mode_ == AppMode::FreePractice || app_mode_ == AppMode::CompanionTool) {
+    free_practice_elapsed_sec_ += dt_ms / 1000.0;
+    if (app_mode_ == AppMode::FreePractice &&
+        (free_stage_ == core::AutopilotStage::Stage2BEtudes ||
+         free_stage_ == core::AutopilotStage::Stage4ASrs ||
+         free_stage_ == core::AutopilotStage::Stage4BEarTrainer)) {
+      const bool completed_any =
+          (etude_view_.engine().completed_bars() > free_practice_baselines_.etude_bars) ||
+          (srs_view_.deck().session_reviews() > free_practice_baselines_.srs_reviews) ||
+          (ear_trainer_view_.engine().melodies_solved() > free_practice_baselines_.ear_solved);
+      if (completed_any) {
+        flush_free_practice_activity(today_epoch_day, true);
       }
     }
   }
@@ -1059,6 +1083,7 @@ void AppController::update_active_stage(double dt_ms, double now_ms, std::int64_
     companion_view_.update(now_ms, dt_ms, chime);
     if (chime) {
       audio_synth_.play_confirmation_chime();
+      flush_free_practice_activity(today_epoch_day, true);
     }
   }
 }
@@ -1593,6 +1618,7 @@ void AppController::shutdown() {
   if (!initialized_) {
     return;
   }
+  flush_free_practice_activity(current_epoch_day(), true);
   persist_profile_now();
 
   midi_engine_.send_all_notes_off();

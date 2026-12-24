@@ -86,6 +86,7 @@ enum class AutopilotState : std::uint8_t {
 
 struct SessionSummary {
   int duration_sec{0};
+  int target_duration_min{30};
   std::string weekly_key_name;
   std::uint32_t warmup_runs{0};
   double flashcard_accuracy{0.0};

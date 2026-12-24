@@ -111,6 +111,8 @@ private:
   void autosave_if_dirty(double now_ms);
   void try_open_preferred_midi_ports();
   [[nodiscard]] core::SessionSummary compute_session_summary() const;
+  void snapshot_free_practice_baselines();
+  void flush_free_practice_activity(std::int64_t today_epoch_day, bool force_flush = false);
   void finalize_autopilot_recap(std::int64_t today_day);
   void start_autopilot_session(double now_ms);
   void enter_stage3_autopilot_block(std::int64_t today_epoch_day, double now_ms);
@@ -197,6 +199,8 @@ private:
 
   core::AutopilotSession autopilot_{3.0};
   SessionBaselines session_baselines_{};
+  SessionBaselines free_practice_baselines_{};
+  double free_practice_elapsed_sec_{0.0};
   bool session_recap_persisted_{false};
   core::Stage3SessionPlan stage3_plan_{};
   bool stage3_revision_active_{false};

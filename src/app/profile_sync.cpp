@@ -13,6 +13,7 @@
 #include "app/web_platform.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -55,7 +56,6 @@ void AppController::sync_weekly_key_to_active_lesson(double now_ms) {
   }
   if (idx.has_value() && profile_.weekly_key.key_index != *idx) {
     profile_.weekly_key.key_index = *idx;
-    profile_.weekly_key.manual_override = true;
     apply_weekly_key_to_views(now_ms);
   }
 }
@@ -216,6 +216,100 @@ core::SessionSummary AppController::compute_session_summary() const {
   return s;
 }
 
+void AppController::snapshot_free_practice_baselines() {
+  free_practice_baselines_ = SessionBaselines{
+      .warmup_runs = warmup_view_.engine().completed_runs(),
+      .etude_bars = etude_view_.engine().completed_bars(),
+      .etude_hits = etude_view_.engine().hit_targets(),
+      .etude_misses = etude_view_.engine().missed_targets(),
+      .lesson_runs = lesson_view_.completed_runs(),
+      .lesson_revisions = lesson_view_.completed_revisions(),
+      .companion_reps = companion_view_.matcher().completed_reps(),
+      .srs_reviews = srs_view_.deck().session_reviews(),
+      .ear_solved = ear_trainer_view_.engine().melodies_solved(),
+      .flashcard_avg_rt_ms = flashcard_view_.engine().session_avg_reaction_ms(),
+  };
+  free_practice_elapsed_sec_ = 0.0;
+}
+
+void AppController::flush_free_practice_activity(std::int64_t today_epoch_day, bool force_flush) {
+  if (app_mode_ == AppMode::Autopilot) {
+    return;
+  }
+  const std::uint32_t d_warmup =
+      warmup_view_.engine().completed_runs() - free_practice_baselines_.warmup_runs;
+  const std::uint32_t d_etude_bars =
+      etude_view_.engine().completed_bars() - free_practice_baselines_.etude_bars;
+  const std::uint32_t d_etude_hits =
+      etude_view_.engine().hit_targets() - free_practice_baselines_.etude_hits;
+  const std::uint32_t d_etude_misses =
+      etude_view_.engine().missed_targets() - free_practice_baselines_.etude_misses;
+  const std::uint32_t d_lesson_runs =
+      lesson_view_.completed_runs() - free_practice_baselines_.lesson_runs;
+  const std::uint32_t d_lesson_revs =
+      lesson_view_.completed_revisions() - free_practice_baselines_.lesson_revisions;
+  const std::uint32_t d_companion =
+      companion_view_.matcher().completed_reps() - free_practice_baselines_.companion_reps;
+  const std::uint32_t d_srs =
+      srs_view_.deck().session_reviews() - free_practice_baselines_.srs_reviews;
+  const std::uint32_t d_ear =
+      ear_trainer_view_.engine().melodies_solved() - free_practice_baselines_.ear_solved;
+
+  const bool has_completed_activity =
+      (d_warmup > 0U || d_etude_bars > 0U || d_lesson_runs > 0U || d_lesson_revs > 0U ||
+       d_companion > 0U || d_srs > 0U || d_ear > 0U);
+  const double min_sec = force_flush ? 10.0 : 60.0;
+  if (!has_completed_activity && free_practice_elapsed_sec_ < min_sec) {
+    return;
+  }
+
+  const auto& score = lesson_view_.engine().score();
+  std::string kind = "free";
+  std::string lesson_id{};
+  std::string lesson_title{};
+  std::string key_name = core::format_key_name(core::weekly_key_at(profile_.weekly_key.key_index));
+
+  if ((app_mode_ == AppMode::FreePractice && free_stage_ == core::AutopilotStage::Stage3Lessons) ||
+      d_lesson_runs > 0U || d_lesson_revs > 0U) {
+    kind = score.meta.is_imported ? "my_pieces" : "curriculum";
+    lesson_id = score.meta.id;
+    lesson_title = score.meta.title;
+    if (!score.meta.id.empty()) {
+      key_name = core::format_key_name(score.meta.key);
+    }
+  } else if (app_mode_ == AppMode::FreePractice || app_mode_ == AppMode::CompanionTool) {
+    kind = "skill_lab";
+  }
+
+  const int elapsed_sec = std::max(has_completed_activity ? 1 : 0,
+                                   static_cast<int>(std::round(free_practice_elapsed_sec_)));
+  const double etude_acc =
+      (d_etude_hits + d_etude_misses) == 0U
+          ? 0.0
+          : static_cast<double>(d_etude_hits) / static_cast<double>(d_etude_hits + d_etude_misses);
+
+  core::record_practice_activity(
+      profile_, core::PracticeHistoryEntry{
+                    .epoch_day = today_epoch_day,
+                    .date_iso = core::format_epoch_day_iso(today_epoch_day),
+                    .duration_sec = elapsed_sec,
+                    .key_name = std::move(key_name),
+                    .flashcard_accuracy = flashcard_view_.engine().session_accuracy(),
+                    .flashcard_avg_rt_ms = flashcard_view_.engine().session_avg_reaction_ms(),
+                    .etude_accuracy = etude_acc,
+                    .lesson_runs_completed = d_lesson_runs,
+                    .lesson_revisions_completed = d_lesson_revs,
+                    .active_lesson_title = std::move(lesson_title),
+                    .companion_reps = d_companion,
+                    .srs_cards_reviewed = d_srs,
+                    .ear_melodies_solved = d_ear,
+                    .session_kind = std::move(kind),
+                    .active_lesson_id = std::move(lesson_id),
+                });
+  snapshot_free_practice_baselines();
+  persist_profile_now();
+}
+
 void AppController::finalize_autopilot_recap(std::int64_t today_day) {
   if (session_recap_persisted_) {
     return;
@@ -223,21 +317,24 @@ void AppController::finalize_autopilot_recap(std::int64_t today_day) {
   session_recap_persisted_ = true;
   autopilot_.update_metrics(compute_session_summary());
   const auto& sum = autopilot_.summary();
-  profile_.practice_history.push_back(core::PracticeHistoryEntry{
-      .epoch_day = today_day,
-      .date_iso = core::format_epoch_day_iso(today_day),
-      .duration_sec = sum.duration_sec,
-      .key_name = sum.weekly_key_name,
-      .flashcard_accuracy = sum.flashcard_accuracy,
-      .flashcard_avg_rt_ms = sum.flashcard_avg_rt_ms,
-      .etude_accuracy = sum.etude_accuracy,
-      .lesson_runs_completed = sum.lesson_runs_completed,
-      .lesson_revisions_completed = sum.lesson_revisions_completed,
-      .active_lesson_title = sum.active_lesson_title,
-      .companion_reps = sum.companion_reps,
-      .srs_cards_reviewed = sum.srs_cards_reviewed,
-      .ear_melodies_solved = sum.ear_melodies_solved,
-  });
+  core::record_practice_activity(profile_,
+                                 core::PracticeHistoryEntry{
+                                     .epoch_day = today_day,
+                                     .date_iso = core::format_epoch_day_iso(today_day),
+                                     .duration_sec = sum.duration_sec,
+                                     .key_name = sum.weekly_key_name,
+                                     .flashcard_accuracy = sum.flashcard_accuracy,
+                                     .flashcard_avg_rt_ms = sum.flashcard_avg_rt_ms,
+                                     .etude_accuracy = sum.etude_accuracy,
+                                     .lesson_runs_completed = sum.lesson_runs_completed,
+                                     .lesson_revisions_completed = sum.lesson_revisions_completed,
+                                     .active_lesson_title = sum.active_lesson_title,
+                                     .companion_reps = sum.companion_reps,
+                                     .srs_cards_reviewed = sum.srs_cards_reviewed,
+                                     .ear_melodies_solved = sum.ear_melodies_solved,
+                                     .session_kind = "guided",
+                                     .active_lesson_id = profile_.active_lesson_id,
+                                 });
   persist_profile_now();
 }
 
