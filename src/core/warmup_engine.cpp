@@ -382,6 +382,9 @@ void WarmUpEngine::set_paused(bool paused) noexcept {
 }
 
 void WarmUpEngine::set_bpm(double bpm) noexcept {
+  if (!std::isfinite(bpm)) {
+    return;
+  }
   current_bpm_ = std::clamp(bpm, kMinWarmUpBpm, kMaxWarmUpBpm);
   config_.start_bpm = current_bpm_;
   pending_next_bpm_ = current_bpm_;

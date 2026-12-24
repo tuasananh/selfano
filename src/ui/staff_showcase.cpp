@@ -15,6 +15,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -75,6 +76,7 @@ void StaffShowcase::rebuild_measures() {
   options_.tempo_marking.clear();
   options_.slurs.clear();
   options_.pedals.clear();
+  options_.ottavas.clear();
   const auto key = options_.key;
 
   if (preset_ == ShowcasePreset::Phase1Overview) {
@@ -890,7 +892,14 @@ void StaffShowcase::draw_contents(ImFont* smufl_font, ImFont* ui_font) {
 
   ImGui::SameLine(0.0f, 10.0f * scale);
   ImGui::SetNextItemWidth(130.0f * scale);
-  ImGui::SliderFloat("##sc_space", &options_.staff_space, 10.0f, 24.0f, "Space %.1fpx");
+  const float prev_space = options_.staff_space;
+  if (ImGui::SliderFloat("##sc_space", &options_.staff_space, 10.0f, 24.0f, "Space %.1fpx")) {
+    if (!std::isfinite(options_.staff_space)) {
+      options_.staff_space = prev_space;
+    } else {
+      options_.staff_space = std::clamp(options_.staff_space, 10.0f, 24.0f);
+    }
+  }
 
   ImGui::SameLine(0.0f, 10.0f * scale);
   ImGui::AlignTextToFramePadding();

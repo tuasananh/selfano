@@ -406,7 +406,8 @@ void EtudeView::draw(ImFont* smufl_font, ImFont* ui_font, bool& out_click, bool&
     }
     auto bpm_f = static_cast<float>(cfg.bpm);
     ImGui::SetNextItemWidth(pop_w);
-    if (ImGui::SliderFloat("##et_bpm_pop", &bpm_f, 40.0f, 120.0f, "%.0f BPM")) {
+    if (ImGui::SliderFloat("##et_bpm_pop", &bpm_f, 40.0f, 120.0f, "%.0f BPM") &&
+        std::isfinite(bpm_f)) {
       engine_.set_bpm(static_cast<double>(bpm_f));
       cfg = engine_.config();
     }

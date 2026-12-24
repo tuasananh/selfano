@@ -337,8 +337,9 @@ void CompanionView::draw(ImFont* ui_font, double now_ms, bool& /*out_chime*/) {
                          static_cast<double>(dwell_f));
     }
     ImGui::SetNextItemWidth(pop_w);
-    if (ImGui::SliderFloat("##comp_dwell_pop", &dwell_f, 0.0f, 1500.0f, "%.0f ms")) {
-      cfg.min_dwell_ms = static_cast<double>(dwell_f);
+    if (ImGui::SliderFloat("##comp_dwell_pop", &dwell_f, 0.0f, 1500.0f, "%.0f ms") &&
+        std::isfinite(dwell_f)) {
+      cfg.min_dwell_ms = std::clamp(static_cast<double>(dwell_f), 0.0, 1500.0);
       cfg_dirty = true;
     }
 
@@ -349,8 +350,9 @@ void CompanionView::draw(ImFont* ui_font, double now_ms, bool& /*out_chime*/) {
                          static_cast<double>(win_f));
     }
     ImGui::SetNextItemWidth(pop_w);
-    if (ImGui::SliderFloat("##comp_win_pop", &win_f, 400.0f, 3000.0f, "%.0f ms")) {
-      cfg.rolling_window_ms = static_cast<double>(win_f);
+    if (ImGui::SliderFloat("##comp_win_pop", &win_f, 400.0f, 3000.0f, "%.0f ms") &&
+        std::isfinite(win_f)) {
+      cfg.rolling_window_ms = std::clamp(static_cast<double>(win_f), 400.0, 3000.0);
       cfg_dirty = true;
     }
     if (cfg_dirty) {

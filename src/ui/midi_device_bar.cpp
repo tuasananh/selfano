@@ -298,9 +298,16 @@ MidiDeviceBarActions draw_midi_audio_popover(const char* popup_id, midi::MidiEng
         ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x);
         ImGui::PushStyleColor(ImGuiCol_SliderGrab, c.hairline_strong);
         ImGui::PushStyleColor(ImGuiCol_SliderGrabActive, c.accent_soft);
+        const float prev_win =
+            std::isfinite(state.chord_window_ms) ? state.chord_window_ms : 100.0f;
         if (ImGui::SliderFloat("##chord_win_pop", &state.chord_window_ms, 80.0f, 120.0f,
                                "%.0f ms")) {
-          grouper.set_window_ms(static_cast<double>(state.chord_window_ms));
+          if (!std::isfinite(state.chord_window_ms)) {
+            state.chord_window_ms = prev_win;
+          } else {
+            state.chord_window_ms = std::clamp(state.chord_window_ms, 80.0f, 120.0f);
+            grouper.set_window_ms(static_cast<double>(state.chord_window_ms));
+          }
         }
         ImGui::PopStyleColor(2);
         ImGui::PushStyleColor(ImGuiCol_TextLink, link_color);

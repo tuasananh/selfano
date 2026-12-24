@@ -21,6 +21,7 @@ public:
   StaffShowcase();
 
   void set_preset(ShowcasePreset preset);
+  [[nodiscard]] const StaffRenderOptions& options() const noexcept { return options_; }
   void draw(ImFont* smufl_font, ImFont* ui_font, const char* smufl_path_label);
   void draw_contents(ImFont* smufl_font, ImFont* ui_font);
 

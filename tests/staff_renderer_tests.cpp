@@ -5,6 +5,7 @@
 #include "ui/smufl_glyphs.hpp"
 #include "ui/staff_primitives.hpp"
 #include "ui/staff_renderer.hpp"
+#include "ui/staff_showcase.hpp"
 
 #include "imgui.h"
 
@@ -523,4 +524,14 @@ TEST_CASE("Mid-piece tempo_changes render tempo headers above the staff",
   frame.render(staff, opts, 800.0f);
   CHECK(frame.glyphs(frame.fonts.ui_font, 13.5f, 'L').size() >= 1U);
   CHECK(frame.glyphs(frame.fonts.ui_font, 12.5f, 'M').size() >= 1U);
+}
+
+TEST_CASE("StaffShowcase clears ottava spans when switching presets",
+          "[staff_renderer][regression]") {
+  ui::StaffShowcase showcase;
+  showcase.set_preset(ui::ShowcasePreset::RomanticNotationSpecimen);
+  REQUIRE_FALSE(showcase.options().ottavas.empty());
+
+  showcase.set_preset(ui::ShowcasePreset::Phase1Overview);
+  REQUIRE(showcase.options().ottavas.empty());
 }

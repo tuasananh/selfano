@@ -447,4 +447,13 @@ TEST_CASE("EtudeEngine regressions: Level1 bass ticks/durations and Level3 LH ba
     REQUIRE(sys.measures[1].bass_events.front().tie_stop);
     REQUIRE(sys.measures[1].bass_events.front().midi == sys.measures[0].bass_events.back().midi);
   }
+
+  SECTION("set_bpm ignores NaN and non-finite values") {
+    EtudeEngine engine;
+    const double initial_bpm = engine.config().bpm;
+    engine.set_bpm(std::numeric_limits<double>::quiet_NaN());
+    REQUIRE(engine.config().bpm == initial_bpm);
+    engine.set_bpm(std::numeric_limits<double>::infinity());
+    REQUIRE(engine.config().bpm == initial_bpm);
+  }
 }

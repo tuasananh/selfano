@@ -14,6 +14,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdio>
 #include <format>
 #include <optional>
@@ -145,8 +146,14 @@ std::optional<core::LessonScore> ImportLessonModal::draw() {
     ImGui::SetNextItemWidth(-1.0f);
     ImGui::InputText("Composer / Source##imp_comp", composer_buf_.data(), composer_buf_.size());
     ImGui::SetNextItemWidth(200.0f * scale);
+    const float prev_bpm = std::isfinite(bpm_buf_) ? bpm_buf_ : 80.0f;
     if (ImGui::SliderFloat("##imp_bpm", &bpm_buf_, 36.0f, 220.0f, "")) {
-      user_edited_bpm_ = true;
+      if (!std::isfinite(bpm_buf_)) {
+        bpm_buf_ = prev_bpm;
+      } else {
+        bpm_buf_ = std::clamp(bpm_buf_, 36.0f, 220.0f);
+        user_edited_bpm_ = true;
+      }
     }
     ImGui::SameLine(0.0f, 10.0f * scale);
     {
@@ -323,7 +330,8 @@ std::optional<core::LessonScore> ImportLessonModal::draw() {
         draft_.meta.title = new_title;
         draft_.meta.composer_source = composer_buf_[0] != '\0' ? std::string(composer_buf_.data())
                                                                : std::string("Imported Score");
-        draft_.meta.target_bpm = std::clamp(static_cast<double>(bpm_buf_), 36.0, 220.0);
+        const double safe_bpm = std::isfinite(bpm_buf_) ? static_cast<double>(bpm_buf_) : 80.0;
+        draft_.meta.target_bpm = std::clamp(safe_bpm, 36.0, 220.0);
         draft_.meta.is_imported = true;
         draft_.meta.tier = 0U;
         if (const auto valid = core::validate_lesson_score(draft_); !valid.has_value()) {

@@ -14,7 +14,7 @@ namespace selfano::ui {
 
 TechniqueCheckpointActions
 draw_technique_checkpoint_card(const core::TechniqueCheckpoint& checkpoint, float max_width,
-                               bool show_dismiss_only) {
+                               bool show_dismiss_only, bool show_actions) {
   TechniqueCheckpointActions actions{};
   const auto& c = colors();
   const float scale = ImGui::GetStyle().FontScaleDpi;
@@ -61,20 +61,22 @@ draw_technique_checkpoint_card(const core::TechniqueCheckpoint& checkpoint, floa
     end_card();
   }
 
-  ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
-  if (show_dismiss_only) {
-    if (pill_button("Close##tcp_close", ButtonTone::Primary, IconId::Check, 32.0f, 0.0f, true)) {
-      actions.dismissed = true;
-    }
-  } else {
-    if (pill_button("Got it \xE2\x80\x94 Continue##tcp_ack", ButtonTone::Primary, IconId::Check,
-                    32.0f, 0.0f, true)) {
-      actions.acknowledged = true;
-    }
-    ImGui::SameLine(0.0f, 8.0f * scale);
-    if (pill_button("Remind me later##tcp_later", ButtonTone::Ghost, IconId::None, 32.0f, 0.0f,
-                    true)) {
-      actions.dismissed = true;
+  if (show_actions) {
+    ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
+    if (show_dismiss_only) {
+      if (pill_button("Close##tcp_close", ButtonTone::Primary, IconId::Check, 32.0f, 0.0f, true)) {
+        actions.dismissed = true;
+      }
+    } else {
+      if (pill_button("Got it \xE2\x80\x94 Continue##tcp_ack", ButtonTone::Primary, IconId::Check,
+                      32.0f, 0.0f, true)) {
+        actions.acknowledged = true;
+      }
+      ImGui::SameLine(0.0f, 8.0f * scale);
+      if (pill_button("Remind me later##tcp_later", ButtonTone::Ghost, IconId::None, 32.0f, 0.0f,
+                      true)) {
+        actions.dismissed = true;
+      }
     }
   }
 

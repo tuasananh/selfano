@@ -609,7 +609,7 @@ CourseViewActions CourseView::draw(const core::LessonLibrary& library,
           ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
           const float inner_w = ImGui::GetContentRegionAvail().x;
           for (const auto& cp : all_cps) {
-            (void)draw_technique_checkpoint_card(cp, inner_w);
+            (void)draw_technique_checkpoint_card(cp, inner_w, false, false);
             ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
           }
         }

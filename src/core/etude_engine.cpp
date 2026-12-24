@@ -220,6 +220,9 @@ void EtudeEngine::regenerate(std::uint32_t new_seed) {
 }
 
 void EtudeEngine::set_bpm(double bpm) noexcept {
+  if (!std::isfinite(bpm)) {
+    return;
+  }
   config_.bpm = std::clamp(bpm, 40.0, 120.0);
 }
 

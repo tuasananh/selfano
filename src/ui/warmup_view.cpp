@@ -526,7 +526,8 @@ bool WarmUpView::draw(ImFont* smufl_font, ImFont* ui_font, double now_ms,
     auto bpm_f = static_cast<float>(engine_.current_bpm());
     ImGui::SetNextItemWidth(pop_w);
     if (ImGui::SliderFloat("##wu_bpm_slider", &bpm_f, static_cast<float>(core::kMinWarmUpBpm),
-                           static_cast<float>(core::kMaxWarmUpBpm), "Pulse: %.0f BPM")) {
+                           static_cast<float>(core::kMaxWarmUpBpm), "Pulse: %.0f BPM") &&
+        std::isfinite(bpm_f)) {
       engine_.set_bpm(static_cast<double>(bpm_f));
     }
 
