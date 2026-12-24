@@ -2533,11 +2533,6 @@ LessonViewActions LessonView::draw(ImFont* smufl_font, ImFont* ui_font,
       light_paper_theme_ = profile.preferences.light_paper_staff;
       actions.profile_dirty = true;
     }
-    if (settings_toggle_row("Use lesson key as weekly key", "##sync",
-                            &profile.preferences.sync_weekly_key_to_lesson)) {
-      actions.weekly_key_sync_requested = profile.preferences.sync_weekly_key_to_lesson;
-      actions.profile_dirty = true;
-    }
     if (settings_toggle_row("Metronome", "##met", &metronome_enabled_, nullptr, "F#7")) {
       profile.preferences.metronome_enabled = metronome_enabled_;
       actions.profile_dirty = true;

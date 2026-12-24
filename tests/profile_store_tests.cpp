@@ -144,7 +144,6 @@ TEST_CASE("UserProfile JSON round-trip, missing fields, empty arrays, and malfor
           .due_epoch_day = today + 3,
       },
   };
-  profile.preferences.sync_weekly_key_to_lesson = false;
   profile.preferences.lesson_show_fingerings = false;
   profile.preferences.lesson_show_harmony = true;
   profile.preferences.warmup_circuit = WarmUpCircuitPreset::Romantic;
@@ -152,6 +151,22 @@ TEST_CASE("UserProfile JSON round-trip, missing fields, empty arrays, and malfor
   profile.preferences.flashcard_level = FlashcardLevel::Romantic;
   profile.preferences.etude_level = EtudeDifficultyLevel::Level4AlbertiAndAccidentals;
   profile.preferences.etude_source_mode = EtudeSourceMode::HybridClassical;
+  profile.preferences.show_piano_remote_hints = true;
+  profile.preferences.my_pieces_studio_tools = true;
+  profile.preferences.daily_budget_minutes = 45;
+  profile.onboarding = OnboardingState{
+      .completed = true,
+      .is_beginner_path = false,
+      .reading_level = 3,
+      .harmony_level = 2,
+      .pinned_refresher_ids = {"u0_02", "u0_05"},
+  };
+  profile.journey = JourneyProgress{
+      .mastered_key_indices = {0, 1, 2},
+      .reading_streak_for_promotion = 2,
+      .step4_rotation_counter = 5,
+      .seen_technique_checkpoints = {"thumb_under"},
+  };
 
   const std::string json_text = to_json_string(profile);
   const auto parsed = from_json_string(json_text);
@@ -160,7 +175,7 @@ TEST_CASE("UserProfile JSON round-trip, missing fields, empty arrays, and malfor
 
   SECTION("Missing optional fields fall back cleanly and empty user arrays stay empty") {
     const std::string minimal = R"({
-      "schema_version": 1,
+      "schema_version": 2,
       "lesson_progress": {
         "t1_01": {
           "status": 1,
@@ -172,7 +187,7 @@ TEST_CASE("UserProfile JSON round-trip, missing fields, empty arrays, and malfor
     })";
     const auto res = from_json_string(minimal);
     REQUIRE(res.has_value());
-    REQUIRE(res->schema_version == 1);
+    REQUIRE(res->schema_version == 2);
     REQUIRE(res->active_lesson_id == "t1_01");
     REQUIRE(res->lesson_progress.size() == 1U);
     REQUIRE_FALSE(res->lesson_progress.at("t1_01").brief_read);
@@ -190,7 +205,9 @@ TEST_CASE("UserProfile JSON round-trip, missing fields, empty arrays, and malfor
     REQUIRE_FALSE(res->preferences.dark_ui_theme);
     REQUIRE(res->preferences.ui_zoom == 1.0);
     REQUIRE(res->preferences.piano_remote_enabled);
-    REQUIRE_FALSE(res->preferences.sync_weekly_key_to_lesson);
+    REQUIRE_FALSE(res->preferences.show_piano_remote_hints);
+    REQUIRE_FALSE(res->preferences.my_pieces_studio_tools);
+    REQUIRE(res->preferences.daily_budget_minutes == 30);
     REQUIRE(res->preferences.weekly_goal_days == 4);
     REQUIRE(res->preferences.lesson_show_fingerings);
     REQUIRE(res->preferences.lesson_show_harmony);
@@ -200,11 +217,32 @@ TEST_CASE("UserProfile JSON round-trip, missing fields, empty arrays, and malfor
     REQUIRE(res->preferences.etude_level == EtudeDifficultyLevel::Level1Foundations);
     REQUIRE(res->preferences.etude_source_mode == EtudeSourceMode::Procedural);
     REQUIRE(res->warmup_key_bpm.empty());
+    REQUIRE_FALSE(res->onboarding.completed);
+    REQUIRE(res->onboarding.reading_level == 1);
+    REQUIRE(res->onboarding.harmony_level == 1);
+  }
+
+  SECTION("Legacy schema_version 1 falls back safely to a clean v2 default profile") {
+    const std::string legacy_v1 = R"({
+      "schema_version": 1,
+      "active_lesson_id": "t6_04",
+      "preferences": {
+        "sync_weekly_key_to_lesson": true,
+        "autopilot_repertoire_first": true
+      }
+    })";
+    const auto res = from_json_string(legacy_v1);
+    REQUIRE(res.has_value());
+    REQUIRE(res->schema_version == kProfileSchemaVersion);
+    REQUIRE_FALSE(res->onboarding.completed);
+    REQUIRE(res->onboarding.reading_level == 1);
+    REQUIRE_FALSE(res->preferences.show_piano_remote_hints);
+    REQUIRE(res->preferences.daily_budget_minutes == 30);
   }
 
   SECTION("warmup_key_bpm clamps out-of-range values safely on load") {
     const std::string clamped_json = R"({
-      "schema_version": 1,
+      "schema_version": 2,
       "warmup_key_bpm": {
         "C Major": 25.0,
         "G Major": 240.0
@@ -223,7 +261,7 @@ TEST_CASE("UserProfile JSON round-trip, missing fields, empty arrays, and malfor
     REQUIRE_FALSE(from_json_string(R"({"schema_version": 0})").has_value());
     REQUIRE_FALSE(from_json_string(R"({"schema_version": "bad"})").has_value());
     REQUIRE_FALSE(
-        from_json_string(R"({"schema_version": 1, "srs_cards": "not_array"})").has_value());
+        from_json_string(R"({"schema_version": 2, "srs_cards": "not_array"})").has_value());
   }
 }
 
@@ -264,12 +302,12 @@ TEST_CASE("UserProfile round-trips Phase 31 ear drill_mode and autopilot_duratio
   REQUIRE(parsed->ear_progress.drill_mode == EarDrillMode::Progression);
   REQUIRE(parsed->preferences.autopilot_duration == AutopilotDurationPreset::Focused45);
 
-  // Legacy v1 JSON lacking Phase 31 fields defaults safely
-  const std::string legacy_json = R"({"schema_version":1,"preferences":{"default_bpm":72}})";
-  const auto legacy_parsed = from_json_string(legacy_json);
-  REQUIRE(legacy_parsed.has_value());
-  REQUIRE(legacy_parsed->ear_progress.drill_mode == EarDrillMode::Melody);
-  REQUIRE(legacy_parsed->preferences.autopilot_duration == AutopilotDurationPreset::Standard30);
+  // Minimal v2 JSON lacking Phase 31 fields defaults safely
+  const std::string minimal_json = R"({"schema_version":2,"preferences":{"default_bpm":72}})";
+  const auto minimal_parsed = from_json_string(minimal_json);
+  REQUIRE(minimal_parsed.has_value());
+  REQUIRE(minimal_parsed->ear_progress.drill_mode == EarDrillMode::Melody);
+  REQUIRE(minimal_parsed->preferences.autopilot_duration == AutopilotDurationPreset::Standard30);
 }
 
 TEST_CASE("Phase 37: record_practice_activity, compute_weekly_rhythm, and v1 round-trip",
@@ -281,7 +319,6 @@ TEST_CASE("Phase 37: record_practice_activity, compute_weekly_rhythm, and v1 rou
   const std::int64_t sun = mon + 6;
 
   UserProfile profile = make_default_profile(mon);
-  REQUIRE_FALSE(profile.preferences.sync_weekly_key_to_lesson);
   REQUIRE(profile.preferences.weekly_goal_days == 4);
 
   // Empty history -> 0 days, -1 days_since_last_session
@@ -360,25 +397,22 @@ TEST_CASE("Phase 37: record_practice_activity, compute_weekly_rhythm, and v1 rou
 
   // JSON round-trip preserves new fields & clamps weekly_goal_days
   profile.preferences.weekly_goal_days = 5;
-  profile.preferences.sync_weekly_key_to_lesson = true;
   const std::string saved = to_json_string(profile);
   const auto loaded = from_json_string(saved);
   REQUIRE(loaded.has_value());
   REQUIRE(*loaded == profile);
   REQUIRE(loaded->preferences.weekly_goal_days == 5);
-  REQUIRE(loaded->preferences.sync_weekly_key_to_lesson);
 
   const auto clamped =
-      from_json_string(R"({"schema_version":1,"preferences":{"weekly_goal_days":99}})");
+      from_json_string(R"({"schema_version":2,"preferences":{"weekly_goal_days":99}})");
   REQUIRE(clamped.has_value());
   REQUIRE(clamped->preferences.weekly_goal_days == 7);
 }
 
-TEST_CASE("Phase 38: NextSessionBookmark and 10m/15m repertoire-first preferences round-trip",
+TEST_CASE("Phase 38: NextSessionBookmark and 10m/15m preferences round-trip",
           "[profile_store][phase38]") {
   UserProfile profile = make_default_profile(20800);
   REQUIRE_FALSE(profile.next_session_bookmark.has_value());
-  REQUIRE_FALSE(profile.preferences.autopilot_repertoire_first);
 
   profile.next_session_bookmark = NextSessionBookmark{
       .lesson_id = "imp_waltz",
@@ -390,7 +424,6 @@ TEST_CASE("Phase 38: NextSessionBookmark and 10m/15m repertoire-first preference
       .summary_label = "Phrase 2 (Bars 9-16) · Right hand",
   };
   profile.preferences.autopilot_duration = AutopilotDurationPreset::Compact15;
-  profile.preferences.autopilot_repertoire_first = true;
 
   const std::string json_text = to_json_string(profile);
   const auto loaded = from_json_string(json_text);
@@ -402,15 +435,14 @@ TEST_CASE("Phase 38: NextSessionBookmark and 10m/15m repertoire-first preference
   REQUIRE(loaded->next_session_bookmark->custom_bar_range == std::pair{8U, 15U});
   REQUIRE(loaded->next_session_bookmark->target_bpm == 76.0);
   REQUIRE(loaded->preferences.autopilot_duration == AutopilotDurationPreset::Compact15);
-  REQUIRE(loaded->preferences.autopilot_repertoire_first);
 
-  // Legacy v1 JSON preserves Standard30 (0), Focused45 (1), Conservatory60 (2) and nullopt bookmark
-  const auto legacy =
-      from_json_string(R"({"schema_version":1,"preferences":{"autopilot_duration":1}})");
-  REQUIRE(legacy.has_value());
-  REQUIRE_FALSE(legacy->next_session_bookmark.has_value());
-  REQUIRE(legacy->preferences.autopilot_duration == AutopilotDurationPreset::Focused45);
-  REQUIRE_FALSE(legacy->preferences.autopilot_repertoire_first);
+  // Minimal v2 JSON preserves Standard30 (0), Focused45 (1), Conservatory60 (2) and nullopt
+  // bookmark
+  const auto minimal =
+      from_json_string(R"({"schema_version":2,"preferences":{"autopilot_duration":1}})");
+  REQUIRE(minimal.has_value());
+  REQUIRE_FALSE(minimal->next_session_bookmark.has_value());
+  REQUIRE(minimal->preferences.autopilot_duration == AutopilotDurationPreset::Focused45);
 }
 
 TEST_CASE("Phase 40: LessonProgress bar_mastery round-trips cleanly with v1 backward compat",
@@ -433,11 +465,11 @@ TEST_CASE("Phase 40: LessonProgress bar_mastery round-trips cleanly with v1 back
   const auto& loaded_lp = loaded->lesson_progress.at("t1_01");
   REQUIRE(loaded_lp.bar_mastery == lp.bar_mastery);
 
-  // Legacy v1 JSON lacking bar_mastery defaults cleanly to empty vector
-  const auto legacy = from_json_string(
-      R"({"schema_version":1,"lesson_progress":{"t1_01":{"status":1,"best_accuracy":0.9}}})");
-  REQUIRE(legacy.has_value());
-  REQUIRE(legacy->lesson_progress.at("t1_01").bar_mastery.empty());
+  // Minimal v2 JSON lacking bar_mastery defaults cleanly to empty vector
+  const auto minimal = from_json_string(
+      R"({"schema_version":2,"lesson_progress":{"t1_01":{"status":1,"best_accuracy":0.9}}})");
+  REQUIRE(minimal.has_value());
+  REQUIRE(minimal->lesson_progress.at("t1_01").bar_mastery.empty());
 }
 
 TEST_CASE("Phase 41: PracticeRitual, FreshStart detector, and SessionGainsSummary",
@@ -489,11 +521,11 @@ TEST_CASE("Phase 41: PracticeRitual, FreshStart detector, and SessionGainsSummar
   REQUIRE(loaded.has_value());
   REQUIRE(loaded->practice_ritual == profile.practice_ritual);
 
-  const auto legacy = from_json_string(R"({"schema_version":1})");
-  REQUIRE(legacy.has_value());
-  REQUIRE(legacy->practice_ritual.cue_text.empty());
-  REQUIRE(legacy->practice_ritual.target_minutes == 10);
-  REQUIRE_FALSE(legacy->practice_ritual.dismissed_prompt);
+  const auto minimal = from_json_string(R"({"schema_version":2})");
+  REQUIRE(minimal.has_value());
+  REQUIRE(minimal->practice_ritual.cue_text.empty());
+  REQUIRE(minimal->practice_ritual.target_minutes == 10);
+  REQUIRE_FALSE(minimal->practice_ritual.dismissed_prompt);
 
   // Dismissed prompt also suppresses offering
   profile.practice_ritual.cue_text.clear();

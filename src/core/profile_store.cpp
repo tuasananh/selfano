@@ -420,6 +420,21 @@ std::string to_json_string(const UserProfile& profile) {
   json j;
   j["schema_version"] = profile.schema_version;
 
+  j["onboarding"] = {
+      {"completed", profile.onboarding.completed},
+      {"is_beginner_path", profile.onboarding.is_beginner_path},
+      {"reading_level", profile.onboarding.reading_level},
+      {"harmony_level", profile.onboarding.harmony_level},
+      {"pinned_refresher_ids", profile.onboarding.pinned_refresher_ids},
+  };
+
+  j["journey"] = {
+      {"mastered_key_indices", profile.journey.mastered_key_indices},
+      {"reading_streak_for_promotion", profile.journey.reading_streak_for_promotion},
+      {"step4_rotation_counter", profile.journey.step4_rotation_counter},
+      {"seen_technique_checkpoints", profile.journey.seen_technique_checkpoints},
+  };
+
   j["weekly_key"] = {
       {"key_index", profile.weekly_key.key_index},
       {"week_start_epoch_day", profile.weekly_key.week_start_epoch_day},
@@ -588,7 +603,9 @@ std::string to_json_string(const UserProfile& profile) {
       {"dark_ui_theme", profile.preferences.dark_ui_theme},
       {"ui_zoom", profile.preferences.ui_zoom},
       {"piano_remote_enabled", profile.preferences.piano_remote_enabled},
-      {"sync_weekly_key_to_lesson", profile.preferences.sync_weekly_key_to_lesson},
+      {"show_piano_remote_hints", profile.preferences.show_piano_remote_hints},
+      {"my_pieces_studio_tools", profile.preferences.my_pieces_studio_tools},
+      {"daily_budget_minutes", profile.preferences.daily_budget_minutes},
       {"weekly_goal_days", profile.preferences.weekly_goal_days},
       {"lesson_show_fingerings", profile.preferences.lesson_show_fingerings},
       {"lesson_show_harmony", profile.preferences.lesson_show_harmony},
@@ -598,7 +615,6 @@ std::string to_json_string(const UserProfile& profile) {
       {"etude_level", static_cast<int>(profile.preferences.etude_level)},
       {"etude_source_mode", static_cast<int>(profile.preferences.etude_source_mode)},
       {"autopilot_duration", static_cast<int>(profile.preferences.autopilot_duration)},
-      {"autopilot_repertoire_first", profile.preferences.autopilot_repertoire_first},
   };
 
   return j.dump(2);
@@ -621,6 +637,80 @@ std::expected<UserProfile, std::string> from_json_string(std::string_view json_t
   }
   if (p.schema_version < 1 || p.schema_version > kProfileSchemaVersion) {
     return std::unexpected(std::format("Unsupported schema_version: {}", p.schema_version));
+  }
+  if (p.schema_version < kProfileSchemaVersion) {
+    // Older v1 files fall back cleanly to a fresh v2 profile with zero crashes.
+    return UserProfile{};
+  }
+
+  if (root.contains("onboarding")) {
+    const auto& ob = root.at("onboarding");
+    if (!ob.is_object()) {
+      return std::unexpected("Field 'onboarding' must be an object");
+    }
+    if (!read_bool_field(ob, "completed", p.onboarding.completed, err) ||
+        !read_bool_field(ob, "is_beginner_path", p.onboarding.is_beginner_path, err) ||
+        !read_int_field(ob, "reading_level", p.onboarding.reading_level, err) ||
+        !read_int_field(ob, "harmony_level", p.onboarding.harmony_level, err)) {
+      return std::unexpected(err);
+    }
+    p.onboarding.reading_level = std::clamp(p.onboarding.reading_level, 1, 5);
+    p.onboarding.harmony_level = std::clamp(p.onboarding.harmony_level, 1, 3);
+    if (ob.contains("pinned_refresher_ids")) {
+      const auto& arr = ob.at("pinned_refresher_ids");
+      if (!arr.is_array()) {
+        return std::unexpected("Field 'onboarding.pinned_refresher_ids' must be an array");
+      }
+      for (const auto& item : arr) {
+        if (!item.is_string()) {
+          return std::unexpected("Pinned refresher ID must be a string");
+        }
+        p.onboarding.pinned_refresher_ids.push_back(item.get<std::string>());
+      }
+    }
+  }
+
+  if (root.contains("journey")) {
+    const auto& jn = root.at("journey");
+    if (!jn.is_object()) {
+      return std::unexpected("Field 'journey' must be an object");
+    }
+    if (!read_int_field(jn, "reading_streak_for_promotion", p.journey.reading_streak_for_promotion,
+                        err) ||
+        !read_int_field(jn, "step4_rotation_counter", p.journey.step4_rotation_counter, err)) {
+      return std::unexpected(err);
+    }
+    p.journey.reading_streak_for_promotion = std::max(0, p.journey.reading_streak_for_promotion);
+    if (jn.contains("mastered_key_indices")) {
+      const auto& arr = jn.at("mastered_key_indices");
+      if (!arr.is_array()) {
+        return std::unexpected("Field 'journey.mastered_key_indices' must be an array");
+      }
+      std::set<int> unique_keys;
+      for (const auto& item : arr) {
+        if (!item.is_number_integer()) {
+          return std::unexpected("Mastered key index must be an integer");
+        }
+        const int idx = item.get<int>();
+        if (idx >= 0 && idx < static_cast<int>(kWeeklyKeyCycle.size())) {
+          if (unique_keys.insert(idx).second) {
+            p.journey.mastered_key_indices.push_back(idx);
+          }
+        }
+      }
+    }
+    if (jn.contains("seen_technique_checkpoints")) {
+      const auto& arr = jn.at("seen_technique_checkpoints");
+      if (!arr.is_array()) {
+        return std::unexpected("Field 'journey.seen_technique_checkpoints' must be an array");
+      }
+      for (const auto& item : arr) {
+        if (!item.is_string()) {
+          return std::unexpected("Seen technique checkpoint ID must be a string");
+        }
+        p.journey.seen_technique_checkpoints.push_back(item.get<std::string>());
+      }
+    }
   }
 
   if (root.contains("weekly_key")) {
@@ -950,8 +1040,11 @@ std::expected<UserProfile, std::string> from_json_string(std::string_view json_t
         !read_bool_field(pref, "dark_ui_theme", p.preferences.dark_ui_theme, err) ||
         !read_double_field(pref, "ui_zoom", p.preferences.ui_zoom, err) ||
         !read_bool_field(pref, "piano_remote_enabled", p.preferences.piano_remote_enabled, err) ||
-        !read_bool_field(pref, "sync_weekly_key_to_lesson", p.preferences.sync_weekly_key_to_lesson,
+        !read_bool_field(pref, "show_piano_remote_hints", p.preferences.show_piano_remote_hints,
                          err) ||
+        !read_bool_field(pref, "my_pieces_studio_tools", p.preferences.my_pieces_studio_tools,
+                         err) ||
+        !read_int_field(pref, "daily_budget_minutes", p.preferences.daily_budget_minutes, err) ||
         !read_int_field(pref, "weekly_goal_days", p.preferences.weekly_goal_days, err) ||
         !read_bool_field(pref, "lesson_show_fingerings", p.preferences.lesson_show_fingerings,
                          err) ||
@@ -962,9 +1055,7 @@ std::expected<UserProfile, std::string> from_json_string(std::string_view json_t
         !read_int_field(pref, "flashcard_level", fcl_int, err) ||
         !read_int_field(pref, "etude_level", etl_int, err) ||
         !read_int_field(pref, "etude_source_mode", ets_int, err) ||
-        !read_int_field(pref, "autopilot_duration", apd_int, err) ||
-        !read_bool_field(pref, "autopilot_repertoire_first",
-                         p.preferences.autopilot_repertoire_first, err)) {
+        !read_int_field(pref, "autopilot_duration", apd_int, err)) {
       return std::unexpected(err);
     }
     p.preferences.default_bpm = std::clamp(p.preferences.default_bpm, 40.0, 120.0);
@@ -972,6 +1063,13 @@ std::expected<UserProfile, std::string> from_json_string(std::string_view json_t
     p.preferences.companion_dwell_ms = std::clamp(p.preferences.companion_dwell_ms, 0.0, 3000.0);
     p.preferences.ui_zoom = std::clamp(p.preferences.ui_zoom, 0.75, 1.75);
     p.preferences.weekly_goal_days = std::clamp(p.preferences.weekly_goal_days, 1, 7);
+    if (p.preferences.daily_budget_minutes <= 22) {
+      p.preferences.daily_budget_minutes = 15;
+    } else if (p.preferences.daily_budget_minutes <= 37) {
+      p.preferences.daily_budget_minutes = 30;
+    } else {
+      p.preferences.daily_budget_minutes = 45;
+    }
     p.preferences.hand_mode = static_cast<EtudeHandMode>(std::clamp(hm_int, 0, 2));
     p.preferences.minor_scale_mode = static_cast<MinorScaleMode>(std::clamp(mm_int, 0, 1));
     p.preferences.warmup_circuit = static_cast<WarmUpCircuitPreset>(std::clamp(wc_int, 0, 1));

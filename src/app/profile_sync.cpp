@@ -46,18 +46,7 @@ void AppController::apply_weekly_key_to_views(double now_ms) {
 }
 
 void AppController::sync_weekly_key_to_active_lesson(double now_ms) {
-  if (!profile_.preferences.sync_weekly_key_to_lesson) {
-    return;
-  }
-  const auto lesson_key = lesson_view_.engine().score().meta.key;
-  auto idx = core::find_weekly_key_index(lesson_key);
-  if (!idx.has_value()) {
-    idx = core::find_weekly_key_index(core::relative_key(lesson_key));
-  }
-  if (idx.has_value() && profile_.weekly_key.key_index != *idx) {
-    profile_.weekly_key.key_index = *idx;
-    apply_weekly_key_to_views(now_ms);
-  }
+  (void)now_ms;
 }
 
 void AppController::apply_profile_to_views(double now_ms) {
@@ -409,9 +398,8 @@ void AppController::start_autopilot_session(double now_ms) {
       avg_fc_rt_ms = sum_rt / static_cast<double>(rt_count);
     }
   }
-  const auto schedule =
-      core::build_autopilot_schedule(profile_.preferences.autopilot_duration, active_tier,
-                                     avg_fc_rt_ms, profile_.preferences.autopilot_repertoire_first);
+  const auto schedule = core::build_autopilot_schedule(profile_.preferences.autopilot_duration,
+                                                       active_tier, avg_fc_rt_ms, false);
   autopilot_.start(core::format_key_name(core::weekly_key_at(profile_.weekly_key.key_index)),
                    schedule, profile_.preferences.autopilot_duration);
 }

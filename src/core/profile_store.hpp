@@ -23,7 +23,26 @@
 
 namespace selfano::core {
 
-inline constexpr int kProfileSchemaVersion = 1;
+inline constexpr int kProfileSchemaVersion = 2;
+
+struct OnboardingState {
+  bool completed{false};
+  bool is_beginner_path{false};
+  int reading_level{1}; // 1..5
+  int harmony_level{1}; // 1..3
+  std::vector<std::string> pinned_refresher_ids{};
+
+  bool operator==(const OnboardingState&) const = default;
+};
+
+struct JourneyProgress {
+  std::vector<int> mastered_key_indices{}; // 0..23
+  int reading_streak_for_promotion{0};
+  std::uint32_t step4_rotation_counter{0};
+  std::vector<std::string> seen_technique_checkpoints{};
+
+  bool operator==(const JourneyProgress&) const = default;
+};
 
 struct UserPreferences {
   double default_bpm{72.0};
@@ -39,7 +58,9 @@ struct UserPreferences {
   bool dark_ui_theme{false};
   double ui_zoom{1.0};
   bool piano_remote_enabled{true};
-  bool sync_weekly_key_to_lesson{false};
+  bool show_piano_remote_hints{false};
+  bool my_pieces_studio_tools{false};
+  int daily_budget_minutes{30};
   int weekly_goal_days{4};
   bool lesson_show_fingerings{true};
   bool lesson_show_harmony{true};
@@ -49,7 +70,6 @@ struct UserPreferences {
   EtudeDifficultyLevel etude_level{EtudeDifficultyLevel::Level1Foundations};
   EtudeSourceMode etude_source_mode{EtudeSourceMode::Procedural};
   AutopilotDurationPreset autopilot_duration{AutopilotDurationPreset::Standard30};
-  bool autopilot_repertoire_first{false};
 
   bool operator==(const UserPreferences&) const = default;
 };
@@ -120,6 +140,8 @@ struct SessionGainsSummary {
 
 struct UserProfile {
   int schema_version{kProfileSchemaVersion};
+  OnboardingState onboarding{};
+  JourneyProgress journey{};
   WeeklyKeyState weekly_key{};
   std::map<std::string, ShapeTelemetry> flashcard_telemetry{};
   std::map<std::string, double> warmup_key_bpm{};

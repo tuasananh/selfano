@@ -653,9 +653,6 @@ HomeDashboardActions draw_home_dashboard(core::UserProfile& profile,
       profile.preferences.autopilot_duration = ui_index_to_preset(idx);
     }
     ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
-    (void)settings_toggle_row("Start with active piece", "##bench_ap_rep_first",
-                              &profile.preferences.autopilot_repertoire_first);
-    ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
     const std::string start_lbl =
         std::format("Start {}m Session##bench_u_ap",
                     core::autopilot_preset_minutes(profile.preferences.autopilot_duration));
