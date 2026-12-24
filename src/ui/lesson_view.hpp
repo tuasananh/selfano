@@ -144,6 +144,13 @@ public:
   void open_import_preview(core::MusicXmlImportResult result);
   void open_edit_imported_lesson(const core::LessonScore& score);
   void set_import_error(std::string message);
+  [[nodiscard]] std::string& mutable_import_error() noexcept {
+    return import_modal_.mutable_error();
+  }
+  [[nodiscard]] bool is_import_modal_open() const noexcept { return import_modal_.is_open(); }
+  [[nodiscard]] std::optional<core::LessonScore> draw_import_modal() {
+    return import_modal_.draw();
+  }
 
 private:
   void finalize_completed_run(core::UserProfile& profile, std::int64_t today_epoch_day,

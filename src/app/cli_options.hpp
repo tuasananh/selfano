@@ -26,6 +26,7 @@ enum class AppMode : std::uint8_t {
   CompanionTool = 3,
   MidiMonitor = 4,
   DevTools = 5,
+  MyPieces = 6,
 };
 
 enum class SmokeCoachMode : std::uint8_t { Clean = 0, Imperfect = 1, Virtual = 2 };

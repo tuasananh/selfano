@@ -1,0 +1,244 @@
+#include "ui/my_pieces_view.hpp"
+
+#include "core/key_signature.hpp"
+#include "core/lesson_engine.hpp"
+#include "core/lesson_library.hpp"
+#include "core/lesson_score.hpp"
+#include "core/profile_store.hpp"
+
+#include "ui/design_system.hpp"
+#include "ui/icons.hpp"
+#include "ui/widgets.hpp"
+
+#include "imgui.h"
+
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <format>
+#include <string>
+#include <string_view>
+
+namespace selfano::ui {
+
+MyPiecesActions MyPiecesView::draw(const core::LessonLibrary& library,
+                                   const core::UserProfile& profile,
+                                   std::string_view active_lesson_id, std::int64_t today_epoch_day,
+                                   std::string& import_error, bool import_modal_open) {
+  MyPiecesActions actions{};
+  const auto& c = colors();
+  const float scale = ImGui::GetStyle().FontScaleDpi;
+  const float avail_w = ImGui::GetContentRegionAvail().x;
+  const float max_w = std::min(920.0f * scale, avail_w);
+  const float left_pad = std::max(0.0f, (avail_w - max_w) * 0.5f);
+
+  if (ImGui::BeginChild("##my_pieces_scroll", ImVec2(0.0f, 0.0f))) {
+    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + left_pad);
+    ImGui::BeginGroup();
+    ImGui::PushItemWidth(max_w);
+
+    // Header row
+    {
+      ScopedFont lt(TypeStyle::LargeTitle);
+      ImGui::TextUnformatted("My Pieces");
+    }
+    const auto imported = library.imported_lessons();
+    const float import_btn_w = 236.0f * scale;
+    const float header_right = ImGui::GetWindowPos().x + left_pad + max_w;
+    if (ImGui::GetItemRectMax().x + 12.0f * scale + import_btn_w <= header_right) {
+      ImGui::SameLine(
+          0.0f, std::max(12.0f * scale, header_right - ImGui::GetItemRectMax().x - import_btn_w));
+    }
+    if (pill_button("Import Score (.mxl / .musicxml)##mp_import_top", ButtonTone::Primary,
+                    IconId::Plus, 36.0f, 0.0f, true)) {
+      actions.request_import_dialog = true;
+    }
+
+    {
+      ScopedFont sub(TypeStyle::Body);
+      ImGui::TextColored(c.text_secondary,
+                         "Bring any sheet music in .mxl or .musicxml format — opens straight to "
+                         "playable melody with automatic phrase slicing.");
+    }
+
+    ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
+
+    // Inline Drag-and-Drop Banner
+    begin_card("##mp_drop_hint", ImVec2(max_w, 0.0f), 14.0f, 12.0f, true, false);
+    {
+      status_pill("Drag & Drop", StatusTone::Accent, IconId::Plus);
+      ImGui::SameLine(0.0f, 10.0f * scale);
+      {
+        ScopedFont sf(TypeStyle::Subheadline);
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextColored(c.text_secondary, "Drop a .mxl or .musicxml file anywhere onto Selfano "
+                                             "to preview and play it right away.");
+      }
+    }
+    end_card();
+
+    if (!import_error.empty() && !import_modal_open) {
+      ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
+      begin_card("##mp_err_card", ImVec2(max_w, 0.0f), 12.0f, 10.0f, true, false);
+      {
+        ScopedFont sf(TypeStyle::Subheadline);
+        ImGui::TextColored(c.danger_text, "Unable to import score: %s", import_error.c_str());
+      }
+      ImGui::SameLine(0.0f, 10.0f * scale);
+      if (pill_button("Dismiss##mp_err_dismiss", ButtonTone::Secondary, IconId::None, 24.0f)) {
+        import_error.clear();
+      }
+      end_card();
+    }
+
+    ImGui::Dummy(ImVec2(0.0f, 14.0f * scale));
+
+    if (imported.empty()) {
+      begin_card("##mp_empty_card", ImVec2(max_w, 0.0f), 22.0f, 16.0f, true, true);
+      {
+        ScopedFont tf(TypeStyle::Title);
+        ImGui::TextUnformatted("Your personal piano library is ready");
+      }
+      ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
+      {
+        ScopedFont bf(TypeStyle::Body);
+        ImGui::TextColored(
+            c.text_secondary,
+            "Import a Chopin waltz, anime arrangement, or method-book piece in .mxl or .musicxml "
+            "format. Selfano automatically slices long scores into 4–8 bar phrases, detects "
+            "chords, "
+            "and opens directly on Phrase 1 right-hand melody.");
+      }
+      ImGui::Dummy(ImVec2(0.0f, 12.0f * scale));
+      if (pill_button("Import your first score##mp_empty_cta", ButtonTone::Primary, IconId::Plus,
+                      38.0f, 0.0f, true)) {
+        actions.request_import_dialog = true;
+      }
+      end_card();
+    } else {
+      section_kicker(std::format("LIBRARY  \xC2\xB7  {} {}", imported.size(),
+                                 imported.size() == 1U ? "PIECE" : "PIECES")
+                         .c_str());
+      ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
+
+      for (const auto* score : imported) {
+        const auto prog_it = profile.lesson_progress.find(score->meta.id);
+        const core::LessonProgress prog =
+            (prog_it != profile.lesson_progress.end()) ? prog_it->second : core::LessonProgress{};
+        const auto eff_status = core::effective_mastery_status(prog, today_epoch_day);
+        const auto summary = core::summarize_lesson_progress(*score, prog);
+        const auto reach = core::analyze_reach_piece(*score);
+        const bool is_active = (score->meta.id == active_lesson_id);
+
+        const std::string cid = std::format("##mp_card_{}", score->meta.id);
+        begin_card(cid.c_str(), ImVec2(max_w, 0.0f), 16.0f, 14.0f, true, is_active);
+
+        // Top badges + action buttons
+        if (is_active) {
+          status_pill("Active on Stand", StatusTone::Accent, IconId::Play);
+          ImGui::SameLine(0.0f, 6.0f * scale);
+        }
+        status_pill(summary.milestone_label,
+                    eff_status == core::LessonMasteryStatus::Mastered ? StatusTone::Success
+                                                                      : StatusTone::Neutral,
+                    IconId::None, true);
+        if (reach.is_reach_piece) {
+          ImGui::SameLine(0.0f, 6.0f * scale);
+          status_pill("Reach Piece", StatusTone::Warning);
+        }
+
+        const float actions_w = 216.0f * scale;
+        const float card_right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
+        if (ImGui::GetItemRectMax().x + 12.0f * scale + actions_w <= card_right) {
+          ImGui::SameLine(
+              0.0f, std::max(8.0f * scale, card_right - ImGui::GetItemRectMax().x - actions_w));
+        }
+
+        const std::string play_id =
+            std::format("{}##mp_play_{}", is_active ? "Resume" : "Play", score->meta.id);
+        if (pill_button(play_id.c_str(), ButtonTone::Primary, IconId::Play, 30.0f, 94.0f, true)) {
+          actions.open_lesson_id = score->meta.id;
+        }
+        ImGui::SameLine(0.0f, 6.0f * scale);
+        const std::string edit_id = std::format("Edit##mp_edit_{}", score->meta.id);
+        if (pill_button(edit_id.c_str(), ButtonTone::Secondary, IconId::Edit, 30.0f, 68.0f)) {
+          actions.edit_lesson = *score;
+        }
+        ImGui::SameLine(0.0f, 6.0f * scale);
+        const std::string del_id = std::format("##mp_del_{}", score->meta.id);
+        if (icon_button(del_id.c_str(), IconId::Trash, "Delete score", false, 30.0f,
+                        ButtonTone::Destructive)) {
+          pending_delete_id_ = score->meta.id;
+        }
+
+        ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
+        {
+          ScopedFont hf(TypeStyle::Title2);
+          ImGui::TextWrapped("%s", score->meta.title.c_str());
+        }
+        const std::string meta_line = std::format(
+            "{}  \xC2\xB7  {}  \xC2\xB7  {}/{}  \xC2\xB7  {:.0f} BPM  \xC2\xB7  {} bars  \xC2\xB7  "
+            "{} phrases",
+            score->meta.composer_source, core::format_key_name(score->meta.key),
+            score->meta.time_signature.numerator, score->meta.time_signature.denominator,
+            score->meta.target_bpm, score->measures.size(), reach.phrase_count);
+        {
+          ScopedFont sf(TypeStyle::Subheadline);
+          ImGui::TextColored(c.text_secondary, "%s", meta_line.c_str());
+        }
+        if (prog.best_clean_bpm > 0.0) {
+          ScopedFont cf(TypeStyle::Caption);
+          ImGui::TextColored(c.success_text, "Best clean: %.0f BPM (%.0f%%)", prog.best_clean_bpm,
+                             prog.best_accuracy * 100.0);
+        }
+        if (reach.is_reach_piece && !reach.coach_note.empty()) {
+          ImGui::Dummy(ImVec2(0.0f, 2.0f * scale));
+          ScopedFont cf(TypeStyle::Caption);
+          ImGui::TextColored(c.text_tertiary, "%s", reach.coach_note.c_str());
+          if (!reach.suggested_bridge_lesson_id.empty()) {
+            if (const auto* bridge = library.find_lesson(reach.suggested_bridge_lesson_id)) {
+              ImGui::SameLine(0.0f, 8.0f * scale);
+              const std::string bridge_btn = std::format("Try stepping-stone: {}##mp_br_{}",
+                                                         bridge->meta.title, score->meta.id);
+              if (pill_button(bridge_btn.c_str(), ButtonTone::SoftAccent, IconId::ChevronRight,
+                              22.0f)) {
+                actions.open_bridge_lesson_id = bridge->meta.id;
+              }
+            }
+          }
+        }
+
+        if (pending_delete_id_.has_value() && *pending_delete_id_ == score->meta.id) {
+          hairline_separator(6.0f);
+          {
+            ScopedFont sf(TypeStyle::Subheadline);
+            ImGui::TextColored(c.danger_text,
+                               "Delete \"%s\"? This removes the score and its saved progress.",
+                               score->meta.title.c_str());
+          }
+          ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
+          const std::string cancel_id = std::format("Cancel##mp_dc_{}", score->meta.id);
+          if (pill_button(cancel_id.c_str(), ButtonTone::Secondary, IconId::None, 28.0f)) {
+            pending_delete_id_.reset();
+          }
+          ImGui::SameLine(0.0f, 8.0f * scale);
+          const std::string confirm_id = std::format("Delete score##mp_do_{}", score->meta.id);
+          if (pill_button(confirm_id.c_str(), ButtonTone::Destructive, IconId::Trash, 28.0f)) {
+            actions.delete_lesson_id = score->meta.id;
+            pending_delete_id_.reset();
+          }
+        }
+
+        end_card();
+        ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
+      }
+    }
+
+    ImGui::PopItemWidth();
+    ImGui::EndGroup();
+  }
+  ImGui::EndChild();
+  return actions;
+}
+
+} // namespace selfano::ui

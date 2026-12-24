@@ -66,12 +66,45 @@ ShellChromeActions draw_sidebar(const SidebarViewState& state,
 
     ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
 
-    // Primary Navigation
-    if (sidebar_nav_item("##nav_today", "Today", IconId::Home,
+    // Streamlined 5-Destination Studio Navigation
+    // 1. Bench (Home)
+    if (sidebar_nav_item("##nav_bench", "Bench", IconId::Home,
                          state.active_section == ShellSection::Home, nullptr, false, "A0")) {
       actions.switch_section = ShellSection::Home;
     }
 
+    // 2. My Pieces (First-class imported .mxl / .musicxml library)
+    const std::string pieces_badge = state.imported_pieces_count > 0
+                                         ? std::to_string(state.imported_pieces_count)
+                                         : std::string{};
+    if (sidebar_nav_item("##nav_my_pieces", "My Pieces", IconId::MusicNote,
+                         state.active_section == ShellSection::MyPieces,
+                         pieces_badge.empty() ? nullptr : pieces_badge.c_str())) {
+      actions.switch_section = ShellSection::MyPieces;
+    }
+
+    // 3. Curriculum (52-lesson Road to Chopin Ballade No. 1 + active piece stand)
+    const std::string due_lessons_badge =
+        state.due_lessons_count > 0 ? std::to_string(state.due_lessons_count) : std::string{};
+    const bool in_curriculum = (state.active_section == ShellSection::FreePractice &&
+                                state.active_free_stage == core::AutopilotStage::Stage3Lessons);
+    if (sidebar_nav_item("##nav_curriculum", "Curriculum", IconId::Chords, in_curriculum,
+                         due_lessons_badge.empty() ? nullptr : due_lessons_badge.c_str())) {
+      actions.switch_free_stage = core::AutopilotStage::Stage3Lessons;
+    }
+
+    // 4. Skill Lab (Warm-Up, Sight-Reading, Flashcards, Ear, Companion, Review Queue)
+    const bool in_skill_lab = (state.active_section == ShellSection::CompanionTool) ||
+                              (state.active_section == ShellSection::FreePractice &&
+                               state.active_free_stage != core::AutopilotStage::Stage3Lessons);
+    const std::string due_srs_badge =
+        state.due_srs_count > 0 ? std::to_string(state.due_srs_count) : std::string{};
+    if (sidebar_nav_item("##nav_skill_lab", "Skill Lab", IconId::Scale, in_skill_lab,
+                         due_srs_badge.empty() ? nullptr : due_srs_badge.c_str())) {
+      actions.open_skill_lab = true;
+    }
+
+    // 5. Guided Session (Elective 10m / 15m / 30m / 45m / 60m Autopilot)
     const bool ap_active = (autopilot.state() == core::AutopilotState::Running ||
                             autopilot.state() == core::AutopilotState::Paused);
     std::string ap_badge;
@@ -81,7 +114,7 @@ ShellChromeActions draw_sidebar(const SidebarViewState& state,
       ap_badge = std::format("{:02d}:{:02d}", tot_rem / 60, tot_rem % 60);
     }
     const std::string ap_label =
-        std::format("{}-Min Session", core::autopilot_preset_minutes(state.autopilot_preset));
+        std::format("Guided ({}m)", core::autopilot_preset_minutes(state.autopilot_preset));
     if (sidebar_nav_item("##nav_autopilot", ap_label.c_str(), IconId::PlayCircle,
                          state.active_section == ShellSection::Autopilot,
                          ap_badge.empty() ? nullptr : ap_badge.c_str(), ap_active, "B0")) {
@@ -91,88 +124,6 @@ ShellChromeActions draw_sidebar(const SidebarViewState& state,
       } else {
         actions.switch_section = ShellSection::Autopilot;
       }
-    }
-
-    ImGui::Dummy(ImVec2(0.0f, 12.0f * scale));
-    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 8.0f * scale);
-    section_kicker("PRACTICE");
-    if (show_piano_key_hints()) {
-      ImGui::SameLine(0.0f, 8.0f * scale);
-      ImGui::SetCursorPosY(ImGui::GetCursorPosY() - 2.0f * scale);
-      piano_key_hint_badge("C7 / D7");
-    }
-    ImGui::Dummy(ImVec2(0.0f, 2.0f * scale));
-
-    const std::string due_badge =
-        state.due_srs_count > 0 ? std::to_string(state.due_srs_count) : std::string{};
-    const std::string due_lessons_badge =
-        state.due_lessons_count > 0 ? std::to_string(state.due_lessons_count) : std::string{};
-
-    struct StageNavEntry {
-      const char* id;
-      const char* label;
-      IconId icon;
-      core::AutopilotStage stage;
-      const char* badge;
-    };
-    const std::array<StageNavEntry, 6> stage_nav{{
-        {.id = "##nav_s1",
-         .label = "Key Warm-Up",
-         .icon = IconId::Scale,
-         .stage = core::AutopilotStage::Stage1WarmUp,
-         .badge = nullptr},
-        {.id = "##nav_s2a",
-         .label = "Flashcards",
-         .icon = IconId::Bolt,
-         .stage = core::AutopilotStage::Stage2AFlashcards,
-         .badge = nullptr},
-        {.id = "##nav_s2b",
-         .label = "Continuous Etudes",
-         .icon = IconId::MusicNote,
-         .stage = core::AutopilotStage::Stage2BEtudes,
-         .badge = nullptr},
-        {.id = "##nav_s3",
-         .label = "Guided Lessons",
-         .icon = IconId::Chords,
-         .stage = core::AutopilotStage::Stage3Lessons,
-         .badge = due_lessons_badge.empty() ? nullptr : due_lessons_badge.c_str()},
-        {.id = "##nav_s4a",
-         .label = "Retention Deck",
-         .icon = IconId::Layers,
-         .stage = core::AutopilotStage::Stage4ASrs,
-         .badge = due_badge.empty() ? nullptr : due_badge.c_str()},
-        {.id = "##nav_s4b",
-         .label = "Ear Trainer",
-         .icon = IconId::Headphones,
-         .stage = core::AutopilotStage::Stage4BEarTrainer,
-         .badge = nullptr},
-    }};
-
-    for (const auto& entry : stage_nav) {
-      const bool sel = (state.active_section == ShellSection::FreePractice &&
-                        state.active_free_stage == entry.stage);
-      if (sidebar_nav_item(entry.id, entry.label, entry.icon, sel, entry.badge)) {
-        if (state.active_section != ShellSection::FreePractice ||
-            state.active_free_stage != entry.stage) {
-          actions.switch_free_stage = entry.stage;
-        }
-      }
-    }
-
-    ImGui::Dummy(ImVec2(0.0f, 12.0f * scale));
-    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 8.0f * scale);
-    section_kicker("TOOLS");
-    ImGui::Dummy(ImVec2(0.0f, 2.0f * scale));
-
-    if (sidebar_nav_item("##nav_comp_tool", "Companion Mode", IconId::Chords,
-                         state.active_section == ShellSection::CompanionTool)) {
-      actions.switch_section = ShellSection::CompanionTool;
-    }
-
-    if (sidebar_nav_item("##nav_midi_mon", "MIDI Monitor", IconId::MidiPlug,
-                         state.active_section == ShellSection::MidiMonitor, nullptr,
-                         midi_engine.is_input_open())) {
-      actions.switch_section = ShellSection::MidiMonitor;
     }
 
     // Pin Footer to bottom of sidebar
@@ -216,6 +167,15 @@ ShellChromeActions draw_sidebar(const SidebarViewState& state,
     }
 
     if (ImGui::BeginPopup("##developer_menu_pop")) {
+      section_kicker("UTILITIES");
+      ImGui::Spacing();
+      if (ImGui::MenuItem("MIDI Monitor")) {
+        actions.switch_section = ShellSection::MidiMonitor;
+      }
+      if (ImGui::MenuItem("Piano Remote Key Map (A#0)")) {
+        actions.midi_popover_actions.open_key_map = true;
+      }
+      hairline_separator(6.0f);
       section_kicker("DEVELOPER TOOLS");
       ImGui::Spacing();
       if (ImGui::MenuItem("Live MIDI Sandbox")) {
@@ -294,6 +254,116 @@ ShellChromeActions draw_focus_mode_strip(bool show_piano_dock, midi::MidiEngine&
                   show_piano_dock ? "Hide Piano Dock" : "Show Piano Dock", show_piano_dock, 30.0f,
                   ButtonTone::Secondary)) {
     actions.toggle_piano_dock = true;
+  }
+  ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
+  return actions;
+}
+
+void draw_drop_overlay() {
+  const ImGuiViewport* viewport = ImGui::GetMainViewport();
+  const float scale = ImGui::GetStyle().FontScaleDpi;
+  const auto& c = colors();
+  ImDrawList* fdl = ImGui::GetForegroundDrawList();
+
+  const ImVec2 vmin = viewport->WorkPos;
+  const ImVec2 vmax(vmin.x + viewport->WorkSize.x, vmin.y + viewport->WorkSize.y);
+  fdl->AddRectFilled(vmin, vmax, with_alpha(c.canvas_bg, 0.72f));
+
+  const float card_w = std::min(480.0f * scale, viewport->WorkSize.x - 48.0f * scale);
+  const float card_h = 156.0f * scale;
+  const ImVec2 cmin(vmin.x + (viewport->WorkSize.x - card_w) * 0.5f,
+                    vmin.y + (viewport->WorkSize.y - card_h) * 0.5f);
+  const ImVec2 cmax(cmin.x + card_w, cmin.y + card_h);
+  const float r = 18.0f * scale;
+  draw_card_shadow(fdl, cmin, cmax, r, 1.0f);
+  fdl->AddRectFilled(cmin, cmax, to_u32(c.card_elevated_bg), r);
+  fdl->AddRect(cmin, cmax, to_u32(c.accent), r, 0, 2.0f * scale);
+
+  const ImVec2 icon_center(cmin.x + card_w * 0.5f, cmin.y + 46.0f * scale);
+  draw_icon(fdl, IconId::MusicNote, icon_center, 28.0f * scale, to_u32(c.accent), 2.0f);
+
+  ImFont* tf = font_for_style(TypeStyle::Title2);
+  ImFont* sf = font_for_style(TypeStyle::Subheadline);
+  const float t_px = draw_font_size(type_base_size(TypeStyle::Title2));
+  const float s_px = draw_font_size(type_base_size(TypeStyle::Subheadline));
+  const char* title = "Drop .mxl or .musicxml to add to My Pieces";
+  const char* sub = "Automatically slices phrases and opens straight to melody";
+  if (tf != nullptr) {
+    const ImVec2 tsz = tf->CalcTextSizeA(t_px, FLT_MAX, 0.0f, title);
+    fdl->AddText(
+        tf, t_px,
+        ImVec2(std::round(cmin.x + (card_w - tsz.x) * 0.5f), std::round(cmin.y + 78.0f * scale)),
+        to_u32(c.text_primary), title);
+  }
+  if (sf != nullptr) {
+    const ImVec2 ssz = sf->CalcTextSizeA(s_px, FLT_MAX, 0.0f, sub);
+    fdl->AddText(
+        sf, s_px,
+        ImVec2(std::round(cmin.x + (card_w - ssz.x) * 0.5f), std::round(cmin.y + 108.0f * scale)),
+        to_u32(c.text_secondary), sub);
+  }
+}
+
+ShellChromeActions draw_skill_lab_bar(ShellSection active_section,
+                                      core::AutopilotStage active_free_stage,
+                                      std::size_t due_srs_count) {
+  ShellChromeActions actions{};
+  const float scale = ImGui::GetStyle().FontScaleDpi;
+  int idx = 0;
+  if (active_section == ShellSection::CompanionTool) {
+    idx = 4;
+  } else {
+    switch (active_free_stage) {
+    case core::AutopilotStage::Stage1WarmUp:
+      idx = 0;
+      break;
+    case core::AutopilotStage::Stage2BEtudes:
+      idx = 1;
+      break;
+    case core::AutopilotStage::Stage2AFlashcards:
+      idx = 2;
+      break;
+    case core::AutopilotStage::Stage4BEarTrainer:
+      idx = 3;
+      break;
+    case core::AutopilotStage::Stage4ASrs:
+      idx = 5;
+      break;
+    case core::AutopilotStage::Stage3Lessons:
+      idx = 0;
+      break;
+    }
+  }
+
+  const std::string review_lbl =
+      due_srs_count > 0U ? std::format("Review ({})", due_srs_count) : std::string("Review");
+  const std::array<std::string_view, 6> kTabs{
+      "Warm-Up", "Sight-Reading", "Flashcards", "Ear", "Companion", review_lbl,
+  };
+  const float seg_w = std::min(620.0f, ImGui::GetContentRegionAvail().x / scale);
+  if (segmented_control("##skill_lab_seg", &idx, kTabs, seg_w, 30.0f)) {
+    switch (idx) {
+    case 0:
+      actions.switch_free_stage = core::AutopilotStage::Stage1WarmUp;
+      break;
+    case 1:
+      actions.switch_free_stage = core::AutopilotStage::Stage2BEtudes;
+      break;
+    case 2:
+      actions.switch_free_stage = core::AutopilotStage::Stage2AFlashcards;
+      break;
+    case 3:
+      actions.switch_free_stage = core::AutopilotStage::Stage4BEarTrainer;
+      break;
+    case 4:
+      actions.switch_section = ShellSection::CompanionTool;
+      break;
+    case 5:
+      actions.switch_free_stage = core::AutopilotStage::Stage4ASrs;
+      break;
+    default:
+      break;
+    }
   }
   ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
   return actions;

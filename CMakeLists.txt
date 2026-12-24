@@ -255,6 +255,7 @@ add_library(piano_ui STATIC
   src/ui/import_lesson_modal.cpp
   src/ui/lesson_brief_view.cpp
   src/ui/lesson_view.cpp
+  src/ui/my_pieces_view.cpp
   src/ui/companion_view.cpp
   src/ui/srs_view.cpp
   src/ui/ear_trainer_view.cpp

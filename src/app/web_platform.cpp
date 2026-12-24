@@ -14,6 +14,7 @@ namespace {
 
 std::atomic<bool> g_idbfs_load_done{false};
 std::atomic<bool> g_idbfs_ok{false};
+std::atomic<bool> g_web_drag_active{false};
 
 std::mutex g_web_import_mutex;
 std::vector<selfano::app::WebImportedFile> g_web_import_queue;
@@ -133,12 +134,32 @@ EM_JS(void, selfano_web_install_drop_zone, (), {
     return;
   }
   globalThis.__selfanoDropInstalled = true;
+  let dragDepth = 0;
+  const setDrag = function(active) {
+    if (Module._selfano_on_web_drag_state) {
+      Module._selfano_on_web_drag_state(active ? 1 : 0);
+    }
+  };
   const target = document.getElementById("canvas") || document.body;
+  target.addEventListener("dragenter", function(e) {
+    e.preventDefault();
+    dragDepth += 1;
+    setDrag(true);
+  });
+  target.addEventListener("dragleave", function(e) {
+    e.preventDefault();
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth === 0) {
+      setDrag(false);
+    }
+  });
   target.addEventListener("dragover", function(e) {
     e.preventDefault();
   });
   target.addEventListener("drop", function(e) {
     e.preventDefault();
+    dragDepth = 0;
+    setDrag(false);
     const files = e.dataTransfer && e.dataTransfer.files;
     if (!files || files.length === 0) return;
     if (globalThis.__selfanoSendImportedFile) {
@@ -155,6 +176,10 @@ extern "C" {
 EMSCRIPTEN_KEEPALIVE void selfano_on_idbfs_loaded(int ok) {
   g_idbfs_ok.store(ok != 0, std::memory_order_release);
   g_idbfs_load_done.store(true, std::memory_order_release);
+}
+
+EMSCRIPTEN_KEEPALIVE void selfano_on_web_drag_state(int active) {
+  g_web_drag_active.store(active != 0, std::memory_order_release);
 }
 
 EMSCRIPTEN_KEEPALIVE void* selfano_alloc_bytes(int size) {
@@ -221,6 +246,10 @@ void web_install_drop_zone() {
   selfano_web_install_drop_zone();
 }
 
+bool web_is_file_drag_active() noexcept {
+  return g_web_drag_active.load(std::memory_order_acquire);
+}
+
 std::vector<WebImportedFile> drain_web_imported_files() {
   std::vector<WebImportedFile> out;
   std::lock_guard lock(g_web_import_mutex);
@@ -256,6 +285,10 @@ void web_open_file_picker() {
 }
 
 void web_install_drop_zone() {
+}
+
+bool web_is_file_drag_active() noexcept {
+  return false;
 }
 
 std::vector<WebImportedFile> drain_web_imported_files() {

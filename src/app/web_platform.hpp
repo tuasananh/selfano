@@ -20,6 +20,7 @@ void idbfs_sync_to_disk();
 
 void web_open_file_picker();
 void web_install_drop_zone();
+[[nodiscard]] bool web_is_file_drag_active() noexcept;
 [[nodiscard]] std::vector<WebImportedFile> drain_web_imported_files();
 
 } // namespace selfano::app

@@ -24,6 +24,7 @@
 #include "ui/lesson_view.hpp"
 #include "ui/midi_device_bar.hpp"
 #include "ui/midi_monitor_view.hpp"
+#include "ui/my_pieces_view.hpp"
 #include "ui/phase2_sandbox.hpp"
 #include "ui/srs_view.hpp"
 #include "ui/staff_showcase.hpp"
@@ -150,6 +151,7 @@ private:
   core::LessonLibrary lesson_library_;
   core::SightReadingCorpus sight_reading_corpus_;
   ui::LessonView lesson_view_;
+  ui::MyPiecesView my_pieces_view_;
   ui::CompanionView companion_view_;
   ui::SrsView srs_view_;
   ui::EarTrainerView ear_trainer_view_;
@@ -184,6 +186,9 @@ private:
   bool show_piano_dock_{true};
   bool sidebar_collapsed_{false};
   bool show_piano_remote_overlay_{false};
+  bool drag_drop_hover_{false};
+  core::AutopilotStage last_skill_lab_stage_{core::AutopilotStage::Stage1WarmUp};
+  bool last_skill_lab_was_companion_{false};
   int dev_subtab_{0};
   std::string hud_toast_text_;
   double hud_toast_ms_{-10000.0};

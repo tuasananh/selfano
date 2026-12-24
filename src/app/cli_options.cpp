@@ -54,7 +54,9 @@ void parse_tab_arg(std::string_view arg, CliOptions& opts) noexcept {
     opts.initial_mode = AppMode::Home;
   } else if (arg == "autopilot") {
     opts.initial_mode = AppMode::Autopilot;
-  } else if (arg == "warmup") {
+  } else if (arg == "my-pieces" || arg == "mypieces" || arg == "pieces") {
+    opts.initial_mode = AppMode::MyPieces;
+  } else if (arg == "skill-lab" || arg == "skilllab" || arg == "warmup") {
     opts.initial_mode = AppMode::FreePractice;
     opts.initial_free_stage = S::Stage1WarmUp;
   } else if (arg == "flashcards") {

@@ -26,6 +26,7 @@
 
 #include "app/app_paths.hpp"
 #include "app/cli_options.hpp"
+#include "app/web_platform.hpp"
 #include "imgui.h"
 #include "imgui_impl_sdl3.h"
 #include "imgui_impl_sdlrenderer3.h"
@@ -260,10 +261,23 @@ void AppController::handle_shell_chrome_actions(const ui::ShellChromeActions& ac
   if (act.start_autopilot) {
     start_autopilot_session(now_ms);
   }
+  if (act.open_skill_lab) {
+    cleanup_stage_transitions(now_ms);
+    if (last_skill_lab_was_companion_) {
+      app_mode_ = AppMode::CompanionTool;
+    } else {
+      free_stage_ = last_skill_lab_stage_;
+      app_mode_ = AppMode::FreePractice;
+    }
+  }
   if (act.switch_free_stage.has_value()) {
     cleanup_stage_transitions(now_ms);
     free_stage_ = *act.switch_free_stage;
     app_mode_ = AppMode::FreePractice;
+    if (free_stage_ != core::AutopilotStage::Stage3Lessons) {
+      last_skill_lab_stage_ = free_stage_;
+      last_skill_lab_was_companion_ = false;
+    }
   }
   if (act.switch_section.has_value()) {
     const AppMode target = to_app_mode(*act.switch_section);
@@ -271,6 +285,9 @@ void AppController::handle_shell_chrome_actions(const ui::ShellChromeActions& ac
       cleanup_stage_transitions(now_ms);
     }
     app_mode_ = target;
+    if (target == AppMode::CompanionTool) {
+      last_skill_lab_was_companion_ = true;
+    }
   }
   if (act.switch_dev_subtab.has_value()) {
     dev_subtab_ = *act.switch_dev_subtab;
@@ -964,7 +981,12 @@ void AppController::poll_sdl_events(double now_ms) {
         audio_synth_.resume();
         audio_unlocked_by_gesture_ = true;
       }
+    } else if (event.type == SDL_EVENT_DROP_BEGIN) {
+      drag_drop_hover_ = true;
+    } else if (event.type == SDL_EVENT_DROP_COMPLETE) {
+      drag_drop_hover_ = false;
     } else if (event.type == SDL_EVENT_DROP_FILE) {
+      drag_drop_hover_ = false;
       if (event.drop.data != nullptr && has_musicxml_extension(event.drop.data)) {
         std::scoped_lock lock(import_dialog_mutex_);
         pending_import_paths_.emplace_back(event.drop.data);
@@ -1292,6 +1314,7 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
           .active_free_stage = free_stage_,
           .autopilot_preset = profile_.preferences.autopilot_duration,
           .show_piano_dock = show_piano_dock_,
+          .imported_pieces_count = lesson_library_.imported_lessons().size(),
           .due_srs_count = srs_view_.deck().due_cards(today_epoch_day).size(),
           .due_lessons_count = due_lessons,
           .font_filename = font_filename_,
@@ -1399,12 +1422,49 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
             ImGui::EndChild();
           }
         }
+      } else if (app_mode_ == AppMode::MyPieces) {
+        const auto mp_act = my_pieces_view_.draw(
+            lesson_library_, profile_, profile_.active_lesson_id, today_epoch_day,
+            lesson_view_.mutable_import_error(), lesson_view_.is_import_modal_open());
+        if (mp_act.request_import_dialog) {
+          request_musicxml_file_dialog();
+        }
+        if (mp_act.open_lesson_id.has_value()) {
+          cleanup_stage_transitions(now_ms);
+          if (select_active_lesson(*mp_act.open_lesson_id, now_ms, true)) {
+            free_stage_ = core::AutopilotStage::Stage3Lessons;
+            app_mode_ = AppMode::FreePractice;
+          }
+        }
+        if (mp_act.open_bridge_lesson_id.has_value()) {
+          cleanup_stage_transitions(now_ms);
+          if (select_active_lesson(*mp_act.open_bridge_lesson_id, now_ms, true)) {
+            free_stage_ = core::AutopilotStage::Stage3Lessons;
+            app_mode_ = AppMode::FreePractice;
+          }
+        }
+        if (mp_act.edit_lesson.has_value()) {
+          lesson_view_.open_edit_imported_lesson(*mp_act.edit_lesson);
+        }
+        if (mp_act.delete_lesson_id.has_value()) {
+          delete_imported_lesson(*mp_act.delete_lesson_id, now_ms);
+        }
       } else if (app_mode_ == AppMode::FreePractice) {
+        if (free_stage_ != core::AutopilotStage::Stage3Lessons) {
+          const auto sl_act =
+              ui::draw_skill_lab_bar(to_shell_section(app_mode_), free_stage_,
+                                     srs_view_.deck().due_cards(today_epoch_day).size());
+          handle_shell_chrome_actions(sl_act, now_ms);
+        }
         if (ImGui::BeginChild("##free_stage_body", ImVec2(0.0f, -dock_reserve_h))) {
           draw_stage_body(free_stage_, now_ms, today_epoch_day);
         }
         ImGui::EndChild();
       } else if (app_mode_ == AppMode::CompanionTool) {
+        const auto sl_act =
+            ui::draw_skill_lab_bar(to_shell_section(app_mode_), free_stage_,
+                                   srs_view_.deck().due_cards(today_epoch_day).size());
+        handle_shell_chrome_actions(sl_act, now_ms);
         if (ImGui::BeginChild("##companion_tool_body", ImVec2(0.0f, -dock_reserve_h))) {
           bool chime = false;
           companion_view_.draw(fonts_.ui_font, now_ms, chime);
@@ -1500,6 +1560,20 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
                                       midi_bar_state_.piano_remote_enabled, active_practice_stage(),
                                       shift_guard_active)) {
       persist_profile_now();
+    }
+
+    const bool lesson_view_drew_import =
+        (active_practice_stage() == core::AutopilotStage::Stage3Lessons);
+    if (!lesson_view_drew_import) {
+      if (const auto saved_score = lesson_view_.draw_import_modal(); saved_score.has_value()) {
+        save_and_activate_imported_lesson(*saved_score, now_ms);
+        free_stage_ = core::AutopilotStage::Stage3Lessons;
+        app_mode_ = AppMode::FreePractice;
+      }
+    }
+
+    if (drag_drop_hover_ || web_is_file_drag_active()) {
+      ui::draw_drop_overlay();
     }
 
     ui::draw_hud_toast(hud_toast_text_, now_ms - hud_toast_ms_);

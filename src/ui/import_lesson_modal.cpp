@@ -87,6 +87,41 @@ std::optional<core::LessonScore> ImportLessonModal::draw() {
     ImGui::SetNextItemWidth(220.0f * scale);
     ImGui::SliderFloat("Target BPM##imp_bpm", &bpm_buf_, 36.0f, 220.0f, "%.0f BPM");
 
+    // Auto-partitioned Phrase Map & Reach Piece coaching cue
+    const auto reach = core::analyze_reach_piece(draft_);
+    const auto phrases = core::effective_phrases(draft_);
+    if (!phrases.empty()) {
+      ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
+      begin_card("##imp_phrase_map", ImVec2(0.0f, 0.0f), 10.0f, 10.0f, true, false);
+      section_kicker("PHRASE MAP");
+      ImGui::Dummy(ImVec2(0.0f, 2.0f * scale));
+      std::string phrase_line;
+      const std::size_t preview_count = std::min<std::size_t>(phrases.size(), 6U);
+      for (std::size_t pi = 0; pi < preview_count; ++pi) {
+        if (pi > 0U) {
+          phrase_line += "  \xC2\xB7  ";
+        }
+        phrase_line += phrases[pi].label;
+      }
+      if (phrases.size() > preview_count) {
+        phrase_line += std::format("  \xC2\xB7  +{} more", phrases.size() - preview_count);
+      }
+      {
+        ScopedFont sf(TypeStyle::Subheadline);
+        ImGui::TextWrapped("%s", phrase_line.c_str());
+      }
+      if (!reach.coach_note.empty()) {
+        ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
+        if (reach.is_reach_piece) {
+          status_pill("Reach Piece", StatusTone::Warning);
+          ImGui::SameLine(0.0f, 8.0f * scale);
+        }
+        ScopedFont cf(TypeStyle::Caption);
+        ImGui::TextColored(c.text_secondary, "%s", reach.coach_note.c_str());
+      }
+      end_card();
+    }
+
     if (!warnings_.empty()) {
       ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
       begin_card("##imp_warn_card", ImVec2(0.0f, 0.0f), 10.0f, 10.0f, true, false);
@@ -100,7 +135,7 @@ std::optional<core::LessonScore> ImportLessonModal::draw() {
 
     ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
     if (pill_button(harmony_expanded_ ? "Hide Bar Harmony Editor##imp_h_tog"
-                                      : "Edit Bar Harmony (Chord Skeleton)##imp_h_tog",
+                                      : "Edit Bar Harmony (Chord Map)##imp_h_tog",
                     harmony_expanded_ ? ButtonTone::SoftAccent : ButtonTone::Secondary,
                     IconId::Sliders, 28.0f)) {
       harmony_expanded_ = !harmony_expanded_;
@@ -156,8 +191,8 @@ std::optional<core::LessonScore> ImportLessonModal::draw() {
     error_.clear();
   }
   ImGui::SameLine(0.0f, 10.0f * scale);
-  if (pill_button("Save & Open##imp_save", ButtonTone::Primary, IconId::Check, 32.0f, 130.0f,
-                  true)) {
+  if (pill_button(is_editing_ ? "Save Changes##imp_save" : "Open & Play Phrase 1##imp_save",
+                  ButtonTone::Primary, IconId::Play, 32.0f, 0.0f, true)) {
     const std::string new_title = title_buf_.data();
     if (new_title.empty()) {
       error_ = "Title cannot be empty.";

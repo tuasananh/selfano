@@ -151,6 +151,33 @@ void AppController::sync_profile_from_views() {
   }
   profile_.preferences.ui_zoom = static_cast<double>(ui::ui_zoom());
   profile_.preferences.piano_remote_enabled = midi_bar_state_.piano_remote_enabled;
+  // Keep NextSessionBookmark synced with active lesson state
+  if (const auto& sc = lesson_view_.engine().score(); !sc.meta.id.empty()) {
+    const auto& cfg = lesson_view_.engine().config();
+    const char* hand_lbl = cfg.hand_mode == core::LessonHandMode::LeftHand    ? "Left hand"
+                           : cfg.hand_mode == core::LessonHandMode::RightHand ? "Right hand"
+                                                                              : "Both hands";
+    std::string passage = "Full piece";
+    if (cfg.custom_bar_range.has_value() && !sc.measures.empty()) {
+      const auto [s, e] = *cfg.custom_bar_range;
+      const auto s_num = sc.measures[std::min(s, sc.measures.size() - 1U)].bar_number;
+      const auto e_num = sc.measures[std::min(e, sc.measures.size() - 1U)].bar_number;
+      passage = (s_num == e_num) ? std::format("Bar {}", s_num)
+                                 : std::format("Bars {}\xE2\x80\x93{}", s_num, e_num);
+    } else if (cfg.phrase_index.has_value() &&
+               *cfg.phrase_index < lesson_view_.engine().phrases().size()) {
+      passage = lesson_view_.engine().phrases()[*cfg.phrase_index].label;
+    }
+    profile_.next_session_bookmark = core::NextSessionBookmark{
+        .lesson_id = sc.meta.id,
+        .phrase_index = cfg.phrase_index,
+        .custom_bar_range = cfg.custom_bar_range,
+        .hand_mode = cfg.hand_mode,
+        .practice_mode = cfg.practice_mode,
+        .target_bpm = lesson_view_.engine().effective_bpm(),
+        .summary_label = std::format("{} \xC2\xB7 {}", passage, hand_lbl),
+    };
+  }
   if (midi_engine_.is_input_open()) {
     profile_.preferences.preferred_midi_in = midi_engine_.active_input_name();
   }
@@ -375,8 +402,9 @@ void AppController::start_autopilot_session(double now_ms) {
       avg_fc_rt_ms = sum_rt / static_cast<double>(rt_count);
     }
   }
-  const auto schedule = core::build_autopilot_schedule(profile_.preferences.autopilot_duration,
-                                                       active_tier, avg_fc_rt_ms);
+  const auto schedule =
+      core::build_autopilot_schedule(profile_.preferences.autopilot_duration, active_tier,
+                                     avg_fc_rt_ms, profile_.preferences.autopilot_repertoire_first);
   autopilot_.start(core::format_key_name(core::weekly_key_at(profile_.weekly_key.key_index)),
                    schedule, profile_.preferences.autopilot_duration);
 }

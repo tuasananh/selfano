@@ -22,6 +22,7 @@ enum class ShellSection : std::uint8_t {
   CompanionTool = 3,
   MidiMonitor = 4,
   DevTools = 5,
+  MyPieces = 6,
 };
 
 struct SidebarViewState {
@@ -29,6 +30,7 @@ struct SidebarViewState {
   core::AutopilotStage active_free_stage{core::AutopilotStage::Stage1WarmUp};
   core::AutopilotDurationPreset autopilot_preset{core::AutopilotDurationPreset::Standard30};
   bool show_piano_dock{true};
+  std::size_t imported_pieces_count{0};
   std::size_t due_srs_count{0};
   std::size_t due_lessons_count{0};
   std::string_view font_filename{};
@@ -40,6 +42,7 @@ struct ShellChromeActions {
   std::optional<core::AutopilotStage> switch_free_stage{};
   std::optional<int> switch_dev_subtab{};
   bool start_autopilot{false};
+  bool open_skill_lab{false};
   bool collapse_sidebar{false};
   bool expand_sidebar{false};
   bool toggle_piano_dock{false};
@@ -59,6 +62,12 @@ draw_sidebar(const SidebarViewState& state, const core::AutopilotSession& autopi
 draw_focus_mode_strip(bool show_piano_dock, midi::MidiEngine& midi_engine,
                       midi::AudioSynth& audio_synth, midi::PolyphonicChordGrouper& chord_grouper,
                       MidiDeviceBarState& midi_bar_state, int qwerty_base_octave, double now_ms);
+
+[[nodiscard]] ShellChromeActions draw_skill_lab_bar(ShellSection active_section,
+                                                    core::AutopilotStage active_free_stage,
+                                                    std::size_t due_srs_count);
+
+void draw_drop_overlay();
 
 void draw_hud_toast(std::string_view text, double toast_age_ms);
 
