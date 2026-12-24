@@ -485,9 +485,69 @@ void AppController::launch_trouble_spot_drill(std::size_t queue_index, double no
   }
   sync_weekly_key_to_active_lesson(now_ms);
   persist_profile_now();
-  show_hud_toast(std::format("Trouble-spot drill: {} (Bars {}-{})", score->meta.title,
+  show_hud_toast(std::format("Focus spot: {} (Bars {}-{})", score->meta.title,
                              card.start_bar_index + 1U, card.end_bar_index + 1U),
                  now_ms);
+}
+
+void AppController::resume_active_piece_from_bench(double now_ms, bool two_min_quick_run) {
+  cleanup_stage_transitions(now_ms);
+  std::string target_id = profile_.active_lesson_id;
+  if (profile_.next_session_bookmark.has_value() &&
+      lesson_library_.find_lesson(profile_.next_session_bookmark->lesson_id) != nullptr) {
+    target_id = profile_.next_session_bookmark->lesson_id;
+  }
+  if (!select_active_lesson(target_id, now_ms, false)) {
+    if (!lesson_library_.built_in_lessons().empty()) {
+      (void)select_active_lesson(lesson_library_.built_in_lessons().front()->meta.id, now_ms,
+                                 false);
+    }
+  }
+  if (two_min_quick_run) {
+    auto cfg = lesson_view_.engine().config();
+    cfg.practice_mode = core::LessonPracticeMode::WaitForNote;
+    cfg.loop_phrase = false;
+    cfg.custom_bar_range.reset();
+    if (!lesson_view_.engine().phrases().empty() && !cfg.phrase_index.has_value()) {
+      cfg.phrase_index = 0U;
+    }
+    lesson_view_.mutable_engine().configure(cfg);
+    show_hud_toast("2-Min Quick Run: 1 clean pass", now_ms);
+  } else if (profile_.next_session_bookmark.has_value() &&
+             profile_.next_session_bookmark->lesson_id == lesson_view_.engine().score().meta.id) {
+    const auto& bm = *profile_.next_session_bookmark;
+    auto cfg = lesson_view_.engine().config();
+    cfg.practice_mode = bm.practice_mode;
+    cfg.hand_mode = bm.hand_mode;
+    cfg.phrase_index = bm.phrase_index;
+    cfg.custom_bar_range = bm.custom_bar_range;
+    if (bm.target_bpm >= 36.0) {
+      cfg.tempo_step = core::TempoLadderStep::Custom;
+      cfg.custom_bpm = bm.target_bpm;
+    }
+    lesson_view_.mutable_engine().configure(cfg);
+  }
+  lesson_view_.set_active_tab(ui::LessonViewTab::Practice);
+  free_stage_ = core::AutopilotStage::Stage3Lessons;
+  app_mode_ = AppMode::FreePractice;
+}
+
+void AppController::launch_piece_key_warmup(double now_ms) {
+  cleanup_stage_transitions(now_ms);
+  const auto& sc = lesson_view_.engine().score();
+  const core::KeySignature k =
+      !sc.meta.id.empty() ? sc.meta.key : core::weekly_key_at(profile_.weekly_key.key_index);
+  const std::string key_name = core::format_key_name(k);
+  double saved_bpm = core::kDefaultWarmUpBpm;
+  if (const auto it = profile_.warmup_key_bpm.find(key_name); it != profile_.warmup_key_bpm.end()) {
+    saved_bpm = it->second;
+  }
+  warmup_view_.set_weekly_key(k, profile_.preferences.minor_scale_mode, saved_bpm);
+  free_stage_ = core::AutopilotStage::Stage1WarmUp;
+  last_skill_lab_stage_ = core::AutopilotStage::Stage1WarmUp;
+  last_skill_lab_was_companion_ = false;
+  app_mode_ = AppMode::FreePractice;
+  show_hud_toast("90s Warm-Up: " + key_name, now_ms);
 }
 
 } // namespace selfano::app

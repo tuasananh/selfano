@@ -120,6 +120,8 @@ private:
   void promote_lesson_to_srs(std::string_view lesson_id, std::int64_t today_epoch_day,
                              double now_ms);
   void launch_trouble_spot_drill(std::size_t queue_index, double now_ms);
+  void resume_active_piece_from_bench(double now_ms, bool two_min_quick_run = false);
+  void launch_piece_key_warmup(double now_ms);
 
   // Lesson selection & MusicXML/.mxl import (lesson_import_controller.cpp)
   bool select_active_lesson(std::string_view lesson_id, double now_ms, bool persist = true);

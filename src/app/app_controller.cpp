@@ -942,7 +942,9 @@ void AppController::poll_sdl_events(double now_ms) {
           } else if (event.key.key == SDLK_X) {
             qwerty_mapper_.shift_octave(+1);
           } else if (event.key.key == SDLK_SPACE) {
-            if (active_practice_stage() == core::AutopilotStage::Stage2BEtudes) {
+            if (app_mode_ == AppMode::Home) {
+              resume_active_piece_from_bench(now_ms, false);
+            } else if (active_practice_stage() == core::AutopilotStage::Stage2BEtudes) {
               bool click = false;
               bool accent = false;
               etude_view_.toggle_play_pause(click, accent);
@@ -1353,7 +1355,24 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
             apply_weekly_key_to_views(now_ms);
             persist_profile_now();
           }
-          if (home_actions.start_autopilot) {
+          if (home_actions.resume_active_piece) {
+            resume_active_piece_from_bench(now_ms, false);
+          } else if (home_actions.quick_two_min_run) {
+            resume_active_piece_from_bench(now_ms, true);
+          } else if (home_actions.piece_key_warmup) {
+            launch_piece_key_warmup(now_ms);
+          } else if (home_actions.request_import_score) {
+            request_musicxml_file_dialog();
+          } else if (home_actions.open_my_pieces) {
+            cleanup_stage_transitions(now_ms);
+            app_mode_ = AppMode::MyPieces;
+          } else if (home_actions.open_lesson_id.has_value()) {
+            cleanup_stage_transitions(now_ms);
+            if (select_active_lesson(*home_actions.open_lesson_id, now_ms, true)) {
+              free_stage_ = core::AutopilotStage::Stage3Lessons;
+              app_mode_ = AppMode::FreePractice;
+            }
+          } else if (home_actions.start_autopilot) {
             start_autopilot_session(now_ms);
           } else if (home_actions.open_trouble_spot_index.has_value()) {
             launch_trouble_spot_drill(*home_actions.open_trouble_spot_index, now_ms);

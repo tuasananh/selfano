@@ -324,11 +324,8 @@ void AppController::execute_piano_remote_action(core::PianoRemoteAction action, 
         show_hud_toast("Warm-Up Pass Reset", now_ms);
       }
     } else if (app_mode_ == AppMode::Home) {
-      start_autopilot_session(now_ms);
-      show_hud_toast(
-          std::format("{}-Min Guided Session Started",
-                      core::autopilot_preset_minutes(profile_.preferences.autopilot_duration)),
-          now_ms);
+      resume_active_piece_from_bench(now_ms, false);
+      show_hud_toast("Resuming Active Piece", now_ms);
     }
     break;
   case A::DecreaseTempoOrKey:
