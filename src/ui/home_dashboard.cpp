@@ -248,19 +248,27 @@ HomeDashboardActions draw_home_dashboard(core::UserProfile& profile,
         ImGui::Dummy(ImVec2(0.0f, 12.0f * scale));
         section_kicker("OR JUMP INTO A SIGNATURE PIECE");
         ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
-        static constexpr std::array<const char*, 3> kSignatureIds{"t3_01", "t5_03", "t6_03"};
+        struct SigEntry {
+          const char* id;
+          const char* short_label;
+        };
+        static constexpr std::array<SigEntry, 3> kSignatureEntries{{
+            {.id = "t3_01", .short_label = "Minuet in G"},
+            {.id = "t5_03", .short_label = "Chopin Prelude in E Minor"},
+            {.id = "t6_03", .short_label = "Ballade No. 1 Opening"},
+        }};
         bool first_sig = true;
-        for (const char* sid : kSignatureIds) {
-          const auto* sc = lesson_library->find_lesson(sid);
+        for (const auto& entry : kSignatureEntries) {
+          const auto* sc = lesson_library->find_lesson(entry.id);
           if (sc == nullptr) {
             continue;
           }
-          const std::string lbl = std::format("{}##sig_{}", sc->meta.title, sid);
-          if (!first_sig &&
-              ImGui::GetItemRectMax().x + 8.0f * scale + 210.0f * scale <= row_right) {
+          const float est_w = ImGui::CalcTextSize(entry.short_label).x + 48.0f * scale;
+          if (!first_sig && ImGui::GetItemRectMax().x + 8.0f * scale + est_w <= row_right) {
             ImGui::SameLine(0.0f, 8.0f * scale);
           }
           first_sig = false;
+          const std::string lbl = std::format("{}##sig_{}", entry.short_label, entry.id);
           if (pill_button(lbl.c_str(), ButtonTone::Secondary, IconId::MusicNote, 30.0f)) {
             actions.open_lesson_id = sc->meta.id;
           }
