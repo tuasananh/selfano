@@ -1586,6 +1586,8 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
           if (home_actions.weekly_key_changed) {
             apply_weekly_key_to_views(now_ms);
             persist_profile_now();
+          } else if (home_actions.profile_dirty) {
+            persist_profile_now();
           }
           if (home_actions.resume_active_piece) {
             resume_active_piece_from_bench(now_ms, false);

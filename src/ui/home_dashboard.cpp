@@ -62,7 +62,7 @@ namespace {
   }
 }
 
-void draw_weekly_rhythm_pill(const core::WeeklyRhythmSummary& rhythm) {
+bool draw_weekly_rhythm_pill(const core::WeeklyRhythmSummary& rhythm, int& weekly_goal_days) {
   const auto& c = colors();
   const float scale = ImGui::GetStyle().FontScaleDpi;
   const int goal = std::clamp(rhythm.weekly_goal_days, 1, 7);
@@ -83,12 +83,26 @@ void draw_weekly_rhythm_pill(const core::WeeklyRhythmSummary& rhythm) {
   const float pill_w = pad_x * 2.0f + dots_w + 10.0f * scale + tsz.x;
 
   const ImVec2 pos = ImGui::GetCursorScreenPos();
-  ImGui::Dummy(ImVec2(pill_w, pill_h));
+  if (ImGui::InvisibleButton("##weekly_rhythm_pill_btn", ImVec2(pill_w, pill_h))) {
+    ImGui::OpenPopup("##weekly_goal_pop");
+  }
+  const bool hovered = ImGui::IsItemHovered();
+  const bool focused = ImGui::IsItemFocused();
+  if (hovered) {
+    ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+    ImGui::SetTooltip("Weekly practice rhythm (click to adjust your weekly goal)");
+  }
+
   ImDrawList* dl = ImGui::GetWindowDrawList();
   const ImVec2 pmax(pos.x + pill_w, pos.y + pill_h);
   const bool met = done >= goal;
-  dl->AddRectFilled(pos, pmax, to_u32(met ? c.success_soft : c.card_bg), pill_h * 0.5f);
+  const ImVec4 bg = met ? c.success_soft : (hovered ? c.control_hover_bg : c.card_bg);
+  dl->AddRectFilled(pos, pmax, to_u32(bg), pill_h * 0.5f);
   dl->AddRect(pos, pmax, to_u32(met ? c.success : c.hairline_strong), pill_h * 0.5f, 0, 1.0f);
+  if (focused) {
+    dl->AddRect(ImVec2(pos.x - 2.0f, pos.y - 2.0f), ImVec2(pmax.x + 2.0f, pmax.y + 2.0f),
+                to_u32(c.accent), pill_h * 0.5f + 2.0f, 0, 2.0f * scale);
+  }
 
   float dx = pos.x + pad_x + dot_r;
   const float cy = pos.y + pill_h * 0.5f;
@@ -107,6 +121,34 @@ void draw_weekly_rhythm_pill(const core::WeeklyRhythmSummary& rhythm) {
         ImVec2(std::round(pos.x + pad_x + dots_w + 10.0f * scale), std::round(cy - tsz.y * 0.5f)),
         to_u32(met ? c.success_text : c.text_secondary), txt.c_str());
   }
+
+  bool changed = false;
+  ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(14.0f * scale, 12.0f * scale));
+  ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 12.0f * scale);
+  if (ImGui::BeginPopup("##weekly_goal_pop")) {
+    section_kicker("WEEKLY PRACTICE RHYTHM");
+    {
+      ScopedFont sf(TypeStyle::Caption);
+      ImGui::TextColored(c.text_secondary, "Choose how many days a week feels sustainable:");
+    }
+    ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
+    for (int d = 2; d <= 7; ++d) {
+      if (d > 2) {
+        ImGui::SameLine(0.0f, 6.0f * scale);
+      }
+      const std::string lbl = std::format("{}d##wg_{}", d, d);
+      if (pill_button(lbl.c_str(),
+                      d == weekly_goal_days ? ButtonTone::Primary : ButtonTone::Secondary,
+                      IconId::None, 28.0f, 34.0f, true)) {
+        weekly_goal_days = d;
+        changed = true;
+        ImGui::CloseCurrentPopup();
+      }
+    }
+    ImGui::EndPopup();
+  }
+  ImGui::PopStyleVar(2);
+  return changed;
 }
 
 void draw_phrase_progress_strip(const core::LessonScore& score, const core::LessonProgress& prog,
@@ -196,16 +238,57 @@ HomeDashboardActions draw_home_dashboard(core::UserProfile& profile,
     if (max_w >= 540.0f * scale) {
       ImGui::SameLine(header_start_x + std::max(180.0f * scale, max_w - rhythm_est_w));
       ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 4.0f * scale);
-      draw_weekly_rhythm_pill(rhythm);
+      if (draw_weekly_rhythm_pill(rhythm, profile.preferences.weekly_goal_days)) {
+        actions.profile_dirty = true;
+      }
     } else {
-      draw_weekly_rhythm_pill(rhythm);
+      if (draw_weekly_rhythm_pill(rhythm, profile.preferences.weekly_goal_days)) {
+        actions.profile_dirty = true;
+      }
     }
     {
       ScopedFont sub(TypeStyle::Subheadline);
-      ImGui::TextColored(c.text_secondary, "%s  \xC2\xB7  Weekly Key: %s",
-                         core::format_epoch_day_iso(today_epoch_day).c_str(),
-                         weekly_key_name.c_str());
+      if (!profile.practice_ritual.cue_text.empty()) {
+        ImGui::TextColored(
+            c.text_secondary, "%s  \xC2\xB7  Weekly Key: %s  \xC2\xB7  Ritual: %s (%d min)",
+            core::format_epoch_day_iso(today_epoch_day).c_str(), weekly_key_name.c_str(),
+            profile.practice_ritual.cue_text.c_str(), profile.practice_ritual.target_minutes);
+        ImGui::SameLine(0.0f, 8.0f * scale);
+        if (pill_button("Clear##clear_ritual", ButtonTone::Ghost, IconId::None, 22.0f)) {
+          profile.practice_ritual.cue_text.clear();
+          profile.practice_ritual.dismissed_prompt = true;
+          actions.profile_dirty = true;
+        }
+      } else {
+        ImGui::TextColored(c.text_secondary, "%s  \xC2\xB7  Weekly Key: %s",
+                           core::format_epoch_day_iso(today_epoch_day).c_str(),
+                           weekly_key_name.c_str());
+      }
     }
+  }
+
+  // 1b. Warm Fresh Start Welcome Banner after >= 4 days away (zero streak-loss shame)
+  if (core::is_fresh_start_return(profile, today_epoch_day)) {
+    ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
+    begin_card("##bench_fresh_start", ImVec2(max_w, 0.0f), 14.0f, 14.0f, true, false);
+    section_kicker("FRESH WEEK \xC2\xB7 WELCOME BACK");
+    {
+      ScopedFont bf(TypeStyle::Body);
+      ImGui::TextWrapped(
+          "Good to have you back at the bench. Want a 90-second confidence warm-up on a familiar "
+          "opening phrase, or jump straight back into your piece?");
+    }
+    ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
+    if (pill_button("90s Familiar Phrase##fs_warmup", ButtonTone::SoftAccent, IconId::Play, 30.0f,
+                    0.0f, true)) {
+      actions.quick_two_min_run = true;
+    }
+    ImGui::SameLine(0.0f, 8.0f * scale);
+    if (pill_button("Jump Straight In##fs_jump", ButtonTone::Secondary, IconId::ChevronRight, 30.0f,
+                    0.0f, true)) {
+      actions.resume_active_piece = true;
+    }
+    end_card();
   }
 
   ImGui::Dummy(ImVec2(0.0f, 12.0f * scale));
@@ -354,6 +437,67 @@ HomeDashboardActions draw_home_dashboard(core::UserProfile& profile,
     }
   }
   end_card();
+
+  // 2b. Voluntary Practice Ritual (Implementation Intention — offered ONLY after Session 2+)
+  if (core::should_offer_practice_ritual(profile)) {
+    ImGui::Dummy(ImVec2(0.0f, 12.0f * scale));
+    begin_card("##bench_ritual_card", ImVec2(max_w, 0.0f), 14.0f, 14.0f, true);
+    static int selected_cue_idx = 1; // Default "After dinner"
+    static int selected_mins = 10;
+    static constexpr std::array<const char*, 3> kCuePresets{"Morning coffee", "After dinner",
+                                                            "Before bed"};
+    static constexpr std::array<int, 3> kMinPresets{5, 10, 15};
+
+    section_kicker("OPTIONAL BENCH RITUAL");
+    {
+      ScopedFont sf(TypeStyle::Subheadline);
+      ImGui::TextWrapped("Set a quiet cue for when you usually like to sit at the piano (optional, "
+                         "reversible anytime):");
+    }
+    ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
+    const float r_right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
+    for (int i = 0; i < static_cast<int>(kCuePresets.size()); ++i) {
+      if (i > 0 && ImGui::GetItemRectMax().x + 6.0f * scale + 110.0f * scale <= r_right) {
+        ImGui::SameLine(0.0f, 6.0f * scale);
+      }
+      const std::string lbl = std::format("{}##rit_cue_{}", kCuePresets[i], i);
+      if (pill_button(lbl.c_str(),
+                      selected_cue_idx == i ? ButtonTone::SoftAccent : ButtonTone::Secondary,
+                      IconId::None, 26.0f, 0.0f, true)) {
+        selected_cue_idx = i;
+      }
+    }
+    if (ImGui::GetItemRectMax().x + 12.0f * scale + 150.0f * scale <= r_right) {
+      ImGui::SameLine(0.0f, 12.0f * scale);
+    }
+    for (int i = 0; i < static_cast<int>(kMinPresets.size()); ++i) {
+      if (i > 0) {
+        ImGui::SameLine(0.0f, 4.0f * scale);
+      }
+      const std::string mlbl = std::format("{}m##rit_m_{}", kMinPresets[i], i);
+      if (pill_button(mlbl.c_str(),
+                      selected_mins == kMinPresets[i] ? ButtonTone::SoftAccent
+                                                      : ButtonTone::Secondary,
+                      IconId::None, 26.0f, 0.0f, true)) {
+        selected_mins = kMinPresets[i];
+      }
+    }
+    if (ImGui::GetItemRectMax().x + 12.0f * scale + 150.0f * scale <= r_right) {
+      ImGui::SameLine(0.0f, 12.0f * scale);
+    }
+    if (pill_button("Save##rit_save", ButtonTone::Primary, IconId::Check, 26.0f, 0.0f, true)) {
+      profile.practice_ritual.cue_text = kCuePresets[selected_cue_idx];
+      profile.practice_ritual.target_minutes = selected_mins;
+      profile.practice_ritual.dismissed_prompt = false;
+      actions.profile_dirty = true;
+    }
+    ImGui::SameLine(0.0f, 6.0f * scale);
+    if (pill_button("Not now##rit_skip", ButtonTone::Ghost, IconId::None, 26.0f, 0.0f, true)) {
+      profile.practice_ritual.dismissed_prompt = true;
+      actions.profile_dirty = true;
+    }
+    end_card();
+  }
 
   ImGui::Dummy(ImVec2(0.0f, 14.0f * scale));
 

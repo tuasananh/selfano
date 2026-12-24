@@ -24,6 +24,7 @@ struct HomeDashboardActions {
   std::optional<std::size_t> open_trouble_spot_index{};
   bool open_companion_tool{false};
   bool weekly_key_changed{false};
+  bool profile_dirty{false};
 };
 
 [[nodiscard]] HomeDashboardActions
