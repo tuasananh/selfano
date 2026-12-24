@@ -65,10 +65,10 @@ Live session state: [`docs/STATE.md`](./STATE.md)
 | **Phase 42** | 3-Tab Shell (`Today`, `Course`, `Studio`), Journey Dashboard & Calm `Guided Mode` *(Track F)* | [phase-42-three-tab-shell-and-guided-mode.md](./phases/phase-42-three-tab-shell-and-guided-mode.md) | `[x] Complete` |
 | **Phase 43** | Goal-Based 4-Step `Today` Daily Planner & Transparent Confirm/Override *(Track F)* | [phase-43-goal-based-today-planner.md](./phases/phase-43-goal-based-today-planner.md) | `[x] Complete` |
 | **Phase 44** | 4-Screen Interactive Onboarding & 2-Minute Bench Check-In *(Track F)* | [phase-44-interactive-onboarding-and-checkin.md](./phases/phase-44-interactive-onboarding-and-checkin.md) | `[x] Complete` |
-| **Phase 45** | Unit 0: Piano Foundations (6 Interactive Mini-Lessons) & Finger Touch Grading *(Track F)* | [phase-45-unit0-piano-foundations.md](./phases/phase-45-unit0-piano-foundations.md) | `[ ] Planned` |
-| **Phase 46** | Record & Listen Back ("Musicianship Mirror") & Mastery Self-Check *(Track F)* | [phase-46-record-and-listen-back.md](./phases/phase-46-record-and-listen-back.md) | `[ ] Planned` |
-| **Phase 47** | Interactive Rhythm Tap, Play-the-Chord Theory & Technique Checkpoints *(Track F)* | [phase-47-rhythm-harmony-and-technique-checkpoints.md](./phases/phase-47-rhythm-harmony-and-technique-checkpoints.md) | `[ ] Planned` |
-| **Phase 48** | Standard MIDI File (`.mid`) Importer & Score-Finding Guide *(Track F)* | [phase-48-midi-file-importer-and-score-guide.md](./phases/phase-48-midi-file-importer-and-score-guide.md) | `[ ] Planned` |
+| **Phase 45** | Unit 0: Piano Foundations (6 Interactive Mini-Lessons) & Finger Touch Grading *(Track F)* | [phase-45-unit0-piano-foundations.md](./phases/phase-45-unit0-piano-foundations.md) | `[x] Complete` |
+| **Phase 46** | Record & Listen Back ("Musicianship Mirror") & Mastery Self-Check *(Track F)* | [phase-46-record-and-listen-back.md](./phases/phase-46-record-and-listen-back.md) | `[x] Complete` |
+| **Phase 47** | Interactive Rhythm Tap, Play-the-Chord Theory & Technique Checkpoints *(Track F)* | [phase-47-rhythm-harmony-and-technique-checkpoints.md](./phases/phase-47-rhythm-harmony-and-technique-checkpoints.md) | `[x] Complete` |
+| **Phase 48** | Standard MIDI File (`.mid`) Importer & Score-Finding Guide *(Track F)* | [phase-48-midi-file-importer-and-score-guide.md](./phases/phase-48-midi-file-importer-and-score-guide.md) | `[x] Complete` |
 
 ---
 
