@@ -558,7 +558,7 @@ std::string lesson_score_to_json(const LessonScore& score) {
     j["ottavas"] = std::move(ov_arr);
   }
 
-  return j.dump(2);
+  return j.dump(2, ' ', false, json::error_handler_t::replace);
 }
 
 std::expected<LessonScore, std::string> lesson_score_from_json(std::string_view json_text) {

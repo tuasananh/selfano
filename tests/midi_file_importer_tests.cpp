@@ -195,3 +195,203 @@ TEST_CASE("MidiFileImporter rejects malformed headers, SMPTE division, and empty
   const auto empty_trk = build_smf(0, 480, {{0x00, 0xFF, 0x2F, 0x00}});
   REQUIRE_FALSE(import_midi_bytes(empty_trk).has_value());
 }
+
+TEST_CASE("MidiFileImporter handles non-UTF8 track names, mixed straight+triplet, out-of-range "
+          "notes, pedal bounds, tick-0 meter overrides, 1/8 meter, System Common, and ties",
+          "[midi_importer][phase48][regression]") {
+  SECTION("Non-UTF8 FF 03 track title sanitizes cleanly and serializes to JSON without throwing") {
+    std::vector<std::uint8_t> trk;
+    push_vlq(trk, 0);
+    // Shift-JIS / invalid UTF-8 bytes
+    trk.insert(trk.end(), {0xFF, 0x03, 0x06, 0x82, 0xA0, 'A', 'B', 0xFF, 0xFE});
+    push_vlq(trk, 0);
+    trk.insert(trk.end(), {0x90, 60, 80});
+    push_vlq(trk, 480);
+    trk.insert(trk.end(), {0x80, 60, 0});
+    push_vlq(trk, 0);
+    trk.insert(trk.end(), {0xFF, 0x2F, 0x00});
+
+    const auto res = import_midi_bytes(build_smf(0, 480, {trk}));
+    REQUIRE(res.has_value());
+    REQUIRE_NOTHROW([&] {
+      const std::string json = lesson_score_to_json(res->score);
+      const auto parsed = lesson_score_from_json(json);
+      REQUIRE(parsed.has_value());
+    }());
+  }
+
+  SECTION("Mixed straight 16th + eighth-triplet preserves all notes without dropping to rest") {
+    std::vector<std::uint8_t> trk;
+    // Note 1 at tick 120 (straight 16th), Note 2 at tick 160 (triplet), Note 3 at tick 480
+    push_vlq(trk, 120);
+    trk.insert(trk.end(), {0x90, 60, 84});
+    push_vlq(trk, 40);
+    trk.insert(trk.end(), {0x80, 60, 0});
+    push_vlq(trk, 0);
+    trk.insert(trk.end(), {0x90, 64, 84});
+    push_vlq(trk, 160);
+    trk.insert(trk.end(), {0x80, 64, 0});
+    push_vlq(trk, 160);
+    trk.insert(trk.end(), {0x90, 67, 84});
+    push_vlq(trk, 480);
+    trk.insert(trk.end(), {0x80, 67, 0});
+    push_vlq(trk, 0);
+    trk.insert(trk.end(), {0xFF, 0x2F, 0x00});
+
+    const auto res = import_midi_bytes(build_smf(0, 480, {trk}));
+    REQUIRE(res.has_value());
+    REQUIRE(validate_lesson_score(res->score).has_value());
+    std::vector<MidiPitch> found;
+    for (const auto& ev : res->score.measures[0].treble_events) {
+      for (const auto& n : ev.notes) {
+        found.push_back(n.midi);
+      }
+    }
+    REQUIRE(std::ranges::find(found, 60) != found.end());
+    REQUIRE(std::ranges::find(found, 64) != found.end());
+    REQUIRE(std::ranges::find(found, 67) != found.end());
+  }
+
+  SECTION("Out-of-88-key MIDI pitches fold into [21, 108] with warning") {
+    std::vector<std::uint8_t> trk;
+    push_vlq(trk, 0);
+    trk.insert(trk.end(), {0x90, 12, 80}); // C0 (< 21)
+    push_vlq(trk, 0);
+    trk.insert(trk.end(), {0x90, 120, 80}); // C9 (> 108)
+    push_vlq(trk, 480);
+    trk.insert(trk.end(), {0x80, 12, 0});
+    push_vlq(trk, 0);
+    trk.insert(trk.end(), {0x80, 120, 0});
+    push_vlq(trk, 0);
+    trk.insert(trk.end(), {0xFF, 0x2F, 0x00});
+
+    const auto res = import_midi_bytes(build_smf(0, 480, {trk}));
+    REQUIRE(res.has_value());
+    REQUIRE(validate_lesson_score(res->score).has_value());
+    REQUIRE_FALSE(res->warnings.empty());
+  }
+
+  SECTION("CC 64 pedal spans past last note or max_measures do not fail validation") {
+    std::vector<std::uint8_t> trk;
+    push_vlq(trk, 0);
+    trk.insert(trk.end(), {0x90, 60, 80});
+    push_vlq(trk, 480);
+    trk.insert(trk.end(), {0x80, 60, 0});
+    // Pedal down/up way past bar 1
+    push_vlq(trk, 2400);
+    trk.insert(trk.end(), {0xB0, 64, 127});
+    push_vlq(trk, 480);
+    trk.insert(trk.end(), {0xB0, 64, 0});
+    push_vlq(trk, 0);
+    trk.insert(trk.end(), {0xFF, 0x2F, 0x00});
+
+    const auto res = import_midi_bytes(build_smf(0, 480, {trk}));
+    REQUIRE(res.has_value());
+    REQUIRE(validate_lesson_score(res->score).has_value());
+    REQUIRE(res->score.pedals.empty());
+  }
+
+  SECTION("Multiple FF 58 time signatures at tick 0 resolve to final tick-0 meter") {
+    std::vector<std::uint8_t> trk;
+    push_vlq(trk, 0);
+    trk.insert(trk.end(), {0xFF, 0x58, 0x04, 0x04, 0x02, 0x18, 0x08}); // 4/4
+    push_vlq(trk, 0);
+    trk.insert(trk.end(), {0xFF, 0x58, 0x04, 0x03, 0x02, 0x18, 0x08}); // 3/4
+    push_vlq(trk, 0);
+    trk.insert(trk.end(), {0x90, 60, 80});
+    push_vlq(trk, 1440);
+    trk.insert(trk.end(), {0x80, 60, 0});
+    push_vlq(trk, 0);
+    trk.insert(trk.end(), {0xFF, 0x2F, 0x00});
+
+    const auto res = import_midi_bytes(build_smf(0, 480, {trk}));
+    REQUIRE(res.has_value());
+    REQUIRE(res->score.meta.time_signature.numerator == 3);
+    REQUIRE(res->score.meta.time_signature.denominator == 4);
+    REQUIRE(validate_lesson_score(res->score).has_value());
+  }
+
+  SECTION("1/8 time signature imports with exact 240-tick measure") {
+    std::vector<std::uint8_t> trk;
+    push_vlq(trk, 0);
+    trk.insert(trk.end(), {0xFF, 0x58, 0x04, 0x01, 0x03, 0x18, 0x08}); // 1/8
+    push_vlq(trk, 0);
+    trk.insert(trk.end(), {0x90, 64, 80});
+    push_vlq(trk, 240);
+    trk.insert(trk.end(), {0x80, 64, 0});
+    push_vlq(trk, 0);
+    trk.insert(trk.end(), {0xFF, 0x2F, 0x00});
+
+    const auto res = import_midi_bytes(build_smf(0, 480, {trk}));
+    REQUIRE(res.has_value());
+    REQUIRE(res->score.meta.time_signature.numerator == 1);
+    REQUIRE(res->score.meta.time_signature.denominator == 8);
+    REQUIRE(validate_lesson_score(res->score).has_value());
+  }
+
+  SECTION("System Common 0xF6 does not desync; Meta cancels running status; default_bpm clamps") {
+    // 0xF6 (Tune Request, 0 data bytes) before NoteOn
+    std::vector<std::uint8_t> trk_f6;
+    push_vlq(trk_f6, 0);
+    trk_f6.push_back(0xF6);
+    push_vlq(trk_f6, 0);
+    trk_f6.insert(trk_f6.end(), {0x90, 60, 80});
+    push_vlq(trk_f6, 480);
+    trk_f6.insert(trk_f6.end(), {0x80, 60, 0});
+    push_vlq(trk_f6, 0);
+    trk_f6.insert(trk_f6.end(), {0xFF, 0x2F, 0x00});
+
+    MidiImportOptions opts{};
+    opts.default_bpm = 0.0; // Should clamp safely
+    const auto res_f6 = import_midi_bytes(build_smf(0, 480, {trk_f6}), opts);
+    REQUIRE(res_f6.has_value());
+    REQUIRE(res_f6->score.meta.target_bpm >= 30.0);
+    REQUIRE(res_f6->score.meta.target_bpm <= 240.0);
+
+    // Meta cancels running status per SMF 1.0
+    std::vector<std::uint8_t> trk_meta_rs;
+    push_vlq(trk_meta_rs, 0);
+    trk_meta_rs.insert(trk_meta_rs.end(), {0x90, 60, 80});
+    push_vlq(trk_meta_rs, 0);
+    trk_meta_rs.insert(trk_meta_rs.end(), {0xFF, 0x01, 0x01, 'x'});
+    push_vlq(trk_meta_rs, 480);
+    trk_meta_rs.insert(trk_meta_rs.end(), {60, 0}); // Illegal running status after Meta
+    push_vlq(trk_meta_rs, 0);
+    trk_meta_rs.insert(trk_meta_rs.end(), {0xFF, 0x2F, 0x00});
+    REQUIRE_FALSE(import_midi_bytes(build_smf(0, 480, {trk_meta_rs})).has_value());
+  }
+
+  SECTION("Cross-barline held note ties cleanly into the next measure") {
+    std::vector<std::uint8_t> trk;
+    // D4 (62) starts at beat 3 (tick 960) of bar 1 and lasts 1440 ticks (into bar 2 beat 2)
+    push_vlq(trk, 960);
+    trk.insert(trk.end(), {0x90, 62, 82});
+    push_vlq(trk, 1440);
+    trk.insert(trk.end(), {0x80, 62, 0});
+    push_vlq(trk, 0);
+    trk.insert(trk.end(), {0xFF, 0x2F, 0x00});
+
+    const auto res = import_midi_bytes(build_smf(0, 480, {trk}));
+    REQUIRE(res.has_value());
+    REQUIRE(validate_lesson_score(res->score).has_value());
+    REQUIRE(res->score.measures.size() == 2U);
+    bool bar1_tie_start = false;
+    for (const auto& ev : res->score.measures[0].treble_events) {
+      for (const auto& n : ev.notes) {
+        if (n.midi == 62 && n.tie_start) {
+          bar1_tie_start = true;
+        }
+      }
+    }
+    bool bar2_tie_stop = false;
+    for (const auto& ev : res->score.measures[1].treble_events) {
+      for (const auto& n : ev.notes) {
+        if (n.midi == 62 && n.tie_stop) {
+          bar2_tie_stop = true;
+        }
+      }
+    }
+    REQUIRE(bar1_tie_start);
+    REQUIRE(bar2_tie_stop);
+  }
+}
