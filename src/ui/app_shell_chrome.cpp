@@ -56,11 +56,14 @@ ShellChromeActions draw_sidebar(const SidebarViewState& state,
       ImGui::TextUnformatted("Selfano");
     }
 
-    const float collapse_w = show_piano_key_hints() ? 66.0f : 30.0f;
+    const bool on_lessons = (state.active_section == ShellSection::FreePractice &&
+                             state.active_free_stage == core::AutopilotStage::Stage3Lessons);
+    const char* collapse_hint = on_lessons ? "" : "G#7";
+    const float collapse_w = (show_piano_key_hints() && collapse_hint[0] != '\0') ? 66.0f : 30.0f;
     ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - collapse_w * scale);
     ImGui::SetCursorPosY(ImGui::GetCursorPosY() - 3.0f * scale);
     if (icon_button("##sb_collapse", IconId::SidebarToggle, "Hide Sidebar (Focus Mode)", false,
-                    28.0f, ButtonTone::Ghost, "G#7")) {
+                    28.0f, ButtonTone::Ghost, collapse_hint)) {
       actions.collapse_sidebar = true;
     }
 

@@ -940,9 +940,11 @@ void LessonView::draw_practice_settings(const core::LessonProgress& progress,
   const auto previous = cfg;
 
   section_kicker("PASSAGE & TEMPO LADDER");
+  const float combo_w = 212.0f * ImGui::GetStyle().FontScaleDpi;
   const auto tempo =
       std::format("{:.0f} BPM{}", engine_.effective_bpm(),
                   cfg.tempo_step == core::TempoLadderStep::Custom ? " \xC2\xB7 Custom" : "");
+  ImGui::SetNextItemWidth(combo_w);
   if (ImGui::BeginCombo("Tempo Ladder", tempo.c_str())) {
     for (auto step : {core::TempoLadderStep::Slow60, core::TempoLadderStep::Medium80,
                       core::TempoLadderStep::Target100}) {
@@ -959,6 +961,7 @@ void LessonView::draw_practice_settings(const core::LessonProgress& progress,
     ImGui::EndCombo();
   }
 
+  ImGui::SetNextItemWidth(combo_w);
   if (ImGui::BeginCombo("Passage", passage_label().c_str())) {
     if (ImGui::Selectable("Full piece", !cfg.phrase_index && !cfg.custom_bar_range)) {
       engine_.set_phrase_index(std::nullopt);
