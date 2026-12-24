@@ -84,6 +84,14 @@ void parse_tab_arg(std::string_view arg, CliOptions& opts) noexcept {
     opts.initial_mode = AppMode::RhythmTap;
   } else if (arg == "harmony") {
     opts.initial_mode = AppMode::HarmonyLab;
+  } else if (arg == "onboarding") {
+    opts.initial_mode = AppMode::Onboarding;
+    opts.force_onboarding = true;
+  } else if (arg == "foundations" || arg == "unit0") {
+    opts.initial_mode = AppMode::Foundations;
+    if (!opts.unit0_lesson_override.has_value()) {
+      opts.unit0_lesson_override = 1;
+    }
   } else if (arg == "srs") {
     opts.initial_mode = AppMode::FreePractice;
     opts.initial_free_stage = S::Stage4ASrs;
@@ -107,7 +115,10 @@ CliOptions parse_cli(int argc, char* argv[]) {
   CliOptions opts{};
   for (int i = 1; i < argc; ++i) {
     const std::string_view arg = argv[i];
-    if (arg == "--smoke-frames" && i + 1 < argc) {
+    if (arg == "--help" || arg == "-h") {
+      opts.show_help = true;
+      return opts;
+    } else if (arg == "--smoke-frames" && i + 1 < argc) {
       if (const auto n = parse_strict_int(argv[++i]); n.has_value()) {
         opts.smoke_frames = std::max(1, *n);
       }

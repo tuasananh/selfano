@@ -46,10 +46,6 @@ void AppController::apply_weekly_key_to_views(double now_ms) {
   ear_trainer_view_.set_key(k);
 }
 
-void AppController::sync_weekly_key_to_active_lesson(double now_ms) {
-  (void)now_ms;
-}
-
 void AppController::apply_profile_to_views(double now_ms) {
   apply_theme_from_profile();
   chord_grouper_.set_window_ms(profile_.preferences.chord_window_ms);
@@ -71,9 +67,9 @@ void AppController::apply_profile_to_views(double now_ms) {
   lesson_view_.apply_preferences(
       profile_.preferences.metronome_enabled, profile_.preferences.light_paper_staff,
       profile_.preferences.lesson_show_fingerings, profile_.preferences.lesson_show_harmony);
-  if (!select_active_lesson(profile_.active_lesson_id, now_ms, false)) {
+  if (!select_active_lesson(profile_.active_lesson_id, now_ms, false, false)) {
     if (!lesson_library_.built_in_lessons().empty()) {
-      (void)select_active_lesson(lesson_library_.built_in_lessons().front()->meta.id, now_ms,
+      (void)select_active_lesson(lesson_library_.built_in_lessons().front()->meta.id, now_ms, false,
                                  false);
     }
   }
@@ -126,8 +122,10 @@ void AppController::sync_profile_from_views() {
   profile_.preferences.default_bpm = etude_view_.engine().config().bpm;
   profile_.preferences.chord_window_ms = chord_grouper_.window_ms();
   profile_.preferences.hand_mode = etude_view_.engine().config().hand_mode;
-  profile_.preferences.flashcard_level = flashcard_view_.engine().level();
-  profile_.preferences.etude_level = etude_view_.engine().config().difficulty;
+  if (!today_session_.active) {
+    profile_.preferences.flashcard_level = flashcard_view_.engine().level();
+    profile_.preferences.etude_level = etude_view_.engine().config().difficulty;
+  }
   profile_.preferences.etude_source_mode = etude_view_.engine().config().source_mode;
   profile_.preferences.minor_scale_mode = warmup_view_.minor_mode();
   profile_.preferences.warmup_circuit = warmup_view_.circuit_preset();
@@ -146,7 +144,8 @@ void AppController::sync_profile_from_views() {
   // never clobbered.
   const bool actively_in_lessons =
       (active_practice_stage() == core::AutopilotStage::Stage3Lessons) &&
-      !session_closure_modal_.is_open();
+      !session_closure_modal_.is_open() && !mini_performance_context_ &&
+      !lesson_view_.is_memory_recall_active();
   if (actively_in_lessons) {
     if (const auto& sc = lesson_view_.engine().score(); !sc.meta.id.empty()) {
       const auto& cfg = lesson_view_.engine().config();
@@ -416,6 +415,7 @@ void AppController::launch_today_step(std::size_t step_index, double now_ms,
   today_session_.step_goal_reached = false;
   today_session_.evidence_summary.clear();
   today_session_.offer_reading_promotion = false;
+  today_session_.step1_subphase = 0;
   today_session_.step2_subphase = 0;
 
   const auto& step = today_session_.plan.steps[clamped_idx];
@@ -430,9 +430,10 @@ void AppController::launch_today_step(std::size_t step_index, double now_ms,
         return;
       }
       if (lesson_library_.find_lesson(step.target_lesson_id) != nullptr) {
-        (void)select_active_lesson(step.target_lesson_id, now_ms, false);
+        (void)select_active_lesson(step.target_lesson_id, now_ms, false, false);
         lesson_view_.set_studio_tools_open(false);
         lesson_view_.set_breadcrumb_origin("Today \xC2\xB7 Step 1 of 4");
+        lesson_view_.set_suppress_back_button(true);
         free_stage_ = core::AutopilotStage::Stage3Lessons;
       }
     } else {
@@ -448,6 +449,7 @@ void AppController::launch_today_step(std::size_t step_index, double now_ms,
       free_stage_ = core::AutopilotStage::Stage1WarmUp;
     }
   } else if (clamped_idx == 1U) {
+    flashcard_view_.mutable_engine().reset_session_metrics();
     flashcard_view_.set_level(core::flashcard_level_for_reading_level(step.reading_level), now_ms);
     flashcard_view_.set_key(key, profile_.preferences.minor_scale_mode, now_ms);
     etude_view_.set_difficulty(core::etude_level_for_reading_level(step.reading_level));
@@ -461,6 +463,7 @@ void AppController::launch_today_step(std::size_t step_index, double now_ms,
     }
     lesson_view_.set_studio_tools_open(false);
     lesson_view_.set_breadcrumb_origin("Today \xC2\xB7 Step 3 of 4");
+    lesson_view_.set_suppress_back_button(true);
     free_stage_ = core::AutopilotStage::Stage3Lessons;
   } else {
     if (step.step4_rotation == core::Step4Rotation::MemoryRecall &&
@@ -474,6 +477,7 @@ void AppController::launch_today_step(std::size_t step_index, double now_ms,
         lesson_view_.launch_memory_recall(*sc, prog, lvl, step.linked_srs_card_id);
         lesson_view_.set_studio_tools_open(false);
         lesson_view_.set_breadcrumb_origin("Today \xC2\xB7 Step 4 of 4");
+        lesson_view_.set_suppress_back_button(true);
         free_stage_ = core::AutopilotStage::Stage3Lessons;
       } else {
         ear_trainer_view_.set_key(key);
@@ -482,12 +486,14 @@ void AppController::launch_today_step(std::size_t step_index, double now_ms,
       }
     } else if (step.step4_rotation == core::Step4Rotation::MiniPerformance &&
                !step.target_lesson_id.empty()) {
-      (void)select_active_lesson(step.target_lesson_id, now_ms, false);
+      // Do NOT overwrite profile_.active_lesson_id when performing a mastered Concert piece.
+      (void)select_active_lesson(step.target_lesson_id, now_ms, false, false);
       lesson_view_.mutable_engine().set_phrase_index(std::nullopt);
       lesson_view_.mutable_engine().set_hand_mode(core::LessonHandMode::HandsTogether);
       lesson_view_.mutable_engine().set_practice_mode(core::LessonPracticeMode::SteadyPulse);
       lesson_view_.set_studio_tools_open(false);
       lesson_view_.set_breadcrumb_origin("Today \xC2\xB7 Step 4 of 4");
+      lesson_view_.set_suppress_back_button(true);
       mini_performance_context_ = true;
       free_stage_ = core::AutopilotStage::Stage3Lessons;
       show_hud_toast("Mini-Performance: press Record, play through & listen back", now_ms);
@@ -509,19 +515,53 @@ void AppController::launch_today_step(std::size_t step_index, double now_ms,
 void AppController::launch_unit0_lesson(core::FoundationLessonId id, std::string origin,
                                         double now_ms) {
   cleanup_stage_transitions(now_ms);
+  unit0_completion_recorded_ = false;
   foundations_view_.load_lesson(id, std::move(origin));
   app_mode_ = AppMode::Foundations;
 }
 
 void AppController::complete_unit0_lesson(core::FoundationLessonId id, std::int64_t today_epoch_day,
                                           double now_ms) {
+  if (unit0_completion_recorded_) {
+    return;
+  }
+  unit0_completion_recorded_ = true;
   const std::string id_str(core::foundation_lesson_id_string(id));
   auto& lp = profile_.lesson_progress[id_str];
   lp.status = core::LessonMasteryStatus::Mastered;
   lp.best_accuracy = 1.0;
   lp.last_practiced_epoch_day = today_epoch_day;
   std::erase(profile_.onboarding.pinned_refresher_ids, id_str);
+  // Advance brand-new active_lesson_id through Unit 0 -> t1_01 as lessons finish.
+  if (profile_.active_lesson_id == id_str) {
+    const int next_u = static_cast<int>(id) + 1;
+    if (next_u < 6) {
+      profile_.active_lesson_id = std::string(
+          core::foundation_lesson_id_string(static_cast<core::FoundationLessonId>(next_u)));
+    } else {
+      profile_.active_lesson_id = "t1_01";
+    }
+  }
   if (today_session_.active && today_session_.current_step_index == 0U) {
+    const auto& step = today_session_.plan.steps[0];
+    if (step.include_key_warmup_after_refresher && today_session_.step1_subphase == 0) {
+      today_session_.step1_subphase = 1;
+      const auto key = core::weekly_key_at(step.key_index);
+      const std::string key_name = core::format_key_name(key);
+      double saved_bpm = core::kDefaultWarmUpBpm;
+      if (const auto it = profile_.warmup_key_bpm.find(key_name);
+          it != profile_.warmup_key_bpm.end()) {
+        saved_bpm = it->second;
+      }
+      warmup_view_.set_weekly_key(key, profile_.preferences.minor_scale_mode, saved_bpm);
+      warmup_view_.set_exercise(core::WarmUpExerciseKind::FullCircuit);
+      today_session_.base_warmup_runs = warmup_view_.engine().completed_runs();
+      free_stage_ = core::AutopilotStage::Stage1WarmUp;
+      app_mode_ = AppMode::FreePractice;
+      persist_profile_now();
+      show_hud_toast("Refresher complete! Now run your " + key_name + " key circuit", now_ms);
+      return;
+    }
     today_session_.completed_steps[0] = true;
     today_session_.step_goal_reached = true;
     today_session_.evidence_summary =
@@ -561,14 +601,14 @@ void AppController::start_take_replay(double now_ms) {
   for (const auto& act : playback_scheduler_.panic_all_notes_off()) {
     send_outbound_note_logged(act.note, 0, act.channel, false, now_ms);
   }
-  const auto notes = core::build_playback_notes(*active_take_);
-  if (notes.empty()) {
+  cached_replay_notes_ = core::build_playback_notes(*active_take_);
+  if (cached_replay_notes_.empty()) {
     show_hud_toast("Nothing to play back in this take", now_ms);
     return;
   }
   std::vector<midi::ScheduledMidiNote> batch;
-  batch.reserve(notes.size());
-  for (const auto& n : notes) {
+  batch.reserve(cached_replay_notes_.size());
+  for (const auto& n : cached_replay_notes_) {
     batch.push_back(midi::ScheduledMidiNote{
         .note = n.midi,
         .velocity = n.velocity,
@@ -587,6 +627,7 @@ void AppController::stop_take_replay(double now_ms) {
     return;
   }
   replaying_take_ = false;
+  cached_replay_notes_.clear();
   for (const auto& act : playback_scheduler_.panic_all_notes_off()) {
     send_outbound_note_logged(act.note, 0, act.channel, false, now_ms);
   }
@@ -613,6 +654,7 @@ void AppController::keep_active_take(double now_ms, std::int64_t today_epoch_day
     today_session_.step_goal_reached = true;
     today_session_.completed_steps[3] = true;
     today_session_.evidence_summary = "Mini-Performance recorded & saved";
+    core::advance_step4_rotation(profile_);
   }
 
   persist_profile_now();
@@ -651,7 +693,14 @@ void AppController::sync_take_ui_state(double now_ms) {
     st.replay_duration_ms = active_take_->duration_ms;
     if (replaying_take_) {
       st.replay_elapsed_ms = std::clamp(now_ms - take_replay_start_ms_, 0.0, st.replay_duration_ms);
-      st.replay_active_notes = core::active_replay_midi_notes(*active_take_, st.replay_elapsed_ms);
+      if (st.replay_elapsed_ms >= st.replay_duration_ms && st.replay_duration_ms > 0.0) {
+        replaying_take_ = false;
+        cached_replay_notes_.clear();
+        st.is_replaying_take = false;
+      } else {
+        st.replay_active_notes = core::active_replay_midi_notes(
+            std::span<const core::LessonPlaybackNote>(cached_replay_notes_), st.replay_elapsed_ms);
+      }
     }
   }
   st.mini_performance_context = mini_performance_context_;
@@ -660,13 +709,31 @@ void AppController::sync_take_ui_state(double now_ms) {
 
 void AppController::update_today_goal_progress(double now_ms, std::int64_t today_epoch_day) {
   (void)today_epoch_day;
-  if (!today_session_.active || app_mode_ != AppMode::FreePractice ||
-      today_session_.step_goal_reached) {
+  if (!today_session_.active || today_session_.step_goal_reached) {
     return;
   }
   const auto& step = today_session_.plan.steps[today_session_.current_step_index];
 
   if (today_session_.current_step_index == 0U) {
+    if (app_mode_ == AppMode::RhythmTap &&
+        rhythm_tap_view_.engine().state() == core::RhythmPlaybackState::Completed) {
+      today_session_.step_goal_reached = true;
+      today_session_.completed_steps[0] = true;
+      today_session_.evidence_summary =
+          std::format("{} warm-up + Rhythm Tap ({:.0f}%)", step.key_name,
+                      rhythm_tap_view_.engine().accuracy() * 100.0);
+      return;
+    }
+    if (app_mode_ == AppMode::HarmonyLab && harmony_challenge_view_.engine().is_complete()) {
+      today_session_.step_goal_reached = true;
+      today_session_.completed_steps[0] = true;
+      today_session_.evidence_summary =
+          std::format("{} warm-up + Harmony Lab complete", step.key_name);
+      return;
+    }
+    if (app_mode_ != AppMode::FreePractice) {
+      return;
+    }
     if (step.step1_focus == core::Step1Focus::PinnedRefresher &&
         free_stage_ == core::AutopilotStage::Stage3Lessons) {
       if (lesson_view_.completed_runs() > today_session_.base_lesson_runs) {
@@ -677,10 +744,30 @@ void AppController::update_today_goal_progress(double now_ms, std::int64_t today
         persist_profile_now();
       }
     } else if (warmup_view_.engine().completed_runs() > today_session_.base_warmup_runs) {
-      today_session_.step_goal_reached = true;
-      today_session_.completed_steps[0] = true;
-      today_session_.evidence_summary = std::format("{} warm-up complete", step.key_name);
+      if (today_session_.step1_subphase == 0 &&
+          step.step1_micro_drill_kind == core::Step1MicroDrillKind::RhythmTap &&
+          !step.micro_drill_id.empty()) {
+        today_session_.step1_subphase = 1;
+        rhythm_tap_view_.select_preset_by_id(step.micro_drill_id);
+        rhythm_tap_view_.set_breadcrumb_origin("Today \xC2\xB7 Step 1 of 4");
+        app_mode_ = AppMode::RhythmTap;
+        show_hud_toast("Warm-up done! Quick 2-bar Rhythm Tap", now_ms);
+      } else if (today_session_.step1_subphase == 0 &&
+                 step.step1_micro_drill_kind == core::Step1MicroDrillKind::HarmonyLab &&
+                 !step.micro_drill_id.empty()) {
+        today_session_.step1_subphase = 1;
+        harmony_challenge_view_.select_preset_by_id(step.micro_drill_id);
+        harmony_challenge_view_.set_breadcrumb_origin("Today \xC2\xB7 Step 1 of 4");
+        app_mode_ = AppMode::HarmonyLab;
+        show_hud_toast("Warm-up done! Quick Harmony Lab cadence", now_ms);
+      } else {
+        today_session_.step_goal_reached = true;
+        today_session_.completed_steps[0] = true;
+        today_session_.evidence_summary = std::format("{} warm-up complete", step.key_name);
+      }
     }
+  } else if (app_mode_ != AppMode::FreePractice) {
+    return;
   } else if (today_session_.current_step_index == 1U) {
     if (today_session_.step2_subphase == 0) {
       const int done_fc = static_cast<int>(flashcard_view_.engine().session_attempts() -
@@ -815,7 +902,7 @@ void AppController::promote_lesson_to_srs(std::string_view lesson_id, std::int64
   }
   profile_.lesson_progress[score->meta.id].added_to_srs = true;
   persist_profile_now();
-  show_hud_toast("Added to Stage 4A Retention Deck", now_ms);
+  show_hud_toast("Added to Retention Deck", now_ms);
 }
 
 void AppController::launch_trouble_spot_drill(std::size_t queue_index, double now_ms) {
@@ -837,7 +924,6 @@ void AppController::launch_trouble_spot_drill(std::size_t queue_index, double no
   if (app_mode_ != AppMode::Autopilot) {
     app_mode_ = AppMode::FreePractice;
   }
-  sync_weekly_key_to_active_lesson(now_ms);
   persist_profile_now();
   show_hud_toast(std::format("Focus spot: {} (Bars {}-{})", score->meta.title,
                              card.start_bar_index + 1U, card.end_bar_index + 1U),

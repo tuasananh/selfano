@@ -39,6 +39,7 @@ public:
   [[nodiscard]] HarmonyChallengeViewActions draw(ImFont* smufl_font, ImFont* ui_font);
 
   [[nodiscard]] const core::HarmonyChallengeEngine& engine() const noexcept { return engine_; }
+  [[nodiscard]] core::HarmonyChallengeEngine& mutable_engine() noexcept { return engine_; }
 
 private:
   core::HarmonyChallengeEngine engine_{};

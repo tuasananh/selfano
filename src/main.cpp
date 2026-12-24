@@ -27,6 +27,26 @@ void emscripten_tick_trampoline(void* arg) {
 int main(int argc, char* argv[]) {
   try {
     const selfano::app::CliOptions cli = selfano::app::parse_cli(argc, argv);
+    if (cli.show_help) {
+      std::fputs(
+          "Selfano — Offline C++23 Piano Trainer\n"
+          "Usage: selfano [options]\n"
+          "  -h, --help                     Show this help message and exit\n"
+          "  --profile <path>               Override profile.json path\n"
+          "  --tab <name>                   Open tab (today, course, concert, studio, free-tools,\n"
+          "                                 onboarding, foundations, lessons, rhythm, harmony,\n"
+          "                                 warmup, flashcards, etude, companion, srs, ear, midi)\n"
+          "  --onboarding [1..4]            Open Onboarding at screen 1-4\n"
+          "  --unit0 <1..6>                 Open Unit 0 Foundations lesson 1-6\n"
+          "  --lesson <id>                  Open curriculum or imported lesson ID\n"
+          "  --import-lesson <path>         Import a .mxl, .musicxml, or .mid file\n"
+          "  --theme <light|dark>           Override UI theme\n"
+          "  --window-size <WxH>            Set initial window dimensions\n"
+          "  --smoke-frames <N>             Render N frames and exit (headless testing)\n"
+          "  --screenshot <path>            Capture final frame screenshot\n",
+          stdout);
+      return 0;
+    }
 
 #ifdef __EMSCRIPTEN__
     g_web_app = std::make_unique<selfano::app::AppController>();

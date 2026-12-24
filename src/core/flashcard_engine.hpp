@@ -149,6 +149,13 @@ public:
   [[nodiscard]] double prompt_shown_ms() const noexcept { return prompt_shown_ms_; }
   [[nodiscard]] std::size_t expected_cardinality() const noexcept;
 
+  void reset_session_metrics() noexcept {
+    session_attempts_ = 0U;
+    session_correct_ = 0U;
+    session_rt_sum_ms_ = 0.0;
+    session_rt_count_ = 0U;
+  }
+
   [[nodiscard]] std::uint32_t session_attempts() const noexcept { return session_attempts_; }
   [[nodiscard]] std::uint32_t session_correct() const noexcept { return session_correct_; }
   [[nodiscard]] double session_accuracy() const noexcept;

@@ -93,10 +93,12 @@ EM_JS(void, selfano_ensure_send_helper_js, (), {
       const bytes = new Uint8Array(buf);
       const nameLen = Module.lengthBytesUTF8(file.name) + 1;
       const namePtr = Module._selfano_alloc_bytes(nameLen);
-      const dataPtr = Module._selfano_alloc_bytes(bytes.length);
-      if (namePtr && dataPtr) {
+      const dataPtr = bytes.length > 0 ? Module._selfano_alloc_bytes(bytes.length) : 0;
+      if (namePtr && (bytes.length === 0 || dataPtr)) {
         Module.stringToUTF8(file.name, namePtr, nameLen);
-        Module.HEAPU8.set(bytes, dataPtr);
+        if (bytes.length > 0) {
+          Module.HEAPU8.set(bytes, dataPtr);
+        }
         Module._selfano_on_imported_file(namePtr, dataPtr, bytes.length);
       }
       if (namePtr) Module._selfano_free_bytes(namePtr);
@@ -202,13 +204,15 @@ EMSCRIPTEN_KEEPALIVE void selfano_free_bytes(void* ptr) {
 
 EMSCRIPTEN_KEEPALIVE void selfano_on_imported_file(const char* filename, const std::uint8_t* data,
                                                    int len) {
-  if (filename == nullptr || data == nullptr || len <= 0) {
+  if (filename == nullptr || len < 0 || (len > 0 && data == nullptr)) {
     return;
   }
   std::lock_guard lock(g_web_import_mutex);
   selfano::app::WebImportedFile item;
   item.filename = filename;
-  item.bytes.assign(data, data + len);
+  if (len > 0) {
+    item.bytes.assign(data, data + len);
+  }
   g_web_import_queue.push_back(std::move(item));
 }
 

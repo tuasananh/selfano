@@ -190,11 +190,15 @@ void AppController::cleanup_stage_transitions(double now_ms) {
   flush_free_practice_activity(current_epoch_day(), false);
   take_recorder_.cancel();
   replaying_take_ = false;
+  cached_replay_notes_.clear();
   mini_performance_context_ = false;
   rhythm_tap_view_.stop();
   warmup_view_.pause_transport();
   etude_view_.stop();
   lesson_view_.stop();
+  audio_synth_.all_notes_off();
+  const auto qrel = qwerty_mapper_.release_all(now_ms);
+  frame_events_.insert(frame_events_.end(), qrel.begin(), qrel.end());
   shared_piano_dock_.release_mouse_key(now_ms, frame_events_);
   phase2_sandbox_.release_virtual_piano(now_ms, frame_events_);
   midi_monitor_view_.release_virtual_piano(now_ms, frame_events_);
@@ -522,18 +526,23 @@ void AppController::process_note_events(const std::vector<midi::MidiNoteEvent>& 
       remote_suppressed_notes_[ev.note] = false;
       continue;
     }
+    const double ev_time_ms = (ev.timestamp_ms > 0.0) ? ev.timestamp_ms : now_ms;
     if (!ev.is_note_on) {
       if (take_recorder_.is_recording()) {
-        take_recorder_.record_note_off(ev.note, now_ms);
+        take_recorder_.record_note_off(ev.note, ev_time_ms);
       }
       if (app_mode_ == AppMode::Foundations) {
-        foundations_view_.on_note_off(ev.note, now_ms);
+        foundations_view_.on_note_off(ev.note, ev_time_ms);
       } else {
         lesson_view_.on_note_off(ev.note);
       }
     }
 
     if (ev.is_note_on && ev.note < 128U) {
+      const bool remote_blocked_mode =
+          (app_mode_ == AppMode::MidiMonitor || app_mode_ == AppMode::Onboarding ||
+           app_mode_ == AppMode::Foundations || app_mode_ == AppMode::RhythmTap ||
+           app_mode_ == AppMode::HarmonyLab);
       const bool in_lessons = (active_practice_stage() == core::AutopilotStage::Stage3Lessons);
       const bool score_uses_a0 =
           in_lessons && core::score_uses_remote_guard_key(lesson_view_.engine().score());
@@ -542,14 +551,14 @@ void AppController::process_note_events(const std::vector<midi::MidiNoteEvent>& 
           (in_lessons && core::score_uses_remote_keys(lesson_view_.engine().score()));
 
       if (ev.note == core::kPianoRemoteGuardKey && midi_bar_state_.piano_remote_enabled &&
-          app_mode_ != AppMode::MidiMonitor && needs_shift_guard && !score_uses_a0) {
+          !remote_blocked_mode && needs_shift_guard && !score_uses_a0) {
         remote_guard_key_held_ = true;
         remote_suppressed_notes_[ev.note] = true;
         continue;
       }
 
       const core::PianoRemoteContext pr_ctx{
-          .enabled = midi_bar_state_.piano_remote_enabled,
+          .enabled = midi_bar_state_.piano_remote_enabled && !remote_blocked_mode,
           .in_midi_monitor = (app_mode_ == AppMode::MidiMonitor),
           .active_stage = active_practice_stage(),
           .guard_key_held = remote_guard_key_held_,
@@ -566,7 +575,7 @@ void AppController::process_note_events(const std::vector<midi::MidiNoteEvent>& 
 
     if (app_mode_ == AppMode::Foundations && ev.is_note_on) {
       bool chime = false;
-      foundations_view_.on_note_on(ev.note, ev.velocity, ev.from_hardware, now_ms, chime);
+      foundations_view_.on_note_on(ev.note, ev.velocity, ev.from_hardware, ev_time_ms, chime);
       if (chime) {
         audio_synth_.play_confirmation_chime();
         complete_unit0_lesson(foundations_view_.engine().lesson_id(), today_epoch_day, now_ms);
@@ -577,14 +586,14 @@ void AppController::process_note_events(const std::vector<midi::MidiNoteEvent>& 
     }
     if (app_mode_ == AppMode::CompanionTool && ev.is_note_on) {
       bool chime = false;
-      companion_view_.on_note_on(ev.note, now_ms, chime);
+      companion_view_.on_note_on(ev.note, ev_time_ms, chime);
       if (chime) {
         audio_synth_.play_confirmation_chime();
       }
     }
 
     if (take_recorder_.is_recording() && ev.is_note_on) {
-      take_recorder_.record_note_on(ev.note, ev.velocity, now_ms);
+      take_recorder_.record_note_on(ev.note, ev.velocity, ev_time_ms);
     }
 
     chord_grouper_.push_event(ev);
@@ -706,6 +715,14 @@ bool AppController::init(const CliOptions& cli_opts) {
   if (const auto lib_res = lesson_library_.load_built_in_from_directory(resolve_lessons_dir());
       !lib_res.has_value()) {
     std::cerr << "Warning: failed loading built-in lessons: " << lib_res.error() << '\n';
+  }
+  if (const auto unit0_path = resolve_lessons_dir() / "unit0.json";
+      std::filesystem::exists(unit0_path)) {
+    if (const auto u0_res = core::load_unit0_catalog_file(unit0_path); u0_res.has_value()) {
+      foundations_view_.mutable_engine().set_catalog(*u0_res);
+    } else {
+      std::cerr << "Warning: failed loading unit0.json: " << u0_res.error() << '\n';
+    }
   }
   if (const auto corpus_path = resolve_sight_reading_dir() / "corpus.json";
       std::filesystem::exists(corpus_path)) {
@@ -1155,9 +1172,13 @@ void AppController::poll_sdl_events(double now_ms) {
           continue;
         }
       }
+      const bool any_modal_open = lesson_view_.is_import_modal_open() ||
+                                  lesson_view_.is_curriculum_open() || show_piano_remote_overlay_ ||
+                                  session_closure_modal_.is_open() || any_imgui_popup_open_;
+
       const bool has_alt_only = (event.key.mod & SDL_KMOD_ALT) != 0 &&
                                 (event.key.mod & (SDL_KMOD_CTRL | SDL_KMOD_GUI)) == 0;
-      if (!io.WantTextInput && !event.key.repeat && has_alt_only &&
+      if (!io.WantTextInput && !any_modal_open && !event.key.repeat && has_alt_only &&
           active_practice_stage() == core::AutopilotStage::Stage3Lessons &&
           (event.key.key == SDLK_LEFT || event.key.key == SDLK_RIGHT)) {
         const std::string& cur_id = lesson_view_.engine().score().meta.id;
@@ -1179,7 +1200,7 @@ void AppController::poll_sdl_events(double now_ms) {
       const bool has_shortcut_mod =
           (event.key.mod & (SDL_KMOD_CTRL | SDL_KMOD_ALT | SDL_KMOD_GUI)) != 0;
       const bool shift_held = (event.key.mod & SDL_KMOD_SHIFT) != 0;
-      if (!io.WantTextInput && !has_shortcut_mod) {
+      if (!io.WantTextInput && !any_modal_open && !has_shortcut_mod) {
         bool handled_lesson_shortcut = false;
         if (!event.key.repeat) {
           const bool in_lesson_practice =
@@ -1190,13 +1211,29 @@ void AppController::poll_sdl_events(double now_ms) {
           const bool qwerty_piano_active = show_piano_dock_ && !midi_engine_.is_input_open();
           const bool allow_letter_hotkey = !qwerty_piano_active || shift_held;
 
+          auto run_coach_primary_action = [&]() {
+            const auto& lid = lesson_view_.engine().score().meta.id;
+            const auto it = profile_.lesson_progress.find(lid);
+            const core::LessonProgress prog =
+                (it != profile_.lesson_progress.end()) ? it->second : core::LessonProgress{};
+            ui::LessonViewActions coach_act{};
+            if (lesson_view_.accept_coach_primary_action(lesson_library_, prog, coach_act)) {
+              if (coach_act.stop_all_playback) {
+                for (const auto& act : playback_scheduler_.panic_all_notes_off()) {
+                  send_outbound_note_logged(act.note, 0, act.channel, false, now_ms);
+                }
+              }
+              if (coach_act.next_lesson_id.has_value()) {
+                (void)select_active_lesson(*coach_act.next_lesson_id, now_ms, true);
+              }
+            }
+          };
+
           if (event.key.key == SDLK_SPACE) {
             handled_lesson_shortcut = true;
             if (app_mode_ == AppMode::Onboarding) {
-              const auto ob_act = onboarding_view_.draw(
-                  fonts_.smufl_font, fonts_.ui_font, midi_engine_, chord_grouper_.held_notes(),
-                  midi_bar_state_.piano_mode, now_ms, virtual_events_);
-              if (ob_act.play_test_chord) {
+              const auto scr = onboarding_view_.engine().screen();
+              if (scr == core::OnboardingScreen::MeetYourPiano) {
                 const std::array<midi::ScheduledMidiNote, 4> test_notes{{
                     {.note = 60,
                      .velocity = 92,
@@ -1220,8 +1257,8 @@ void AppController::poll_sdl_events(double now_ms) {
                      .channel = 0},
                 }};
                 panic_and_schedule_playback(test_notes, now_ms);
-              }
-              if (ob_act.completed_and_apply) {
+                onboarding_view_.mutable_engine().confirm_audio_heard();
+              } else if (scr == core::OnboardingScreen::PlanReady) {
                 onboarding_view_.engine().apply_to_profile(profile_, &lesson_library_);
                 apply_profile_to_views(now_ms);
                 persist_profile_now();
@@ -1229,8 +1266,22 @@ void AppController::poll_sdl_events(double now_ms) {
                 sidebar_collapsed_ = false;
                 show_hud_toast("Welcome to Selfano! Your Day 1 plan is ready.", now_ms);
               }
+            } else if (today_session_.active && today_session_.step_goal_reached) {
+              finish_today_step_and_advance(false, now_ms, current_epoch_day());
             } else if (app_mode_ == AppMode::Home) {
-              resume_active_piece_from_bench(now_ms, false);
+              const std::int64_t today_day = current_epoch_day();
+              const auto plan = core::build_daily_plan(profile_, lesson_library_, today_day,
+                                                       today_session_.completed_steps);
+              const std::size_t idx = plan.all_completed ? 0U : plan.next_incomplete_index;
+              launch_today_step(idx, now_ms, today_day);
+            } else if (app_mode_ == AppMode::RhythmTap) {
+              auto& eng = rhythm_tap_view_.mutable_engine();
+              if (eng.state() == core::RhythmPlaybackState::Running ||
+                  eng.state() == core::RhythmPlaybackState::CountIn) {
+                eng.stop();
+              } else {
+                eng.start();
+              }
             } else if (active_practice_stage() == core::AutopilotStage::Stage2BEtudes) {
               bool click = false;
               bool accent = false;
@@ -1238,6 +1289,8 @@ void AppController::poll_sdl_events(double now_ms) {
               if (click) {
                 audio_synth_.play_metronome_click(accent);
               }
+            } else if (in_lesson_practice && lesson_view_.is_post_run_coach_visible()) {
+              run_coach_primary_action();
             } else if (in_lesson_practice && (lesson_view_.engine().config().practice_mode ==
                                                   core::LessonPracticeMode::SteadyPulse ||
                                               lesson_view_.engine().config().practice_mode ==
@@ -1261,21 +1314,7 @@ void AppController::poll_sdl_events(double now_ms) {
             if ((event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER) &&
                 lesson_view_.is_post_run_coach_visible()) {
               handled_lesson_shortcut = true;
-              const auto& lid = lesson_view_.engine().score().meta.id;
-              const auto it = profile_.lesson_progress.find(lid);
-              const core::LessonProgress prog =
-                  (it != profile_.lesson_progress.end()) ? it->second : core::LessonProgress{};
-              ui::LessonViewActions coach_act{};
-              if (lesson_view_.accept_coach_primary_action(lesson_library_, prog, coach_act)) {
-                if (coach_act.stop_all_playback) {
-                  for (const auto& act : playback_scheduler_.panic_all_notes_off()) {
-                    send_outbound_note_logged(act.note, 0, act.channel, false, now_ms);
-                  }
-                }
-                if (coach_act.next_lesson_id.has_value()) {
-                  (void)select_active_lesson(*coach_act.next_lesson_id, now_ms, true);
-                }
-              }
+              run_coach_primary_action();
             } else if (event.key.key == SDLK_R) {
               handled_lesson_shortcut = true;
               lesson_view_.reset_phrase();
@@ -1468,6 +1507,11 @@ void AppController::update_active_stage(double dt_ms, double now_ms, std::int64_
     if (chime) {
       audio_synth_.play_confirmation_chime();
     }
+    update_today_goal_progress(now_ms, today_epoch_day);
+    return;
+  }
+  if (app_mode_ == AppMode::HarmonyLab) {
+    update_today_goal_progress(now_ms, today_epoch_day);
     return;
   }
   if (const auto stage = active_practice_stage(); stage.has_value()) {
@@ -1681,9 +1725,6 @@ void AppController::draw_stage_body(core::AutopilotStage stage, double now_ms,
         }
       }
     }
-    if (lv_act.weekly_key_sync_requested) {
-      sync_weekly_key_to_active_lesson(now_ms);
-    }
     if (lv_act.add_to_srs_requested) {
       promote_lesson_to_srs(lv_act.add_to_srs_lesson_id, today_epoch_day, now_ms);
     }
@@ -1753,7 +1794,6 @@ void AppController::draw_stage_body(core::AutopilotStage stage, double now_ms,
       if (const auto* sc = lesson_library_.find_lesson(*srs_act.launch_memory_lesson_id);
           sc != nullptr) {
         cleanup_stage_transitions(now_ms);
-        profile_.active_lesson_id = sc->meta.id;
         const auto it = profile_.lesson_progress.find(sc->meta.id);
         const core::LessonProgress prog =
             (it != profile_.lesson_progress.end()) ? it->second : core::LessonProgress{};
@@ -1765,7 +1805,6 @@ void AppController::draw_stage_body(core::AutopilotStage stage, double now_ms,
         if (app_mode_ != AppMode::Autopilot) {
           app_mode_ = AppMode::FreePractice;
         }
-        sync_weekly_key_to_active_lesson(now_ms);
         show_hud_toast("Memory Recall (MIDI): " + sc->meta.title, now_ms);
       }
     }
@@ -1775,6 +1814,138 @@ void AppController::draw_stage_body(core::AutopilotStage stage, double now_ms,
     ear_trainer_view_.draw(fonts_.smufl_font, fonts_.ui_font, now_ms, pending_playback_);
     break;
   }
+}
+
+void AppController::draw_today_runner_bar_section(double now_ms, std::int64_t today_epoch_day) {
+  const auto& cur_step = today_session_.plan.steps[today_session_.current_step_index];
+  std::string progress_detail;
+  if (today_session_.current_step_index == 0U) {
+    if (app_mode_ == AppMode::RhythmTap) {
+      progress_detail = "Rhythm Tap micro-drill";
+    } else if (app_mode_ == AppMode::HarmonyLab) {
+      progress_detail = "Harmony Lab cadence";
+    } else if (app_mode_ == AppMode::Foundations) {
+      progress_detail = "Unit 0 refresher";
+    } else {
+      progress_detail = std::format("{} warm-up", cur_step.key_name);
+    }
+  } else if (today_session_.current_step_index == 1U) {
+    if (today_session_.step2_subphase == 0) {
+      const std::uint32_t done_fc =
+          flashcard_view_.engine().session_attempts() - today_session_.base_flashcard_attempts;
+      progress_detail = std::format(
+          "{}/{} flashcards", std::min<int>(static_cast<int>(done_fc), cur_step.flashcard_goal),
+          cur_step.flashcard_goal);
+    } else {
+      const int done_passages = static_cast<int>(
+          (etude_view_.engine().completed_bars() - today_session_.base_etude_bars) / 4U);
+      progress_detail =
+          std::format("{}/{} passages", std::min(done_passages, cur_step.etude_passage_goal),
+                      cur_step.etude_passage_goal);
+    }
+  } else if (today_session_.current_step_index == 2U) {
+    const int done_runs =
+        static_cast<int>(lesson_view_.completed_runs() - today_session_.base_lesson_runs);
+    progress_detail =
+        std::format("{}/{} milestones", std::min(done_runs, cur_step.lesson_milestone_goal),
+                    cur_step.lesson_milestone_goal);
+  } else {
+    if (cur_step.step4_rotation == core::Step4Rotation::EarAndHarmony) {
+      const int done_ear = static_cast<int>(ear_trainer_view_.engine().melodies_solved() -
+                                            today_session_.base_ear_solved);
+      progress_detail = std::format("{}/{} prompts", std::min(done_ear, cur_step.lock_in_goal),
+                                    cur_step.lock_in_goal);
+    } else {
+      const int done_runs =
+          static_cast<int>(lesson_view_.completed_runs() - today_session_.base_lesson_runs);
+      progress_detail = std::format("{}/{} passes", std::min(done_runs, cur_step.lock_in_goal),
+                                    cur_step.lock_in_goal);
+    }
+  }
+
+  const std::string next_lbl =
+      (today_session_.current_step_index + 1U < 4U)
+          ? today_session_.plan.steps[today_session_.current_step_index + 1U].title
+          : std::string{};
+  const ui::TodayRunnerBarState tr_state{
+      .step_index = today_session_.current_step_index,
+      .step_title = cur_step.title,
+      .progress_detail = progress_detail,
+      .step_goal_reached = today_session_.step_goal_reached,
+      .evidence_summary = today_session_.evidence_summary,
+      .next_step_label = next_lbl,
+      .is_final_step = (today_session_.current_step_index == 3U),
+      .offer_reading_promotion = today_session_.offer_reading_promotion,
+      .next_reading_level = std::min(5, profile_.onboarding.reading_level + 1),
+  };
+  const auto tr_act = ui::draw_today_runner_bar(tr_state);
+  if (tr_act.return_to_today) {
+    cleanup_stage_transitions(now_ms);
+    today_session_.active = false;
+    app_mode_ = AppMode::Home;
+    sidebar_collapsed_ = false;
+  } else if (tr_act.skip_step) {
+    finish_today_step_and_advance(true, now_ms, today_epoch_day);
+  } else if (tr_act.advance_next_step) {
+    finish_today_step_and_advance(false, now_ms, today_epoch_day);
+  } else if (tr_act.repeat_one_more_round) {
+    today_session_.step_goal_reached = false;
+    if (today_session_.current_step_index == 0U) {
+      if (app_mode_ == AppMode::Foundations) {
+        unit0_completion_recorded_ = false;
+        foundations_view_.mutable_engine().reset();
+      } else if (app_mode_ == AppMode::RhythmTap) {
+        rhythm_tap_view_.mutable_engine().start();
+      } else if (app_mode_ == AppMode::HarmonyLab) {
+        harmony_challenge_view_.mutable_engine().reset();
+      }
+    } else if (today_session_.current_step_index == 1U) {
+      today_session_.step2_subphase = 0;
+      flashcard_view_.mutable_engine().reset_session_metrics();
+      today_session_.base_flashcard_attempts = 0U;
+      free_stage_ = core::AutopilotStage::Stage2AFlashcards;
+    }
+    today_session_.base_warmup_runs = warmup_view_.engine().completed_runs();
+    today_session_.base_etude_bars = etude_view_.engine().completed_bars();
+    today_session_.base_lesson_runs = lesson_view_.completed_runs();
+    today_session_.base_ear_solved = ear_trainer_view_.engine().melodies_solved();
+    show_hud_toast("One more round — take your time", now_ms);
+  } else if (tr_act.accept_reading_promotion) {
+    if (core::promote_reading_level(profile_)) {
+      today_session_.offer_reading_promotion = false;
+      persist_profile_now();
+      show_hud_toast(std::format("Reading Level {} unlocked!", profile_.onboarding.reading_level),
+                     now_ms);
+    }
+  } else if (tr_act.defer_reading_promotion) {
+    core::defer_reading_level_promotion(profile_);
+    today_session_.offer_reading_promotion = false;
+    persist_profile_now();
+    show_hud_toast("Staying at current Reading Level", now_ms);
+  }
+}
+
+void AppController::draw_due_technique_checkpoint(double now_ms) {
+  if (!today_session_.active || today_session_.current_step_index != 0U ||
+      active_technique_checkpoint_id_.empty()) {
+    return;
+  }
+  const auto* cp = core::find_technique_checkpoint(active_technique_checkpoint_id_);
+  if (cp == nullptr) {
+    return;
+  }
+  const float scale = ImGui::GetStyle().FontScaleDpi;
+  const float cp_w = std::min(920.0f * scale, ImGui::GetContentRegionAvail().x);
+  const auto cp_act = ui::draw_technique_checkpoint_card(*cp, cp_w);
+  if (cp_act.acknowledged) {
+    core::mark_technique_checkpoint_seen(profile_, active_technique_checkpoint_id_);
+    active_technique_checkpoint_id_.clear();
+    persist_profile_now();
+    show_hud_toast("Technique checkpoint noted!", now_ms);
+  } else if (cp_act.dismissed) {
+    active_technique_checkpoint_id_.clear();
+  }
+  ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
 }
 
 void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
@@ -2005,20 +2176,21 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
           const auto& [lid, card_id] = *cv_act.play_from_memory;
           if (const auto* sc = lesson_library_.find_lesson(lid); sc != nullptr) {
             cleanup_stage_transitions(now_ms);
-            profile_.active_lesson_id = sc->meta.id;
             const auto it = profile_.lesson_progress.find(sc->meta.id);
             const core::LessonProgress prog =
                 (it != profile_.lesson_progress.end()) ? it->second : core::LessonProgress{};
             const auto lvl = prog.memory_map_clean ? core::MemoryFadeLevel::BlankMemory
                                                    : core::MemoryFadeLevel::HarmonyMapOnly;
             lesson_view_.launch_memory_recall(*sc, prog, lvl, card_id);
+            lesson_view_.set_breadcrumb_origin("Course \xC2\xB7 Concert List");
+            lesson_view_.set_suppress_back_button(false);
             free_stage_ = core::AutopilotStage::Stage3Lessons;
             app_mode_ = AppMode::FreePractice;
             show_hud_toast("Concert Recall: " + sc->meta.title, now_ms);
           }
         } else if (cv_act.record_take_lesson_id.has_value()) {
           cleanup_stage_transitions(now_ms);
-          if (select_active_lesson(*cv_act.record_take_lesson_id, now_ms, true)) {
+          if (select_active_lesson(*cv_act.record_take_lesson_id, now_ms, false, false)) {
             lesson_view_.mutable_engine().set_phrase_index(std::nullopt);
             lesson_view_.mutable_engine().set_hand_mode(core::LessonHandMode::HandsTogether);
             lesson_view_.mutable_engine().set_practice_mode(core::LessonPracticeMode::SteadyPulse);
@@ -2039,7 +2211,11 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
           sidebar_collapsed_ = true;
         }
       } else if (app_mode_ == AppMode::Foundations) {
+        if (today_session_.active) {
+          draw_today_runner_bar_section(now_ms, today_epoch_day);
+        }
         if (ImGui::BeginChild("##foundations_body", ImVec2(0.0f, -dock_reserve_h))) {
+          draw_due_technique_checkpoint(now_ms);
           const auto fv_act = foundations_view_.draw(fonts_.smufl_font, fonts_.ui_font,
                                                      chord_grouper_.held_notes(), now_ms);
           if (!fv_act.preview_playback.empty()) {
@@ -2047,13 +2223,11 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
           }
           if (fv_act.lesson_completed_and_continue) {
             complete_unit0_lesson(foundations_view_.engine().lesson_id(), today_epoch_day, now_ms);
-            if (fv_act.select_next_unit0.has_value()) {
-              launch_unit0_lesson(*fv_act.select_next_unit0,
-                                  today_session_.active ? "Today \xC2\xB7 Step 1 of 4" : "Course",
-                                  now_ms);
-            } else if (today_session_.active) {
+            if (!today_session_.active && fv_act.select_next_unit0.has_value()) {
+              launch_unit0_lesson(*fv_act.select_next_unit0, "Course", now_ms);
+            } else if (today_session_.active && app_mode_ == AppMode::Foundations) {
               finish_today_step_and_advance(false, now_ms, today_epoch_day);
-            } else {
+            } else if (!today_session_.active) {
               app_mode_ = AppMode::Course;
             }
           } else if (fv_act.back_requested) {
@@ -2068,17 +2242,30 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
         }
         ImGui::EndChild();
       } else if (app_mode_ == AppMode::RhythmTap) {
+        if (today_session_.active) {
+          draw_today_runner_bar_section(now_ms, today_epoch_day);
+        }
         if (ImGui::BeginChild("##rhythm_tap_body", ImVec2(0.0f, -dock_reserve_h))) {
+          draw_due_technique_checkpoint(now_ms);
           const auto rt_act = rhythm_tap_view_.draw();
           if (rt_act.back_requested) {
             cleanup_stage_transitions(now_ms);
-            studio_view_.set_sub_tab(ui::StudioSubTab::FreeTools);
-            app_mode_ = AppMode::Studio;
+            if (today_session_.active) {
+              today_session_.active = false;
+              app_mode_ = AppMode::Home;
+            } else {
+              studio_view_.set_sub_tab(ui::StudioSubTab::FreeTools);
+              app_mode_ = AppMode::Studio;
+            }
           }
         }
         ImGui::EndChild();
       } else if (app_mode_ == AppMode::HarmonyLab) {
+        if (today_session_.active) {
+          draw_today_runner_bar_section(now_ms, today_epoch_day);
+        }
         if (ImGui::BeginChild("##harmony_lab_body", ImVec2(0.0f, -dock_reserve_h))) {
+          draw_due_technique_checkpoint(now_ms);
           const auto hc_act = harmony_challenge_view_.draw(fonts_.smufl_font, fonts_.ui_font);
           if (!hc_act.preview_playback.empty()) {
             std::vector<midi::ScheduledMidiNote> batch;
@@ -2096,8 +2283,13 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
           }
           if (hc_act.back_requested) {
             cleanup_stage_transitions(now_ms);
-            studio_view_.set_sub_tab(ui::StudioSubTab::FreeTools);
-            app_mode_ = AppMode::Studio;
+            if (today_session_.active) {
+              today_session_.active = false;
+              app_mode_ = AppMode::Home;
+            } else {
+              studio_view_.set_sub_tab(ui::StudioSubTab::FreeTools);
+              app_mode_ = AppMode::Studio;
+            }
           }
         }
         ImGui::EndChild();
@@ -2144,101 +2336,16 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
         } else if (st_act.open_free_stage.has_value()) {
           cleanup_stage_transitions(now_ms);
           free_stage_ = *st_act.open_free_stage;
+          if (free_stage_ == core::AutopilotStage::Stage1WarmUp) {
+            warmup_view_.set_exercise(core::WarmUpExerciseKind::FullCircuit);
+          }
           last_skill_lab_stage_ = free_stage_;
           last_skill_lab_was_companion_ = false;
           app_mode_ = AppMode::FreePractice;
         }
       } else if (app_mode_ == AppMode::FreePractice) {
         if (today_session_.active) {
-          const auto& cur_step = today_session_.plan.steps[today_session_.current_step_index];
-          std::string progress_detail;
-          if (today_session_.current_step_index == 0U) {
-            progress_detail = cur_step.step1_focus == core::Step1Focus::PinnedRefresher
-                                  ? std::string("Refresher")
-                                  : std::format("{} warm-up", cur_step.key_name);
-          } else if (today_session_.current_step_index == 1U) {
-            if (today_session_.step2_subphase == 0) {
-              const std::uint32_t done_fc = flashcard_view_.engine().session_attempts() -
-                                            today_session_.base_flashcard_attempts;
-              progress_detail =
-                  std::format("{}/{} flashcards",
-                              std::min<int>(static_cast<int>(done_fc), cur_step.flashcard_goal),
-                              cur_step.flashcard_goal);
-            } else {
-              const int done_passages = static_cast<int>(
-                  (etude_view_.engine().completed_bars() - today_session_.base_etude_bars) / 4U);
-              progress_detail = std::format("{}/{} passages",
-                                            std::min(done_passages, cur_step.etude_passage_goal),
-                                            cur_step.etude_passage_goal);
-            }
-          } else if (today_session_.current_step_index == 2U) {
-            const int done_runs =
-                static_cast<int>(lesson_view_.completed_runs() - today_session_.base_lesson_runs);
-            progress_detail =
-                std::format("{}/{} milestones", std::min(done_runs, cur_step.lesson_milestone_goal),
-                            cur_step.lesson_milestone_goal);
-          } else {
-            if (cur_step.step4_rotation == core::Step4Rotation::EarAndHarmony) {
-              const int done_ear = static_cast<int>(ear_trainer_view_.engine().melodies_solved() -
-                                                    today_session_.base_ear_solved);
-              progress_detail =
-                  std::format("{}/{} prompts", std::min(done_ear, cur_step.lock_in_goal),
-                              cur_step.lock_in_goal);
-            } else {
-              const int done_runs =
-                  static_cast<int>(lesson_view_.completed_runs() - today_session_.base_lesson_runs);
-              progress_detail =
-                  std::format("{}/{} passes", std::min(done_runs, cur_step.lock_in_goal),
-                              cur_step.lock_in_goal);
-            }
-          }
-
-          const std::string next_lbl =
-              (today_session_.current_step_index + 1U < 4U)
-                  ? today_session_.plan.steps[today_session_.current_step_index + 1U].title
-                  : std::string{};
-          const ui::TodayRunnerBarState tr_state{
-              .step_index = today_session_.current_step_index,
-              .step_title = cur_step.title,
-              .progress_detail = progress_detail,
-              .step_goal_reached = today_session_.step_goal_reached,
-              .evidence_summary = today_session_.evidence_summary,
-              .next_step_label = next_lbl,
-              .is_final_step = (today_session_.current_step_index == 3U),
-              .offer_reading_promotion = today_session_.offer_reading_promotion,
-              .next_reading_level = std::min(5, profile_.onboarding.reading_level + 1),
-          };
-          const auto tr_act = ui::draw_today_runner_bar(tr_state);
-          if (tr_act.return_to_today) {
-            cleanup_stage_transitions(now_ms);
-            today_session_.active = false;
-            app_mode_ = AppMode::Home;
-            sidebar_collapsed_ = false;
-          } else if (tr_act.skip_step) {
-            finish_today_step_and_advance(true, now_ms, today_epoch_day);
-          } else if (tr_act.advance_next_step) {
-            finish_today_step_and_advance(false, now_ms, today_epoch_day);
-          } else if (tr_act.repeat_one_more_round) {
-            today_session_.step_goal_reached = false;
-            today_session_.base_warmup_runs = warmup_view_.engine().completed_runs();
-            today_session_.base_etude_bars = etude_view_.engine().completed_bars();
-            today_session_.base_lesson_runs = lesson_view_.completed_runs();
-            today_session_.base_ear_solved = ear_trainer_view_.engine().melodies_solved();
-            show_hud_toast("One more round — take your time", now_ms);
-          } else if (tr_act.accept_reading_promotion) {
-            if (core::promote_reading_level(profile_)) {
-              today_session_.offer_reading_promotion = false;
-              persist_profile_now();
-              show_hud_toast(
-                  std::format("Reading Level {} unlocked!", profile_.onboarding.reading_level),
-                  now_ms);
-            }
-          } else if (tr_act.defer_reading_promotion) {
-            core::defer_reading_level_promotion(profile_);
-            today_session_.offer_reading_promotion = false;
-            persist_profile_now();
-            show_hud_toast("Staying at current Reading Level", now_ms);
-          }
+          draw_today_runner_bar_section(now_ms, today_epoch_day);
         } else if (free_stage_ != core::AutopilotStage::Stage3Lessons) {
           if (return_to_piece_title_.has_value()) {
             ui::begin_card("##return_piece_bar", {}, 6.0f, 10.0f, true, true);
@@ -2270,23 +2377,7 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
           handle_shell_chrome_actions(sl_act, now_ms);
         }
         if (ImGui::BeginChild("##free_stage_body", ImVec2(0.0f, -dock_reserve_h))) {
-          if (today_session_.active && today_session_.current_step_index == 0U &&
-              !active_technique_checkpoint_id_.empty()) {
-            if (const auto* cp = core::find_technique_checkpoint(active_technique_checkpoint_id_);
-                cp != nullptr) {
-              const float cp_w = std::min(920.0f * scale, ImGui::GetContentRegionAvail().x);
-              const auto cp_act = ui::draw_technique_checkpoint_card(*cp, cp_w);
-              if (cp_act.acknowledged) {
-                core::mark_technique_checkpoint_seen(profile_, active_technique_checkpoint_id_);
-                active_technique_checkpoint_id_.clear();
-                persist_profile_now();
-                show_hud_toast("Technique checkpoint noted!", now_ms);
-              } else if (cp_act.dismissed) {
-                active_technique_checkpoint_id_.clear();
-              }
-              ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
-            }
-          }
+          draw_due_technique_checkpoint(now_ms);
           draw_stage_body(free_stage_, now_ms, today_epoch_day);
         }
         ImGui::EndChild();
@@ -2355,7 +2446,8 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
         if (replaying_take_ && active_take_.has_value()) {
           const double el =
               std::clamp(now_ms - take_replay_start_ms_, 0.0, active_take_->duration_ms);
-          for (const auto m : core::active_replay_midi_notes(*active_take_, el)) {
+          for (const auto m : core::active_replay_midi_notes(
+                   std::span<const core::LessonPlaybackNote>(cached_replay_notes_), el)) {
             if (m < 128U) {
               hi.correct[m] = true;
             }
@@ -2446,6 +2538,7 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
     }
 
     ui::draw_hud_toast(hud_toast_text_, now_ms - hud_toast_ms_);
+    any_imgui_popup_open_ = ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId);
   }
   ImGui::End();
   ImGui::PopStyleVar(2);

@@ -97,6 +97,7 @@ public:
   FoundationsEngine();
 
   void load_lesson(FoundationLessonId id, double bpm = 72.0);
+  void set_catalog(std::vector<FoundationLessonMeta> catalog);
   void reset();
 
   bool on_note_on(MidiPitch midi, std::uint8_t velocity, bool from_hardware, double now_ms);
@@ -130,6 +131,7 @@ private:
   void evaluate_pending_legato_on_release(MidiPitch released_midi, double release_ms);
 
   FoundationLessonId lesson_id_{FoundationLessonId::PostureAndMap};
+  std::vector<FoundationLessonMeta> catalog_{};
   double bpm_{72.0};
   std::vector<FoundationStep> steps_{};
   std::size_t step_idx_{0};

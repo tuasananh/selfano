@@ -78,6 +78,8 @@ struct TodaySessionState {
   bool step_goal_reached{false};
   std::string evidence_summary{};
   bool offer_reading_promotion{false};
+  int step1_subphase{
+      0}; // 0 = Primary Step 1 (Refresher or Warm-Up), 1 = Secondary (Warm-Up or Micro-Drill)
   int step2_subphase{0}; // 0 = Flashcards, 1 = Etudes
   std::uint32_t base_warmup_runs{0};
   std::uint32_t base_flashcard_attempts{0};
@@ -107,6 +109,8 @@ private:
   void update_active_stage(double dt_ms, double now_ms, std::int64_t today_epoch_day);
   void render_ui(double now_ms, std::int64_t today_epoch_day);
   void draw_stage_body(core::AutopilotStage stage, double now_ms, std::int64_t today_epoch_day);
+  void draw_today_runner_bar_section(double now_ms, std::int64_t today_epoch_day);
+  void draw_due_technique_checkpoint(double now_ms);
   void present_and_capture();
 
   // Shared helpers (app_controller.cpp)
@@ -131,7 +135,6 @@ private:
   // Profile, weekly key & session sync (profile_sync.cpp)
   void apply_theme_from_profile();
   void apply_weekly_key_to_views(double now_ms);
-  void sync_weekly_key_to_active_lesson(double now_ms);
   void apply_profile_to_views(double now_ms);
   void sync_profile_from_views();
   void persist_profile_now();
@@ -166,7 +169,8 @@ private:
   void open_session_closure(double now_ms, std::int64_t today_epoch_day);
 
   // Lesson selection & MusicXML/.mxl import (lesson_import_controller.cpp)
-  bool select_active_lesson(std::string_view lesson_id, double now_ms, bool persist = true);
+  bool select_active_lesson(std::string_view lesson_id, double now_ms, bool persist = true,
+                            bool update_active_profile_id = true);
   void save_and_activate_imported_lesson(const core::LessonScore& score, double now_ms);
   void delete_imported_lesson(std::string_view lesson_id, double now_ms);
   static void SDLCALL on_open_file_dialog(void* userdata, const char* const* filelist, int filter);
@@ -219,10 +223,13 @@ private:
   core::UserProfile profile_{};
   core::TakeRecorder take_recorder_{};
   std::optional<core::RecordedTake> active_take_{};
+  std::vector<core::LessonPlaybackNote> cached_replay_notes_{};
   bool active_take_saved_{false};
   bool replaying_take_{false};
   double take_replay_start_ms_{0.0};
   bool mini_performance_context_{false};
+  bool any_imgui_popup_open_{false};
+  bool unit0_completion_recorded_{false};
   std::string last_saved_json_;
   double last_autosave_check_ms_{0.0};
 

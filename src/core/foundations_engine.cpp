@@ -206,6 +206,12 @@ FoundationsEngine::FoundationsEngine() {
   load_lesson(FoundationLessonId::PostureAndMap, 72.0);
 }
 
+void FoundationsEngine::set_catalog(std::vector<FoundationLessonMeta> catalog) {
+  if (catalog.size() == 6U) {
+    catalog_ = std::move(catalog);
+  }
+}
+
 void FoundationsEngine::load_lesson(FoundationLessonId id, double bpm) {
   lesson_id_ = id;
   bpm_ = std::clamp(bpm, 40.0, 140.0);
@@ -431,6 +437,11 @@ void FoundationsEngine::build_steps_for_lesson(FoundationLessonId id) {
 }
 
 const FoundationLessonMeta& FoundationsEngine::meta() const noexcept {
+  for (const auto& m : catalog_) {
+    if (m.enum_id == lesson_id_) {
+      return m;
+    }
+  }
   return default_unit0_catalog()[static_cast<std::size_t>(lesson_id_)];
 }
 

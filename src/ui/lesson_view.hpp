@@ -100,6 +100,11 @@ public:
   void set_studio_tools_open(bool open) noexcept { studio_tools_open_ = open; }
   [[nodiscard]] bool studio_tools_open() const noexcept { return studio_tools_open_; }
   void set_breadcrumb_origin(std::string origin) { breadcrumb_origin_ = std::move(origin); }
+  void set_suppress_back_button(bool suppress) noexcept { suppress_back_button_ = suppress; }
+  [[nodiscard]] bool is_curriculum_open() const noexcept { return curriculum_modal_.is_open(); }
+  [[nodiscard]] bool is_memory_recall_active() const noexcept {
+    return engine_.config().memory_fade != core::MemoryFadeLevel::FullScore;
+  }
   void set_take_state(TakeUiState state) { take_state_ = std::move(state); }
   void set_mastery_self_check_pending(bool pending) noexcept {
     pending_mastery_self_check_ = pending;
@@ -241,6 +246,7 @@ private:
   bool show_fingerings_{true};
   bool show_harmony_{true};
   bool studio_tools_open_{false};
+  bool suppress_back_button_{false};
   std::string breadcrumb_origin_{"Course"};
   LessonViewTab active_tab_{LessonViewTab::Practice};
   CurriculumModal curriculum_modal_{};
