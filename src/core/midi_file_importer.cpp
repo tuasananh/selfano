@@ -1,0 +1,818 @@
+#include "core/midi_file_importer.hpp"
+
+#include "core/harmonic_analyzer.hpp"
+#include "core/key_signature.hpp"
+#include "core/pitch.hpp"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <format>
+#include <fstream>
+#include <limits>
+#include <map>
+#include <optional>
+#include <set>
+#include <string>
+#include <vector>
+
+namespace selfano::core {
+
+namespace {
+
+struct RawMidiNote {
+  std::int64_t start_tick{0};
+  std::int64_t end_tick{0};
+  MidiPitch pitch{60};
+  std::uint8_t velocity{80};
+  std::size_t track_index{0};
+  bool is_treble{true};
+};
+
+struct RawPedalEvent {
+  std::int64_t tick{0};
+  bool down{false};
+};
+
+struct RawTempoEvent {
+  std::int64_t tick{0};
+  double bpm{84.0};
+};
+
+struct RawMeterEvent {
+  std::int64_t tick{0};
+  TimeSignature meter{4, 4};
+};
+
+struct RawKeyEvent {
+  std::int64_t tick{0};
+  KeySignature key{0, Mode::Major};
+};
+
+[[nodiscard]] std::uint16_t read_u16_be(std::span<const std::uint8_t> b, std::size_t off) noexcept {
+  return static_cast<std::uint16_t>((static_cast<std::uint16_t>(b[off]) << 8U) |
+                                    static_cast<std::uint16_t>(b[off + 1U]));
+}
+
+[[nodiscard]] std::uint32_t read_u32_be(std::span<const std::uint8_t> b, std::size_t off) noexcept {
+  return (static_cast<std::uint32_t>(b[off]) << 24U) |
+         (static_cast<std::uint32_t>(b[off + 1U]) << 16U) |
+         (static_cast<std::uint32_t>(b[off + 2U]) << 8U) | static_cast<std::uint32_t>(b[off + 3U]);
+}
+
+[[nodiscard]] bool read_vlq(std::span<const std::uint8_t> b, std::size_t& pos, std::size_t end,
+                            std::uint32_t& out) noexcept {
+  out = 0U;
+  for (int i = 0; i < 4; ++i) {
+    if (pos >= end) {
+      return false;
+    }
+    const std::uint8_t byte = b[pos++];
+    out = (out << 7U) | static_cast<std::uint32_t>(byte & 0x7FU);
+    if ((byte & 0x80U) == 0U) {
+      return true;
+    }
+  }
+  return false; // VLQ exceeded 4 bytes
+}
+
+[[nodiscard]] KeySignature estimate_key_from_notes(const std::vector<RawMidiNote>& notes) noexcept {
+  // Krumhansl-Schmuckler major & minor profiles.
+  static constexpr std::array<double, 12> kMajorProfile{6.35, 2.23, 3.48, 2.33, 4.38, 4.09,
+                                                        2.52, 5.19, 2.39, 3.66, 2.29, 2.88};
+  static constexpr std::array<double, 12> kMinorProfile{6.33, 2.68, 3.52, 5.38, 2.60, 3.53,
+                                                        2.54, 4.75, 3.98, 2.69, 3.34, 3.17};
+  std::array<double, 12> hist{};
+  for (const auto& n : notes) {
+    const double weight = std::max(60.0, static_cast<double>(n.end_tick - n.start_tick));
+    hist[n.pitch % 12U] += weight;
+  }
+
+  double best_score = -1e18;
+  KeySignature best_key{0, Mode::Major};
+  for (int fifths = -6; fifths <= 6; ++fifths) {
+    for (const Mode mode : {Mode::Major, Mode::Minor}) {
+      const auto ks = make_key_signature(fifths, mode);
+      if (!ks.has_value()) {
+        continue;
+      }
+      const int tonic_pc = (mode == Mode::Major) ? (((fifths * 7) % 12 + 12) % 12)
+                                                 : (((fifths * 7 + 9) % 12 + 12) % 12);
+      const auto& prof = (mode == Mode::Major) ? kMajorProfile : kMinorProfile;
+      double score = 0.0;
+      for (int pc = 0; pc < 12; ++pc) {
+        score += hist[static_cast<std::size_t>((tonic_pc + pc) % 12)] *
+                 prof[static_cast<std::size_t>(pc)];
+      }
+      // Small tie-breaker toward simpler key signatures.
+      score -= static_cast<double>(std::abs(fifths)) * 0.001;
+      if (score > best_score) {
+        best_score = score;
+        best_key = *ks;
+      }
+    }
+  }
+  return best_key;
+}
+
+[[nodiscard]] std::int64_t snap_tick(std::int64_t tick, MidiQuantizeGrid grid,
+                                     bool& out_is_triplet) noexcept {
+  out_is_triplet = false;
+  if (grid == MidiQuantizeGrid::Eighth) {
+    constexpr std::int64_t kStep = kTicksPerQuarter / 2; // 240
+    return ((tick + kStep / 2) / kStep) * kStep;
+  }
+  constexpr std::int64_t kStep16 = kTicksPerQuarter / 4; // 120
+  const std::int64_t q16 = ((tick + kStep16 / 2) / kStep16) * kStep16;
+  if (grid == MidiQuantizeGrid::Sixteenth) {
+    return q16;
+  }
+  // SixteenthAndTriplets: compare straight 16th grid vs eighth-triplet grid (160 ticks).
+  constexpr std::int64_t kStepTrip = kTicksPerQuarter / 3; // 160
+  const std::int64_t qtrip = ((tick + kStepTrip / 2) / kStepTrip) * kStepTrip;
+  const std::int64_t dist16 = std::abs(tick - q16);
+  const std::int64_t dist_trip = std::abs(tick - qtrip);
+  if (dist_trip + 15 < dist16 && (qtrip % kTicksPerQuarter) != 0) {
+    out_is_triplet = true;
+    return qtrip;
+  }
+  return q16;
+}
+
+struct MeasureWindow {
+  std::int64_t start_tick{0};
+  int ticks{kTicksPerQuarter * 4};
+  TimeSignature meter{4, 4};
+};
+
+void assign_hands(std::vector<RawMidiNote>& notes, const MidiImportOptions& options,
+                  std::uint16_t format) {
+  if (notes.empty()) {
+    return;
+  }
+  // Check if Format 1 with exactly 2 melodic tracks should preserve track-to-hand assignment.
+  if (format == 1U && options.preserve_two_track_split) {
+    std::map<std::size_t, std::pair<double, std::size_t>> track_stats;
+    for (const auto& n : notes) {
+      auto& st = track_stats[n.track_index];
+      st.first += static_cast<double>(n.pitch);
+      st.second += 1U;
+    }
+    if (track_stats.size() == 2U) {
+      auto it = track_stats.begin();
+      const std::size_t trk_a = it->first;
+      const double mean_a = it->second.first / static_cast<double>(it->second.second);
+      ++it;
+      const std::size_t trk_b = it->first;
+      const double mean_b = it->second.first / static_cast<double>(it->second.second);
+      const std::size_t treble_trk = (mean_a >= mean_b) ? trk_a : trk_b;
+      for (auto& n : notes) {
+        n.is_treble = (n.track_index == treble_trk);
+      }
+      return;
+    }
+  }
+
+  // Dual-Threshold Hysteresis (split +/- 2) + Voice-Leading Pitch Continuity + <= 12 semitone span.
+  std::sort(notes.begin(), notes.end(), [](const RawMidiNote& a, const RawMidiNote& b) {
+    if (a.start_tick != b.start_tick) {
+      return a.start_tick < b.start_tick;
+    }
+    return a.pitch < b.pitch;
+  });
+
+  const int split = static_cast<int>(options.split_point);
+  const int hi_thresh = split + 2;
+  const int lo_thresh = split - 2;
+  double rh_centroid = static_cast<double>(split + 7);
+  double lh_centroid = static_cast<double>(split - 8);
+
+  std::size_t i = 0U;
+  while (i < notes.size()) {
+    const std::int64_t cluster_start = notes[i].start_tick;
+    std::size_t j = i + 1U;
+    while (j < notes.size() && (notes[j].start_tick - cluster_start) <= 30) {
+      ++j;
+    }
+
+    int rh_min = 127;
+    int rh_max = 0;
+    bool has_rh = false;
+    int lh_min = 127;
+    int lh_max = 0;
+    bool has_lh = false;
+
+    // Pass 1: decisive outer notes outside [lo_thresh, hi_thresh].
+    for (std::size_t k = i; k < j; ++k) {
+      const int p = static_cast<int>(notes[k].pitch);
+      if (p >= hi_thresh) {
+        notes[k].is_treble = true;
+        rh_min = std::min(rh_min, p);
+        rh_max = std::max(rh_max, p);
+        has_rh = true;
+      } else if (p <= lo_thresh) {
+        notes[k].is_treble = false;
+        lh_min = std::min(lh_min, p);
+        lh_max = std::max(lh_max, p);
+        has_lh = true;
+      }
+    }
+
+    // Pass 2: middle-zone notes using voice-leading centroid & <= 12-semitone span sanity.
+    for (std::size_t k = i; k < j; ++k) {
+      const int p = static_cast<int>(notes[k].pitch);
+      if (p >= hi_thresh || p <= lo_thresh) {
+        continue;
+      }
+      const bool rh_fits = !has_rh || (std::max(rh_max, p) - std::min(rh_min, p) <= 12);
+      const bool lh_fits = !has_lh || (std::max(lh_max, p) - std::min(lh_min, p) <= 12);
+      bool choose_rh = (std::abs(static_cast<double>(p) - rh_centroid) <=
+                        std::abs(static_cast<double>(p) - lh_centroid));
+      if (choose_rh && !rh_fits && lh_fits) {
+        choose_rh = false;
+      } else if (!choose_rh && !lh_fits && rh_fits) {
+        choose_rh = true;
+      }
+      notes[k].is_treble = choose_rh;
+      if (choose_rh) {
+        rh_min = std::min(rh_min, p);
+        rh_max = std::max(rh_max, p);
+        has_rh = true;
+      } else {
+        lh_min = std::min(lh_min, p);
+        lh_max = std::max(lh_max, p);
+        has_lh = true;
+      }
+    }
+
+    if (has_rh) {
+      rh_centroid = 0.65 * rh_centroid + 0.35 * (0.5 * static_cast<double>(rh_min + rh_max));
+    }
+    if (has_lh) {
+      lh_centroid = 0.65 * lh_centroid + 0.35 * (0.5 * static_cast<double>(lh_min + lh_max));
+    }
+    i = j;
+  }
+}
+
+void append_rests(std::vector<LessonEvent>& out, int start_tick, int total_ticks) {
+  if (total_ticks <= 0) {
+    return;
+  }
+  const auto vals = split_ticks_to_values(total_ticks);
+  int cursor = start_tick;
+  int consumed = 0;
+  for (const auto& rv : vals) {
+    out.push_back(LessonEvent{
+        .start_tick = cursor,
+        .duration = rv,
+        .is_rest = true,
+        .voice = 0U,
+    });
+    cursor += rv.ticks();
+    consumed += rv.ticks();
+  }
+  // If odd triplet remainder exists, attach exact tick override to keep exact measure tick sum.
+  if (consumed < total_ticks) {
+    const int rem = total_ticks - consumed;
+    out.push_back(LessonEvent{
+        .start_tick = cursor,
+        .duration = RhythmicValue{NoteBaseDuration::Eighth, false, 0},
+        .is_rest = true,
+        .voice = 0U,
+        .tuplet = TupletRatio{3, 2, 0},
+        .tick_duration_override = rem,
+    });
+  }
+}
+
+void build_staff_events_for_measure(const std::vector<RawMidiNote>& staff_notes,
+                                    const MeasureWindow& win, const KeySignature& key,
+                                    MidiQuantizeGrid grid, std::vector<LessonEvent>& out) {
+  struct Bucket {
+    int start_tick{0};
+    int desired_end_tick{0};
+    bool is_triplet{false};
+    std::vector<MidiPitch> pitches{};
+  };
+
+  std::map<int, Bucket> buckets;
+  for (const auto& n : staff_notes) {
+    if (n.start_tick < win.start_tick || n.start_tick >= win.start_tick + win.ticks) {
+      continue;
+    }
+    const std::int64_t rel_raw = n.start_tick - win.start_tick;
+    bool trip = false;
+    int q_start = static_cast<int>(snap_tick(rel_raw, grid, trip));
+    if (q_start >= win.ticks) {
+      q_start = std::max(0, win.ticks - (kTicksPerQuarter / 4));
+      trip = false;
+    }
+    const int raw_dur = static_cast<int>(std::max<std::int64_t>(60, n.end_tick - n.start_tick));
+    bool dur_trip = false;
+    int q_dur = static_cast<int>(snap_tick(raw_dur, grid, dur_trip));
+    if (q_dur <= 0) {
+      q_dur = (grid == MidiQuantizeGrid::Eighth) ? (kTicksPerQuarter / 2) : (kTicksPerQuarter / 4);
+    }
+    const int end_t = std::min(win.ticks, q_start + q_dur);
+    auto& b = buckets[q_start];
+    b.start_tick = q_start;
+    b.desired_end_tick = std::max(b.desired_end_tick, end_t);
+    b.is_triplet = b.is_triplet || trip;
+    b.pitches.push_back(n.pitch);
+  }
+
+  if (buckets.empty()) {
+    append_rests(out, 0, win.ticks);
+    return;
+  }
+
+  std::vector<Bucket> ordered;
+  ordered.reserve(buckets.size());
+  for (auto& [_, b] : buckets) {
+    std::sort(b.pitches.begin(), b.pitches.end());
+    b.pitches.erase(std::unique(b.pitches.begin(), b.pitches.end()), b.pitches.end());
+    ordered.push_back(std::move(b));
+  }
+
+  int cursor = 0;
+  std::uint16_t next_tuplet_group = 1U;
+  for (std::size_t idx = 0U; idx < ordered.size(); ++idx) {
+    const auto& b = ordered[idx];
+    if (b.start_tick > cursor) {
+      append_rests(out, cursor, b.start_tick - cursor);
+      cursor = b.start_tick;
+    }
+    const int next_start = (idx + 1U < ordered.size()) ? ordered[idx + 1U].start_tick : win.ticks;
+    // Legato/tail cleanup: clamp note duration cleanly at the next onset to avoid messy tie chains.
+    const int clamped_end = std::clamp(b.desired_end_tick, cursor + 1, next_start);
+    const int dur_ticks = std::max(1, clamped_end - cursor);
+
+    std::vector<LessonNote> base_notes;
+    base_notes.reserve(b.pitches.size());
+    for (const MidiPitch m : b.pitches) {
+      if (const auto sp = spell_midi_in_key(m, key); sp.has_value()) {
+        base_notes.push_back(LessonNote{.spelled = *sp, .midi = m});
+      }
+    }
+    if (base_notes.empty()) {
+      append_rests(out, cursor, dur_ticks);
+      cursor += dur_ticks;
+      continue;
+    }
+
+    // Check if this event fits an exact triplet slot (160 ticks = eighth triplet, 320 = quarter
+    // triplet).
+    if (dur_ticks == 160 || dur_ticks == 320 || b.is_triplet) {
+      const NoteBaseDuration base_d =
+          (dur_ticks >= 280) ? NoteBaseDuration::Quarter : NoteBaseDuration::Eighth;
+      out.push_back(LessonEvent{
+          .start_tick = cursor,
+          .duration = RhythmicValue{base_d, false, 0},
+          .is_rest = false,
+          .voice = 0U,
+          .notes = std::move(base_notes),
+          .tuplet = TupletRatio{3, 2, next_tuplet_group},
+          .tick_duration_override = dur_ticks,
+      });
+      if ((cursor + dur_ticks) % kTicksPerQuarter == 0) {
+        ++next_tuplet_group;
+      }
+      cursor += dur_ticks;
+      continue;
+    }
+
+    const auto vals = split_ticks_to_values(dur_ticks);
+    int emitted = 0;
+    for (std::size_t vi = 0U; vi < vals.size(); ++vi) {
+      std::vector<LessonNote> seg_notes = base_notes;
+      for (auto& ln : seg_notes) {
+        ln.tie_start = (vi + 1U < vals.size());
+        ln.tie_stop = (vi > 0U);
+      }
+      out.push_back(LessonEvent{
+          .start_tick = cursor,
+          .duration = vals[vi],
+          .is_rest = false,
+          .voice = 0U,
+          .notes = std::move(seg_notes),
+      });
+      cursor += vals[vi].ticks();
+      emitted += vals[vi].ticks();
+    }
+    if (emitted < dur_ticks) {
+      const int rem = dur_ticks - emitted;
+      out.push_back(LessonEvent{
+          .start_tick = cursor,
+          .duration = RhythmicValue{NoteBaseDuration::Eighth, false, 0},
+          .is_rest = true,
+          .voice = 0U,
+          .tuplet = TupletRatio{3, 2, next_tuplet_group++},
+          .tick_duration_override = rem,
+      });
+      cursor += rem;
+    }
+  }
+
+  if (cursor < win.ticks) {
+    append_rests(out, cursor, win.ticks - cursor);
+  }
+}
+
+} // namespace
+
+bool is_midi_file_bytes(std::span<const std::uint8_t> bytes) noexcept {
+  return bytes.size() >= 14U && bytes[0] == 'M' && bytes[1] == 'T' && bytes[2] == 'h' &&
+         bytes[3] == 'd';
+}
+
+std::expected<MusicXmlImportResult, std::string>
+import_midi_bytes(std::span<const std::uint8_t> bytes, MidiImportOptions options) {
+  if (bytes.size() < 14U) {
+    return std::unexpected("MIDI file is too short to contain an MThd header");
+  }
+  if (bytes.size() > kMaxMidiFileBytes) {
+    return std::unexpected(
+        std::format("MIDI file exceeds {} MiB safety limit", kMaxMidiFileBytes / (1024U * 1024U)));
+  }
+  if (!is_midi_file_bytes(bytes)) {
+    return std::unexpected("Invalid MIDI header (expected 'MThd')");
+  }
+
+  const std::uint32_t header_len = read_u32_be(bytes, 4U);
+  if (header_len < 6U || 8U + static_cast<std::size_t>(header_len) > bytes.size()) {
+    return std::unexpected("Corrupt MIDI MThd header length");
+  }
+  const std::uint16_t format = read_u16_be(bytes, 8U);
+  const std::uint16_t num_tracks = read_u16_be(bytes, 10U);
+  const std::uint16_t division = read_u16_be(bytes, 12U);
+
+  if (format > 1U) {
+    return std::unexpected(std::format(
+        "Unsupported SMF format {} (only Format 0 and Format 1 are supported)", format));
+  }
+  if ((division & 0x8000U) != 0U || division == 0U) {
+    return std::unexpected("Unsupported SMPTE MIDI time division (expected ticks-per-quarter)");
+  }
+
+  const double tick_scale = static_cast<double>(kTicksPerQuarter) / static_cast<double>(division);
+  auto scale_t = [&](std::uint64_t raw_tick) -> std::int64_t {
+    return static_cast<std::int64_t>(std::llround(static_cast<double>(raw_tick) * tick_scale));
+  };
+
+  std::vector<RawMidiNote> all_notes;
+  std::vector<RawPedalEvent> pedal_events;
+  std::vector<RawTempoEvent> tempo_events;
+  std::vector<RawMeterEvent> meter_events;
+  std::vector<RawKeyEvent> key_events;
+  std::string detected_title;
+  std::vector<std::string> warnings;
+
+  std::size_t pos = 8U + static_cast<std::size_t>(header_len);
+  std::size_t parsed_tracks = 0U;
+
+  while (pos + 8U <= bytes.size() && parsed_tracks < num_tracks) {
+    const bool is_mtrk = (bytes[pos] == 'M' && bytes[pos + 1U] == 'T' && bytes[pos + 2U] == 'r' &&
+                          bytes[pos + 3U] == 'k');
+    const std::uint32_t chunk_len = read_u32_be(bytes, pos + 4U);
+    pos += 8U;
+    if (chunk_len > bytes.size() - pos) {
+      return std::unexpected("Truncated MIDI MTrk chunk");
+    }
+    const std::size_t chunk_end = pos + static_cast<std::size_t>(chunk_len);
+    if (!is_mtrk) {
+      pos = chunk_end;
+      continue;
+    }
+
+    std::uint64_t abs_tick = 0U;
+    std::uint8_t running_status = 0U;
+    // Active notes per (channel * 128 + pitch)
+    std::array<std::optional<std::pair<std::uint64_t, std::uint8_t>>, 16U * 128U> active{};
+
+    while (pos < chunk_end) {
+      std::uint32_t delta = 0U;
+      if (!read_vlq(bytes, pos, chunk_end, delta)) {
+        return std::unexpected("Malformed VLQ delta-time inside MIDI track");
+      }
+      abs_tick += delta;
+      if (pos >= chunk_end) {
+        break;
+      }
+
+      std::uint8_t status = bytes[pos];
+      if ((status & 0x80U) != 0U) {
+        ++pos;
+        if (status < 0xF0U) {
+          running_status = status;
+        }
+      } else {
+        if (running_status == 0U) {
+          return std::unexpected("Invalid MIDI running status before any status byte");
+        }
+        status = running_status;
+      }
+
+      if (status == 0xFFU) {
+        if (pos >= chunk_end) {
+          return std::unexpected("Truncated MIDI meta event");
+        }
+        const std::uint8_t meta_type = bytes[pos++];
+        std::uint32_t mlen = 0U;
+        if (!read_vlq(bytes, pos, chunk_end, mlen) || mlen > chunk_end - pos) {
+          return std::unexpected("Truncated MIDI meta payload");
+        }
+        const std::size_t mstart = pos;
+        pos += mlen;
+
+        if (meta_type == 0x03U && detected_title.empty() && mlen > 0U) {
+          std::string name(reinterpret_cast<const char*>(bytes.data() + mstart), mlen);
+          while (!name.empty() && (name.back() == '\0' || name.back() == ' ')) {
+            name.pop_back();
+          }
+          if (!name.empty() && name != "Piano" && name != "Track 1" && name != "Right Hand") {
+            detected_title = std::move(name);
+          }
+        } else if (meta_type == 0x51U && mlen == 3U) {
+          const std::uint32_t us = (static_cast<std::uint32_t>(bytes[mstart]) << 16U) |
+                                   (static_cast<std::uint32_t>(bytes[mstart + 1U]) << 8U) |
+                                   static_cast<std::uint32_t>(bytes[mstart + 2U]);
+          if (us > 0U) {
+            const double bpm = std::clamp(60000000.0 / static_cast<double>(us), 30.0, 240.0);
+            tempo_events.push_back(RawTempoEvent{.tick = scale_t(abs_tick), .bpm = bpm});
+          }
+        } else if (meta_type == 0x58U && mlen >= 2U) {
+          const int num = std::clamp(static_cast<int>(bytes[mstart]), 1, 12);
+          const int dpow = std::clamp(static_cast<int>(bytes[mstart + 1U]), 1, 3);
+          const int denom = 1 << dpow;
+          meter_events.push_back(RawMeterEvent{
+              .tick = scale_t(abs_tick),
+              .meter = TimeSignature{num, denom},
+          });
+        } else if (meta_type == 0x59U && mlen == 2U) {
+          const auto sf = static_cast<int>(static_cast<std::int8_t>(bytes[mstart]));
+          const Mode mode = (bytes[mstart + 1U] != 0U) ? Mode::Minor : Mode::Major;
+          if (const auto ks = make_key_signature(std::clamp(sf, -7, 7), mode); ks.has_value()) {
+            key_events.push_back(RawKeyEvent{.tick = scale_t(abs_tick), .key = *ks});
+          }
+        } else if (meta_type == 0x2FU) {
+          break;
+        }
+        continue;
+      }
+
+      if (status == 0xF0U || status == 0xF7U) {
+        std::uint32_t slen = 0U;
+        if (!read_vlq(bytes, pos, chunk_end, slen) || slen > chunk_end - pos) {
+          return std::unexpected("Truncated MIDI SysEx event");
+        }
+        pos += slen;
+        continue;
+      }
+
+      const std::uint8_t hi = static_cast<std::uint8_t>(status & 0xF0U);
+      const std::uint8_t ch = static_cast<std::uint8_t>(status & 0x0FU);
+      const std::size_t data_bytes = (hi == 0xC0U || hi == 0xD0U) ? 1U : 2U;
+      if (data_bytes > chunk_end - pos) {
+        return std::unexpected("Truncated MIDI channel message");
+      }
+      const std::uint8_t d1 = bytes[pos++];
+      const std::uint8_t d2 = (data_bytes == 2U) ? bytes[pos++] : 0U;
+
+      // Ignore General MIDI percussion channel 10 (0-based channel 9).
+      if (ch == 9U) {
+        continue;
+      }
+
+      if (hi == 0x90U && d2 > 0U && d1 < 128U) {
+        const std::size_t slot = static_cast<std::size_t>(ch) * 128U + d1;
+        if (active[slot].has_value()) {
+          all_notes.push_back(RawMidiNote{
+              .start_tick = scale_t(active[slot]->first),
+              .end_tick = std::max(scale_t(active[slot]->first) + 60, scale_t(abs_tick)),
+              .pitch = d1,
+              .velocity = active[slot]->second,
+              .track_index = parsed_tracks,
+          });
+        }
+        active[slot] = std::pair{abs_tick, d2};
+      } else if ((hi == 0x80U || (hi == 0x90U && d2 == 0U)) && d1 < 128U) {
+        const std::size_t slot = static_cast<std::size_t>(ch) * 128U + d1;
+        if (active[slot].has_value()) {
+          all_notes.push_back(RawMidiNote{
+              .start_tick = scale_t(active[slot]->first),
+              .end_tick = std::max(scale_t(active[slot]->first) + 60, scale_t(abs_tick)),
+              .pitch = d1,
+              .velocity = active[slot]->second,
+              .track_index = parsed_tracks,
+          });
+          active[slot].reset();
+        }
+      } else if (hi == 0xB0U && d1 == 64U) {
+        pedal_events.push_back(RawPedalEvent{.tick = scale_t(abs_tick), .down = (d2 >= 64U)});
+      }
+    }
+
+    // Close any hanging notes cleanly at end of track.
+    for (std::size_t slot = 0U; slot < active.size(); ++slot) {
+      if (active[slot].has_value()) {
+        const auto pitch = static_cast<MidiPitch>(slot % 128U);
+        all_notes.push_back(RawMidiNote{
+            .start_tick = scale_t(active[slot]->first),
+            .end_tick = std::max(scale_t(active[slot]->first) + 120, scale_t(abs_tick)),
+            .pitch = pitch,
+            .velocity = active[slot]->second,
+            .track_index = parsed_tracks,
+        });
+      }
+    }
+
+    pos = chunk_end;
+    ++parsed_tracks;
+  }
+
+  if (all_notes.empty()) {
+    return std::unexpected("MIDI file contains no playable piano notes");
+  }
+
+  // Sort meta events chronologically.
+  std::stable_sort(tempo_events.begin(), tempo_events.end(),
+                   [](const RawTempoEvent& a, const RawTempoEvent& b) { return a.tick < b.tick; });
+  std::stable_sort(meter_events.begin(), meter_events.end(),
+                   [](const RawMeterEvent& a, const RawMeterEvent& b) { return a.tick < b.tick; });
+  std::stable_sort(key_events.begin(), key_events.end(),
+                   [](const RawKeyEvent& a, const RawKeyEvent& b) { return a.tick < b.tick; });
+  std::stable_sort(pedal_events.begin(), pedal_events.end(),
+                   [](const RawPedalEvent& a, const RawPedalEvent& b) { return a.tick < b.tick; });
+
+  const KeySignature primary_key =
+      !key_events.empty() ? key_events.front().key : estimate_key_from_notes(all_notes);
+  const TimeSignature primary_meter =
+      !meter_events.empty() ? meter_events.front().meter : TimeSignature{4, 4};
+  const double primary_bpm = !tempo_events.empty() ? tempo_events.front().bpm : options.default_bpm;
+
+  // Separate hands (2-track Format 1 preservation or Dual-Threshold Hysteresis + Voice Leading).
+  assign_hands(all_notes, options, format);
+
+  std::int64_t max_end_tick = 0;
+  for (const auto& n : all_notes) {
+    max_end_tick = std::max(max_end_tick, n.end_tick);
+  }
+
+  // Build measure windows respecting time-signature changes up to max_measures.
+  std::vector<MeasureWindow> windows;
+  std::int64_t cur_tick = 0;
+  TimeSignature active_meter = primary_meter;
+  std::size_t meter_idx = 0U;
+  while (cur_tick < max_end_tick && windows.size() < options.max_measures) {
+    while (meter_idx < meter_events.size() && meter_events[meter_idx].tick <= cur_tick) {
+      active_meter = meter_events[meter_idx].meter;
+      ++meter_idx;
+    }
+    const int mticks = std::max(kTicksPerQuarter, active_meter.measure_ticks());
+    windows.push_back(
+        MeasureWindow{.start_tick = cur_tick, .ticks = mticks, .meter = active_meter});
+    cur_tick += mticks;
+  }
+  if (cur_tick < max_end_tick) {
+    warnings.push_back(std::format("Trimmed MIDI at {} measures (maximum supported length).",
+                                   options.max_measures));
+  }
+  if (windows.empty()) {
+    windows.push_back(MeasureWindow{
+        .start_tick = 0, .ticks = primary_meter.measure_ticks(), .meter = primary_meter});
+  }
+
+  std::vector<RawMidiNote> treble_notes;
+  std::vector<RawMidiNote> bass_notes;
+  for (const auto& n : all_notes) {
+    if (n.is_treble) {
+      treble_notes.push_back(n);
+    } else {
+      bass_notes.push_back(n);
+    }
+  }
+
+  LessonScore score{};
+  score.meta.tier = 0U;
+  score.meta.order_in_tier = 1U;
+  score.meta.title = !detected_title.empty() ? detected_title : options.fallback_title;
+  score.meta.composer_source = "Imported MIDI";
+  score.meta.key = primary_key;
+  score.meta.time_signature = primary_meter;
+  score.meta.target_bpm = std::round(primary_bpm);
+  score.meta.is_imported = true;
+
+  score.measures.reserve(windows.size());
+  TimeSignature prev_meter = primary_meter;
+  for (std::size_t mi = 0U; mi < windows.size(); ++mi) {
+    const auto& win = windows[mi];
+    LessonMeasure meas{};
+    meas.bar_number = static_cast<std::uint32_t>(mi + 1U);
+    if (mi > 0U && win.meter != prev_meter) {
+      meas.meter_change = win.meter;
+    }
+    prev_meter = win.meter;
+
+    // Attach any tempo changes falling inside this measure.
+    for (const auto& te : tempo_events) {
+      if (te.tick >= win.start_tick && te.tick < win.start_tick + win.ticks) {
+        if (mi == 0U && te.tick == win.start_tick) {
+          continue;
+        }
+        meas.tempo_changes.push_back(TempoEvent{
+            .start_tick = static_cast<int>(te.tick - win.start_tick),
+            .bpm = std::round(te.bpm),
+        });
+      }
+    }
+
+    build_staff_events_for_measure(treble_notes, win, primary_key, options.quantize_grid,
+                                   meas.treble_events);
+    build_staff_events_for_measure(bass_notes, win, primary_key, options.quantize_grid,
+                                   meas.bass_events);
+    score.measures.push_back(std::move(meas));
+  }
+
+  // Convert CC 64 damper pedal spans into PedalSpan annotations.
+  auto locate_bar_tick = [&](std::int64_t tick) -> std::pair<std::size_t, int> {
+    for (std::size_t mi = 0U; mi < windows.size(); ++mi) {
+      if (tick < windows[mi].start_tick + windows[mi].ticks) {
+        return {mi, static_cast<int>(std::max<std::int64_t>(0, tick - windows[mi].start_tick))};
+      }
+    }
+    const std::size_t last = windows.size() - 1U;
+    return {last, windows[last].ticks};
+  };
+
+  std::optional<std::int64_t> ped_start;
+  for (const auto& pe : pedal_events) {
+    if (pe.down && !ped_start.has_value()) {
+      ped_start = pe.tick;
+    } else if (!pe.down && ped_start.has_value()) {
+      if (pe.tick > *ped_start + 60) {
+        const auto [sb, st] = locate_bar_tick(*ped_start);
+        const auto [eb, et] = locate_bar_tick(pe.tick);
+        score.pedals.push_back(PedalSpan{
+            .start_bar = sb,
+            .start_tick = st,
+            .end_bar = eb,
+            .end_tick = et,
+        });
+      }
+      ped_start.reset();
+    }
+  }
+
+  score.phrases = auto_partition_phrases(score.measures.size());
+
+  if (options.auto_analyze_harmony) {
+    const auto analyzed = analyze_score_harmony(score);
+    for (std::size_t mi = 0U; mi < score.measures.size() && mi < analyzed.size(); ++mi) {
+      score.measures[mi].harmony = analyzed[mi];
+    }
+  }
+
+  const std::string fp =
+      std::format("mid:{}:{}:{}", bytes.size(), all_notes.size(), score.measures.size());
+  score.meta.id = generate_imported_lesson_id(score.meta.title, score.measures.size(), fp);
+
+  if (const auto valid = validate_lesson_score(score); !valid.has_value()) {
+    return std::unexpected(
+        std::format("Imported MIDI failed validation: {}", valid.error().front()));
+  }
+
+  return MusicXmlImportResult{.score = std::move(score), .warnings = std::move(warnings)};
+}
+
+std::expected<MusicXmlImportResult, std::string> import_midi_file(const std::filesystem::path& path,
+                                                                  MidiImportOptions options) {
+  std::ifstream in(path, std::ios::binary | std::ios::ate);
+  if (!in.is_open()) {
+    return std::unexpected(std::format("Unable to open MIDI file '{}'", path.string()));
+  }
+  const auto sz = in.tellg();
+  if (sz <= 0) {
+    return std::unexpected("MIDI file is empty");
+  }
+  if (static_cast<std::size_t>(sz) > kMaxMidiFileBytes) {
+    return std::unexpected("MIDI file exceeds 8 MiB limit");
+  }
+  in.seekg(0, std::ios::beg);
+  std::vector<std::uint8_t> buf(static_cast<std::size_t>(sz));
+  if (!in.read(reinterpret_cast<char*>(buf.data()), sz)) {
+    return std::unexpected(std::format("Failed reading MIDI file '{}'", path.string()));
+  }
+  if (options.fallback_title == "Imported MIDI" && path.has_stem()) {
+    options.fallback_title = path.stem().string();
+  }
+  auto res = import_midi_bytes(buf, std::move(options));
+  if (res.has_value()) {
+    res->score.meta.source_filename = path.filename().string();
+  }
+  return res;
+}
+
+} // namespace selfano::core

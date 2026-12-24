@@ -202,6 +202,7 @@ add_library(piano_core STATIC
   src/core/harmonic_analyzer.cpp
   src/core/mxl_archive.cpp
   src/core/musicxml_importer.cpp
+  src/core/midi_file_importer.cpp
 )
 target_include_directories(piano_core PUBLIC
   ${CMAKE_CURRENT_SOURCE_DIR}/src
@@ -381,6 +382,7 @@ if(SELFANO_BUILD_TESTS AND NOT EMSCRIPTEN)
     tests/theory_glossary_tests.cpp
     tests/harmonic_analyzer_tests.cpp
     tests/musicxml_importer_tests.cpp
+    tests/midi_file_importer_tests.cpp
     tests/midi_tests.cpp
   )
   target_compile_definitions(selfano_tests PRIVATE

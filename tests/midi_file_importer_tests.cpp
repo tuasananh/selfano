@@ -1,0 +1,197 @@
+#include "core/midi_file_importer.hpp"
+
+#include <catch2/catch_approx.hpp>
+#include <catch2/catch_test_macros.hpp>
+#include <cstdint>
+#include <vector>
+
+using Catch::Approx;
+using namespace selfano::core;
+
+namespace {
+
+void push_u16_be(std::vector<std::uint8_t>& out, std::uint16_t v) {
+  out.push_back(static_cast<std::uint8_t>((v >> 8U) & 0xFFU));
+  out.push_back(static_cast<std::uint8_t>(v & 0xFFU));
+}
+
+void push_u32_be(std::vector<std::uint8_t>& out, std::uint32_t v) {
+  out.push_back(static_cast<std::uint8_t>((v >> 24U) & 0xFFU));
+  out.push_back(static_cast<std::uint8_t>((v >> 16U) & 0xFFU));
+  out.push_back(static_cast<std::uint8_t>((v >> 8U) & 0xFFU));
+  out.push_back(static_cast<std::uint8_t>(v & 0xFFU));
+}
+
+void push_vlq(std::vector<std::uint8_t>& out, std::uint32_t v) {
+  std::uint8_t buf[4];
+  int n = 0;
+  buf[n++] = static_cast<std::uint8_t>(v & 0x7FU);
+  while ((v >>= 7U) > 0U) {
+    buf[n++] = static_cast<std::uint8_t>((v & 0x7FU) | 0x80U);
+  }
+  for (int i = n - 1; i >= 0; --i) {
+    out.push_back(buf[i]);
+  }
+}
+
+std::vector<std::uint8_t> build_smf(std::uint16_t format, std::uint16_t ppq,
+                                    const std::vector<std::vector<std::uint8_t>>& tracks) {
+  std::vector<std::uint8_t> out{'M', 'T', 'h', 'd'};
+  push_u32_be(out, 6U);
+  push_u16_be(out, format);
+  push_u16_be(out, static_cast<std::uint16_t>(tracks.size()));
+  push_u16_be(out, ppq);
+  for (const auto& t : tracks) {
+    out.insert(out.end(), {'M', 'T', 'r', 'k'});
+    push_u32_be(out, static_cast<std::uint32_t>(t.size()));
+    out.insert(out.end(), t.begin(), t.end());
+  }
+  return out;
+}
+
+} // namespace
+
+TEST_CASE("MidiFileImporter parses Format 0 SMF with running status, tempo/key/meter, CC 64, and "
+          "hysteresis split",
+          "[midi_importer][phase48]") {
+  std::vector<std::uint8_t> trk;
+  // Track name "Nocturne Sketch"
+  const std::string tname = "Nocturne Sketch";
+  push_vlq(trk, 0);
+  trk.insert(trk.end(), {0xFF, 0x03, static_cast<std::uint8_t>(tname.size())});
+  trk.insert(trk.end(), tname.begin(), tname.end());
+  // Tempo: 96 BPM -> 625000 us = 0x098968
+  push_vlq(trk, 0);
+  trk.insert(trk.end(), {0xFF, 0x51, 0x03, 0x09, 0x89, 0x68});
+  // Time sig: 3/4
+  push_vlq(trk, 0);
+  trk.insert(trk.end(), {0xFF, 0x58, 0x04, 0x03, 0x02, 0x18, 0x08});
+  // Key sig: G Major (+1 sharp, major)
+  push_vlq(trk, 0);
+  trk.insert(trk.end(), {0xFF, 0x59, 0x02, 0x01, 0x00});
+  // CC 64 damper pedal down at tick 0
+  push_vlq(trk, 0);
+  trk.insert(trk.end(), {0xB0, 64, 127});
+
+  // Bar 1 (ppq=480): Bass G3 (55) + Treble G4 (67), then running-status B4 (71), D5 (74)
+  push_vlq(trk, 0);
+  trk.insert(trk.end(), {0x90, 55, 76});
+  push_vlq(trk, 0);
+  trk.insert(trk.end(), {67, 92}); // Running status NoteOn!
+  push_vlq(trk, 480);
+  trk.insert(trk.end(), {67, 0}); // Running status NoteOff (vel=0)
+  push_vlq(trk, 0);
+  trk.insert(trk.end(), {71, 88});
+  push_vlq(trk, 480);
+  trk.insert(trk.end(), {71, 0});
+  push_vlq(trk, 0);
+  trk.insert(trk.end(), {74, 90});
+  push_vlq(trk, 480);
+  trk.insert(trk.end(), {74, 0});
+  push_vlq(trk, 0);
+  trk.insert(trk.end(), {55, 0});
+  // Pedal up at end of bar 1
+  push_vlq(trk, 0);
+  trk.insert(trk.end(), {0xB0, 64, 0});
+  // End of track
+  push_vlq(trk, 0);
+  trk.insert(trk.end(), {0xFF, 0x2F, 0x00});
+
+  const auto smf = build_smf(0, 480, {trk});
+  REQUIRE(is_midi_file_bytes(smf));
+
+  const auto res = import_midi_bytes(smf);
+  REQUIRE(res.has_value());
+  const auto& sc = res->score;
+  REQUIRE(sc.meta.title == "Nocturne Sketch");
+  REQUIRE(sc.meta.target_bpm == Approx(96.0));
+  REQUIRE(sc.meta.time_signature.numerator == 3);
+  REQUIRE(sc.meta.time_signature.denominator == 4);
+  REQUIRE(sc.meta.key.fifths == 1);
+  REQUIRE(sc.meta.key.mode == Mode::Major);
+  REQUIRE(sc.measures.size() == 1U);
+  REQUIRE_FALSE(sc.pedals.empty());
+  REQUIRE_FALSE(sc.measures[0].harmony.empty());
+
+  // Verify G3 went to bass and G4/B4/D5 went to treble!
+  bool found_bass_g3 = false;
+  for (const auto& ev : sc.measures[0].bass_events) {
+    for (const auto& n : ev.notes) {
+      if (n.midi == 55) {
+        found_bass_g3 = true;
+      }
+    }
+  }
+  REQUIRE(found_bass_g3);
+
+  bool found_treble_g4 = false;
+  for (const auto& ev : sc.measures[0].treble_events) {
+    for (const auto& n : ev.notes) {
+      if (n.midi == 67) {
+        found_treble_g4 = true;
+      }
+    }
+  }
+  REQUIRE(found_treble_g4);
+  REQUIRE(validate_lesson_score(sc).has_value());
+}
+
+TEST_CASE("MidiFileImporter preserves Format 1 two-hand tracks and handles triplets cleanly",
+          "[midi_importer][phase48]") {
+  // Track 0 (RH): 3 eighth-note triplets in beat 1 (ppq=480 -> ticks 0, 160, 320)
+  std::vector<std::uint8_t> rh;
+  const std::uint8_t trip_pitches[3] = {64, 67, 72};
+  for (int i = 0; i < 3; ++i) {
+    push_vlq(rh, 0);
+    rh.insert(rh.end(), {0x90, trip_pitches[i], 88});
+    push_vlq(rh, 160);
+    rh.insert(rh.end(), {0x80, trip_pitches[i], 0});
+  }
+  push_vlq(rh, 0);
+  rh.insert(rh.end(), {0xFF, 0x2F, 0x00});
+
+  // Track 1 (LH): Whole note C4 (60) even though it sits on split point — Track 1 stays LH!
+  std::vector<std::uint8_t> lh;
+  push_vlq(lh, 0);
+  lh.insert(lh.end(), {0x90, 60, 74});
+  push_vlq(lh, 1920);
+  lh.insert(lh.end(), {0x80, 60, 0});
+  push_vlq(lh, 0);
+  lh.insert(lh.end(), {0xFF, 0x2F, 0x00});
+
+  const auto smf = build_smf(1, 480, {rh, lh});
+  const auto res = import_midi_bytes(smf);
+  REQUIRE(res.has_value());
+  const auto& sc = res->score;
+  REQUIRE(sc.measures.size() == 1U);
+
+  // LH C4 preserved on bass staff via 2-track Format 1 detection
+  REQUIRE_FALSE(sc.measures[0].bass_events.empty());
+  REQUIRE_FALSE(sc.measures[0].bass_events[0].is_rest);
+  REQUIRE(sc.measures[0].bass_events[0].notes[0].midi == 60);
+
+  // Triplet events detected on treble staff
+  bool has_tuplet = false;
+  for (const auto& ev : sc.measures[0].treble_events) {
+    if (ev.tuplet.has_value()) {
+      has_tuplet = true;
+    }
+  }
+  REQUIRE(has_tuplet);
+  REQUIRE(validate_lesson_score(sc).has_value());
+}
+
+TEST_CASE("MidiFileImporter rejects malformed headers, SMPTE division, and empty tracks cleanly",
+          "[midi_importer][phase48]") {
+  const std::vector<std::uint8_t> bad_magic{'R', 'I', 'F', 'F', 0, 0, 0, 6, 0, 0, 0, 1, 1, 0};
+  REQUIRE_FALSE(is_midi_file_bytes(bad_magic));
+  REQUIRE_FALSE(import_midi_bytes(bad_magic).has_value());
+
+  // SMPTE negative division (0x8000 bit set)
+  const auto smpte = build_smf(0, 0xE728, {{0x00, 0xFF, 0x2F, 0x00}});
+  REQUIRE_FALSE(import_midi_bytes(smpte).has_value());
+
+  // Empty note track
+  const auto empty_trk = build_smf(0, 480, {{0x00, 0xFF, 0x2F, 0x00}});
+  REQUIRE_FALSE(import_midi_bytes(empty_trk).has_value());
+}
