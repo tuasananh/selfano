@@ -1,6 +1,7 @@
 # Phase 44: 4-Screen Interactive Onboarding & 2-Minute Bench Check-In
 
-**Status:** `[ ] Planned` (Depends on Phase 43 — Track F: Guided Piano Journey & Onboarding)  
+**Status:** `[x] Complete` (Depends on Phase 43 — Track F: Guided Piano Journey & Onboarding)  
+**Verified:** 2026-12-24 — `native-debug` 0 warnings, `ctest` 159/159 passed, `web-release` 0 warnings, `src/core/` purity 0 matches, `clang-format --dry-run --Werror` clean, Light/Dark screenshots of Screens 1–4 at `1360x860` & `980x710` verified (`Meet Your Piano`, `Starting Point`, `Bench Check-In`, `Plan Ready`), and `--profile` round-trip verified completed onboarding writes `reading_level`, `active_lesson_id`, `pinned_refresher_ids`, and `daily_budget_minutes` and lands directly on `Today` on relaunch.  
 **Goal:** Give Selfano a welcoming 2–3 minute interactive first-run Onboarding flow that verifies MIDI/audio/pedal hardware, branches Brand New learners cleanly into Unit 0, and gives self-taught players a coarse, transparent **2-Minute Bench Check-In** with manual overrides and optional basics refreshers.
 
 **Required Skills:** `spec-phase-workflow`, `cpp23-tdd`, `self-directed-learning-ux`, `behavioral-design`, `apple-hig-imgui`, `verification-and-review`  
