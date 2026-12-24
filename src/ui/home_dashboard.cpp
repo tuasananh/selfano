@@ -62,6 +62,25 @@ namespace {
   }
 }
 
+[[nodiscard]] float measure_weekly_rhythm_pill_width(const core::WeeklyRhythmSummary& rhythm) {
+  const float scale = ImGui::GetStyle().FontScaleDpi;
+  const int goal = std::clamp(rhythm.weekly_goal_days, 1, 7);
+  const int done = std::clamp(rhythm.days_practiced_this_week, 0, 7);
+
+  const std::string txt = std::format("{}/{} days this week", done, goal);
+  ImFont* cf = font_for_style(TypeStyle::Caption);
+  const float font_px = draw_font_size(type_base_size(TypeStyle::Caption));
+  const ImVec2 tsz = cf != nullptr ? cf->CalcTextSizeA(font_px, 1000.0f, 0.0f, txt.c_str())
+                                   : ImGui::CalcTextSize(txt.c_str());
+
+  const float dot_r = 4.2f * scale;
+  const float dot_gap = 6.0f * scale;
+  const float dots_w = static_cast<float>(goal) * (dot_r * 2.0f) +
+                       static_cast<float>(std::max(0, goal - 1)) * dot_gap;
+  const float pad_x = 12.0f * scale;
+  return pad_x * 2.0f + dots_w + 10.0f * scale + tsz.x;
+}
+
 bool draw_weekly_rhythm_pill(const core::WeeklyRhythmSummary& rhythm, int& weekly_goal_days) {
   const auto& c = colors();
   const float scale = ImGui::GetStyle().FontScaleDpi;
@@ -188,7 +207,7 @@ HomeDashboardActions draw_home_dashboard(core::UserProfile& profile,
   const auto& c = colors();
   const float scale = ImGui::GetStyle().FontScaleDpi;
   const float avail_w = ImGui::GetContentRegionAvail().x;
-  const float max_w = std::min(940.0f * scale, avail_w);
+  const float max_w = std::min(1040.0f * scale, avail_w);
   const float left_pad = std::max(0.0f, (avail_w - max_w) * 0.5f);
 
   const core::KeySignature weekly_key = core::weekly_key_at(profile.weekly_key.key_index);
@@ -224,27 +243,25 @@ HomeDashboardActions draw_home_dashboard(core::UserProfile& profile,
                             !profile.next_session_bookmark.has_value();
 
   ImGui::SetCursorPosX(ImGui::GetCursorPosX() + left_pad);
+  const float col_left_screen = ImGui::GetCursorScreenPos().x;
+  const float col_right_screen = col_left_screen + max_w;
   ImGui::BeginGroup();
   ImGui::PushItemWidth(max_w);
 
-  // 1. Studio Bench Header + Forgiving Weekly Rhythm
+  // 1. Studio Bench Header + Forgiving Weekly Rhythm (aligned flush to max_w right rail)
   {
-    const float header_start_x = ImGui::GetCursorPosX();
     {
       ScopedFont lt(TypeStyle::LargeTitle);
       ImGui::TextUnformatted("Studio Bench");
     }
-    const float rhythm_est_w = 220.0f * scale;
-    if (max_w >= 540.0f * scale) {
-      ImGui::SameLine(header_start_x + std::max(180.0f * scale, max_w - rhythm_est_w));
+    const float rhythm_w = measure_weekly_rhythm_pill_width(rhythm);
+    if (ImGui::GetItemRectMax().x + 12.0f * scale + rhythm_w <= col_right_screen) {
+      ImGui::SameLine(
+          0.0f, std::max(12.0f * scale, col_right_screen - ImGui::GetItemRectMax().x - rhythm_w));
       ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 4.0f * scale);
-      if (draw_weekly_rhythm_pill(rhythm, profile.preferences.weekly_goal_days)) {
-        actions.profile_dirty = true;
-      }
-    } else {
-      if (draw_weekly_rhythm_pill(rhythm, profile.preferences.weekly_goal_days)) {
-        actions.profile_dirty = true;
-      }
+    }
+    if (draw_weekly_rhythm_pill(rhythm, profile.preferences.weekly_goal_days)) {
+      actions.profile_dirty = true;
     }
     {
       ScopedFont sub(TypeStyle::Subheadline);
@@ -501,8 +518,19 @@ HomeDashboardActions draw_home_dashboard(core::UserProfile& profile,
 
   ImGui::Dummy(ImVec2(0.0f, 14.0f * scale));
 
-  // 3. Adaptive 3-Card Utility Row (Zero fixed-height clipping!)
+  // 3. Adaptive 3-Card Utility Row (exact max_w bounds + equalized non-clipping row height)
   const bool stack_cards = (max_w < 740.0f * scale);
+  static float prev_layout_max_w = 0.0f;
+  static float prev_layout_scale = 0.0f;
+  static float util_row_min_h = 0.0f;
+  static float shelf_row_min_h = 0.0f;
+  if (std::abs(max_w - prev_layout_max_w) > 2.0f || std::abs(scale - prev_layout_scale) > 0.01f) {
+    util_row_min_h = 0.0f;
+    shelf_row_min_h = 0.0f;
+    prev_layout_max_w = max_w;
+    prev_layout_scale = scale;
+  }
+
   const auto due_spots =
       core::due_trouble_spot_indices(profile.trouble_spot_queue, today_epoch_day);
   const std::size_t imported_count = lesson_library != nullptr
@@ -515,8 +543,12 @@ HomeDashboardActions draw_home_dashboard(core::UserProfile& profile,
     }
   }
 
-  auto draw_my_pieces_card = [&]() {
-    begin_card("##bench_util_pieces", ImVec2(0.0f, 0.0f), 16.0f, 14.0f, true, true);
+  auto draw_my_pieces_card = [&](float min_h) -> float {
+    if (!stack_cards && min_h > 0.0f) {
+      ImGui::SetNextWindowSizeConstraints(ImVec2(0.0f, min_h), ImVec2(1e6f, 1e6f));
+    }
+    begin_card("##bench_util_pieces", ImVec2(stack_cards ? max_w : 0.0f, 0.0f), 16.0f, 14.0f, true,
+               true);
     section_kicker("MY PIECES");
     ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
     {
@@ -529,10 +561,11 @@ HomeDashboardActions draw_home_dashboard(core::UserProfile& profile,
     }
     {
       ScopedFont sub(TypeStyle::Subheadline);
-      ImGui::TextColored(c.text_secondary, "%s",
-                         imported_count == 0U
-                             ? "Drop .mxl or .musicxml anywhere to play right away."
-                             : "Your imported repertoire, sliced into playable phrases.");
+      ImGui::PushStyleColor(ImGuiCol_Text, c.text_secondary);
+      ImGui::TextWrapped("%s", imported_count == 0U
+                                   ? "Drop .mxl or .musicxml anywhere to play right away."
+                                   : "Your imported repertoire, sliced into playable phrases.");
+      ImGui::PopStyleColor();
     }
     ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
     if (pill_button("Import .mxl##bench_u_imp", ButtonTone::SoftAccent, IconId::Plus, 30.0f)) {
@@ -543,10 +576,15 @@ HomeDashboardActions draw_home_dashboard(core::UserProfile& profile,
       actions.open_my_pieces = true;
     }
     end_card();
+    return ImGui::GetItemRectSize().y;
   };
 
-  auto draw_focus_spots_card = [&]() {
-    begin_card("##bench_util_spots", ImVec2(0.0f, 0.0f), 16.0f, 14.0f, true, true);
+  auto draw_focus_spots_card = [&](float min_h) -> float {
+    if (!stack_cards && min_h > 0.0f) {
+      ImGui::SetNextWindowSizeConstraints(ImVec2(0.0f, min_h), ImVec2(1e6f, 1e6f));
+    }
+    begin_card("##bench_util_spots", ImVec2(stack_cards ? max_w : 0.0f, 0.0f), 16.0f, 14.0f, true,
+               true);
     section_kicker("FOCUS SPOTS");
     ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
     if (!due_spots.empty()) {
@@ -565,7 +603,9 @@ HomeDashboardActions draw_home_dashboard(core::UserProfile& profile,
       }
       {
         ScopedFont sub(TypeStyle::Subheadline);
-        ImGui::TextColored(c.text_secondary, "%s \xC2\xB7 %s", title.c_str(), bars.c_str());
+        ImGui::PushStyleColor(ImGuiCol_Text, c.text_secondary);
+        ImGui::TextWrapped("%s \xC2\xB7 %s", title.c_str(), bars.c_str());
+        ImGui::PopStyleColor();
       }
       ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
       if (pill_button("Drill Top Spot##bench_u_drill", ButtonTone::SoftAccent, IconId::Repeat,
@@ -583,9 +623,11 @@ HomeDashboardActions draw_home_dashboard(core::UserProfile& profile,
       }
       {
         ScopedFont sub(TypeStyle::Subheadline);
-        ImGui::TextColored(c.text_secondary, "%s",
-                           due_srs > 0U ? "Spaced repertoire recall cards ready when you are."
-                                        : "Trouble bars automatically collect here as you play.");
+        ImGui::PushStyleColor(ImGuiCol_Text, c.text_secondary);
+        ImGui::TextWrapped("%s", due_srs > 0U
+                                     ? "Spaced repertoire recall cards ready when you are."
+                                     : "Trouble bars automatically collect here as you play.");
+        ImGui::PopStyleColor();
       }
       ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
       if (pill_button("Review Queue##bench_u_srs", ButtonTone::Secondary, IconId::Layers, 30.0f)) {
@@ -593,10 +635,15 @@ HomeDashboardActions draw_home_dashboard(core::UserProfile& profile,
       }
     }
     end_card();
+    return ImGui::GetItemRectSize().y;
   };
 
-  auto draw_guided_session_card = [&]() {
-    begin_card("##bench_util_guided", ImVec2(0.0f, 0.0f), 16.0f, 14.0f, true, true);
+  auto draw_guided_session_card = [&](float min_h) -> float {
+    if (!stack_cards && min_h > 0.0f) {
+      ImGui::SetNextWindowSizeConstraints(ImVec2(0.0f, min_h), ImVec2(1e6f, 1e6f));
+    }
+    begin_card("##bench_util_guided", ImVec2(stack_cards ? max_w : 0.0f, 0.0f), 16.0f, 14.0f, true,
+               true);
     section_kicker("GUIDED SESSION");
     ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
     static constexpr std::array<std::string_view, 5> kDurs{"10m", "15m", "30m", "45m", "60m"};
@@ -617,23 +664,31 @@ HomeDashboardActions draw_home_dashboard(core::UserProfile& profile,
       actions.start_autopilot = true;
     }
     end_card();
+    return ImGui::GetItemRectSize().y;
   };
 
   if (stack_cards) {
-    draw_my_pieces_card();
+    (void)draw_my_pieces_card(0.0f);
     ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
-    draw_focus_spots_card();
+    (void)draw_focus_spots_card(0.0f);
     ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
-    draw_guided_session_card();
-  } else if (ImGui::BeginTable("##bench_util_grid", 3, ImGuiTableFlags_SizingStretchSame)) {
-    ImGui::TableNextRow();
-    ImGui::TableSetColumnIndex(0);
-    draw_my_pieces_card();
-    ImGui::TableSetColumnIndex(1);
-    draw_focus_spots_card();
-    ImGui::TableSetColumnIndex(2);
-    draw_guided_session_card();
-    ImGui::EndTable();
+    (void)draw_guided_session_card(0.0f);
+  } else {
+    ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2(6.0f * scale, 0.0f));
+    if (ImGui::BeginTable("##bench_util_grid", 3,
+                          ImGuiTableFlags_SizingStretchSame | ImGuiTableFlags_NoPadOuterX,
+                          ImVec2(max_w, 0.0f))) {
+      ImGui::TableNextRow();
+      ImGui::TableSetColumnIndex(0);
+      const float h0 = draw_my_pieces_card(util_row_min_h);
+      ImGui::TableSetColumnIndex(1);
+      const float h1 = draw_focus_spots_card(util_row_min_h);
+      ImGui::TableSetColumnIndex(2);
+      const float h2 = draw_guided_session_card(util_row_min_h);
+      util_row_min_h = std::max({h0, h1, h2});
+      ImGui::EndTable();
+    }
+    ImGui::PopStyleVar();
   }
 
   // 4. Recent Pieces Shelf (Up to 3 pieces)
@@ -674,13 +729,16 @@ HomeDashboardActions draw_home_dashboard(core::UserProfile& profile,
       section_kicker("CONTINUE LEARNING");
       ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
 
-      auto draw_shelf_card = [&](const core::LessonScore* sc) {
+      auto draw_shelf_card = [&](const core::LessonScore* sc, float min_h) -> float {
         const auto prog_it = profile.lesson_progress.find(sc->meta.id);
         const core::LessonProgress lp =
             (prog_it != profile.lesson_progress.end()) ? prog_it->second : core::LessonProgress{};
         const auto sum = core::summarize_lesson_progress(*sc, lp);
         const std::string cid = std::format("##shelf_{}", sc->meta.id);
-        begin_card(cid.c_str(), ImVec2(0.0f, 0.0f), 14.0f, 12.0f, true,
+        if (!stack_cards && min_h > 0.0f) {
+          ImGui::SetNextWindowSizeConstraints(ImVec2(0.0f, min_h), ImVec2(1e6f, 1e6f));
+        }
+        begin_card(cid.c_str(), ImVec2(stack_cards ? max_w : 0.0f, 0.0f), 14.0f, 12.0f, true,
                    active_lesson != nullptr && sc->meta.id == active_lesson->meta.id);
         status_pill(sc->meta.is_imported ? std::string("My Pieces")
                                          : std::format("Tier {}", sc->meta.tier),
@@ -707,6 +765,7 @@ HomeDashboardActions draw_home_dashboard(core::UserProfile& profile,
           actions.open_lesson_id = sc->meta.id;
         }
         end_card();
+        return ImGui::GetItemRectSize().y;
       };
 
       if (stack_cards) {
@@ -714,16 +773,23 @@ HomeDashboardActions draw_home_dashboard(core::UserProfile& profile,
           if (i > 0U) {
             ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
           }
-          draw_shelf_card(shelf[i]);
+          (void)draw_shelf_card(shelf[i], 0.0f);
         }
-      } else if (ImGui::BeginTable("##bench_shelf_grid", static_cast<int>(shelf.size()),
-                                   ImGuiTableFlags_SizingStretchSame)) {
-        ImGui::TableNextRow();
-        for (std::size_t i = 0; i < shelf.size(); ++i) {
-          ImGui::TableSetColumnIndex(static_cast<int>(i));
-          draw_shelf_card(shelf[i]);
+      } else {
+        ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2(6.0f * scale, 0.0f));
+        if (ImGui::BeginTable("##bench_shelf_grid", static_cast<int>(shelf.size()),
+                              ImGuiTableFlags_SizingStretchSame | ImGuiTableFlags_NoPadOuterX,
+                              ImVec2(max_w, 0.0f))) {
+          ImGui::TableNextRow();
+          float max_sh = 0.0f;
+          for (std::size_t i = 0; i < shelf.size(); ++i) {
+            ImGui::TableSetColumnIndex(static_cast<int>(i));
+            max_sh = std::max(max_sh, draw_shelf_card(shelf[i], shelf_row_min_h));
+          }
+          shelf_row_min_h = max_sh;
+          ImGui::EndTable();
         }
-        ImGui::EndTable();
+        ImGui::PopStyleVar();
       }
     }
   }

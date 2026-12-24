@@ -29,11 +29,12 @@ MyPiecesActions MyPiecesView::draw(const core::LessonLibrary& library,
   const auto& c = colors();
   const float scale = ImGui::GetStyle().FontScaleDpi;
   const float avail_w = ImGui::GetContentRegionAvail().x;
-  const float max_w = std::min(920.0f * scale, avail_w);
+  const float max_w = std::min(1040.0f * scale, avail_w);
   const float left_pad = std::max(0.0f, (avail_w - max_w) * 0.5f);
 
   if (ImGui::BeginChild("##my_pieces_scroll", ImVec2(0.0f, 0.0f))) {
     ImGui::SetCursorPosX(ImGui::GetCursorPosX() + left_pad);
+    const float col_right_screen = ImGui::GetCursorScreenPos().x + max_w;
     ImGui::BeginGroup();
     ImGui::PushItemWidth(max_w);
 
@@ -43,22 +44,23 @@ MyPiecesActions MyPiecesView::draw(const core::LessonLibrary& library,
       ImGui::TextUnformatted("My Pieces");
     }
     const auto imported = library.imported_lessons();
-    const float import_btn_w = 236.0f * scale;
-    const float header_right = ImGui::GetWindowPos().x + left_pad + max_w;
-    if (ImGui::GetItemRectMax().x + 12.0f * scale + import_btn_w <= header_right) {
-      ImGui::SameLine(
-          0.0f, std::max(12.0f * scale, header_right - ImGui::GetItemRectMax().x - import_btn_w));
+    const char* import_top_label = "Import Score (.mxl / .musicxml)";
+    const float import_btn_w = ImGui::CalcTextSize(import_top_label).x + 48.0f * scale;
+    if (ImGui::GetItemRectMax().x + 12.0f * scale + import_btn_w <= col_right_screen) {
+      ImGui::SameLine(0.0f, std::max(12.0f * scale,
+                                     col_right_screen - ImGui::GetItemRectMax().x - import_btn_w));
     }
     if (pill_button("Import Score (.mxl / .musicxml)##mp_import_top", ButtonTone::Primary,
-                    IconId::Plus, 36.0f, 0.0f, true)) {
+                    IconId::Plus, 36.0f, import_btn_w / scale, true)) {
       actions.request_import_dialog = true;
     }
 
     {
       ScopedFont sub(TypeStyle::Body);
-      ImGui::TextColored(c.text_secondary,
-                         "Bring any sheet music in .mxl or .musicxml format — opens straight to "
-                         "playable melody with automatic phrase slicing.");
+      ImGui::PushStyleColor(ImGuiCol_Text, c.text_secondary);
+      ImGui::TextWrapped("Bring any sheet music in .mxl or .musicxml format \xE2\x80\x94 opens "
+                         "straight to playable melody with automatic phrase slicing.");
+      ImGui::PopStyleColor();
     }
 
     ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
@@ -102,12 +104,12 @@ MyPiecesActions MyPiecesView::draw(const core::LessonLibrary& library,
       ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
       {
         ScopedFont bf(TypeStyle::Body);
-        ImGui::TextColored(
-            c.text_secondary,
+        ImGui::PushStyleColor(ImGuiCol_Text, c.text_secondary);
+        ImGui::TextWrapped(
             "Import a Chopin waltz, anime arrangement, or method-book piece in .mxl or .musicxml "
-            "format. Selfano automatically slices long scores into 4–8 bar phrases, detects "
-            "chords, "
-            "and opens directly on Phrase 1 right-hand melody.");
+            "format. Selfano automatically slices long scores into 4\xE2\x80\x93"
+            "8 bar phrases, detects chords, and opens directly on Phrase 1 right-hand melody.");
+        ImGui::PopStyleColor();
       }
       ImGui::Dummy(ImVec2(0.0f, 12.0f * scale));
       if (pill_button("Import your first score##mp_empty_cta", ButtonTone::Primary, IconId::Plus,
