@@ -81,12 +81,15 @@ void validate_staff_events(std::uint32_t bar_number, std::string_view staff_name
                                      bar_number, staff_name, idx));
       }
     } else {
-      if (dur <= 0 || ev.start_tick < 0 || ev.start_tick + dur > measure_ticks) {
+      const std::int64_t end_tick64 =
+          static_cast<std::int64_t>(ev.start_tick) + static_cast<std::int64_t>(dur);
+      if (dur <= 0 || ev.start_tick < 0 || end_tick64 > static_cast<std::int64_t>(measure_ticks)) {
         errors.push_back(
             std::format("Bar {} {} event {} tick span [{}, {}) exceeds measure [0, {})", bar_number,
-                        staff_name, idx, ev.start_tick, ev.start_tick + dur, measure_ticks));
+                        staff_name, idx, ev.start_tick, end_tick64, measure_ticks));
+      } else {
+        voice_spans[ev.voice].emplace_back(ev.start_tick, static_cast<int>(end_tick64));
       }
-      voice_spans[ev.voice].emplace_back(ev.start_tick, ev.start_tick + dur);
 
       if (ev.is_rest && !ev.notes.empty()) {
         errors.push_back(std::format("Bar {} {} rest event {} must have empty notes", bar_number,
@@ -117,21 +120,21 @@ void validate_staff_events(std::uint32_t bar_number, std::string_view staff_name
 
   for (auto& [voice, spans] : voice_spans) {
     std::ranges::sort(spans);
-    int sum = 0;
+    std::int64_t sum = 0;
     int prev_end = 0;
     for (const auto& [s, e] : spans) {
       if (s < prev_end) {
         errors.push_back(std::format("Bar {} {} voice {} has overlapping events", bar_number,
                                      staff_name, voice));
       }
-      sum += (e - s);
+      sum += static_cast<std::int64_t>(e) - static_cast<std::int64_t>(s);
       prev_end = std::max(prev_end, e);
     }
-    if (voice == 0U && sum != measure_ticks) {
+    if (voice == 0U && sum != static_cast<std::int64_t>(measure_ticks)) {
       errors.push_back(std::format("Bar {} {} voice 0 tick sum {} != measure_ticks {}", bar_number,
                                    staff_name, sum, measure_ticks));
     }
-    if (voice > 0U && sum > measure_ticks) {
+    if (voice > 0U && sum > static_cast<std::int64_t>(measure_ticks)) {
       errors.push_back(std::format("Bar {} {} voice {} tick sum {} exceeds measure_ticks {}",
                                    bar_number, staff_name, voice, sum, measure_ticks));
     }
@@ -282,7 +285,8 @@ std::expected<void, std::vector<std::string>> validate_lesson_score(const Lesson
   if (!score.meta.time_signature.is_valid()) {
     errors.emplace_back("LessonMetadata time_signature is invalid");
   }
-  if (score.meta.target_bpm <= 0.0 || score.meta.target_bpm > 300.0) {
+  if (!std::isfinite(score.meta.target_bpm) || score.meta.target_bpm <= 0.0 ||
+      score.meta.target_bpm > 300.0) {
     errors.emplace_back("LessonMetadata target_bpm must be in (0, 300]");
   }
   if (score.measures.empty()) {
@@ -358,7 +362,7 @@ std::expected<void, std::vector<std::string>> validate_lesson_score(const Lesson
         errors.push_back(std::format("Bar {} tempo_change start_tick {} out of [0, {})",
                                      m.bar_number, tc.start_tick, mticks));
       }
-      if (tc.bpm < 20.0 || tc.bpm > 300.0) {
+      if (!std::isfinite(tc.bpm) || tc.bpm < 20.0 || tc.bpm > 300.0) {
         errors.push_back(
             std::format("Bar {} tempo_change bpm {} out of [20, 300]", m.bar_number, tc.bpm));
       }

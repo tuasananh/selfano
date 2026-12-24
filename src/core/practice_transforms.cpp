@@ -122,10 +122,85 @@ struct TimelineEvent {
   int start_tick{0};
   int duration_ticks{480};
   bool is_rest{false};
+  bool is_grace{false};
   std::uint8_t voice{0};
   std::uint8_t articulations{0};
+  RhythmicValue original_duration{};
+  std::optional<TupletRatio> tuplet{};
+  int tick_duration_override{0};
+  bool preserved_original{true};
   std::vector<LessonNote> notes;
 };
+
+[[nodiscard]] std::optional<RhythmicValue> double_rhythmic_value(RhythmicValue rv) noexcept {
+  switch (rv.base) {
+  case NoteBaseDuration::ThirtySecond:
+    rv.base = NoteBaseDuration::Sixteenth;
+    return rv;
+  case NoteBaseDuration::Sixteenth:
+    rv.base = NoteBaseDuration::Eighth;
+    return rv;
+  case NoteBaseDuration::Eighth:
+    rv.base = NoteBaseDuration::Quarter;
+    return rv;
+  case NoteBaseDuration::Quarter:
+    rv.base = NoteBaseDuration::Half;
+    return rv;
+  case NoteBaseDuration::Half:
+    rv.base = NoteBaseDuration::Whole;
+    return rv;
+  case NoteBaseDuration::Whole:
+    return std::nullopt;
+  }
+  return std::nullopt;
+}
+
+void emit_timeline_event(std::vector<LessonEvent>& out, const TimelineEvent& te, int start_tick,
+                         int scale) {
+  if (te.is_grace) {
+    LessonEvent ev{};
+    ev.start_tick = start_tick;
+    ev.duration = te.original_duration;
+    ev.is_rest = false;
+    ev.is_grace = true;
+    ev.voice = te.voice;
+    ev.articulations = te.articulations;
+    ev.notes = te.notes;
+    out.push_back(std::move(ev));
+    return;
+  }
+  if (te.preserved_original && (te.tuplet.has_value() || te.tick_duration_override > 0)) {
+    LessonEvent ev{};
+    ev.start_tick = start_tick;
+    ev.is_rest = te.is_rest;
+    ev.voice = te.voice;
+    ev.articulations = te.articulations;
+    ev.notes = te.notes;
+    ev.tuplet = te.tuplet;
+    if (scale == 1) {
+      ev.duration = te.original_duration;
+      ev.tick_duration_override = te.tick_duration_override;
+      out.push_back(std::move(ev));
+      return;
+    }
+    if (scale == 2) {
+      if (const auto doubled = double_rhythmic_value(te.original_duration); doubled.has_value()) {
+        ev.duration = *doubled;
+        if (te.tick_duration_override > 0) {
+          ev.tick_duration_override = te.tick_duration_override * 2;
+        }
+        out.push_back(std::move(ev));
+        return;
+      }
+      ev.duration = te.original_duration;
+      ev.tick_duration_override = te.duration_ticks;
+      out.push_back(std::move(ev));
+      return;
+    }
+  }
+  emit_split_event(out, start_tick, te.duration_ticks, te.is_rest, te.voice, te.articulations,
+                   te.notes);
+}
 
 [[nodiscard]] std::vector<TimelineEvent>
 transform_dotted_voice(std::span<const LessonEvent> voice_events, int scale, bool long_short) {
@@ -134,23 +209,35 @@ transform_dotted_voice(std::span<const LessonEvent> voice_events, int scale, boo
   for (const auto& ev : voice_events) {
     out.push_back(TimelineEvent{
         .start_tick = ev.start_tick * scale,
-        .duration_ticks = ev.event_ticks() * scale,
+        .duration_ticks = ev.is_grace ? 0 : (ev.event_ticks() * scale),
         .is_rest = ev.is_rest,
+        .is_grace = ev.is_grace,
         .voice = ev.voice,
         .articulations = ev.articulations,
+        .original_duration = ev.duration,
+        .tuplet = ev.tuplet,
+        .tick_duration_override = ev.tick_duration_override,
+        .preserved_original = true,
         .notes = ev.notes,
     });
   }
   std::ranges::sort(out, [](const TimelineEvent& a, const TimelineEvent& b) {
-    return a.start_tick < b.start_tick;
+    if (a.start_tick != b.start_tick) {
+      return a.start_tick < b.start_tick;
+    }
+    return (a.is_grace ? 0 : 1) < (b.is_grace ? 0 : 1);
   });
+
+  auto can_dot_event = [](const TimelineEvent& te) noexcept {
+    return !te.is_rest && !te.is_grace && !te.tuplet.has_value() && te.tick_duration_override <= 0;
+  };
 
   const int target_pair_dur = (scale == 2) ? 240 : 240; // 16th*2 = 240, 8th*1 = 240
   bool altered = false;
   for (std::size_t i = 0; i + 1U < out.size();) {
     auto& a = out[i];
     auto& b = out[i + 1U];
-    if (!a.is_rest && !b.is_rest && a.duration_ticks == target_pair_dur &&
+    if (can_dot_event(a) && can_dot_event(b) && a.duration_ticks == target_pair_dur &&
         b.duration_ticks == target_pair_dur && a.start_tick + a.duration_ticks == b.start_tick) {
       const int long_dur = (target_pair_dur * 3) / 2;
       const int short_dur = target_pair_dur / 2;
@@ -163,6 +250,8 @@ transform_dotted_voice(std::span<const LessonEvent> voice_events, int scale, boo
         b.start_tick = a.start_tick + short_dur;
         b.duration_ticks = long_dur;
       }
+      a.preserved_original = false;
+      b.preserved_original = false;
       altered = true;
       i += 2U;
     } else {
@@ -175,8 +264,8 @@ transform_dotted_voice(std::span<const LessonEvent> voice_events, int scale, boo
     for (std::size_t i = 0; i + 1U < out.size();) {
       auto& a = out[i];
       auto& b = out[i + 1U];
-      if (!a.is_rest && !b.is_rest && a.duration_ticks == 480 && b.duration_ticks == 480 &&
-          a.start_tick + 480 == b.start_tick) {
+      if (can_dot_event(a) && can_dot_event(b) && a.duration_ticks == 480 &&
+          b.duration_ticks == 480 && a.start_tick + 480 == b.start_tick) {
         if (long_short) {
           a.duration_ticks = 720;
           b.start_tick = a.start_tick + 720;
@@ -186,6 +275,8 @@ transform_dotted_voice(std::span<const LessonEvent> voice_events, int scale, boo
           b.start_tick = a.start_tick + 240;
           b.duration_ticks = 720;
         }
+        a.preserved_original = false;
+        b.preserved_original = false;
         i += 2U;
       } else {
         ++i;
@@ -195,8 +286,8 @@ transform_dotted_voice(std::span<const LessonEvent> voice_events, int scale, boo
     for (std::size_t i = 0; i + 1U < out.size();) {
       auto& a = out[i];
       auto& b = out[i + 1U];
-      if (!a.is_rest && !b.is_rest && a.duration_ticks == 480 && b.duration_ticks == 480 &&
-          a.start_tick + 480 == b.start_tick) {
+      if (can_dot_event(a) && can_dot_event(b) && a.duration_ticks == 480 &&
+          b.duration_ticks == 480 && a.start_tick + 480 == b.start_tick) {
         if (long_short) {
           a.duration_ticks = 720;
           b.start_tick = a.start_tick + 720;
@@ -206,6 +297,8 @@ transform_dotted_voice(std::span<const LessonEvent> voice_events, int scale, boo
           b.start_tick = a.start_tick + 240;
           b.duration_ticks = 720;
         }
+        a.preserved_original = false;
+        b.preserved_original = false;
         i += 2U;
       } else {
         ++i;
@@ -221,22 +314,29 @@ void split_timeline_into_bars(std::span<const TimelineEvent> events, int mticks,
   for (const auto& te : events) {
     const int s = te.start_tick;
     const int e = te.start_tick + te.duration_ticks;
+    if (te.is_grace) {
+      if (s < mticks) {
+        emit_timeline_event(bar0_out, te, s, 2);
+      } else {
+        emit_timeline_event(bar1_out, te, s - mticks, 2);
+      }
+      continue;
+    }
     if (e <= mticks) {
-      emit_split_event(bar0_out, s, te.duration_ticks, te.is_rest, te.voice, te.articulations,
-                       te.notes);
+      emit_timeline_event(bar0_out, te, s, 2);
     } else if (s >= mticks) {
-      emit_split_event(bar1_out, s - mticks, te.duration_ticks, te.is_rest, te.voice,
-                       te.articulations, te.notes);
+      emit_timeline_event(bar1_out, te, s - mticks, 2);
     } else {
       const int left_dur = mticks - s;
       const int right_dur = e - mticks;
+      const std::size_t bar1_first_idx = bar1_out.size();
       emit_split_event(bar0_out, s, left_dur, te.is_rest, te.voice, te.articulations, te.notes);
       emit_split_event(bar1_out, 0, right_dur, te.is_rest, te.voice, te.articulations, te.notes);
-      if (!te.is_rest && !bar0_out.empty() && !bar1_out.empty()) {
+      if (!te.is_rest && !bar0_out.empty() && bar1_first_idx < bar1_out.size()) {
         for (auto& n : bar0_out.back().notes) {
           n.tie_start = true;
         }
-        for (auto& n : bar1_out.back().notes) {
+        for (auto& n : bar1_out[bar1_first_idx].notes) {
           n.tie_stop = true;
         }
       }
@@ -259,16 +359,36 @@ void split_timeline_into_bars(std::span<const TimelineEvent> events, int mticks,
 
     auto has_adjacent_16ths = [](std::span<const LessonEvent> evs) noexcept {
       for (std::size_t i = 0; i + 1U < evs.size(); ++i) {
-        if (!evs[i].is_rest && !evs[i + 1U].is_rest && evs[i].voice == evs[i + 1U].voice &&
+        if (!evs[i].is_rest && !evs[i + 1U].is_rest && !evs[i].is_grace && !evs[i + 1U].is_grace &&
+            !evs[i].tuplet.has_value() && !evs[i + 1U].tuplet.has_value() &&
+            evs[i].tick_duration_override <= 0 && evs[i + 1U].tick_duration_override <= 0 &&
+            evs[i].voice == evs[i + 1U].voice &&
             evs[i].duration.base == NoteBaseDuration::Sixteenth &&
-            evs[i + 1U].duration.base == NoteBaseDuration::Sixteenth) {
+            evs[i + 1U].duration.base == NoteBaseDuration::Sixteenth &&
+            evs[i].event_ticks() == 120 && evs[i + 1U].event_ticks() == 120) {
           return true;
         }
       }
       return false;
     };
 
-    const bool need_2x = has_adjacent_16ths(m.treble_events) || has_adjacent_16ths(m.bass_events);
+    auto has_nonbinary_crossing_midbar = [&](std::span<const LessonEvent> evs) noexcept {
+      for (const auto& ev : evs) {
+        if (!ev.is_grace && (ev.tuplet.has_value() || ev.tick_duration_override > 0)) {
+          const int s2 = ev.start_tick * 2;
+          const int e2 = (ev.start_tick + ev.event_ticks()) * 2;
+          if (s2 < mticks && e2 > mticks) {
+            return true;
+          }
+        }
+      }
+      return false;
+    };
+
+    const bool need_2x =
+        (has_adjacent_16ths(m.treble_events) || has_adjacent_16ths(m.bass_events)) &&
+        !has_nonbinary_crossing_midbar(m.treble_events) &&
+        !has_nonbinary_crossing_midbar(m.bass_events);
     const int scale = need_2x ? 2 : 1;
 
     auto process_staff = [&](std::span<const LessonEvent> evs, std::vector<LessonEvent>& out0,
@@ -282,8 +402,7 @@ void split_timeline_into_bars(std::span<const TimelineEvent> events, int mticks,
         const auto tl = transform_dotted_voice(vevs, scale, long_short);
         if (scale == 1) {
           for (const auto& te : tl) {
-            emit_split_event(out0, te.start_tick, te.duration_ticks, te.is_rest, te.voice,
-                             te.articulations, te.notes);
+            emit_timeline_event(out0, te, te.start_tick, 1);
           }
         } else if (out1 != nullptr) {
           split_timeline_into_bars(tl, mticks, out0, *out1);

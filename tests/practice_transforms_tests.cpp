@@ -157,3 +157,70 @@ TEST_CASE("HandBlocking collapses broken patterns into ergonomic chord blocks",
     CHECK(found_blocked_chord);
   }
 }
+
+TEST_CASE("PracticeTransform dotted regressions: barline tie_stop and tuplet lessons",
+          "[practice_transforms][regression]") {
+  SECTION("Barline-crossing note splitting into >=2 sub-events sets tie_stop on tick-0 event") {
+    auto make_n = [](NoteLetter l, int oct) {
+      const SpelledNote sp{.letter = l, .accidental = Accidental::Natural, .octave = oct};
+      return LessonNote{.spelled = sp, .midi = to_midi(sp).value()};
+    };
+
+    LessonScore score{};
+    score.meta.id = "reg_barline_tie";
+    score.meta.title = "Barline Tie";
+    score.meta.key = KeySignature{.fifths = 0, .mode = Mode::Major};
+    score.meta.time_signature = TimeSignature{.numerator = 4, .denominator = 4};
+    score.meta.target_bpm = 90.0;
+
+    // Treble: dotted-eighth rest (360) + dotted-half note (1440) + sixteenth rest (120) = 1920.
+    // Bass: 16 sixteenth notes to trigger 2x grid scaling.
+    // Under scale=2, treble note spans [720, 3600): bar 0 gets [720, 1920) (1200 ticks),
+    // bar 1 gets [0, 1680) -> splits into dotted-half (1440) at tick 0 + eighth (240) at tick 1440.
+    LessonMeasure m{};
+    m.bar_number = 1;
+    m.treble_events = {
+        {.start_tick = 0,
+         .duration = {.base = NoteBaseDuration::Eighth, .dotted = true, .dots = 1},
+         .is_rest = true,
+         .notes = {}},
+        {.start_tick = 360,
+         .duration = {.base = NoteBaseDuration::Half, .dotted = true, .dots = 1},
+         .is_rest = false,
+         .notes = {make_n(NoteLetter::E, 5)}},
+        {.start_tick = 1800,
+         .duration = {.base = NoteBaseDuration::Sixteenth},
+         .is_rest = true,
+         .notes = {}},
+    };
+    for (int i = 0; i < 16; ++i) {
+      m.bass_events.push_back(LessonEvent{
+          .start_tick = i * 120,
+          .duration = {.base = NoteBaseDuration::Sixteenth},
+          .is_rest = false,
+          .notes = {make_n(NoteLetter::C, 3)},
+      });
+    }
+    score.measures = {m};
+    REQUIRE(validate_lesson_score(score).has_value());
+
+    const auto tx = apply_practice_transform(score.measures, score.meta.time_signature,
+                                             PracticeTransform::DottedLongShort);
+    REQUIRE(tx.measures.size() == 2U);
+    REQUIRE(tx.measures[1].treble_events.size() >= 2U);
+    REQUIRE(tx.measures[1].treble_events[0].start_tick == 0);
+    REQUIRE(tx.measures[1].treble_events[0].notes[0].tie_stop);
+    require_valid_transformed_score(score, tx);
+  }
+
+  SECTION("Dotted transforms preserve tuplets and pass validation on t9_01 and t8_03") {
+    for (const auto id : {"t9_01", "t8_03"}) {
+      const LessonScore score = load_built_in(id);
+      for (const auto mode :
+           {PracticeTransform::DottedLongShort, PracticeTransform::DottedShortLong}) {
+        const auto tx = apply_practice_transform(score.measures, score.meta.time_signature, mode);
+        require_valid_transformed_score(score, tx);
+      }
+    }
+  }
+}

@@ -734,3 +734,38 @@ TEST_CASE("analyze_reach_piece distinguishes accessible pieces from ambitious Re
   REQUIRE(reach.suggested_bridge_lesson_id == "t5_04");
   REQUIRE(reach.coach_note.find("Reach Piece") != std::string::npos);
 }
+
+TEST_CASE("validate_lesson_score rejects signed start_tick overflow and NaN tempos",
+          "[lesson_score][regression]") {
+  LessonScore score = make_valid_two_bar_score();
+
+  SECTION("INT_MAX start_tick cannot wrap around measure bounds") {
+    auto bad = score;
+    bad.measures.resize(1);
+    bad.measures[0].treble_events.resize(1);
+    bad.measures[0].treble_events[0].start_tick = std::numeric_limits<int>::max();
+    bad.measures[0].treble_events[0].duration = {.base = NoteBaseDuration::Whole};
+    for (auto& n : bad.measures[0].treble_events[0].notes) {
+      n.tie_start = false;
+      n.tie_stop = false;
+    }
+    for (auto& ev : bad.measures[0].bass_events) {
+      for (auto& n : ev.notes) {
+        n.tie_start = false;
+        n.tie_stop = false;
+      }
+    }
+    REQUIRE_FALSE(validate_lesson_score(bad).has_value());
+  }
+
+  SECTION("NaN target_bpm and NaN tempo_change are rejected") {
+    auto bad_bpm = score;
+    bad_bpm.meta.target_bpm = std::numeric_limits<double>::quiet_NaN();
+    REQUIRE_FALSE(validate_lesson_score(bad_bpm).has_value());
+
+    auto bad_tc = score;
+    bad_tc.measures[0].tempo_changes.push_back(
+        TempoEvent{.start_tick = 0, .bpm = std::numeric_limits<double>::quiet_NaN()});
+    REQUIRE_FALSE(validate_lesson_score(bad_tc).has_value());
+  }
+}

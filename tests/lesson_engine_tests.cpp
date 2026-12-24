@@ -2183,3 +2183,188 @@ TEST_CASE("Phase 40: LessonEngine interleaves A/B trouble spots every 2 clean lo
   engine.set_interleave_bar_ranges(std::nullopt);
   REQUIRE_FALSE(engine.config().interleave_bar_ranges.has_value());
 }
+
+TEST_CASE("LessonEngine regressions: interleave accomp, Rubato loop reset, ChordSkeleton carry",
+          "[lesson_engine][regression]") {
+  auto make_n = [](NoteLetter l, int oct) {
+    const SpelledNote sp{.letter = l, .accidental = Accidental::Natural, .octave = oct};
+    return LessonNote{.spelled = sp, .midi = to_midi(sp).value()};
+  };
+
+  SECTION("A/B interleave in SteadyPulse rebuilds scheduled accompaniment notes for Spot B") {
+    LessonScore score{};
+    score.meta.id = "reg_interleave_accomp";
+    score.meta.title = "Interleave Accomp";
+    score.meta.key = KeySignature{.fifths = 0, .mode = Mode::Major};
+    score.meta.time_signature = TimeSignature{.numerator = 4, .denominator = 4};
+    score.meta.target_bpm = 120.0;
+
+    // Bar 0 (Spot A): RH C5 whole, LH E3 (52) whole
+    // Bar 1 (Spot B): RH D5 whole, LH G3 (55) whole
+    LessonMeasure m0{};
+    m0.bar_number = 1;
+    m0.treble_events = {{.start_tick = 0,
+                         .duration = {.base = NoteBaseDuration::Whole},
+                         .notes = {make_n(NoteLetter::C, 5)}}};
+    m0.bass_events = {{.start_tick = 0,
+                       .duration = {.base = NoteBaseDuration::Whole},
+                       .notes = {make_n(NoteLetter::E, 3)}}};
+
+    LessonMeasure m1{};
+    m1.bar_number = 2;
+    m1.treble_events = {{.start_tick = 0,
+                         .duration = {.base = NoteBaseDuration::Whole},
+                         .notes = {make_n(NoteLetter::D, 5)}}};
+    m1.bass_events = {{.start_tick = 0,
+                       .duration = {.base = NoteBaseDuration::Whole},
+                       .notes = {make_n(NoteLetter::G, 3)}}};
+    score.measures = {m0, m1};
+    score.phrases = {LessonPhrase{.label = "Full", .start_bar = 0, .end_bar = 1}};
+
+    LessonEngine engine;
+    LessonConfig cfg{};
+    cfg.practice_mode = LessonPracticeMode::SteadyPulse;
+    cfg.hand_mode = LessonHandMode::RightHand;
+    cfg.tempo_step = TempoLadderStep::Target100;
+    cfg.play_other_hand_accomp = true;
+    engine.load_score(score, cfg);
+    engine.set_interleave_bar_ranges(std::pair{std::pair<std::size_t, std::size_t>{0U, 0U},
+                                               std::pair<std::size_t, std::size_t>{1U, 1U}});
+
+    (void)engine.start();
+    while (engine.playback_state() == LessonPlaybackState::CountIn) {
+      (void)engine.update(100.0);
+    }
+
+    auto complete_spot_a_pass = [&]() {
+      REQUIRE(engine.submit_played_notes(std::array<MidiPitch, 1>{72U}).matched);
+      LessonTickResult last{};
+      for (int i = 0; i < 40; ++i) {
+        last = engine.update(100.0);
+        if (last.phrase_completed) {
+          break;
+        }
+      }
+      return last;
+    };
+
+    // Pass 1 clean -> stays on Spot A
+    (void)complete_spot_a_pass();
+    REQUIRE(engine.active_interleave_slot() == 0);
+
+    // Pass 2 clean -> switches to Spot B and emits Spot B's bass note (G3 = 55), not E3 (52)
+    const auto switch_res = complete_spot_a_pass();
+    REQUIRE(engine.active_interleave_slot() == 1);
+    bool saw_g3 = false;
+    bool saw_e3 = false;
+    for (const auto& pn : switch_res.playback_notes) {
+      if (pn.midi == 55U) {
+        saw_g3 = true;
+      }
+      if (pn.midi == 52U) {
+        saw_e3 = true;
+      }
+    }
+    REQUIRE(saw_g3);
+    REQUIRE_FALSE(saw_e3);
+  }
+
+  SECTION("RubatoFollow loop resets elapsed_ticks and emits accompaniment on loop 2+") {
+    LessonScore score{};
+    score.meta.id = "reg_rubato_loop";
+    score.meta.title = "Rubato Loop";
+    score.meta.key = KeySignature{.fifths = 0, .mode = Mode::Major};
+    score.meta.time_signature = TimeSignature{.numerator = 4, .denominator = 4};
+    score.meta.target_bpm = 120.0;
+
+    LessonMeasure m0{};
+    m0.bar_number = 1;
+    m0.treble_events = {
+        {.start_tick = 0,
+         .duration = {.base = NoteBaseDuration::Half},
+         .notes = {make_n(NoteLetter::C, 5)}},
+        {.start_tick = 960,
+         .duration = {.base = NoteBaseDuration::Half},
+         .notes = {make_n(NoteLetter::E, 5)}},
+    };
+    m0.bass_events = {
+        {.start_tick = 0,
+         .duration = {.base = NoteBaseDuration::Half},
+         .notes = {make_n(NoteLetter::C, 3)}},
+        {.start_tick = 960,
+         .duration = {.base = NoteBaseDuration::Half},
+         .notes = {make_n(NoteLetter::G, 3)}},
+    };
+    score.measures = {m0};
+    score.phrases = {LessonPhrase{.label = "Full", .start_bar = 0, .end_bar = 0}};
+
+    LessonEngine engine;
+    LessonConfig cfg{};
+    cfg.practice_mode = LessonPracticeMode::RubatoFollow;
+    cfg.hand_mode = LessonHandMode::RightHand;
+    cfg.tempo_step = TempoLadderStep::Target100;
+    cfg.loop_phrase = true;
+    cfg.play_other_hand_accomp = true;
+    engine.load_score(score, cfg);
+
+    (void)engine.start();
+    // Loop 1
+    REQUIRE(engine.submit_played_notes(std::array<MidiPitch, 1>{72U}).matched);
+    (void)engine.update(100.0);
+    const auto end1 = engine.submit_played_notes(std::array<MidiPitch, 1>{76U});
+    REQUIRE(end1.phrase_completed);
+
+    // Loop 2 should emit beat 0 accompaniment (C3 = 48) and beat 2 accompaniment (G3 = 55)
+    std::vector<MidiPitch> loop2_notes;
+    auto collect = [&](const LessonTickResult& tr) {
+      for (const auto& n : tr.playback_notes) {
+        loop2_notes.push_back(n.midi);
+      }
+    };
+    collect(engine.update(10.0));
+    REQUIRE(engine.submit_played_notes(std::array<MidiPitch, 1>{72U}).matched);
+    collect(engine.update(1000.0));
+    REQUIRE(engine.submit_played_notes(std::array<MidiPitch, 1>{76U}).matched);
+    collect(engine.update(10.0));
+
+    REQUIRE(std::ranges::find(loop2_notes, 48U) != loop2_notes.end());
+    REQUIRE(std::ranges::find(loop2_notes, 55U) != loop2_notes.end());
+  }
+
+  SECTION("ChordSkeleton generates targets for bars that carry forward harmony from earlier bars") {
+    LessonScore score{};
+    score.meta.id = "reg_skeleton_carry";
+    score.meta.title = "Skeleton Carry";
+    score.meta.key = KeySignature{.fifths = 0, .mode = Mode::Major};
+    score.meta.time_signature = TimeSignature{.numerator = 4, .denominator = 4};
+    score.meta.target_bpm = 80.0;
+
+    LessonMeasure m0{};
+    m0.bar_number = 1;
+    m0.treble_events = {{.start_tick = 0,
+                         .duration = {.base = NoteBaseDuration::Whole},
+                         .notes = {make_n(NoteLetter::C, 5)}}};
+    m0.bass_events = {{.start_tick = 0,
+                       .duration = {.base = NoteBaseDuration::Whole},
+                       .notes = {make_n(NoteLetter::C, 3)}}};
+    m0.harmony = {HarmonicAnnotation{.start_tick = 0, .chord_symbol = "C", .roman_numeral = "I"}};
+
+    LessonMeasure m1 = m0;
+    m1.bar_number = 2;
+    m1.harmony.clear(); // Inherits C major chord from bar 0
+
+    score.measures = {m0, m1};
+    score.phrases = {LessonPhrase{.label = "Full", .start_bar = 0, .end_bar = 1}};
+
+    LessonEngine engine;
+    LessonConfig cfg{};
+    cfg.practice_mode = LessonPracticeMode::ChordSkeleton;
+    cfg.hand_mode = LessonHandMode::HandsTogether;
+    engine.load_score(score, cfg);
+
+    REQUIRE(engine.targets().size() == 2U);
+    REQUIRE(engine.targets()[0].bar_index == 0U);
+    REQUIRE(engine.targets()[1].bar_index == 1U);
+    REQUIRE_FALSE(engine.targets()[1].expected_midi.empty());
+  }
+}

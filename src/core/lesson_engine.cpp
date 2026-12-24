@@ -367,12 +367,24 @@ void build_slice_targets(std::span<const LessonMeasure> practice_measures,
                          std::vector<LessonTarget>& out_targets, int& out_total_ticks) {
   int acc_ticks = 0;
   DynamicLevel running_dyn = DynamicLevel::MF;
+  std::optional<ChordSymbol> last_skeleton_chord;
   for (std::size_t b = 0; b < slice_start_bar; ++b) {
     int last_t = -1;
     for (const auto& d : practice_measures[b].dynamics) {
       if (d.start_tick >= last_t) {
         last_t = d.start_tick;
         running_dyn = d.level;
+      }
+    }
+    if (config.practice_mode == LessonPracticeMode::ChordSkeleton &&
+        !practice_measures[b].harmony.empty()) {
+      std::vector<HarmonicAnnotation> prev_ha = practice_measures[b].harmony;
+      std::ranges::sort(prev_ha,
+                        [](const auto& a, const auto& c) { return a.start_tick < c.start_tick; });
+      for (const auto& ha : prev_ha) {
+        if (const auto parsed = parse_chord_symbol(ha.chord_symbol); parsed.has_value()) {
+          last_skeleton_chord = *parsed;
+        }
       }
     }
   }
@@ -387,21 +399,17 @@ void build_slice_targets(std::span<const LessonMeasure> practice_measures,
       std::ranges::sort(sorted_ha,
                         [](const auto& a, const auto& c) { return a.start_tick < c.start_tick; });
       const auto& sk_m = skeleton_measures[b];
-      for (const auto& ha : sorted_ha) {
-        const auto parsed = parse_chord_symbol(ha.chord_symbol);
-        if (!parsed.has_value()) {
-          continue;
-        }
+      auto emit_skeleton_target = [&](int tick_in_bar, const ChordSymbol& parsed_chord) {
         LessonTarget target{};
         target.bar_index = b;
-        target.tick_in_bar = ha.start_tick;
-        target.global_tick = acc_ticks + ha.start_tick;
-        target.pitch_class_mask = parsed->pitch_class_mask;
+        target.tick_in_bar = tick_in_bar;
+        target.global_tick = acc_ticks + tick_in_bar;
+        target.pitch_class_mask = parsed_chord.pitch_class_mask;
         target.pitch_class_match = true;
         if (config.hand_mode == LessonHandMode::LeftHand ||
             config.hand_mode == LessonHandMode::HandsTogether) {
           for (const auto& ev : sk_m.bass_events) {
-            if (!ev.is_rest && ev.start_tick == ha.start_tick) {
+            if (!ev.is_rest && ev.start_tick == tick_in_bar) {
               for (const auto& n : ev.notes) {
                 target.expected_midi.push_back(n.midi);
                 target.expected_spelled.push_back(n.spelled);
@@ -413,7 +421,7 @@ void build_slice_targets(std::span<const LessonMeasure> practice_measures,
         if (config.hand_mode == LessonHandMode::RightHand ||
             config.hand_mode == LessonHandMode::HandsTogether) {
           for (const auto& ev : sk_m.treble_events) {
-            if (!ev.is_rest && ev.start_tick == ha.start_tick) {
+            if (!ev.is_rest && ev.start_tick == tick_in_bar) {
               for (const auto& n : ev.notes) {
                 target.expected_midi.push_back(n.midi);
                 target.expected_spelled.push_back(n.spelled);
@@ -426,6 +434,19 @@ void build_slice_targets(std::span<const LessonMeasure> practice_measures,
         target.bass_midi = normalize_midi_set(target.bass_midi);
         target.expected_midi = normalize_midi_set(target.expected_midi);
         out_targets.push_back(std::move(target));
+      };
+
+      if (sorted_ha.empty() && last_skeleton_chord.has_value()) {
+        emit_skeleton_target(0, *last_skeleton_chord);
+      } else {
+        for (const auto& ha : sorted_ha) {
+          const auto parsed = parse_chord_symbol(ha.chord_symbol);
+          if (!parsed.has_value()) {
+            continue;
+          }
+          last_skeleton_chord = *parsed;
+          emit_skeleton_target(ha.start_tick, *parsed);
+        }
       }
     } else {
       const auto& lm = practice_measures[b];
@@ -1539,6 +1560,14 @@ LessonTickResult LessonEngine::update(double dt_ms) {
                                            : config_.interleave_bar_ranges->second;
             clamp_custom_bar_range();
             rebuild_slice_and_targets();
+            if (config_.play_other_hand_accomp &&
+                config_.hand_mode != LessonHandMode::HandsTogether) {
+              scheduled_playback_notes_ =
+                  build_slice_tick_notes(config_.hand_mode == LessonHandMode::LeftHand,
+                                         config_.hand_mode == LessonHandMode::RightHand, 66, 64);
+            } else {
+              scheduled_playback_notes_.clear();
+            }
             switched_interleave = true;
           }
         } else {
@@ -2010,7 +2039,22 @@ LessonEngine::submit_played_notes(std::span<const MidiPitch> played_midi,
                                              : config_.interleave_bar_ranges->second;
               clamp_custom_bar_range();
               rebuild_slice_and_targets();
+              if (config_.play_other_hand_accomp &&
+                  config_.hand_mode != LessonHandMode::HandsTogether) {
+                scheduled_playback_notes_ =
+                    build_slice_tick_notes(config_.hand_mode == LessonHandMode::LeftHand,
+                                           config_.hand_mode == LessonHandMode::RightHand, 66, 64);
+              } else {
+                scheduled_playback_notes_.clear();
+              }
               active_target_index_ = 0;
+              elapsed_ticks_ = 0.0;
+              rubato_last_hit_tick_.reset();
+              rubato_since_last_hit_ms_ = 0.0;
+              next_playback_note_idx_ = 0;
+              active_sustained_.clear();
+              next_pedal_check_idx_ = 0;
+              last_pedal_up_tick_ = damper_pedal_down_ ? -1e9 : 0.0;
               return res;
             }
           } else {
@@ -2018,6 +2062,13 @@ LessonEngine::submit_played_notes(std::span<const MidiPitch> played_midi,
           }
         }
         active_target_index_ = 0;
+        elapsed_ticks_ = 0.0;
+        rubato_last_hit_tick_.reset();
+        rubato_since_last_hit_ms_ = 0.0;
+        next_playback_note_idx_ = 0;
+        active_sustained_.clear();
+        next_pedal_check_idx_ = 0;
+        last_pedal_up_tick_ = damper_pedal_down_ ? -1e9 : 0.0;
         for (auto& t : targets_) {
           t.status = LessonTargetStatus::Pending;
           t.played_midi.clear();
@@ -2121,10 +2172,14 @@ std::vector<LessonPlaybackNote> LessonEngine::build_demo_playback() const {
         const double host_start_ms = bar_start_ms + tick_to_bar_ms(ev->start_tick);
         const double ev_start_ms =
             ev->is_grace ? std::max(0.0, host_start_ms - 65.0) : host_start_ms;
+        const int ev_end_tick = static_cast<int>(
+            std::clamp<std::int64_t>(static_cast<std::int64_t>(ev->start_tick) +
+                                         static_cast<std::int64_t>(ev->event_ticks()),
+                                     0, eff_mticks));
         const double raw_dur_ms =
-            ev->is_grace ? 65.0
-                         : std::max(0.0, tick_to_bar_ms(ev->start_tick + ev->event_ticks()) -
-                                             tick_to_bar_ms(ev->start_tick));
+            ev->is_grace
+                ? 65.0
+                : std::max(0.0, tick_to_bar_ms(ev_end_tick) - tick_to_bar_ms(ev->start_tick));
         const double gated_dur_ms =
             ev->is_grace ? 65.0 : std::max(40.0, raw_dur_ms * shape.gate_scale);
         std::vector<LessonNote> notes = ev->notes;
