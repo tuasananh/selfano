@@ -40,6 +40,7 @@ struct DailyStep {
 
   Step1Focus step1_focus{Step1Focus::KeyWarmUp};
   std::string target_lesson_id{};
+  std::string due_technique_checkpoint_id{};
   std::size_t key_index{0};
   std::string key_name{};
   bool quick_one_octave_warmup{false};

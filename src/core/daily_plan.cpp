@@ -3,6 +3,7 @@
 #include "core/journey_summary.hpp"
 #include "core/key_signature.hpp"
 #include "core/lesson_engine.hpp"
+#include "core/technique_checkpoints.hpp"
 #include "core/weekly_key.hpp"
 
 #include <algorithm>
@@ -126,6 +127,10 @@ DailyPlan build_daily_plan(const UserProfile& profile, const LessonLibrary& libr
   s1.key_name = key_name;
   s1.quick_one_octave_warmup = is_15;
   s1.estimated_minutes = is_15 ? 2 : (is_45 ? 6 : 4);
+  if (const auto* due_cp = next_due_technique_checkpoint(profile, journey.current_course_tier);
+      due_cp != nullptr) {
+    s1.due_technique_checkpoint_id = due_cp->id_str;
+  }
   if (!profile.onboarding.pinned_refresher_ids.empty()) {
     s1.step1_focus = Step1Focus::PinnedRefresher;
     s1.target_lesson_id = profile.onboarding.pinned_refresher_ids.front();
