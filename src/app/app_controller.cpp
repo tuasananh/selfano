@@ -935,13 +935,20 @@ void AppController::poll_sdl_events(double now_ms) {
       }
       const bool has_shortcut_mod =
           (event.key.mod & (SDL_KMOD_CTRL | SDL_KMOD_ALT | SDL_KMOD_GUI)) != 0;
+      const bool shift_held = (event.key.mod & SDL_KMOD_SHIFT) != 0;
       if (!io.WantTextInput && !has_shortcut_mod) {
+        bool handled_lesson_shortcut = false;
         if (!event.key.repeat) {
-          if (event.key.key == SDLK_Z) {
-            qwerty_mapper_.shift_octave(-1);
-          } else if (event.key.key == SDLK_X) {
-            qwerty_mapper_.shift_octave(+1);
-          } else if (event.key.key == SDLK_SPACE) {
+          const bool in_lesson_practice =
+              (active_practice_stage() == core::AutopilotStage::Stage3Lessons &&
+               lesson_view_.active_tab() == ui::LessonViewTab::Practice);
+          // Avoid stealing QWERTY piano letter keys (A/W/D/L) while virtual keyboard is active
+          // without hardware MIDI; allow them directly with hardware MIDI / hidden dock or Shift.
+          const bool qwerty_piano_active = show_piano_dock_ && !midi_engine_.is_input_open();
+          const bool allow_letter_hotkey = !qwerty_piano_active || shift_held;
+
+          if (event.key.key == SDLK_SPACE) {
+            handled_lesson_shortcut = true;
             if (app_mode_ == AppMode::Home) {
               resume_active_piece_from_bench(now_ms, false);
             } else if (active_practice_stage() == core::AutopilotStage::Stage2BEtudes) {
@@ -951,10 +958,10 @@ void AppController::poll_sdl_events(double now_ms) {
               if (click) {
                 audio_synth_.play_metronome_click(accent);
               }
-            } else if (active_practice_stage() == core::AutopilotStage::Stage3Lessons &&
-                       lesson_view_.active_tab() == ui::LessonViewTab::Practice &&
-                       lesson_view_.engine().config().practice_mode ==
-                           core::LessonPracticeMode::SteadyPulse) {
+            } else if (in_lesson_practice && (lesson_view_.engine().config().practice_mode ==
+                                                  core::LessonPracticeMode::SteadyPulse ||
+                                              lesson_view_.engine().config().practice_mode ==
+                                                  core::LessonPracticeMode::RubatoFollow)) {
               bool click = false;
               bool accent = false;
               bool stopped = false;
@@ -970,11 +977,129 @@ void AppController::poll_sdl_events(double now_ms) {
             } else {
               trigger_replay_for_active_view(now_ms);
             }
+          } else if (in_lesson_practice) {
+            if ((event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER) &&
+                lesson_view_.is_post_run_coach_visible()) {
+              handled_lesson_shortcut = true;
+              const auto& lid = lesson_view_.engine().score().meta.id;
+              const auto it = profile_.lesson_progress.find(lid);
+              const core::LessonProgress prog =
+                  (it != profile_.lesson_progress.end()) ? it->second : core::LessonProgress{};
+              ui::LessonViewActions coach_act{};
+              if (lesson_view_.accept_coach_primary_action(lesson_library_, prog, coach_act)) {
+                if (coach_act.stop_all_playback) {
+                  for (const auto& act : playback_scheduler_.panic_all_notes_off()) {
+                    send_outbound_note_logged(act.note, 0, act.channel, false, now_ms);
+                  }
+                }
+                if (coach_act.next_lesson_id.has_value()) {
+                  (void)select_active_lesson(*coach_act.next_lesson_id, now_ms, true);
+                }
+              }
+            } else if (event.key.key == SDLK_R) {
+              handled_lesson_shortcut = true;
+              lesson_view_.reset_phrase();
+              for (const auto& act : playback_scheduler_.panic_all_notes_off()) {
+                send_outbound_note_logged(act.note, 0, act.channel, false, now_ms);
+              }
+              show_hud_toast("Passage Restarted", now_ms);
+            } else if (event.key.key == SDLK_1) {
+              handled_lesson_shortcut = true;
+              lesson_view_.mutable_engine().set_hand_mode(core::LessonHandMode::LeftHand);
+              show_hud_toast("Left Hand", now_ms);
+            } else if (event.key.key == SDLK_2) {
+              handled_lesson_shortcut = true;
+              lesson_view_.mutable_engine().set_hand_mode(core::LessonHandMode::RightHand);
+              show_hud_toast("Right Hand", now_ms);
+            } else if (event.key.key == SDLK_3) {
+              handled_lesson_shortcut = true;
+              lesson_view_.mutable_engine().set_hand_mode(core::LessonHandMode::HandsTogether);
+              show_hud_toast("Both Hands", now_ms);
+            } else if (event.key.key == SDLK_MINUS || event.key.key == SDLK_COMMA) {
+              handled_lesson_shortcut = true;
+              const double bpm = lesson_view_.adjust_bpm(-5.0);
+              show_hud_toast(std::format("{:.0f} BPM", bpm), now_ms);
+            } else if (event.key.key == SDLK_EQUALS || event.key.key == SDLK_PERIOD) {
+              handled_lesson_shortcut = true;
+              const double bpm = lesson_view_.adjust_bpm(+5.0);
+              show_hud_toast(std::format("{:.0f} BPM", bpm), now_ms);
+            } else if (event.key.key == SDLK_M) {
+              handled_lesson_shortcut = true;
+              const bool met = lesson_view_.toggle_metronome();
+              profile_.preferences.metronome_enabled = met;
+              persist_profile_now();
+              show_hud_toast(met ? "Metronome On" : "Metronome Off", now_ms);
+            } else if (event.key.key == SDLK_LEFT || event.key.key == SDLK_RIGHT) {
+              handled_lesson_shortcut = true;
+              const int delta = (event.key.key == SDLK_LEFT) ? -1 : +1;
+              if (shift_held && !lesson_view_.engine().score().measures.empty()) {
+                const std::size_t n_bars = lesson_view_.engine().score().measures.size();
+                const auto cur = lesson_view_.engine().config().custom_bar_range.value_or(
+                    std::pair{lesson_view_.engine().slice_start_bar(),
+                              lesson_view_.engine().slice_end_bar()});
+                const std::size_t span = cur.second - cur.first;
+                const std::size_t next_start =
+                    (delta < 0)
+                        ? (cur.first > 0U ? cur.first - 1U : 0U)
+                        : std::min(n_bars - 1U - std::min(span, n_bars - 1U), cur.first + 1U);
+                const std::size_t next_end = std::min(n_bars - 1U, next_start + span);
+                lesson_view_.mutable_engine().set_custom_bar_range(std::pair{next_start, next_end});
+                show_hud_toast(std::format("Bars {}\xE2\x80\x93{}", next_start + 1U, next_end + 1U),
+                               now_ms);
+              } else {
+                const std::string lbl = lesson_view_.step_phrase(delta);
+                show_hud_toast(lbl, now_ms);
+              }
+            } else if (event.key.key == SDLK_ESCAPE) {
+              handled_lesson_shortcut = true;
+              if (lesson_view_.is_post_run_coach_visible()) {
+                lesson_view_.reset_phrase();
+              } else {
+                sidebar_collapsed_ = !sidebar_collapsed_;
+              }
+            } else if (allow_letter_hotkey && event.key.key == SDLK_W) {
+              handled_lesson_shortcut = true;
+              const auto next_m = (lesson_view_.engine().config().practice_mode ==
+                                   core::LessonPracticeMode::WaitForNote)
+                                      ? core::LessonPracticeMode::SteadyPulse
+                                      : core::LessonPracticeMode::WaitForNote;
+              lesson_view_.mutable_engine().set_practice_mode(next_m);
+              show_hud_toast(next_m == core::LessonPracticeMode::WaitForNote ? "Wait" : "Steady",
+                             now_ms);
+            } else if (allow_letter_hotkey && event.key.key == SDLK_L) {
+              handled_lesson_shortcut = true;
+              const bool looping = lesson_view_.toggle_loop();
+              show_hud_toast(looping ? "Loop On" : "Loop Off", now_ms);
+            } else if (allow_letter_hotkey && event.key.key == SDLK_A &&
+                       lesson_view_.engine().config().hand_mode !=
+                           core::LessonHandMode::HandsTogether) {
+              handled_lesson_shortcut = true;
+              const bool acc = lesson_view_.toggle_accomp();
+              if (!acc) {
+                for (const auto& act : playback_scheduler_.panic_all_notes_off()) {
+                  send_outbound_note_logged(act.note, 0, act.channel, false, now_ms);
+                }
+              }
+              show_hud_toast(acc ? "Accompaniment On" : "Accompaniment Off", now_ms);
+            } else if (allow_letter_hotkey && event.key.key == SDLK_D) {
+              handled_lesson_shortcut = true;
+              trigger_replay_for_active_view(now_ms);
+            }
+          }
+
+          if (!handled_lesson_shortcut) {
+            if (event.key.key == SDLK_Z) {
+              qwerty_mapper_.shift_octave(-1);
+            } else if (event.key.key == SDLK_X) {
+              qwerty_mapper_.shift_octave(+1);
+            }
           }
         }
-        if (const auto qk = sdl_key_to_qwerty(event.key.key); qk.has_value()) {
-          if (const auto ev = qwerty_mapper_.on_key_down(*qk, now_ms); ev.has_value()) {
-            frame_events_.push_back(*ev);
+        if (!handled_lesson_shortcut) {
+          if (const auto qk = sdl_key_to_qwerty(event.key.key); qk.has_value()) {
+            if (const auto ev = qwerty_mapper_.on_key_down(*qk, now_ms); ev.has_value()) {
+              frame_events_.push_back(*ev);
+            }
           }
         }
       }

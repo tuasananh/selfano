@@ -86,6 +86,15 @@ void draw_keycap_box(ImDrawList* dl, ImVec2 pos, const KeyCapMetrics& m, std::st
               key_text.data() + key_text.size());
 }
 
+void draw_focus_ring(ImDrawList* dl, ImVec2 pmin, ImVec2 pmax, float rounding, float scale) {
+  if (!ImGui::IsItemFocused()) {
+    return;
+  }
+  const float pad = 2.0f * scale;
+  dl->AddRect(ImVec2(pmin.x - pad, pmin.y - pad), ImVec2(pmax.x + pad, pmax.y + pad),
+              to_u32(colors().accent), rounding + pad, 0, 2.0f * scale);
+}
+
 } // namespace
 
 bool begin_card(const char* id, ImVec2 size, float padding, float rounding, bool auto_resize_y,
@@ -226,6 +235,7 @@ bool pill_button(const char* id_and_label, ButtonTone tone, IconId icon, float h
   if (border != 0) {
     dl->AddRect(pos, pmax, border, rounding, 0, 1.0f);
   }
+  draw_focus_ring(dl, pos, pmax, rounding, scale);
 
   const float start_x = pos.x + (w - content_w) * 0.5f;
   const float mid_y = pos.y + h * 0.5f;
@@ -285,6 +295,7 @@ bool icon_button(const char* id, IconId icon, const char* tooltip, bool active, 
   if (fill.w > 0.005f) {
     dl->AddRectFilled(pos, ImVec2(pos.x + w, pos.y + sz), to_u32(fill), rad);
   }
+  draw_focus_ring(dl, pos, ImVec2(pos.x + w, pos.y + sz), rad, scale);
 
   const float mid_y = pos.y + sz * 0.5f;
   if (hint_sv.empty()) {
@@ -330,6 +341,7 @@ bool toggle_switch(const char* id, bool* value) {
 
   ImDrawList* dl = ImGui::GetWindowDrawList();
   dl->AddRectFilled(pos, ImVec2(pos.x + w, pos.y + h), to_u32(track_col), r);
+  draw_focus_ring(dl, pos, ImVec2(pos.x + w, pos.y + h), r, scale);
 
   const float pad = 2.5f * scale;
   const float thumb_r = r - pad;
@@ -411,6 +423,23 @@ bool segmented_control(const char* id, int* current_index, std::span<const std::
       *current_index = idx;
       changed = true;
     }
+  } else if (ImGui::IsItemFocused()) {
+    if (ImGui::IsKeyPressed(ImGuiKey_LeftArrow)) {
+      const int idx = std::max(0, *current_index - 1);
+      if (idx != *current_index) {
+        *current_index = idx;
+        changed = true;
+      }
+    } else if (ImGui::IsKeyPressed(ImGuiKey_RightArrow)) {
+      const int idx = std::min(count - 1, *current_index + 1);
+      if (idx != *current_index) {
+        *current_index = idx;
+        changed = true;
+      }
+    } else if (ImGui::IsKeyPressed(ImGuiKey_Enter) || ImGui::IsKeyPressed(ImGuiKey_Space)) {
+      *current_index = (*current_index + 1) % count;
+      changed = true;
+    }
   }
 
   const float anim_idx = animate_float(anim_id, static_cast<float>(*current_index), 18.0f);
@@ -419,6 +448,7 @@ bool segmented_control(const char* id, int* current_index, std::span<const std::
 
   ImDrawList* dl = ImGui::GetWindowDrawList();
   dl->AddRectFilled(pos, ImVec2(pos.x + total_w, pos.y + h), to_u32(c.control_bg), track_rad);
+  draw_focus_ring(dl, pos, ImVec2(pos.x + total_w, pos.y + h), track_rad, scale);
 
   const ImVec2 pill_min(pos.x + pad + anim_idx * seg_w, pos.y + pad);
   const ImVec2 pill_max(pill_min.x + seg_w, pos.y + h - pad);
@@ -579,6 +609,7 @@ bool sidebar_nav_item(const char* id, const char* label, IconId icon, bool selec
     const float a = (is_dark_theme() ? 0.12f : 0.055f) * hover_t;
     dl->AddRectFilled(pos, ImVec2(pos.x + w, pos.y + h), with_alpha(c.text_primary, a), rad);
   }
+  draw_focus_ring(dl, pos, ImVec2(pos.x + w, pos.y + h), rad, scale);
 
   const float mid_y = pos.y + h * 0.5f;
   const ImU32 icon_col = to_u32(selected ? c.accent : c.text_secondary);
@@ -713,6 +744,15 @@ void end_modal_sheet(bool& is_open) {
   if (ImGui::IsKeyPressed(ImGuiKey_Escape)) {
     is_open = false;
   }
+}
+
+void draw_focus_ring(ImDrawList* dl, ImVec2 pmin, ImVec2 pmax, float rounding, float scale) {
+  if (!ImGui::IsItemFocused()) {
+    return;
+  }
+  const float pad = 2.0f * scale;
+  dl->AddRect(ImVec2(pmin.x - pad, pmin.y - pad), ImVec2(pmax.x + pad, pmax.y + pad),
+              to_u32(colors().accent), rounding + pad, 0, 2.0f * scale);
 }
 
 } // namespace selfano::ui

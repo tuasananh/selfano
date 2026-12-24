@@ -278,6 +278,7 @@ CurriculumModalActions CurriculumModal::draw(const core::LessonLibrary& library,
         sub_clicked = true;
       }
       sub_hovered |= ImGui::IsItemHovered();
+      const bool open_focused = ImGui::IsItemFocused();
       if (lesson->meta.is_imported) {
         ImGui::SameLine(0.0f, 6.0f * scale);
         const std::string edit_id = std::format("Edit##edit_{}", lesson->meta.id);
@@ -353,6 +354,15 @@ CurriculumModalActions CurriculumModal::draw(const core::LessonLibrary& library,
           }
           open_ = false;
         }
+      }
+
+      if (open_focused) {
+        const ImVec2 win_min = ImGui::GetWindowPos();
+        const ImVec2 win_size = ImGui::GetWindowSize();
+        ImGui::GetWindowDrawList()->AddRect(
+            ImVec2(win_min.x + 1.0f, win_min.y + 1.0f),
+            ImVec2(win_min.x + win_size.x - 1.0f, win_min.y + win_size.y - 1.0f),
+            ImGui::GetColorU32(c.accent), 12.0f * scale, 0, 2.0f * scale);
       }
 
       end_card();
