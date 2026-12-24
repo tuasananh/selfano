@@ -1,6 +1,6 @@
 # Phase 45: Unit 0 — Piano Foundations (6 Interactive Mini-Lessons) & Finger Touch Grading
 
-**Status:** `[ ] Planned` (Depends on Phase 44 — Track F: Guided Piano Journey & Onboarding)  
+**Status:** `[x] Complete` (Depends on Phase 44 — Track F: Guided Piano Journey & Onboarding)  
 **Goal:** Close the Day-1 absolute beginner and self-taught hidden-basics gap by building **Unit 0 (`u0_01`..`u0_06`)** — 6 crisp, interactive piano mini-lessons featuring eyes-up keyboard feel, 3-landmark reading, pitch-off rhythm pulse, accidentals/key signatures, MIDI-verified finger legato/staccato/dynamics, and first chords with clean syncopated sustain pedal.
 
 **Required Skills:** `spec-phase-workflow`, `cpp23-tdd`, `music-notation-imgui`, `apple-hig-imgui`, `verification-and-review`  
