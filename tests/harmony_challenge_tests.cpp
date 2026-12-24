@@ -1,5 +1,9 @@
 #include "core/harmony_challenge_engine.hpp"
 
+#include "midi/chord_grouper.hpp"
+
+#include "ui/harmony_challenge_view.hpp"
+
 #include <catch2/catch_test_macros.hpp>
 
 using namespace selfano::core;
@@ -73,4 +77,38 @@ TEST_CASE("HarmonyChallengeEngine rejects foreign/extra pitch classes while allo
   REQUIRE(eng.current_step().roman == "V7");
   // Full G7 including optional D (62) passes
   REQUIRE(eng.submit_chord(std::vector<MidiPitch>{55, 59, 62, 65}).matched);
+}
+
+TEST_CASE("HarmonyChallengeView expected_chord_cardinality groups multi-frame rolled chords",
+          "[harmony_challenge][regression]") {
+  selfano::ui::HarmonyChallengeView view;
+  view.select_preset_by_id("harm_t1_primary");
+  REQUIRE(view.expected_chord_cardinality() == 3U);
+
+  selfano::midi::PolyphonicChordGrouper grouper(100.0);
+  // Feed C4, E4, G4 8 ms apart across 3 frames
+  const std::array<std::pair<std::uint8_t, double>, 3> notes{
+      {{60, 100.0}, {64, 108.0}, {67, 116.0}}};
+  std::vector<selfano::midi::PlayedChord> flushed;
+  for (const auto& [pitch, ts] : notes) {
+    grouper.push_event(selfano::midi::MidiNoteEvent{
+        .note = pitch,
+        .velocity = 96,
+        .is_note_on = true,
+        .is_soft_pedal = false,
+        .from_hardware = true,
+        .timestamp_ms = ts,
+    });
+    (void)grouper.flush_if_cardinality(view.expected_chord_cardinality(), ts);
+    grouper.update(ts);
+    for (auto& ch : grouper.take_completed_chords()) {
+      flushed.push_back(std::move(ch));
+    }
+  }
+  REQUIRE(flushed.size() == 1U);
+  REQUIRE(flushed[0].notes.size() == 3U);
+  bool chime = false;
+  view.on_played_chord(flushed[0], chime);
+  REQUIRE(view.engine().current_step_index() == 1U);
+  REQUIRE(view.engine().current_step().roman == "IV");
 }

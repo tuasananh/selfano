@@ -110,6 +110,10 @@ void AppController::execute_piano_remote_action(core::PianoRemoteAction action, 
     break;
   case A::GoHome:
     cleanup_stage_transitions(now_ms);
+    today_session_.active = false;
+    if (app_mode_ == AppMode::Autopilot) {
+      autopilot_.reset_to_idle();
+    }
     app_mode_ = AppMode::Home;
     sidebar_collapsed_ = false;
     show_hud_toast("Today", now_ms);

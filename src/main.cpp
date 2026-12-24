@@ -27,6 +27,12 @@ void emscripten_tick_trampoline(void* arg) {
 int main(int argc, char* argv[]) {
   try {
     const selfano::app::CliOptions cli = selfano::app::parse_cli(argc, argv);
+    if (!cli.parse_error.empty()) {
+      std::fputs("CLI error: ", stderr);
+      std::fputs(cli.parse_error.c_str(), stderr);
+      std::fputs("\nRun with --help for usage.\n", stderr);
+      return 2;
+    }
     if (cli.show_help) {
       std::fputs(
           "Selfano — Offline C++23 Piano Trainer\n"

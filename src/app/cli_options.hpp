@@ -39,6 +39,7 @@ enum class SmokeCoachMode : std::uint8_t { Clean = 0, Imperfect = 1, Virtual = 2
 
 struct CliOptions {
   bool show_help{false};
+  std::string parse_error{};
   int smoke_frames{0};
   std::string screenshot_path;
   std::vector<std::uint8_t> inject_notes;

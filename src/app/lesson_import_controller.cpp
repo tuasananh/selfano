@@ -133,7 +133,7 @@ void AppController::request_musicxml_file_dialog() {
 #endif
 }
 
-void AppController::handle_imported_file_path(const std::filesystem::path& path, double now_ms,
+bool AppController::handle_imported_file_path(const std::filesystem::path& path, double now_ms,
                                               bool auto_save_immediate) {
   auto report_import_err = [&](std::string msg) {
     lesson_view_.mutable_import_error() = msg;
@@ -148,18 +148,18 @@ void AppController::handle_imported_file_path(const std::filesystem::path& path,
     std::ifstream in(path, std::ios::binary | std::ios::ate);
     if (!in.is_open()) {
       report_import_err("Unable to open MIDI file: " + path.string());
-      return;
+      return false;
     }
     const auto sz = in.tellg();
     if (sz <= 0 || static_cast<std::size_t>(sz) > core::kMaxMidiFileBytes) {
       report_import_err("MIDI file is empty or exceeds 8 MiB limit.");
-      return;
+      return false;
     }
     in.seekg(0, std::ios::beg);
     std::vector<std::uint8_t> raw_bytes(static_cast<std::size_t>(sz));
     if (!in.read(reinterpret_cast<char*>(raw_bytes.data()), sz)) {
       report_import_err("Failed reading MIDI file: " + path.string());
-      return;
+      return false;
     }
     core::MidiImportOptions opts{};
     if (path.has_stem()) {
@@ -168,7 +168,7 @@ void AppController::handle_imported_file_path(const std::filesystem::path& path,
     auto res = core::import_midi_bytes(raw_bytes, std::move(opts));
     if (!res.has_value()) {
       report_import_err(res.error());
-      return;
+      return false;
     }
     res->score.meta.source_filename = path.filename().string();
     if (auto_save_immediate) {
@@ -177,19 +177,20 @@ void AppController::handle_imported_file_path(const std::filesystem::path& path,
       lesson_view_.open_midi_import_preview(std::move(*res), std::move(raw_bytes),
                                             path.filename().string());
     }
-    return;
+    return true;
   }
 
   const auto res = core::import_musicxml_file(path);
   if (!res.has_value()) {
     report_import_err(res.error());
-    return;
+    return false;
   }
   if (auto_save_immediate) {
     save_and_activate_imported_lesson(res->score, now_ms);
   } else {
     lesson_view_.open_import_preview(*res);
   }
+  return true;
 }
 
 void AppController::drain_pending_imports(double now_ms) {

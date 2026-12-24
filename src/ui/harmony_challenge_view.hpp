@@ -8,7 +8,9 @@
 
 #include "ui/virtual_piano.hpp"
 
+#include <algorithm>
 #include <array>
+#include <cstddef>
 #include <string>
 #include <vector>
 
@@ -37,6 +39,15 @@ public:
   virtual_piano_highlights(const std::array<bool, 128>& held_notes) const;
 
   [[nodiscard]] HarmonyChallengeViewActions draw(ImFont* smufl_font, ImFont* ui_font);
+
+  [[nodiscard]] std::size_t expected_chord_cardinality() const noexcept {
+    if (engine_.is_complete()) {
+      return 1U;
+    }
+    const auto& step = engine_.current_step();
+    return std::max<std::size_t>(1U, step.required_pitch_classes.size() +
+                                         step.optional_pitch_classes.size());
+  }
 
   [[nodiscard]] const core::HarmonyChallengeEngine& engine() const noexcept { return engine_; }
   [[nodiscard]] core::HarmonyChallengeEngine& mutable_engine() noexcept { return engine_; }

@@ -175,7 +175,7 @@ private:
   void delete_imported_lesson(std::string_view lesson_id, double now_ms);
   static void SDLCALL on_open_file_dialog(void* userdata, const char* const* filelist, int filter);
   void request_musicxml_file_dialog();
-  void handle_imported_file_path(const std::filesystem::path& path, double now_ms,
+  bool handle_imported_file_path(const std::filesystem::path& path, double now_ms,
                                  bool auto_save_immediate = false);
   void drain_pending_imports(double now_ms);
 

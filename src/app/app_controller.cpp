@@ -243,6 +243,9 @@ void AppController::handle_midi_popover_actions(const ui::MidiDeviceBarActions& 
                                                 double now_ms) {
   if (bar_actions.open_midi_monitor) {
     cleanup_stage_transitions(now_ms);
+    if (app_mode_ == AppMode::Autopilot) {
+      autopilot_.reset_to_idle();
+    }
     app_mode_ = AppMode::MidiMonitor;
   }
   if (bar_actions.open_key_map) {
@@ -285,6 +288,9 @@ void AppController::handle_shell_chrome_actions(const ui::ShellChromeActions& ac
   }
   if (act.open_skill_lab) {
     cleanup_stage_transitions(now_ms);
+    if (app_mode_ == AppMode::Autopilot) {
+      autopilot_.reset_to_idle();
+    }
     if (last_skill_lab_was_companion_) {
       app_mode_ = AppMode::CompanionTool;
     } else {
@@ -294,6 +300,9 @@ void AppController::handle_shell_chrome_actions(const ui::ShellChromeActions& ac
   }
   if (act.switch_free_stage.has_value()) {
     cleanup_stage_transitions(now_ms);
+    if (app_mode_ == AppMode::Autopilot) {
+      autopilot_.reset_to_idle();
+    }
     free_stage_ = *act.switch_free_stage;
     app_mode_ = AppMode::FreePractice;
     if (free_stage_ != core::AutopilotStage::Stage3Lessons) {
@@ -302,9 +311,13 @@ void AppController::handle_shell_chrome_actions(const ui::ShellChromeActions& ac
     }
   }
   if (act.switch_section.has_value()) {
+    const AppMode prev_mode = app_mode_;
     const AppMode target = to_app_mode(*act.switch_section);
     if (target != AppMode::Autopilot) {
       cleanup_stage_transitions(now_ms);
+      if (prev_mode == AppMode::Autopilot) {
+        autopilot_.reset_to_idle();
+      }
     }
     if (target != AppMode::FreePractice) {
       today_session_.active = false;
@@ -313,8 +326,8 @@ void AppController::handle_shell_chrome_actions(const ui::ShellChromeActions& ac
     if (target == AppMode::CompanionTool) {
       last_skill_lab_was_companion_ = true;
     } else if (target == AppMode::Studio &&
-               (app_mode_ == AppMode::FreePractice || app_mode_ == AppMode::CompanionTool ||
-                app_mode_ == AppMode::RhythmTap || app_mode_ == AppMode::HarmonyLab)) {
+               (prev_mode == AppMode::FreePractice || prev_mode == AppMode::CompanionTool ||
+                prev_mode == AppMode::RhythmTap || prev_mode == AppMode::HarmonyLab)) {
       studio_view_.set_sub_tab(ui::StudioSubTab::FreeTools);
     }
     if (target == AppMode::RhythmTap) {
@@ -358,6 +371,9 @@ std::size_t AppController::current_expected_cardinality() const noexcept {
   }
   if (app_mode_ == AppMode::Foundations) {
     return foundations_view_.expected_chord_cardinality();
+  }
+  if (app_mode_ == AppMode::HarmonyLab) {
+    return harmony_challenge_view_.expected_chord_cardinality();
   }
   if (app_mode_ == AppMode::DevTools) {
     return phase2_sandbox_.expected_chord_cardinality();
@@ -819,14 +835,30 @@ bool AppController::init(const CliOptions& cli_opts) {
   show_piano_remote_overlay_ = cli_.open_keymap;
 
   if (!cli_.import_lesson_path.empty()) {
-    handle_imported_file_path(std::filesystem::path(cli_.import_lesson_path), prev_now_ms_,
-                              !cli_.preview_import_modal);
+    if (!handle_imported_file_path(std::filesystem::path(cli_.import_lesson_path), prev_now_ms_,
+                                   !cli_.preview_import_modal)) {
+      std::cerr << "Error: failed to import lesson '" << cli_.import_lesson_path << "'";
+      if (!lesson_view_.mutable_import_error().empty()) {
+        std::cerr << ": " << lesson_view_.mutable_import_error();
+      }
+      std::cerr << '\n';
+      profile_load_failed_ = true;
+      initialized_ = true;
+      shutdown();
+      return false;
+    }
   }
   if (cli_.open_score_guide) {
     my_pieces_view_.set_score_guide_expanded(true);
   }
   if (!cli_.lesson_id_override.empty()) {
-    (void)select_active_lesson(cli_.lesson_id_override, prev_now_ms_, false);
+    if (!select_active_lesson(cli_.lesson_id_override, prev_now_ms_, false)) {
+      std::cerr << "Error: unknown lesson ID '" << cli_.lesson_id_override << "'\n";
+      profile_load_failed_ = true;
+      initialized_ = true;
+      shutdown();
+      return false;
+    }
   }
   if (cli_.lesson_learn_tab.has_value()) {
     lesson_view_.set_active_tab(*cli_.lesson_learn_tab ? ui::LessonViewTab::Learn
@@ -2602,6 +2634,7 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
       persist_profile_now();
       session_baseline_lesson_id_.clear();
       return_to_piece_title_.reset();
+      today_session_.active = false;
       app_mode_ = AppMode::Home;
       sidebar_collapsed_ = false;
       show_hud_toast("Bookmark saved for next session", now_ms);

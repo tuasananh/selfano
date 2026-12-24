@@ -10,6 +10,7 @@
 #include <charconv>
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <optional>
 #include <sstream>
 #include <string>
@@ -48,7 +49,7 @@ namespace {
   return notes;
 }
 
-void parse_tab_arg(std::string_view arg, CliOptions& opts) noexcept {
+bool parse_tab_arg(std::string_view arg, CliOptions& opts) noexcept {
   using S = core::AutopilotStage;
   if (arg == "home" || arg == "today") {
     opts.initial_mode = AppMode::Home;
@@ -106,48 +107,106 @@ void parse_tab_arg(std::string_view arg, CliOptions& opts) noexcept {
   } else if (arg == "showcase") {
     opts.initial_mode = AppMode::DevTools;
     opts.initial_dev_subtab = 1;
+  } else {
+    return false;
   }
+  return true;
 }
 
 } // namespace
 
 CliOptions parse_cli(int argc, char* argv[]) {
   CliOptions opts{};
+  auto require_value = [&](int& idx, std::string_view flag) -> std::optional<std::string_view> {
+    if (idx + 1 >= argc) {
+      opts.parse_error = std::format("Missing value for {}", flag);
+      return std::nullopt;
+    }
+    return std::string_view(argv[++idx]);
+  };
+
   for (int i = 1; i < argc; ++i) {
     const std::string_view arg = argv[i];
     if (arg == "--help" || arg == "-h") {
       opts.show_help = true;
       return opts;
-    } else if (arg == "--smoke-frames" && i + 1 < argc) {
-      if (const auto n = parse_strict_int(argv[++i]); n.has_value()) {
-        opts.smoke_frames = std::max(1, *n);
+    } else if (arg == "--smoke-frames") {
+      const auto val = require_value(i, arg);
+      if (!val.has_value()) {
+        return opts;
       }
-    } else if (arg == "--screenshot" && i + 1 < argc) {
-      opts.screenshot_path = argv[++i];
-    } else if (arg == "--inject-notes" && i + 1 < argc) {
-      opts.inject_notes = parse_note_csv(argv[++i]);
-    } else if (arg == "--profile" && i + 1 < argc) {
-      opts.profile_path = argv[++i];
-    } else if (arg == "--lesson" && i + 1 < argc) {
-      opts.lesson_id_override = argv[++i];
-    } else if (arg == "--import-lesson" && i + 1 < argc) {
-      opts.import_lesson_path = argv[++i];
-    } else if (arg == "--tab" && i + 1 < argc) {
+      const auto n = parse_strict_int(*val);
+      if (!n.has_value() || *n < 1) {
+        opts.parse_error =
+            std::format("Invalid --smoke-frames value: '{}' (expected integer >= 1)", *val);
+        return opts;
+      }
+      opts.smoke_frames = *n;
+    } else if (arg == "--screenshot") {
+      const auto val = require_value(i, arg);
+      if (!val.has_value()) {
+        return opts;
+      }
+      opts.screenshot_path = std::string(*val);
+    } else if (arg == "--inject-notes") {
+      const auto val = require_value(i, arg);
+      if (!val.has_value()) {
+        return opts;
+      }
+      opts.inject_notes = parse_note_csv(*val);
+    } else if (arg == "--profile") {
+      const auto val = require_value(i, arg);
+      if (!val.has_value()) {
+        return opts;
+      }
+      opts.profile_path = std::string(*val);
+    } else if (arg == "--lesson") {
+      const auto val = require_value(i, arg);
+      if (!val.has_value()) {
+        return opts;
+      }
+      opts.lesson_id_override = std::string(*val);
+    } else if (arg == "--import-lesson") {
+      const auto val = require_value(i, arg);
+      if (!val.has_value()) {
+        return opts;
+      }
+      opts.import_lesson_path = std::string(*val);
+    } else if (arg == "--tab") {
+      const auto val = require_value(i, arg);
+      if (!val.has_value()) {
+        return opts;
+      }
+      if (!parse_tab_arg(*val, opts)) {
+        opts.parse_error = std::format("Unknown --tab value: '{}'", *val);
+        return opts;
+      }
       opts.explicit_tab_requested = true;
-      parse_tab_arg(argv[++i], opts);
-    } else if (arg == "--theme" && i + 1 < argc) {
-      const std::string_view t = argv[++i];
-      if (t == "dark") {
-        opts.theme_override = ui::AppTheme::Dark;
-      } else if (t == "light") {
-        opts.theme_override = ui::AppTheme::Light;
+    } else if (arg == "--theme") {
+      const auto val = require_value(i, arg);
+      if (!val.has_value()) {
+        return opts;
       }
-    } else if (arg == "--showcase-preset" && i + 1 < argc) {
-      const std::string_view p = argv[++i];
-      if (p == "classical") {
+      if (*val == "dark") {
+        opts.theme_override = ui::AppTheme::Dark;
+      } else if (*val == "light") {
+        opts.theme_override = ui::AppTheme::Light;
+      } else {
+        opts.parse_error = std::format("Invalid --theme value: '{}' (expected light|dark)", *val);
+        return opts;
+      }
+    } else if (arg == "--showcase-preset") {
+      const auto val = require_value(i, arg);
+      if (!val.has_value()) {
+        return opts;
+      }
+      if (*val == "classical") {
         opts.showcase_preset = ui::ShowcasePreset::ClassicalNotationSpecimen;
-      } else if (p == "romantic") {
+      } else if (*val == "romantic") {
         opts.showcase_preset = ui::ShowcasePreset::RomanticNotationSpecimen;
+      } else {
+        opts.parse_error = std::format("Invalid --showcase-preset value: '{}'", *val);
+        return opts;
       }
     } else if (arg == "--keymap") {
       opts.open_keymap = true;
@@ -166,122 +225,205 @@ CliOptions parse_cli(int argc, char* argv[]) {
           ++i;
         }
       }
-    } else if (arg == "--unit0" && i + 1 < argc) {
-      if (const auto u = parse_strict_int(argv[++i]); u.has_value() && *u >= 1 && *u <= 6) {
-        opts.unit0_lesson_override = *u;
-        opts.initial_mode = AppMode::Foundations;
+    } else if (arg == "--unit0") {
+      const auto val = require_value(i, arg);
+      if (!val.has_value()) {
+        return opts;
       }
+      const auto u = parse_strict_int(*val);
+      if (!u.has_value() || *u < 1 || *u > 6) {
+        opts.parse_error = std::format("Invalid --unit0 value: '{}' (expected 1..6)", *val);
+        return opts;
+      }
+      opts.unit0_lesson_override = *u;
+      opts.initial_mode = AppMode::Foundations;
     } else if (arg == "--simulate-take") {
       opts.simulate_take = true;
     } else if (arg == "--simulate-self-check") {
       opts.simulate_self_check = true;
-    } else if (arg == "--rhythm-preset" && i + 1 < argc) {
-      opts.rhythm_preset_override = argv[++i];
+    } else if (arg == "--rhythm-preset") {
+      const auto val = require_value(i, arg);
+      if (!val.has_value()) {
+        return opts;
+      }
+      opts.rhythm_preset_override = std::string(*val);
       opts.initial_mode = AppMode::RhythmTap;
       opts.explicit_tab_requested = true;
-    } else if (arg == "--harmony-preset" && i + 1 < argc) {
-      opts.harmony_preset_override = argv[++i];
+    } else if (arg == "--harmony-preset") {
+      const auto val = require_value(i, arg);
+      if (!val.has_value()) {
+        return opts;
+      }
+      opts.harmony_preset_override = std::string(*val);
       opts.initial_mode = AppMode::HarmonyLab;
       opts.explicit_tab_requested = true;
-    } else if (arg == "--technique-checkpoint" && i + 1 < argc) {
-      opts.technique_checkpoint_override = argv[++i];
+    } else if (arg == "--technique-checkpoint") {
+      const auto val = require_value(i, arg);
+      if (!val.has_value()) {
+        return opts;
+      }
+      opts.technique_checkpoint_override = std::string(*val);
       opts.explicit_tab_requested = true;
     } else if (arg == "--preview-import") {
       opts.preview_import_modal = true;
     } else if (arg == "--open-score-guide") {
       opts.open_score_guide = true;
-    } else if (arg == "--lesson-tab" && i + 1 < argc) {
-      const std::string_view tab = argv[++i];
-      if (tab == "learn") {
+    } else if (arg == "--lesson-tab") {
+      const auto val = require_value(i, arg);
+      if (!val.has_value()) {
+        return opts;
+      }
+      if (*val == "learn") {
         opts.lesson_learn_tab = true;
-      } else if (tab == "practice") {
+      } else if (*val == "practice") {
         opts.lesson_learn_tab = false;
+      } else {
+        opts.parse_error =
+            std::format("Invalid --lesson-tab value: '{}' (expected learn|practice)", *val);
+        return opts;
       }
-    } else if (arg == "--chapter-guide" && i + 1 < argc) {
-      if (const auto tier = parse_strict_int(argv[++i]);
-          tier.has_value() && *tier >= 1 && *tier <= 16) {
-        opts.open_chapter_guide_tier = static_cast<std::uint8_t>(*tier);
+    } else if (arg == "--chapter-guide") {
+      const auto val = require_value(i, arg);
+      if (!val.has_value()) {
+        return opts;
       }
-    } else if (arg == "--theory-popover" && i + 1 < argc) {
-      if (const auto idx = parse_strict_int(argv[++i]); idx.has_value() && *idx >= 0) {
-        opts.open_theory_popover_index = static_cast<std::size_t>(*idx);
+      const auto tier = parse_strict_int(*val);
+      if (!tier.has_value() || *tier < 1 || *tier > 16) {
+        opts.parse_error = std::format("Invalid --chapter-guide tier: '{}'", *val);
+        return opts;
       }
-    } else if (arg == "--lesson-mode" && i + 1 < argc) {
-      const std::string_view m = argv[++i];
-      if (m == "skeleton") {
+      opts.open_chapter_guide_tier = static_cast<std::uint8_t>(*tier);
+    } else if (arg == "--theory-popover") {
+      const auto val = require_value(i, arg);
+      if (!val.has_value()) {
+        return opts;
+      }
+      const auto idx = parse_strict_int(*val);
+      if (!idx.has_value() || *idx < 0) {
+        opts.parse_error = std::format("Invalid --theory-popover index: '{}'", *val);
+        return opts;
+      }
+      opts.open_theory_popover_index = static_cast<std::size_t>(*idx);
+    } else if (arg == "--lesson-mode") {
+      const auto val = require_value(i, arg);
+      if (!val.has_value()) {
+        return opts;
+      }
+      if (*val == "skeleton") {
         opts.lesson_mode_override = core::LessonPracticeMode::ChordSkeleton;
-      } else if (m == "wait") {
+      } else if (*val == "wait") {
         opts.lesson_mode_override = core::LessonPracticeMode::WaitForNote;
-      } else if (m == "pulse") {
+      } else if (*val == "pulse") {
         opts.lesson_mode_override = core::LessonPracticeMode::SteadyPulse;
-      } else if (m == "rubato") {
+      } else if (*val == "rubato") {
         opts.lesson_mode_override = core::LessonPracticeMode::RubatoFollow;
+      } else {
+        opts.parse_error = std::format("Invalid --lesson-mode value: '{}'", *val);
+        return opts;
       }
-    } else if (arg == "--lesson-hand" && i + 1 < argc) {
-      const std::string_view h = argv[++i];
-      if (h == "rh") {
+    } else if (arg == "--lesson-hand") {
+      const auto val = require_value(i, arg);
+      if (!val.has_value()) {
+        return opts;
+      }
+      if (*val == "rh") {
         opts.lesson_hand_override = core::LessonHandMode::RightHand;
-      } else if (h == "lh") {
+      } else if (*val == "lh") {
         opts.lesson_hand_override = core::LessonHandMode::LeftHand;
-      } else if (h == "both") {
+      } else if (*val == "both") {
         opts.lesson_hand_override = core::LessonHandMode::HandsTogether;
+      } else {
+        opts.parse_error = std::format("Invalid --lesson-hand value: '{}'", *val);
+        return opts;
       }
-    } else if (arg == "--practice-transform" && i + 1 < argc) {
-      const std::string_view tx = argv[++i];
-      if (tx == "straight") {
+    } else if (arg == "--practice-transform") {
+      const auto val = require_value(i, arg);
+      if (!val.has_value()) {
+        return opts;
+      }
+      if (*val == "straight") {
         opts.practice_transform_override = core::PracticeTransform::Straight;
-      } else if (tx == "long-short") {
+      } else if (*val == "long-short") {
         opts.practice_transform_override = core::PracticeTransform::DottedLongShort;
-      } else if (tx == "short-long") {
+      } else if (*val == "short-long") {
         opts.practice_transform_override = core::PracticeTransform::DottedShortLong;
-      } else if (tx == "burst") {
+      } else if (*val == "burst") {
         opts.practice_transform_override = core::PracticeTransform::Burst4Plus1;
-      } else if (tx == "block") {
+      } else if (*val == "block") {
         opts.practice_transform_override = core::PracticeTransform::HandBlocking;
+      } else {
+        opts.parse_error = std::format("Invalid --practice-transform value: '{}'", *val);
+        return opts;
       }
-    } else if (arg == "--memory-fade" && i + 1 < argc) {
-      const std::string_view mf = argv[++i];
-      if (mf == "score") {
+    } else if (arg == "--memory-fade") {
+      const auto val = require_value(i, arg);
+      if (!val.has_value()) {
+        return opts;
+      }
+      if (*val == "score") {
         opts.memory_fade_override = core::MemoryFadeLevel::FullScore;
-      } else if (mf == "harmony") {
+      } else if (*val == "harmony") {
         opts.memory_fade_override = core::MemoryFadeLevel::HarmonyMapOnly;
-      } else if (mf == "blank") {
+      } else if (*val == "blank") {
         opts.memory_fade_override = core::MemoryFadeLevel::BlankMemory;
+      } else {
+        opts.parse_error = std::format("Invalid --memory-fade value: '{}'", *val);
+        return opts;
       }
-    } else if (arg == "--seed-srs-lesson" && i + 1 < argc) {
-      opts.seed_srs_lesson_id = argv[++i];
+    } else if (arg == "--seed-srs-lesson") {
+      const auto val = require_value(i, arg);
+      if (!val.has_value()) {
+        return opts;
+      }
+      opts.seed_srs_lesson_id = std::string(*val);
     } else if (arg == "--start-demo") {
       opts.start_lesson_demo = true;
-    } else if (arg == "--bar-range" && i + 1 < argc) {
-      const std::string_view spec = argv[++i];
-      const std::size_t dash = spec.find('-');
-      if (dash != std::string_view::npos) {
-        const auto a = parse_strict_int(spec.substr(0, dash));
-        const auto b = parse_strict_int(spec.substr(dash + 1));
-        if (a.has_value() && b.has_value() && *a >= 0 && *b >= 0) {
-          opts.bar_range_override = {static_cast<std::size_t>(*a), static_cast<std::size_t>(*b)};
-        }
+    } else if (arg == "--bar-range") {
+      const auto val = require_value(i, arg);
+      if (!val.has_value()) {
+        return opts;
       }
-    } else if (arg == "--simulate-coach" && i + 1 < argc) {
-      const std::string_view mode = argv[++i];
-      if (mode == "clean") {
+      const std::size_t dash = val->find('-');
+      const auto a =
+          (dash != std::string_view::npos) ? parse_strict_int(val->substr(0, dash)) : std::nullopt;
+      const auto b =
+          (dash != std::string_view::npos) ? parse_strict_int(val->substr(dash + 1)) : std::nullopt;
+      if (!a.has_value() || !b.has_value() || *a < 0 || *b < 0) {
+        opts.parse_error = std::format("Invalid --bar-range value: '{}' (expected A-B)", *val);
+        return opts;
+      }
+      opts.bar_range_override = {static_cast<std::size_t>(*a), static_cast<std::size_t>(*b)};
+    } else if (arg == "--simulate-coach") {
+      const auto val = require_value(i, arg);
+      if (!val.has_value()) {
+        return opts;
+      }
+      if (*val == "clean") {
         opts.simulate_coach = SmokeCoachMode::Clean;
-      } else if (mode == "imperfect") {
+      } else if (*val == "imperfect") {
         opts.simulate_coach = SmokeCoachMode::Imperfect;
-      } else if (mode == "virtual") {
+      } else if (*val == "virtual") {
         opts.simulate_coach = SmokeCoachMode::Virtual;
+      } else {
+        opts.parse_error = std::format("Invalid --simulate-coach value: '{}'", *val);
+        return opts;
       }
-    } else if (arg == "--window-size" && i + 1 < argc) {
-      const std::string_view spec = argv[++i];
-      const std::size_t sep = spec.find('x');
-      if (sep != std::string_view::npos) {
-        const auto w = parse_strict_int(spec.substr(0, sep));
-        const auto h = parse_strict_int(spec.substr(sep + 1));
-        if (w.has_value() && h.has_value()) {
-          opts.window_width = std::clamp(*w, 640, 3840);
-          opts.window_height = std::clamp(*h, 480, 2160);
-        }
+    } else if (arg == "--window-size") {
+      const auto val = require_value(i, arg);
+      if (!val.has_value()) {
+        return opts;
       }
+      const std::size_t sep = val->find('x');
+      const auto w =
+          (sep != std::string_view::npos) ? parse_strict_int(val->substr(0, sep)) : std::nullopt;
+      const auto h =
+          (sep != std::string_view::npos) ? parse_strict_int(val->substr(sep + 1)) : std::nullopt;
+      if (!w.has_value() || !h.has_value() || *w <= 0 || *h <= 0) {
+        opts.parse_error = std::format("Invalid --window-size value: '{}' (expected WxH)", *val);
+        return opts;
+      }
+      opts.window_width = std::clamp(*w, 640, 3840);
+      opts.window_height = std::clamp(*h, 480, 2160);
     } else if (arg == "--open-curriculum") {
       opts.open_curriculum = true;
     } else if (arg == "--open-lesson-settings") {
@@ -294,69 +436,127 @@ CliOptions parse_cli(int argc, char* argv[]) {
       opts.seed_bar_mastery = true;
     } else if (arg == "--simulate-closure") {
       opts.simulate_closure = true;
-    } else if (arg == "--simulate-lapse-days" && i + 1 < argc) {
-      if (const auto d = parse_strict_int(argv[++i]); d.has_value()) {
-        opts.simulate_lapse_days = std::max(0, *d);
+    } else if (arg == "--simulate-lapse-days") {
+      const auto val = require_value(i, arg);
+      if (!val.has_value()) {
+        return opts;
       }
+      const auto d = parse_strict_int(*val);
+      if (!d.has_value() || *d < 0) {
+        opts.parse_error = std::format("Invalid --simulate-lapse-days value: '{}'", *val);
+        return opts;
+      }
+      opts.simulate_lapse_days = *d;
     } else if (arg == "--seed-trouble-spot") {
       opts.seed_trouble_spot = true;
-    } else if (arg == "--weekly-key" && i + 1 < argc) {
-      opts.weekly_key_override = argv[++i];
-    } else if (arg == "--warmup-circuit" && i + 1 < argc) {
-      const std::string_view c = argv[++i];
-      if (c == "foundation") {
+    } else if (arg == "--weekly-key") {
+      const auto val = require_value(i, arg);
+      if (!val.has_value()) {
+        return opts;
+      }
+      opts.weekly_key_override = std::string(*val);
+    } else if (arg == "--warmup-circuit") {
+      const auto val = require_value(i, arg);
+      if (!val.has_value()) {
+        return opts;
+      }
+      if (*val == "foundation") {
         opts.warmup_circuit_override = core::WarmUpCircuitPreset::Foundation;
-      } else if (c == "romantic") {
+      } else if (*val == "romantic") {
         opts.warmup_circuit_override = core::WarmUpCircuitPreset::Romantic;
+      } else {
+        opts.parse_error = std::format("Invalid --warmup-circuit value: '{}'", *val);
+        return opts;
       }
-    } else if (arg == "--warmup-station" && i + 1 < argc) {
-      const std::string_view st = argv[++i];
-      if (st == "chromatic") {
+    } else if (arg == "--warmup-station") {
+      const auto val = require_value(i, arg);
+      if (!val.has_value()) {
+        return opts;
+      }
+      if (*val == "chromatic") {
         opts.warmup_exercise_override = core::WarmUpExerciseKind::ChromaticOnly;
-      } else if (st == "seventh") {
+      } else if (*val == "seventh") {
         opts.warmup_exercise_override = core::WarmUpExerciseKind::SeventhArpeggiosOnly;
-      } else if (st == "contrary") {
+      } else if (*val == "contrary") {
         opts.warmup_exercise_override = core::WarmUpExerciseKind::ContraryScaleOnly;
-      } else if (st == "stride") {
+      } else if (*val == "stride") {
         opts.warmup_exercise_override = core::WarmUpExerciseKind::LhStrideOnly;
+      } else {
+        opts.parse_error = std::format("Invalid --warmup-station value: '{}'", *val);
+        return opts;
       }
-    } else if (arg == "--flashcard-level" && i + 1 < argc) {
-      const std::string_view fl = argv[++i];
-      if (fl == "foundation") {
+    } else if (arg == "--flashcard-level") {
+      const auto val = require_value(i, arg);
+      if (!val.has_value()) {
+        return opts;
+      }
+      if (*val == "foundation") {
         opts.flashcard_level_override = core::FlashcardLevel::Foundation;
-      } else if (fl == "romantic") {
+      } else if (*val == "romantic") {
         opts.flashcard_level_override = core::FlashcardLevel::Romantic;
+      } else {
+        opts.parse_error = std::format("Invalid --flashcard-level value: '{}'", *val);
+        return opts;
       }
-    } else if (arg == "--etude-level" && i + 1 < argc) {
-      if (const auto lvl = parse_strict_int(argv[++i]); lvl.has_value() && *lvl >= 1 && *lvl <= 5) {
-        opts.etude_level_override = static_cast<core::EtudeDifficultyLevel>(*lvl);
+    } else if (arg == "--etude-level") {
+      const auto val = require_value(i, arg);
+      if (!val.has_value()) {
+        return opts;
       }
-    } else if (arg == "--etude-source" && i + 1 < argc) {
-      const std::string_view src = argv[++i];
-      if (src == "procedural") {
+      const auto lvl = parse_strict_int(*val);
+      if (!lvl.has_value() || *lvl < 1 || *lvl > 5) {
+        opts.parse_error = std::format("Invalid --etude-level value: '{}' (expected 1..5)", *val);
+        return opts;
+      }
+      opts.etude_level_override = static_cast<core::EtudeDifficultyLevel>(*lvl);
+    } else if (arg == "--etude-source") {
+      const auto val = require_value(i, arg);
+      if (!val.has_value()) {
+        return opts;
+      }
+      if (*val == "procedural") {
         opts.etude_source_override = core::EtudeSourceMode::Procedural;
-      } else if (src == "hybrid") {
+      } else if (*val == "hybrid") {
         opts.etude_source_override = core::EtudeSourceMode::HybridClassical;
+      } else {
+        opts.parse_error = std::format("Invalid --etude-source value: '{}'", *val);
+        return opts;
       }
-    } else if (arg == "--ear-mode" && i + 1 < argc) {
-      const std::string_view em = argv[++i];
-      if (em == "melody") {
+    } else if (arg == "--ear-mode") {
+      const auto val = require_value(i, arg);
+      if (!val.has_value()) {
+        return opts;
+      }
+      if (*val == "melody") {
         opts.ear_mode_override = core::EarDrillMode::Melody;
-      } else if (em == "chords") {
+      } else if (*val == "chords") {
         opts.ear_mode_override = core::EarDrillMode::ChordQuality;
-      } else if (em == "progressions") {
+      } else if (*val == "progressions") {
         opts.ear_mode_override = core::EarDrillMode::Progression;
+      } else {
+        opts.parse_error = std::format("Invalid --ear-mode value: '{}'", *val);
+        return opts;
       }
-    } else if (arg == "--autopilot-preset" && i + 1 < argc) {
-      if (const auto mins = parse_strict_int(argv[++i]); mins.has_value()) {
-        if (*mins == 30) {
-          opts.autopilot_preset_override = core::AutopilotDurationPreset::Standard30;
-        } else if (*mins == 45) {
-          opts.autopilot_preset_override = core::AutopilotDurationPreset::Focused45;
-        } else if (*mins == 60) {
-          opts.autopilot_preset_override = core::AutopilotDurationPreset::Conservatory60;
-        }
+    } else if (arg == "--autopilot-preset") {
+      const auto val = require_value(i, arg);
+      if (!val.has_value()) {
+        return opts;
       }
+      const auto mins = parse_strict_int(*val);
+      if (mins.has_value() && *mins == 30) {
+        opts.autopilot_preset_override = core::AutopilotDurationPreset::Standard30;
+      } else if (mins.has_value() && *mins == 45) {
+        opts.autopilot_preset_override = core::AutopilotDurationPreset::Focused45;
+      } else if (mins.has_value() && *mins == 60) {
+        opts.autopilot_preset_override = core::AutopilotDurationPreset::Conservatory60;
+      } else {
+        opts.parse_error =
+            std::format("Invalid --autopilot-preset value: '{}' (expected 30|45|60)", *val);
+        return opts;
+      }
+    } else {
+      opts.parse_error = std::format("Unknown option: '{}'", arg);
+      return opts;
     }
   }
   return opts;
