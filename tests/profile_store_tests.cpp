@@ -373,3 +373,42 @@ TEST_CASE("Phase 37: record_practice_activity, compute_weekly_rhythm, and v1 rou
   REQUIRE(clamped.has_value());
   REQUIRE(clamped->preferences.weekly_goal_days == 7);
 }
+
+TEST_CASE("Phase 38: NextSessionBookmark and 10m/15m repertoire-first preferences round-trip",
+          "[profile_store][phase38]") {
+  UserProfile profile = make_default_profile(20800);
+  REQUIRE_FALSE(profile.next_session_bookmark.has_value());
+  REQUIRE_FALSE(profile.preferences.autopilot_repertoire_first);
+
+  profile.next_session_bookmark = NextSessionBookmark{
+      .lesson_id = "imp_waltz",
+      .phrase_index = 1U,
+      .custom_bar_range = std::pair{8U, 15U},
+      .hand_mode = LessonHandMode::RightHand,
+      .practice_mode = LessonPracticeMode::WaitForNote,
+      .target_bpm = 76.0,
+      .summary_label = "Phrase 2 (Bars 9-16) · Right hand",
+  };
+  profile.preferences.autopilot_duration = AutopilotDurationPreset::Compact15;
+  profile.preferences.autopilot_repertoire_first = true;
+
+  const std::string json_text = to_json_string(profile);
+  const auto loaded = from_json_string(json_text);
+  REQUIRE(loaded.has_value());
+  REQUIRE(*loaded == profile);
+  REQUIRE(loaded->next_session_bookmark.has_value());
+  REQUIRE(loaded->next_session_bookmark->lesson_id == "imp_waltz");
+  REQUIRE(loaded->next_session_bookmark->phrase_index == 1U);
+  REQUIRE(loaded->next_session_bookmark->custom_bar_range == std::pair{8U, 15U});
+  REQUIRE(loaded->next_session_bookmark->target_bpm == 76.0);
+  REQUIRE(loaded->preferences.autopilot_duration == AutopilotDurationPreset::Compact15);
+  REQUIRE(loaded->preferences.autopilot_repertoire_first);
+
+  // Legacy v1 JSON preserves Standard30 (0), Focused45 (1), Conservatory60 (2) and nullopt bookmark
+  const auto legacy =
+      from_json_string(R"({"schema_version":1,"preferences":{"autopilot_duration":1}})");
+  REQUIRE(legacy.has_value());
+  REQUIRE_FALSE(legacy->next_session_bookmark.has_value());
+  REQUIRE(legacy->preferences.autopilot_duration == AutopilotDurationPreset::Focused45);
+  REQUIRE_FALSE(legacy->preferences.autopilot_repertoire_first);
+}

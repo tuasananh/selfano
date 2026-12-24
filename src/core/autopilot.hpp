@@ -6,6 +6,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace selfano::core {
 
@@ -58,6 +59,8 @@ enum class AutopilotDurationPreset : std::uint8_t {
   Standard30 = 0,
   Focused45 = 1,
   Conservatory60 = 2,
+  Quick10 = 3,
+  Compact15 = 4,
 };
 
 [[nodiscard]] constexpr int autopilot_preset_minutes(AutopilotDurationPreset preset) noexcept {
@@ -68,13 +71,17 @@ enum class AutopilotDurationPreset : std::uint8_t {
     return 45;
   case AutopilotDurationPreset::Conservatory60:
     return 60;
+  case AutopilotDurationPreset::Quick10:
+    return 10;
+  case AutopilotDurationPreset::Compact15:
+    return 15;
   }
   return 30;
 }
 
 [[nodiscard]] std::array<AutopilotBlockSpec, 6>
 build_autopilot_schedule(AutopilotDurationPreset preset, int current_tier,
-                         double avg_flashcard_rt_ms) noexcept;
+                         double avg_flashcard_rt_ms, bool repertoire_first = false) noexcept;
 
 enum class AutopilotState : std::uint8_t {
   Idle = 0,
@@ -132,7 +139,7 @@ public:
 
   [[nodiscard]] AutopilotState state() const noexcept { return state_; }
   [[nodiscard]] std::size_t current_block_index() const noexcept { return current_block_index_; }
-  [[nodiscard]] const std::array<AutopilotBlockSpec, 6>& blocks() const noexcept { return blocks_; }
+  [[nodiscard]] const std::vector<AutopilotBlockSpec>& blocks() const noexcept { return blocks_; }
   [[nodiscard]] const AutopilotBlockSpec& current_block() const noexcept {
     return blocks_[current_block_index_];
   }
@@ -155,7 +162,7 @@ private:
   double total_elapsed_sec_{0.0};
   double transition_elapsed_sec_{0.0};
   bool block_overtime_{false};
-  std::array<AutopilotBlockSpec, 6> blocks_{kAutopilotBlocks};
+  std::vector<AutopilotBlockSpec> blocks_{kAutopilotBlocks.begin(), kAutopilotBlocks.end()};
   AutopilotDurationPreset preset_{AutopilotDurationPreset::Standard30};
   double total_duration_sec_{kTotalAutopilotDurationSec};
   SessionSummary summary_{};

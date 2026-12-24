@@ -685,4 +685,88 @@ std::expected<LessonScore, std::string> build_seam_practice_score(const LessonSc
   return out;
 }
 
+ReachPieceSummary analyze_reach_piece(const LessonScore& score) {
+  ReachPieceSummary out{};
+  out.accidental_count = std::abs(static_cast<int>(score.meta.key.fifths));
+  out.phrase_count = effective_phrases(score).size();
+
+  bool has_fast_subdivisions = false;
+  auto scan_events = [&](const std::vector<LessonEvent>& evs) {
+    for (const auto& ev : evs) {
+      if (ev.is_rest || ev.notes.empty()) {
+        continue;
+      }
+      if (ev.duration.base == NoteBaseDuration::Sixteenth ||
+          ev.duration.base == NoteBaseDuration::ThirtySecond || ev.tuplet.has_value()) {
+        has_fast_subdivisions = true;
+      }
+      if (ev.notes.size() >= 2U) {
+        int lo = static_cast<int>(ev.notes.front().midi);
+        int hi = lo;
+        for (const auto& n : ev.notes) {
+          lo = std::min(lo, static_cast<int>(n.midi));
+          hi = std::max(hi, static_cast<int>(n.midi));
+        }
+        out.max_hand_span_semitones = std::max(out.max_hand_span_semitones, hi - lo);
+      }
+    }
+  };
+
+  for (const auto& m : score.measures) {
+    scan_events(m.treble_events);
+    scan_events(m.bass_events);
+  }
+
+  const bool dense_key = out.accidental_count >= 4;
+  const bool wide_span = out.max_hand_span_semitones > 9;
+  const bool long_piece = score.measures.size() >= 24U;
+  out.is_reach_piece = dense_key || wide_span || has_fast_subdivisions || long_piece;
+
+  if (!out.is_reach_piece) {
+    out.coach_note =
+        "Comfortable reading range. Start right in with Phrase 1 right hand in Wait mode.";
+    return out;
+  }
+
+  std::string traits;
+  auto append_trait = [&](std::string_view t) {
+    if (!traits.empty()) {
+      traits += " \xC2\xB7 ";
+    }
+    traits += t;
+  };
+  if (dense_key) {
+    append_trait(
+        std::format("{} {}", out.accidental_count, score.meta.key.fifths > 0 ? "sharps" : "flats"));
+  }
+  if (wide_span) {
+    append_trait("wide hand spans");
+  }
+  if (has_fast_subdivisions) {
+    append_trait("fast subdivisions");
+  }
+  if (long_piece) {
+    append_trait(std::format("{} bars", score.measures.size()));
+  }
+
+  out.coach_note = std::format(
+      "Ambitious Reach Piece ({}). Start with Phrase 1 right hand at 60% for a quick musical win.",
+      traits);
+
+  const auto meter = score.meta.time_signature;
+  if (meter.numerator == 3 && meter.denominator == 4) {
+    out.suggested_bridge_lesson_id = (score.meta.key.mode == Mode::Minor) ? "t5_04" : "t2_02";
+  } else if ((meter.numerator == 6 && meter.denominator == 8) ||
+             (meter.numerator == 6 && meter.denominator == 4)) {
+    out.suggested_bridge_lesson_id = "t4_05";
+  } else if (score.meta.key.mode == Mode::Minor && (out.accidental_count >= 3 || wide_span)) {
+    out.suggested_bridge_lesson_id = "t5_02";
+  } else if (has_fast_subdivisions) {
+    out.suggested_bridge_lesson_id = "t4_01";
+  } else {
+    out.suggested_bridge_lesson_id = "t3_03";
+  }
+  return out;
+}
+
 } // namespace selfano::core

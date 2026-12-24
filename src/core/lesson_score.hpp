@@ -421,6 +421,19 @@ validate_lesson_score(const LessonScore& score);
 build_seam_practice_score(const LessonScore& current, const LessonScore& next,
                           std::size_t tail_bars = 4U, std::size_t head_bars = 4U);
 
+struct ReachPieceSummary {
+  bool is_reach_piece{false};
+  int max_hand_span_semitones{0};
+  int accidental_count{0};
+  std::size_t phrase_count{0};
+  std::string coach_note{};
+  std::string suggested_bridge_lesson_id{};
+
+  bool operator==(const ReachPieceSummary&) const = default;
+};
+
+[[nodiscard]] ReachPieceSummary analyze_reach_piece(const LessonScore& score);
+
 [[nodiscard]] std::string lesson_score_to_json(const LessonScore& score);
 [[nodiscard]] std::expected<LessonScore, std::string>
 lesson_score_from_json(std::string_view json_text);

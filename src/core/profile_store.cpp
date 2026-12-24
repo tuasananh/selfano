@@ -309,6 +309,24 @@ std::string to_json_string(const UserProfile& profile) {
   };
 
   j["active_lesson_id"] = profile.active_lesson_id;
+  if (profile.next_session_bookmark.has_value()) {
+    const auto& bm = *profile.next_session_bookmark;
+    json bm_j = {
+        {"lesson_id", bm.lesson_id},
+        {"hand_mode", static_cast<int>(bm.hand_mode)},
+        {"practice_mode", static_cast<int>(bm.practice_mode)},
+        {"target_bpm", bm.target_bpm},
+        {"summary_label", bm.summary_label},
+    };
+    if (bm.phrase_index.has_value()) {
+      bm_j["phrase_index"] = *bm.phrase_index;
+    }
+    if (bm.custom_bar_range.has_value()) {
+      bm_j["custom_bar_start"] = bm.custom_bar_range->first;
+      bm_j["custom_bar_end"] = bm.custom_bar_range->second;
+    }
+    j["next_session_bookmark"] = std::move(bm_j);
+  }
 
   json lp_obj = json::object();
   for (const auto& [lid, lp] : profile.lesson_progress) {
@@ -426,6 +444,7 @@ std::string to_json_string(const UserProfile& profile) {
       {"etude_level", static_cast<int>(profile.preferences.etude_level)},
       {"etude_source_mode", static_cast<int>(profile.preferences.etude_source_mode)},
       {"autopilot_duration", static_cast<int>(profile.preferences.autopilot_duration)},
+      {"autopilot_repertoire_first", profile.preferences.autopilot_repertoire_first},
   };
 
   return j.dump(2);
@@ -520,6 +539,46 @@ std::expected<UserProfile, std::string> from_json_string(std::string_view json_t
   }
   if (p.active_lesson_id.empty()) {
     p.active_lesson_id = "t1_01";
+  }
+
+  if (root.contains("next_session_bookmark") && !root.at("next_session_bookmark").is_null()) {
+    const auto& bmj = root.at("next_session_bookmark");
+    if (!bmj.is_object()) {
+      return std::unexpected("Field 'next_session_bookmark' must be an object");
+    }
+    NextSessionBookmark bm{};
+    int hm_int = static_cast<int>(bm.hand_mode);
+    int pm_int = static_cast<int>(bm.practice_mode);
+    if (!read_string_field(bmj, "lesson_id", bm.lesson_id, err) ||
+        !read_int_field(bmj, "hand_mode", hm_int, err) ||
+        !read_int_field(bmj, "practice_mode", pm_int, err) ||
+        !read_double_field(bmj, "target_bpm", bm.target_bpm, err) ||
+        !read_string_field(bmj, "summary_label", bm.summary_label, err)) {
+      return std::unexpected(err);
+    }
+    if (bmj.contains("phrase_index") && !bmj.at("phrase_index").is_null()) {
+      std::uint64_t pi = 0U;
+      if (!read_int_field(bmj, "phrase_index", pi, err)) {
+        return std::unexpected(err);
+      }
+      bm.phrase_index = static_cast<std::size_t>(pi);
+    }
+    if (bmj.contains("custom_bar_start") && bmj.contains("custom_bar_end")) {
+      std::uint64_t bs = 0U;
+      std::uint64_t be = 0U;
+      if (!read_int_field(bmj, "custom_bar_start", bs, err) ||
+          !read_int_field(bmj, "custom_bar_end", be, err)) {
+        return std::unexpected(err);
+      }
+      bm.custom_bar_range = std::pair{static_cast<std::size_t>(std::min(bs, be)),
+                                      static_cast<std::size_t>(std::max(bs, be))};
+    }
+    bm.hand_mode = static_cast<LessonHandMode>(std::clamp(hm_int, 0, 2));
+    bm.practice_mode = static_cast<LessonPracticeMode>(std::clamp(pm_int, 0, 3));
+    bm.target_bpm = std::clamp(bm.target_bpm, 0.0, 220.0);
+    if (!bm.lesson_id.empty()) {
+      p.next_session_bookmark = std::move(bm);
+    }
   }
 
   if (root.contains("lesson_progress")) {
@@ -723,7 +782,9 @@ std::expected<UserProfile, std::string> from_json_string(std::string_view json_t
         !read_int_field(pref, "flashcard_level", fcl_int, err) ||
         !read_int_field(pref, "etude_level", etl_int, err) ||
         !read_int_field(pref, "etude_source_mode", ets_int, err) ||
-        !read_int_field(pref, "autopilot_duration", apd_int, err)) {
+        !read_int_field(pref, "autopilot_duration", apd_int, err) ||
+        !read_bool_field(pref, "autopilot_repertoire_first",
+                         p.preferences.autopilot_repertoire_first, err)) {
       return std::unexpected(err);
     }
     p.preferences.default_bpm = std::clamp(p.preferences.default_bpm, 40.0, 120.0);
@@ -738,7 +799,7 @@ std::expected<UserProfile, std::string> from_json_string(std::string_view json_t
     p.preferences.etude_level = static_cast<EtudeDifficultyLevel>(std::clamp(etl_int, 1, 5));
     p.preferences.etude_source_mode = static_cast<EtudeSourceMode>(std::clamp(ets_int, 0, 1));
     p.preferences.autopilot_duration =
-        static_cast<AutopilotDurationPreset>(std::clamp(apd_int, 0, 2));
+        static_cast<AutopilotDurationPreset>(std::clamp(apd_int, 0, 4));
   }
 
   return p;

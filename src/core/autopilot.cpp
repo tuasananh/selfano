@@ -9,54 +9,87 @@ namespace selfano::core {
 
 std::array<AutopilotBlockSpec, 6> build_autopilot_schedule(AutopilotDurationPreset preset,
                                                            int current_tier,
-                                                           double avg_flashcard_rt_ms) noexcept {
+                                                           double avg_flashcard_rt_ms,
+                                                           bool repertoire_first) noexcept {
   std::array<AutopilotBlockSpec, 6> blocks = kAutopilotBlocks;
 
-  const bool is_beginner = (current_tier <= 2 || avg_flashcard_rt_ms >= 1100.0);
-  const bool is_advanced =
-      (current_tier >= 3 && avg_flashcard_rt_ms > 0.0 && avg_flashcard_rt_ms < 950.0);
-
-  std::array<double, 6> durs{};
-  if (is_beginner) {
-    switch (preset) {
-    case AutopilotDurationPreset::Standard30:
-      durs = {300.0, 180.0, 420.0, 600.0, 150.0, 150.0};
-      break;
-    case AutopilotDurationPreset::Focused45:
-      durs = {360.0, 240.0, 540.0, 1080.0, 240.0, 240.0};
-      break;
-    case AutopilotDurationPreset::Conservatory60:
-      durs = {480.0, 300.0, 660.0, 1560.0, 300.0, 300.0};
-      break;
+  if (preset == AutopilotDurationPreset::Quick10) {
+    // 10-min piece-synced session: 2m Warm-Up + 6m Active Piece + 1m Review + 1m Ear
+    const std::array<double, 6> durs{120.0, 0.0, 0.0, 360.0, 60.0, 60.0};
+    for (std::size_t i = 0; i < 6; ++i) {
+      blocks[i].duration_sec = durs[i];
     }
-  } else if (is_advanced) {
-    switch (preset) {
-    case AutopilotDurationPreset::Standard30:
-      durs = {300.0, 90.0, 210.0, 900.0, 120.0, 180.0};
-      break;
-    case AutopilotDurationPreset::Focused45:
-      durs = {360.0, 90.0, 270.0, 1440.0, 240.0, 300.0};
-      break;
-    case AutopilotDurationPreset::Conservatory60:
-      durs = {480.0, 120.0, 360.0, 2040.0, 240.0, 360.0};
-      break;
+  } else if (preset == AutopilotDurationPreset::Compact15) {
+    // 15-min piece-synced session: 2m Warm-Up + 10m Active Piece + 1.5m Review + 1.5m Ear
+    const std::array<double, 6> durs{120.0, 0.0, 0.0, 600.0, 90.0, 90.0};
+    for (std::size_t i = 0; i < 6; ++i) {
+      blocks[i].duration_sec = durs[i];
     }
   } else {
-    switch (preset) {
-    case AutopilotDurationPreset::Standard30:
-      durs = {300.0, 120.0, 300.0, 780.0, 150.0, 150.0};
-      break;
-    case AutopilotDurationPreset::Focused45:
-      durs = {360.0, 180.0, 420.0, 1260.0, 240.0, 240.0};
-      break;
-    case AutopilotDurationPreset::Conservatory60:
-      durs = {480.0, 180.0, 480.0, 1860.0, 300.0, 300.0};
-      break;
+    const bool is_beginner = (current_tier <= 2 || avg_flashcard_rt_ms >= 1100.0);
+    const bool is_advanced =
+        (current_tier >= 3 && avg_flashcard_rt_ms > 0.0 && avg_flashcard_rt_ms < 950.0);
+
+    std::array<double, 6> durs{};
+    if (is_beginner) {
+      switch (preset) {
+      case AutopilotDurationPreset::Standard30:
+        durs = {300.0, 180.0, 420.0, 600.0, 150.0, 150.0};
+        break;
+      case AutopilotDurationPreset::Focused45:
+        durs = {360.0, 240.0, 540.0, 1080.0, 240.0, 240.0};
+        break;
+      case AutopilotDurationPreset::Conservatory60:
+        durs = {480.0, 300.0, 660.0, 1560.0, 300.0, 300.0};
+        break;
+      case AutopilotDurationPreset::Quick10:
+      case AutopilotDurationPreset::Compact15:
+        break;
+      }
+    } else if (is_advanced) {
+      switch (preset) {
+      case AutopilotDurationPreset::Standard30:
+        durs = {300.0, 90.0, 210.0, 900.0, 120.0, 180.0};
+        break;
+      case AutopilotDurationPreset::Focused45:
+        durs = {360.0, 90.0, 270.0, 1440.0, 240.0, 300.0};
+        break;
+      case AutopilotDurationPreset::Conservatory60:
+        durs = {480.0, 120.0, 360.0, 2040.0, 240.0, 360.0};
+        break;
+      case AutopilotDurationPreset::Quick10:
+      case AutopilotDurationPreset::Compact15:
+        break;
+      }
+    } else {
+      switch (preset) {
+      case AutopilotDurationPreset::Standard30:
+        durs = {300.0, 120.0, 300.0, 780.0, 150.0, 150.0};
+        break;
+      case AutopilotDurationPreset::Focused45:
+        durs = {360.0, 180.0, 420.0, 1260.0, 240.0, 240.0};
+        break;
+      case AutopilotDurationPreset::Conservatory60:
+        durs = {480.0, 180.0, 480.0, 1860.0, 300.0, 300.0};
+        break;
+      case AutopilotDurationPreset::Quick10:
+      case AutopilotDurationPreset::Compact15:
+        break;
+      }
+    }
+
+    for (std::size_t i = 0; i < 6; ++i) {
+      blocks[i].duration_sec = durs[i];
     }
   }
 
-  for (std::size_t i = 0; i < 6; ++i) {
-    blocks[i].duration_sec = durs[i];
+  if (repertoire_first) {
+    // Rotate Stage3Lessons (index 3) to index 0 so the pianist plays real music first.
+    const AutopilotBlockSpec lessons_blk = blocks[3];
+    blocks[3] = blocks[2];
+    blocks[2] = blocks[1];
+    blocks[1] = blocks[0];
+    blocks[0] = lessons_blk;
   }
   return blocks;
 }
@@ -72,12 +105,19 @@ void AutopilotSession::start(std::string weekly_key_name) {
 void AutopilotSession::start(std::string weekly_key_name,
                              const std::array<AutopilotBlockSpec, 6>& schedule,
                              AutopilotDurationPreset preset) {
-  blocks_ = schedule;
-  preset_ = preset;
+  blocks_.clear();
   total_duration_sec_ = 0.0;
-  for (const auto& blk : blocks_) {
-    total_duration_sec_ += blk.duration_sec;
+  for (const auto& blk : schedule) {
+    if (blk.duration_sec > 0.0) {
+      blocks_.push_back(blk);
+      total_duration_sec_ += blk.duration_sec;
+    }
   }
+  if (blocks_.empty()) {
+    blocks_.assign(kAutopilotBlocks.begin(), kAutopilotBlocks.end());
+    total_duration_sec_ = kTotalAutopilotDurationSec;
+  }
+  preset_ = preset;
   state_ = AutopilotState::Running;
   current_block_index_ = 0;
   block_elapsed_sec_ = 0.0;

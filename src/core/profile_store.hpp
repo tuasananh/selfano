@@ -14,9 +14,11 @@
 #include <expected>
 #include <filesystem>
 #include <map>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace selfano::core {
@@ -47,8 +49,21 @@ struct UserPreferences {
   EtudeDifficultyLevel etude_level{EtudeDifficultyLevel::Level1Foundations};
   EtudeSourceMode etude_source_mode{EtudeSourceMode::Procedural};
   AutopilotDurationPreset autopilot_duration{AutopilotDurationPreset::Standard30};
+  bool autopilot_repertoire_first{false};
 
   bool operator==(const UserPreferences&) const = default;
+};
+
+struct NextSessionBookmark {
+  std::string lesson_id{};
+  std::optional<std::size_t> phrase_index{};
+  std::optional<std::pair<std::size_t, std::size_t>> custom_bar_range{};
+  LessonHandMode hand_mode{LessonHandMode::RightHand};
+  LessonPracticeMode practice_mode{LessonPracticeMode::WaitForNote};
+  double target_bpm{0.0};
+  std::string summary_label{};
+
+  bool operator==(const NextSessionBookmark&) const = default;
 };
 
 struct PracticeHistoryEntry {
@@ -87,6 +102,7 @@ struct UserProfile {
   std::map<std::string, double> warmup_key_bpm{};
   EarTrainerProgress ear_progress{};
   std::string active_lesson_id{"t1_01"};
+  std::optional<NextSessionBookmark> next_session_bookmark{};
   std::map<std::string, LessonProgress> lesson_progress{};
   std::vector<std::string> imported_lesson_ids{};
   std::vector<TroubleSpotCard> trouble_spot_queue{};

@@ -167,3 +167,37 @@ TEST_CASE("build_autopilot_schedule adapts to tier and flashcard RT across 30/45
   REQUIRE(session.preset() == AutopilotDurationPreset::Focused45);
   REQUIRE(session.current_block().duration_sec == 360.0);
 }
+
+TEST_CASE("Phase 38: 10m/15m presets and repertoire-first piece-synced Autopilot schedules",
+          "[autopilot][phase38]") {
+  auto sum_sec = [](const auto& blocks) {
+    double total = 0.0;
+    for (const auto& b : blocks) {
+      total += b.duration_sec;
+    }
+    return total;
+  };
+
+  REQUIRE(autopilot_preset_minutes(AutopilotDurationPreset::Quick10) == 10);
+  REQUIRE(autopilot_preset_minutes(AutopilotDurationPreset::Compact15) == 15);
+
+  const auto q10 = build_autopilot_schedule(AutopilotDurationPreset::Quick10, 2, 1100.0, false);
+  REQUIRE(sum_sec(q10) == 600.0);
+  // Session filters zero-duration blocks so Quick10 stays focused
+  AutopilotSession session(1.0);
+  session.start("C# Minor", q10, AutopilotDurationPreset::Quick10);
+  REQUIRE(session.total_duration_sec() == 600.0);
+  REQUIRE(session.blocks().size() <= 4U);
+  REQUIRE(session.summary().target_duration_min == 10);
+
+  const auto c15_rep = build_autopilot_schedule(AutopilotDurationPreset::Compact15, 3, 900.0, true);
+  REQUIRE(sum_sec(c15_rep) == 900.0);
+  session.start("C# Minor", c15_rep, AutopilotDurationPreset::Compact15);
+  REQUIRE(session.current_block().stage == AutopilotStage::Stage3Lessons);
+  REQUIRE(session.summary().target_duration_min == 15);
+
+  const auto std30_rep =
+      build_autopilot_schedule(AutopilotDurationPreset::Standard30, 1, 1200.0, true);
+  REQUIRE(sum_sec(std30_rep) == 1800.0);
+  REQUIRE(std30_rep[0].stage == AutopilotStage::Stage3Lessons);
+}

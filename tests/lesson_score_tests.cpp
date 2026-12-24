@@ -707,3 +707,30 @@ TEST_CASE("build_seam_practice_score stitches tail and head bars with boundary c
   REQUIRE_FALSE(seam->measures[2].tempo_changes.empty());
   REQUIRE(validate_lesson_score(*seam).has_value());
 }
+
+TEST_CASE("analyze_reach_piece distinguishes accessible pieces from ambitious Reach Pieces",
+          "[lesson_score][phase38]") {
+  // Simple 2-bar C Major score -> not a reach piece
+  LessonScore easy = make_valid_two_bar_score();
+  easy.meta.key = KeySignature{.fifths = 0, .mode = Mode::Major};
+  const auto easy_summary = analyze_reach_piece(easy);
+  REQUIRE_FALSE(easy_summary.is_reach_piece);
+  REQUIRE(easy_summary.accidental_count == 0);
+  REQUIRE(easy_summary.phrase_count >= 1U);
+  REQUIRE_FALSE(easy_summary.coach_note.empty());
+  REQUIRE(easy_summary.suggested_bridge_lesson_id.empty());
+
+  // Dense C# Minor 3/4 waltz with 4 sharps & 12-semitone LH span -> Reach Piece
+  LessonScore waltz = make_valid_two_bar_score();
+  waltz.meta.key = KeySignature{.fifths = 4, .mode = Mode::Minor};
+  waltz.meta.time_signature = TimeSignature{.numerator = 3, .denominator = 4};
+  waltz.measures[0].bass_events[0].notes.push_back(make_ln(NoteLetter::C, Accidental::Sharp, 2, 5));
+  waltz.measures[0].bass_events[0].notes.push_back(make_ln(NoteLetter::C, Accidental::Sharp, 3, 1));
+
+  const auto reach = analyze_reach_piece(waltz);
+  REQUIRE(reach.is_reach_piece);
+  REQUIRE(reach.accidental_count >= 4);
+  REQUIRE(reach.max_hand_span_semitones >= 12);
+  REQUIRE(reach.suggested_bridge_lesson_id == "t5_04");
+  REQUIRE(reach.coach_note.find("Reach Piece") != std::string::npos);
+}
