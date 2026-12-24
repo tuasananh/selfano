@@ -1,5 +1,6 @@
 #include "ui/srs_view.hpp"
 
+#include "core/lesson_library.hpp"
 #include "core/srs_deck.hpp"
 
 #include "ui/design_system.hpp"

@@ -1,6 +1,7 @@
 #include "core/warmup_engine.hpp"
 
 #include "core/key_signature.hpp"
+#include "core/lesson_score.hpp"
 #include "core/pitch.hpp"
 #include "core/theory.hpp"
 #include "core/weekly_key.hpp"
@@ -9,6 +10,7 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <expected>
 #include <format>
 #include <limits>

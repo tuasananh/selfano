@@ -2,14 +2,19 @@
 
 #include "core/daily_plan.hpp"
 #include "core/foundations_engine.hpp"
+#include "core/lesson_library.hpp"
+#include "core/pitch.hpp"
+#include "core/profile_store.hpp"
 
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <format>
 #include <set>
 #include <span>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace selfano::core {

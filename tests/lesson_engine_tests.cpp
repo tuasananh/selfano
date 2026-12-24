@@ -3,6 +3,8 @@
 #include "core/lesson_library.hpp"
 #include "core/lesson_score.hpp"
 #include "core/pitch.hpp"
+#include "core/practice_transforms.hpp"
+#include "core/srs_deck.hpp"
 
 #include <algorithm>
 #include <array>
@@ -12,7 +14,9 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <map>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>

@@ -1,13 +1,19 @@
 #include "core/autopilot.hpp"
+#include "core/daily_plan.hpp"
 #include "core/foundations_engine.hpp"
 #include "core/key_signature.hpp"
 #include "core/lesson_engine.hpp"
 #include "core/profile_store.hpp"
+#include "core/rhythm_tap_engine.hpp"
 #include "core/srs_deck.hpp"
+#include "core/take_recorder.hpp"
 #include "core/warmup_engine.hpp"
 #include "core/weekly_key.hpp"
 
+#include "midi/midi_scheduler.hpp"
+
 #include "ui/design_system.hpp"
+#include "ui/lesson_view.hpp"
 
 #include "app/app_controller.hpp"
 #include "app/cli_options.hpp"
@@ -17,11 +23,15 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <format>
 #include <iostream>
+#include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 namespace selfano::app {
 

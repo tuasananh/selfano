@@ -1,10 +1,15 @@
 #include "core/daily_plan.hpp"
 
+#include "core/etude_engine.hpp"
+#include "core/flashcard_engine.hpp"
 #include "core/foundations_engine.hpp"
 #include "core/harmony_challenge_engine.hpp"
 #include "core/journey_summary.hpp"
 #include "core/key_signature.hpp"
 #include "core/lesson_engine.hpp"
+#include "core/lesson_library.hpp"
+#include "core/lesson_score.hpp"
+#include "core/profile_store.hpp"
 #include "core/rhythm_tap_engine.hpp"
 #include "core/technique_checkpoints.hpp"
 #include "core/weekly_key.hpp"
@@ -17,6 +22,7 @@
 #include <set>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace selfano::core {
 

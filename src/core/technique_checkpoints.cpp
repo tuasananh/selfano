@@ -1,6 +1,11 @@
 #include "core/technique_checkpoints.hpp"
 
+#include "core/profile_store.hpp"
+
 #include <algorithm>
+#include <cstdint>
+#include <string_view>
+#include <vector>
 
 namespace selfano::core {
 

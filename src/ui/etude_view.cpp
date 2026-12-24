@@ -2,6 +2,8 @@
 
 #include "core/etude_engine.hpp"
 #include "core/key_signature.hpp"
+#include "core/lesson_score.hpp"
+#include "core/sight_reading_corpus.hpp"
 #include "core/weekly_key.hpp"
 
 #include "midi/chord_grouper.hpp"

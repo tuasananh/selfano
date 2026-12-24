@@ -1,7 +1,18 @@
 #include "core/harmony_challenge_engine.hpp"
 
+#include "core/key_signature.hpp"
+#include "core/lesson_engine.hpp"
+#include "core/pitch.hpp"
+
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <format>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <vector>
 
 namespace selfano::core {
 

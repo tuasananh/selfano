@@ -1,12 +1,17 @@
 #include "core/chord_symbol.hpp"
 #include "core/harmonic_analyzer.hpp"
+#include "core/key_signature.hpp"
 #include "core/lesson_score.hpp"
+#include "core/pitch.hpp"
 #include "core/theory_glossary.hpp"
 
 #include <array>
 #include <catch2/catch_test_macros.hpp>
+#include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <optional>
 #include <sstream>
 #include <string>
 #include <string_view>

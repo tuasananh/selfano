@@ -1,5 +1,8 @@
 #include "ui/session_closure_modal.hpp"
 
+#include "core/lesson_engine.hpp"
+#include "core/profile_store.hpp"
+
 #include "ui/design_system.hpp"
 #include "ui/icons.hpp"
 #include "ui/widgets.hpp"
@@ -7,9 +10,12 @@
 #include "imgui.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <cstring>
 #include <format>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace selfano::ui {
 

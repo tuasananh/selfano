@@ -6,6 +6,7 @@
 #include "core/lesson_score.hpp"
 #include "core/musicxml_importer.hpp"
 #include "core/pitch.hpp"
+#include "core/practice_transforms.hpp"
 #include "core/profile_store.hpp"
 #include "core/srs_deck.hpp"
 #include "core/theory_glossary.hpp"
@@ -25,6 +26,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <format>

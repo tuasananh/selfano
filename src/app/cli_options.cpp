@@ -1,7 +1,12 @@
 #include "app/cli_options.hpp"
 
 #include "core/autopilot.hpp"
+#include "core/ear_trainer.hpp"
+#include "core/etude_engine.hpp"
+#include "core/flashcard_engine.hpp"
 #include "core/lesson_engine.hpp"
+#include "core/practice_transforms.hpp"
+#include "core/warmup_engine.hpp"
 
 #include "ui/design_system.hpp"
 #include "ui/staff_showcase.hpp"

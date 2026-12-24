@@ -9,6 +9,8 @@
 
 #include "midi/midi_scheduler.hpp"
 
+#include "ui/lesson_view.hpp"
+
 #include "app/app_controller.hpp"
 #include "app/cli_options.hpp"
 

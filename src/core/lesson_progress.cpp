@@ -1,6 +1,7 @@
 #include "core/chord_symbol.hpp"
 #include "core/lesson_engine.hpp"
 #include "core/lesson_score.hpp"
+#include "core/practice_transforms.hpp"
 #include "core/srs_deck.hpp"
 
 #include <algorithm>
@@ -14,6 +15,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 namespace selfano::core {
 

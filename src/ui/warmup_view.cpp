@@ -1,6 +1,7 @@
 #include "ui/warmup_view.hpp"
 
 #include "core/key_signature.hpp"
+#include "core/lesson_score.hpp"
 #include "core/pitch.hpp"
 #include "core/warmup_engine.hpp"
 #include "core/weekly_key.hpp"

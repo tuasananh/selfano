@@ -1,3 +1,5 @@
+#include "core/lesson_engine.hpp"
+#include "core/pitch.hpp"
 #include "core/profile_store.hpp"
 #include "core/take_recorder.hpp"
 
@@ -5,6 +7,8 @@
 #include <catch2/catch_test_macros.hpp>
 #include <filesystem>
 #include <span>
+#include <system_error>
+#include <vector>
 
 using Catch::Approx;
 using namespace selfano::core;

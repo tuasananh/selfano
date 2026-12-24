@@ -1,11 +1,14 @@
 #include "core/profile_store.hpp"
 
+#include "core/autopilot.hpp"
 #include "core/companion_matcher.hpp"
 #include "core/ear_trainer.hpp"
 #include "core/etude_engine.hpp"
 #include "core/flashcard_engine.hpp"
 #include "core/lesson_engine.hpp"
+#include "core/lesson_score.hpp"
 #include "core/srs_deck.hpp"
+#include "core/warmup_engine.hpp"
 #include "core/weekly_key.hpp"
 
 #include <algorithm>
@@ -19,6 +22,7 @@
 #include <ios>
 #include <limits>
 #include <nlohmann/json.hpp>
+#include <optional>
 #include <set>
 #include <span>
 #include <sstream>

@@ -4,7 +4,9 @@
 #include "core/harmonic_analyzer.hpp"
 #include "core/key_signature.hpp"
 #include "core/lesson_score.hpp"
+#include "core/midi_file_importer.hpp"
 #include "core/musicxml_importer.hpp"
+#include "core/pitch.hpp"
 
 #include "ui/design_system.hpp"
 #include "ui/icons.hpp"
@@ -15,10 +17,12 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <format>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 

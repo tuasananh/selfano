@@ -13,7 +13,6 @@
 #include "imgui.h"
 
 #include <algorithm>
-#include <cstddef>
 #include <cstdint>
 #include <format>
 #include <string>

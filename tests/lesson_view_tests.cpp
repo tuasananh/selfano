@@ -1,7 +1,18 @@
+#include "core/lesson_engine.hpp"
+#include "core/lesson_library.hpp"
+#include "core/profile_store.hpp"
+
+#include "midi/chord_grouper.hpp"
+#include "midi/midi_scheduler.hpp"
+
 #include "ui/lesson_view.hpp"
 
+#include <array>
 #include <catch2/catch_test_macros.hpp>
+#include <cstddef>
 #include <filesystem>
+#include <optional>
+#include <vector>
 
 using namespace selfano;
 

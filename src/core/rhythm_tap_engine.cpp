@@ -1,8 +1,14 @@
 #include "core/rhythm_tap_engine.hpp"
 
+#include "core/pitch.hpp"
+
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <format>
+#include <string_view>
+#include <vector>
 
 namespace selfano::core {
 

@@ -1,9 +1,13 @@
+#include "core/key_signature.hpp"
+#include "core/lesson_score.hpp"
 #include "core/midi_file_importer.hpp"
+#include "core/pitch.hpp"
 
 #include <algorithm>
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <cstdint>
+#include <string>
 #include <vector>
 
 using Catch::Approx;

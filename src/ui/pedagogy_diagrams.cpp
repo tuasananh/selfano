@@ -1,14 +1,19 @@
 #include "ui/pedagogy_diagrams.hpp"
 
+#include "core/foundations_engine.hpp"
+#include "core/pitch.hpp"
+#include "core/technique_checkpoints.hpp"
+
 #include "ui/design_system.hpp"
-#include "ui/icons.hpp"
 
 #include "imgui.h"
 
 #include <algorithm>
 #include <array>
+#include <cfloat>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <format>
 #include <numbers>
 #include <string>

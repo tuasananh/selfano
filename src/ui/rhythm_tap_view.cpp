@@ -1,14 +1,20 @@
 #include "ui/rhythm_tap_view.hpp"
 
+#include "core/pitch.hpp"
+#include "core/rhythm_tap_engine.hpp"
+
 #include "ui/design_system.hpp"
 #include "ui/icons.hpp"
+#include "ui/virtual_piano.hpp"
 #include "ui/widgets.hpp"
 
 #include "imgui.h"
 
 #include <algorithm>
-#include <cmath>
+#include <array>
+#include <cstddef>
 #include <format>
+#include <string>
 
 namespace selfano::ui {
 

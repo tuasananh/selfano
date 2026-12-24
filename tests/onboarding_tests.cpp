@@ -1,4 +1,6 @@
+#include "core/lesson_library.hpp"
 #include "core/onboarding.hpp"
+#include "core/pitch.hpp"
 #include "core/profile_store.hpp"
 
 #include <catch2/catch_test_macros.hpp>

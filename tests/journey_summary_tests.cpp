@@ -1,4 +1,6 @@
+#include "core/flashcard_engine.hpp"
 #include "core/journey_summary.hpp"
+#include "core/key_signature.hpp"
 #include "core/lesson_engine.hpp"
 #include "core/lesson_library.hpp"
 #include "core/lesson_score.hpp"

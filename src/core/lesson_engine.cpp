@@ -4,6 +4,7 @@
 #include "core/key_signature.hpp"
 #include "core/lesson_score.hpp"
 #include "core/pitch.hpp"
+#include "core/practice_transforms.hpp"
 
 #include <algorithm>
 #include <cmath>

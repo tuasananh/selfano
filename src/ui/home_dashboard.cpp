@@ -1,6 +1,7 @@
 #include "ui/home_dashboard.hpp"
 
 #include "core/daily_plan.hpp"
+#include "core/flashcard_engine.hpp"
 #include "core/lesson_library.hpp"
 #include "core/profile_store.hpp"
 

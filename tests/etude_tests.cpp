@@ -1,5 +1,6 @@
 #include "core/etude_engine.hpp"
 #include "core/key_signature.hpp"
+#include "core/lesson_score.hpp"
 #include "core/pitch.hpp"
 #include "core/sight_reading_corpus.hpp"
 
@@ -9,8 +10,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <limits>
 #include <optional>
 #include <set>
+#include <utility>
 #include <vector>
 
 using namespace selfano::core;

@@ -2,14 +2,18 @@
 
 #include "core/key_signature.hpp"
 #include "core/lesson_engine.hpp"
+#include "core/lesson_library.hpp"
+#include "core/profile_store.hpp"
 #include "core/weekly_key.hpp"
 
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <set>
 #include <string>
 #include <unordered_map>
+#include <utility>
 
 namespace selfano::core {
 

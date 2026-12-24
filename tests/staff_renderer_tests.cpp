@@ -1,4 +1,8 @@
+#include "core/key_signature.hpp"
+#include "core/lesson_engine.hpp"
 #include "core/lesson_library.hpp"
+#include "core/lesson_score.hpp"
+#include "core/pitch.hpp"
 
 #include "ui/font_loader.hpp"
 #include "ui/lesson_staff_adapter.hpp"
@@ -10,11 +14,16 @@
 #include "imgui.h"
 
 #include <algorithm>
+#include <array>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
+#include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <memory>
 #include <span>
+#include <utility>
+#include <vector>
 
 namespace {
 

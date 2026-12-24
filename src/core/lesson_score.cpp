@@ -1,6 +1,7 @@
 #include "core/lesson_score.hpp"
 
 #include "core/chord_symbol.hpp"
+#include "core/key_signature.hpp"
 #include "core/pitch.hpp"
 
 #include <algorithm>

@@ -2,6 +2,8 @@
 
 #include "core/harmonic_analyzer.hpp"
 #include "core/key_signature.hpp"
+#include "core/lesson_score.hpp"
+#include "core/musicxml_importer.hpp"
 #include "core/pitch.hpp"
 
 #include <algorithm>
@@ -9,13 +11,17 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <expected>
+#include <filesystem>
 #include <format>
 #include <fstream>
-#include <limits>
+#include <ios>
 #include <map>
 #include <optional>
 #include <set>
+#include <span>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace selfano::core {

@@ -1,5 +1,6 @@
 #include "core/flashcard_engine.hpp"
 #include "core/key_signature.hpp"
+#include "core/lesson_score.hpp"
 #include "core/pitch.hpp"
 #include "core/weekly_key.hpp"
 

@@ -1,4 +1,5 @@
 #include "core/key_signature.hpp"
+#include "core/lesson_score.hpp"
 #include "core/pitch.hpp"
 #include "core/warmup_engine.hpp"
 #include "core/weekly_key.hpp"
@@ -7,6 +8,7 @@
 #include <array>
 #include <catch2/catch_test_macros.hpp>
 #include <cstddef>
+#include <cstdint>
 #include <string>
 #include <utility>
 #include <vector>

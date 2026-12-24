@@ -1,8 +1,11 @@
 #include "core/etude_engine.hpp"
 
 #include "core/key_signature.hpp"
+#include "core/lesson_score.hpp"
 #include "core/pitch.hpp"
+#include "core/sight_reading_corpus.hpp"
 #include "core/theory.hpp"
+#include "core/weekly_key.hpp"
 
 #include <algorithm>
 #include <array>
@@ -10,6 +13,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <format>
+#include <initializer_list>
 #include <map>
 #include <optional>
 #include <random>

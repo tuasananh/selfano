@@ -1,11 +1,16 @@
+#include "core/key_signature.hpp"
 #include "core/lesson_library.hpp"
 #include "core/lesson_score.hpp"
+#include "core/pitch.hpp"
 #include "core/practice_transforms.hpp"
 
+#include <algorithm>
 #include <catch2/catch_test_macros.hpp>
+#include <cstddef>
 #include <filesystem>
 #include <set>
 #include <span>
+#include <string_view>
 
 using namespace selfano::core;
 

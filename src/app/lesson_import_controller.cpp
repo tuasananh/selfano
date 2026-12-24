@@ -1,7 +1,9 @@
 #include "core/autopilot.hpp"
+#include "core/lesson_engine.hpp"
 #include "core/lesson_score.hpp"
 #include "core/midi_file_importer.hpp"
 #include "core/musicxml_importer.hpp"
+#include "core/take_recorder.hpp"
 
 #include "app/app_controller.hpp"
 #include "app/app_paths.hpp"
@@ -10,12 +12,16 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <ios>
 #include <mutex>
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <utility>
 #include <vector>
 
 namespace selfano::app {

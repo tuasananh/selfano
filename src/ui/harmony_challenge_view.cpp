@@ -1,14 +1,26 @@
 #include "ui/harmony_challenge_view.hpp"
 
+#include "core/harmony_challenge_engine.hpp"
+#include "core/key_signature.hpp"
+#include "core/pitch.hpp"
+
+#include "midi/chord_grouper.hpp"
+
 #include "ui/design_system.hpp"
 #include "ui/icons.hpp"
 #include "ui/staff_renderer.hpp"
+#include "ui/virtual_piano.hpp"
 #include "ui/widgets.hpp"
 
 #include "imgui.h"
 
 #include <algorithm>
+#include <array>
+#include <cstddef>
 #include <format>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace selfano::ui {
 

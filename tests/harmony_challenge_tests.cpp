@@ -1,10 +1,16 @@
 #include "core/harmony_challenge_engine.hpp"
+#include "core/pitch.hpp"
 
 #include "midi/chord_grouper.hpp"
+#include "midi/midi_event.hpp"
 
 #include "ui/harmony_challenge_view.hpp"
 
+#include <array>
 #include <catch2/catch_test_macros.hpp>
+#include <cstdint>
+#include <utility>
+#include <vector>
 
 using namespace selfano::core;
 

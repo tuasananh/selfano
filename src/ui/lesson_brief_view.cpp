@@ -1,5 +1,6 @@
 #include "ui/lesson_brief_view.hpp"
 
+#include "core/lesson_score.hpp"
 #include "core/theory_glossary.hpp"
 
 #include "ui/design_system.hpp"

@@ -1,5 +1,7 @@
 #include "ui/technique_checkpoint_card.hpp"
 
+#include "core/technique_checkpoints.hpp"
+
 #include "ui/design_system.hpp"
 #include "ui/icons.hpp"
 #include "ui/pedagogy_diagrams.hpp"
@@ -9,6 +11,7 @@
 
 #include <algorithm>
 #include <format>
+#include <string>
 
 namespace selfano::ui {
 

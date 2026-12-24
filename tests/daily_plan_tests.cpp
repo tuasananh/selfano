@@ -1,4 +1,6 @@
 #include "core/daily_plan.hpp"
+#include "core/etude_engine.hpp"
+#include "core/flashcard_engine.hpp"
 #include "core/lesson_engine.hpp"
 #include "core/lesson_library.hpp"
 #include "core/profile_store.hpp"
@@ -6,6 +8,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <cstdint>
 #include <filesystem>
+#include <vector>
 
 using namespace selfano::core;
 
