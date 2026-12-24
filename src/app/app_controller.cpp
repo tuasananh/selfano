@@ -752,6 +752,63 @@ bool AppController::init(const CliOptions& cli_opts) {
       }
     }
   }
+  if (cli_.simulate_closure) {
+    const auto& sc = lesson_view_.engine().score();
+    const std::size_t n = sc.measures.size();
+    core::LessonProgress before_sim{};
+    before_sim.best_clean_bpm = 64.0;
+    before_sim.bar_mastery.resize(n);
+    for (std::size_t i = 0; i < n; ++i) {
+      if (i < n / 4U) {
+        before_sim.bar_mastery[i] = {core::BarMasteryLevel::WaitClean, 0.0};
+      }
+    }
+    core::LessonProgress after_sim = before_sim;
+    after_sim.best_clean_bpm = 76.0;
+    after_sim.phrase_rh_mask = 0x1U;
+    for (std::size_t i = 0; i < n; ++i) {
+      if (i < n / 4U) {
+        after_sim.bar_mastery[i] = {core::BarMasteryLevel::FluentAtTempo, 96.0};
+      } else if (i < n / 2U) {
+        after_sim.bar_mastery[i] = {core::BarMasteryLevel::SlowClean, 76.0};
+      }
+    }
+    auto gains =
+        core::compute_session_gains(sc, before_sim, after_sim, lesson_view_.engine().config(), 660,
+                                    "Melody voicing balanced over left hand");
+    std::string encore_lbl =
+        (gains.encore_phrase_index.has_value() && *gains.encore_phrase_index < sc.phrases.size())
+            ? sc.phrases[*gains.encore_phrase_index].label
+            : std::string("Phrase A");
+    session_closure_modal_.open(std::move(gains), false, std::move(encore_lbl));
+  }
+  if (cli_.simulate_lapse_days > 0) {
+    // Seed 2 prior sessions ending `simulate_lapse_days` ago to showcase Fresh Start + Practice
+    // Ritual
+    profile_.practice_history.clear();
+    core::record_practice_activity(
+        profile_, core::PracticeHistoryEntry{
+                      .epoch_day = boot_epoch_day - cli_.simulate_lapse_days - 2,
+                      .duration_sec = 480,
+                      .key_name = "G Minor",
+                      .lesson_runs_completed = 2,
+                      .active_lesson_title = lesson_view_.engine().score().meta.title,
+                      .session_kind = "free",
+                      .active_lesson_id = lesson_view_.engine().score().meta.id,
+                  });
+    core::record_practice_activity(
+        profile_, core::PracticeHistoryEntry{
+                      .epoch_day = boot_epoch_day - cli_.simulate_lapse_days,
+                      .duration_sec = 540,
+                      .key_name = "G Minor",
+                      .lesson_runs_completed = 3,
+                      .active_lesson_title = lesson_view_.engine().score().meta.title,
+                      .session_kind = "free",
+                      .active_lesson_id = lesson_view_.engine().score().meta.id,
+                  });
+    profile_.practice_ritual = core::PracticeRitual{};
+  }
+  capture_lesson_session_baseline(prev_now_ms_);
   if (cli_.auto_ramp) {
     lesson_view_.set_active_tab(ui::LessonViewTab::Practice);
     lesson_view_.mutable_engine().set_practice_mode(core::LessonPracticeMode::SteadyPulse);
@@ -1077,6 +1134,10 @@ void AppController::poll_sdl_events(double now_ms) {
               handled_lesson_shortcut = true;
               if (lesson_view_.is_post_run_coach_visible()) {
                 lesson_view_.reset_phrase();
+              } else if (!session_closure_modal_.is_open() &&
+                         (lesson_view_.completed_runs() > free_practice_baselines_.lesson_runs ||
+                          (now_ms - lesson_session_start_ms_) >= 60000.0)) {
+                open_session_closure(now_ms, current_epoch_day());
               } else {
                 sidebar_collapsed_ = !sidebar_collapsed_;
               }
@@ -1382,6 +1443,9 @@ void AppController::draw_stage_body(core::AutopilotStage stage, double now_ms,
                               lv_act.pull_piece_flashcards->second, now_ms);
     } else if (lv_act.pull_piece_etude) {
       launch_piece_etude(now_ms);
+    }
+    if (lv_act.request_end_session) {
+      open_session_closure(now_ms, today_epoch_day);
     }
     if (!lv_act.hud_toast.empty()) {
       show_hud_toast(lv_act.hud_toast, now_ms);
@@ -1785,6 +1849,30 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
 
     if (drag_drop_hover_ || web_is_file_drag_active()) {
       ui::draw_drop_overlay();
+    }
+
+    const auto closure_act = session_closure_modal_.draw();
+    if (closure_act.play_encore_phrase.has_value()) {
+      encore_completed_this_session_ = true;
+      lesson_view_.mutable_engine().set_custom_bar_range(std::nullopt);
+      lesson_view_.mutable_engine().set_phrase_index(*closure_act.play_encore_phrase);
+      lesson_view_.mutable_engine().set_practice_mode(core::LessonPracticeMode::WaitForNote);
+      lesson_view_.mutable_engine().set_loop_phrase(false);
+      lesson_view_.reset_phrase();
+      free_stage_ = core::AutopilotStage::Stage3Lessons;
+      app_mode_ = AppMode::FreePractice;
+      show_hud_toast("Encore: play once cleanly", now_ms);
+    } else if (closure_act.save_and_finish) {
+      if (!closure_act.confirmed_bookmark.lesson_id.empty()) {
+        profile_.next_session_bookmark = closure_act.confirmed_bookmark;
+      }
+      flush_free_practice_activity(today_epoch_day, true);
+      persist_profile_now();
+      session_baseline_lesson_id_.clear();
+      return_to_piece_title_.reset();
+      app_mode_ = AppMode::Home;
+      sidebar_collapsed_ = false;
+      show_hud_toast("Bookmark saved for next session", now_ms);
     }
 
     ui::draw_hud_toast(hud_toast_text_, now_ms - hud_toast_ms_);

@@ -26,6 +26,7 @@ bool AppController::select_active_lesson(std::string_view lesson_id, double now_
   lesson_view_.load_lesson(
       *score, prog_it == profile_.lesson_progress.end() ? core::LessonProgress{} : prog_it->second);
   lesson_view_.set_revision_context(false);
+  capture_lesson_session_baseline(now_ms);
   sync_weekly_key_to_active_lesson(now_ms);
   if (persist) {
     persist_profile_now();

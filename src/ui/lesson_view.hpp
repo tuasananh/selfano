@@ -57,6 +57,7 @@ struct LessonViewActions {
   bool pull_piece_warmup{false};
   std::optional<std::pair<std::size_t, std::size_t>> pull_piece_flashcards{};
   bool pull_piece_etude{false};
+  bool request_end_session{false};
 };
 
 class LessonView {
@@ -142,6 +143,7 @@ public:
   [[nodiscard]] std::optional<double> last_loop_accuracy() const noexcept {
     return last_loop_accuracy_;
   }
+  [[nodiscard]] std::string last_musicality_highlight() const;
 
   [[nodiscard]] core::LessonEngine& mutable_engine() noexcept { return engine_; }
   [[nodiscard]] const core::LessonEngine& engine() const noexcept { return engine_; }

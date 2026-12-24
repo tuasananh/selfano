@@ -229,6 +229,12 @@ CliOptions parse_cli(int argc, char* argv[]) {
       opts.focus_loop = true;
     } else if (arg == "--seed-bar-mastery") {
       opts.seed_bar_mastery = true;
+    } else if (arg == "--simulate-closure") {
+      opts.simulate_closure = true;
+    } else if (arg == "--simulate-lapse-days" && i + 1 < argc) {
+      if (const auto d = parse_strict_int(argv[++i]); d.has_value()) {
+        opts.simulate_lapse_days = std::max(0, *d);
+      }
     } else if (arg == "--seed-trouble-spot") {
       opts.seed_trouble_spot = true;
     } else if (arg == "--weekly-key" && i + 1 < argc) {

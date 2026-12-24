@@ -63,6 +63,8 @@ struct CliOptions {
   bool auto_ramp{false};
   bool focus_loop{false};
   bool seed_bar_mastery{false};
+  bool simulate_closure{false};
+  int simulate_lapse_days{0};
   bool seed_trouble_spot{false};
   std::string weekly_key_override{};
   std::optional<core::WarmUpCircuitPreset> warmup_circuit_override;

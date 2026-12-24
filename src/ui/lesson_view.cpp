@@ -887,8 +887,8 @@ void LessonView::draw_top_strip(const core::LessonLibrary& library,
   const char* title_str = meta.title.empty() ? "Guided Lessons" : meta.title.c_str();
   const float row_end_x = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
   const bool show_brief_btn = !meta.is_imported;
-  const float right_controls_w =
-      (show_brief_btn ? 112.0f * scale : 0.0f) + (practice ? 36.0f * scale : 0.0f) + 12.0f * scale;
+  const float right_controls_w = (show_brief_btn ? 112.0f * scale : 0.0f) +
+                                 (practice ? (72.0f + 36.0f) * scale : 0.0f) + 12.0f * scale;
 
   ImGui::SameLine(0.0f, 10.0f * scale);
   {
@@ -969,6 +969,14 @@ void LessonView::draw_top_strip(const core::LessonLibrary& library,
     }
   }
   if (practice) {
+    if (pill_button("Done##lv_end_session", ButtonTone::Secondary, IconId::Check, 28.0f, 0.0f,
+                    true)) {
+      actions.request_end_session = true;
+    }
+    if (ImGui::IsItemHovered()) {
+      ImGui::SetTooltip("Finish session, review musical gains & save tomorrow's first bar");
+    }
+    ImGui::SameLine(0.0f, 6.0f * scale);
     if (icon_button("##lv_settings", IconId::DotsHorizontal,
                     "Advanced Settings (Speed Lab, Memory Fade, Display)", false, 28.0f,
                     ButtonTone::Secondary)) {
@@ -2618,6 +2626,26 @@ LessonViewActions LessonView::draw(ImFont* smufl_font, ImFont* ui_font,
     pending_memory_srs_review_.reset();
   }
   return actions;
+}
+
+std::string LessonView::last_musicality_highlight() const {
+  if (!last_run_summary_.has_value()) {
+    return {};
+  }
+  const auto& m = last_run_summary_->musicality;
+  if (m.voicing_available && m.voicing_balanced) {
+    return "Melody voicing balanced over left hand";
+  }
+  if (m.pedal_available && m.pedal_clean_rate >= 0.85) {
+    return "Clean damper pedal lifts on harmony changes";
+  }
+  if (m.evenness_available && m.ioi_evenness_score >= 0.85) {
+    return "Even rhythmic pulse across subdivisions";
+  }
+  if (m.dynamics_available && m.dynamic_contrast_ok) {
+    return "Expressive dynamic contrast";
+  }
+  return {};
 }
 
 [[nodiscard]] const char* transform_short_label(core::PracticeTransform tx) noexcept {

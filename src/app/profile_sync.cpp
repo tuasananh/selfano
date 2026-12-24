@@ -590,4 +590,41 @@ void AppController::launch_piece_etude(double now_ms) {
   show_hud_toast("Sight-Reading in " + core::format_key_name(sc.meta.key), now_ms);
 }
 
+void AppController::capture_lesson_session_baseline(double now_ms) {
+  const std::string& lid = lesson_view_.engine().score().meta.id;
+  if (lid.empty()) {
+    return;
+  }
+  if (session_baseline_lesson_id_ != lid) {
+    session_baseline_lesson_id_ = lid;
+    const auto it = profile_.lesson_progress.find(lid);
+    session_baseline_progress_ =
+        (it != profile_.lesson_progress.end()) ? it->second : core::LessonProgress{};
+    lesson_session_start_ms_ = now_ms;
+    encore_completed_this_session_ = false;
+  }
+}
+
+void AppController::open_session_closure(double now_ms, std::int64_t today_epoch_day) {
+  (void)today_epoch_day;
+  const auto& sc = lesson_view_.engine().score();
+  if (sc.meta.id.empty()) {
+    return;
+  }
+  capture_lesson_session_baseline(now_ms);
+  const auto it = profile_.lesson_progress.find(sc.meta.id);
+  const core::LessonProgress after_prog =
+      (it != profile_.lesson_progress.end()) ? it->second : core::LessonProgress{};
+  const int focused_sec =
+      std::max(0, static_cast<int>((now_ms - lesson_session_start_ms_) / 1000.0));
+  const auto gains = core::compute_session_gains(sc, session_baseline_progress_, after_prog,
+                                                 lesson_view_.engine().config(), focused_sec,
+                                                 lesson_view_.last_musicality_highlight());
+  std::string encore_label;
+  if (gains.encore_phrase_index.has_value() && *gains.encore_phrase_index < sc.phrases.size()) {
+    encore_label = sc.phrases[*gains.encore_phrase_index].label;
+  }
+  session_closure_modal_.open(gains, encore_completed_this_session_, std::move(encore_label));
+}
+
 } // namespace selfano::app

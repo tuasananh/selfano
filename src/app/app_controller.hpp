@@ -26,6 +26,7 @@
 #include "ui/midi_monitor_view.hpp"
 #include "ui/my_pieces_view.hpp"
 #include "ui/phase2_sandbox.hpp"
+#include "ui/session_closure_modal.hpp"
 #include "ui/srs_view.hpp"
 #include "ui/staff_showcase.hpp"
 #include "ui/virtual_piano.hpp"
@@ -124,6 +125,8 @@ private:
   void launch_piece_key_warmup(double now_ms);
   void launch_piece_flashcards(std::size_t start_bar, std::size_t end_bar, double now_ms);
   void launch_piece_etude(double now_ms);
+  void capture_lesson_session_baseline(double now_ms);
+  void open_session_closure(double now_ms, std::int64_t today_epoch_day);
 
   // Lesson selection & MusicXML/.mxl import (lesson_import_controller.cpp)
   bool select_active_lesson(std::string_view lesson_id, double now_ms, bool persist = true);
@@ -156,6 +159,7 @@ private:
   core::SightReadingCorpus sight_reading_corpus_;
   ui::LessonView lesson_view_;
   ui::MyPiecesView my_pieces_view_;
+  ui::SessionClosureModal session_closure_modal_;
   ui::CompanionView companion_view_;
   ui::SrsView srs_view_;
   ui::EarTrainerView ear_trainer_view_;
@@ -175,6 +179,10 @@ private:
   std::vector<std::string> pending_import_paths_;
   std::string pending_import_error_;
   std::optional<std::string> return_to_piece_title_{};
+  std::string session_baseline_lesson_id_{};
+  core::LessonProgress session_baseline_progress_{};
+  double lesson_session_start_ms_{0.0};
+  bool encore_completed_this_session_{false};
 
   double prev_now_ms_{0.0};
 
