@@ -16,10 +16,13 @@ Checks: >
   readability-redundant-smartptr-get,
   readability-simplify-boolean-expr,
   cppcoreguidelines-owning-memory,
-  cppcoreguidelines-no-malloc
+  cppcoreguidelines-no-malloc,
+  misc-include-cleaner
 WarningsAsErrors: ''
 HeaderFilterRegex: '^((.*/)?selfano/)?src/.*\.(h|hpp)$'
 FormatStyle: file
 CheckOptions:
   - key: modernize-use-nullptr.NullMacros
     value: 'NULL'
+  - key: misc-include-cleaner.IgnoreHeaders
+    value: 'SDL3/.*;libremidi/.*;catch2/.*;nlohmann/.*;imgui.*;pugixml.*;miniz.*;emscripten/.*;bits/.*;__.*'

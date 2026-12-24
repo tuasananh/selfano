@@ -57,7 +57,9 @@ selfano (src/main.cpp)
   - Use `std::expected<T, E>` for recoverable errors (MIDI port open, JSON parse/save, chord parsing).
   - Use `std::format` for formatting note names, hints, and telemetry strings.
   - Use `constexpr` tables for static music theory data (key signatures, diatonic steps, interval names, SMuFL codepoints).
-- Formatting: Match `.clang-format`; run `clang-format` on edited files before finishing a phase.
+- Formatting & Direct Includes:
+  - Match `.clang-format`; run `clang-format` on edited files before finishing a phase.
+  - Include what you use directly (never rely on transitive `libstdc++` headers that break on macOS `libc++`). Verify with `clang-tidy` (`misc-include-cleaner`, configured in `.clang-tidy` and `.clangd`).
 
 ---
 
@@ -79,6 +81,15 @@ cmake --build --preset web-release
 Boundary check (must return zero matches):
 ```bash
 grep -rnE '#include\s*[<"](imgui|SDL|libremidi)' src/core/ || true
+```
+
+Include-cleaner static analysis (catches missing direct includes that break macOS `libc++` builds):
+```bash
+run-clang-tidy -p build/native-debug \
+  -checks='-*,misc-include-cleaner' \
+  -warnings-as-errors='misc-include-cleaner' \
+  -quiet -j "$(nproc)" \
+  "^$(pwd)/(src|tests)/"
 ```
 
 ---

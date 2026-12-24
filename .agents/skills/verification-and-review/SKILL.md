@@ -31,7 +31,13 @@ cmake --build --preset native-debug && \
 ctest --preset native-debug --output-on-failure && \
 # 2. Enforce piano_core purity boundary (expect 0 matches)
 ! grep -rnE '#include\s*[<"](imgui|SDL|libremidi|emscripten)' src/core/ && \
-# 3. Inspect git status and diff stats
+# 3. Verify direct includes (catches transitive-include bugs across libstdc++ / libc++)
+run-clang-tidy -p build/native-debug \
+  -checks='-*,misc-include-cleaner' \
+  -warnings-as-errors='misc-include-cleaner' \
+  -quiet -j "$(nproc)" \
+  "^$(pwd)/(src|tests)/" && \
+# 4. Inspect git status and diff stats
 git status --short && git diff --stat
 ```
 
@@ -46,7 +52,7 @@ Inspect `git diff` against Selfano's guardrails:
 - [ ] **Architecture:** Zero UI/SDL/MIDI headers in `src/core/`; no mutexes, allocations, or UI calls inside MIDI/audio callbacks.
 - [ ] **Modern C++23:** Zero raw owning `new`/`delete`; proper `std::expected` error handling; no uninitialized variables or unchecked narrowing.
 - [ ] **Determinism:** No hidden `steady_clock::now()` or unseeded randomness inside `piano_core`.
-- [ ] **Formatting & Hygiene:** `clang-format` clean, no leftover debug prints or stray temp files.
+- [ ] **Formatting & Hygiene:** `clang-format` clean, `misc-include-cleaner` clean (no transitive-include reliance), no leftover debug prints or stray temp files.
 - [ ] **State Sync:** `docs/STATE.md` and `docs/ROADMAP.md` reflect the verified result.
 
 ## Step 4 — Evidence Report

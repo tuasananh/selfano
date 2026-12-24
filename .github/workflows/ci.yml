@@ -40,6 +40,39 @@ jobs:
           find src tests -type f \( -name '*.hpp' -o -name '*.cpp' \) -print0 | \
             xargs -0 clang-format --dry-run --Werror
 
+  include-cleaner:
+    name: Include Cleaner (clang-tidy)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Clang, clang-tidy, and build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            clang clang-tidy cmake ninja-build pkg-config libasound2-dev
+
+      - name: Cache FetchContent dependencies
+        uses: actions/cache@v6
+        with:
+          path: .fetchcontent
+          key: fetchcontent-${{ runner.os }}-${{ runner.arch }}-clang-tidy-${{ hashFiles('CMakeLists.txt') }}
+
+      - name: Configure compile_commands.json (Clang)
+        run: |
+          cmake --preset native-debug \
+            -DFETCHCONTENT_BASE_DIR="$GITHUB_WORKSPACE/.fetchcontent" \
+            -DCMAKE_C_COMPILER=clang \
+            -DCMAKE_CXX_COMPILER=clang++
+
+      - name: Run misc-include-cleaner across src/ and tests/
+        run: |
+          run-clang-tidy -p build/native-debug \
+            -checks='-*,misc-include-cleaner' \
+            -warnings-as-errors='misc-include-cleaner' \
+            -quiet -j "$(nproc)" \
+            "^${GITHUB_WORKSPACE}/(src|tests)/"
+
   native:
     name: Build & Test (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
