@@ -177,7 +177,8 @@ private:
   bool audio_unlocked_by_gesture_{false};
   bool prev_want_text_input_{false};
   bool prev_midi_in_open_{false};
-  bool soft_pedal_down_{false};
+  core::SoftPedalDoubleTapTracker soft_pedal_tracker_{};
+  bool remote_guard_key_held_{false};
   bool show_piano_dock_{true};
   bool sidebar_collapsed_{false};
   bool show_piano_remote_overlay_{false};

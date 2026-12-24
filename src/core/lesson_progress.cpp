@@ -101,6 +101,25 @@ bool score_uses_remote_keys(const LessonScore& score) noexcept {
   return false;
 }
 
+bool score_uses_remote_guard_key(const LessonScore& score) noexcept {
+  auto has_a0 = [](std::span<const LessonEvent> evs) noexcept {
+    for (const auto& ev : evs) {
+      for (const auto& n : ev.notes) {
+        if (n.midi == 21U) {
+          return true;
+        }
+      }
+    }
+    return false;
+  };
+  for (const auto& m : score.measures) {
+    if (has_a0(m.treble_events) || has_a0(m.bass_events)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 LessonProgressUpdateResult apply_run_to_progress(LessonProgress& prog, const LessonRunSummary& run,
                                                  double target_bpm,
                                                  std::int64_t today_epoch_day) noexcept {

@@ -371,10 +371,48 @@ void AppController::process_note_events(const std::vector<midi::MidiNoteEvent>& 
     midi_monitor_view_.record_input_event(ev);
 
     if (ev.is_soft_pedal) {
-      const bool rising_edge = !soft_pedal_down_ && ev.is_note_on;
-      soft_pedal_down_ = ev.is_note_on;
-      if (app_mode_ != AppMode::MidiMonitor && rising_edge &&
-          (now_ms - midi_bar_state_.last_soft_pedal_ms) >= 200.0) {
+      bool is_actively_playing = (app_mode_ == AppMode::CompanionTool);
+      if (const auto stage = active_practice_stage(); stage.has_value()) {
+        switch (*stage) {
+        case core::AutopilotStage::Stage3Lessons: {
+          const auto st = lesson_view_.engine().playback_state();
+          const auto mode = lesson_view_.engine().config().practice_mode;
+          const bool untimed_in_progress =
+              (mode == core::LessonPracticeMode::WaitForNote ||
+               mode == core::LessonPracticeMode::ChordSkeleton) &&
+              lesson_view_.active_tab() == ui::LessonViewTab::Practice &&
+              lesson_view_.engine().active_target_index() > 0U &&
+              st != core::LessonPlaybackState::Completed && st != core::LessonPlaybackState::Paused;
+          is_actively_playing =
+              (st == core::LessonPlaybackState::Playing ||
+               st == core::LessonPlaybackState::CountIn ||
+               st == core::LessonPlaybackState::DemoPlaying || untimed_in_progress);
+          break;
+        }
+        case core::AutopilotStage::Stage2BEtudes: {
+          const auto st = etude_view_.engine().playback_state();
+          is_actively_playing =
+              (st == core::EtudePlaybackState::Playing || st == core::EtudePlaybackState::CountIn);
+          break;
+        }
+        case core::AutopilotStage::Stage1WarmUp: {
+          const auto ps = warmup_view_.engine().phase_state();
+          is_actively_playing =
+              (ps == core::WarmUpPhaseState::CountIn ||
+               (!warmup_view_.engine().is_complete() &&
+                warmup_view_.engine().pacing_mode() == core::WarmUpPacingMode::GuidedPulse));
+          break;
+        }
+        case core::AutopilotStage::Stage2AFlashcards:
+        case core::AutopilotStage::Stage4ASrs:
+        case core::AutopilotStage::Stage4BEarTrainer:
+          break;
+        }
+      }
+
+      const bool double_tapped =
+          soft_pedal_tracker_.on_soft_pedal(ev.is_note_on, now_ms, is_actively_playing);
+      if (app_mode_ != AppMode::MidiMonitor && double_tapped) {
         midi_bar_state_.last_soft_pedal_ms = now_ms;
         trigger_replay_for_active_view(now_ms);
       }
@@ -390,6 +428,10 @@ void AppController::process_note_events(const std::vector<midi::MidiNoteEvent>& 
       continue;
     }
 
+    if (!ev.is_note_on && ev.note == core::kPianoRemoteGuardKey) {
+      remote_guard_key_held_ = false;
+    }
+
     if (!ev.is_note_on && ev.note < 128U && remote_suppressed_notes_[ev.note]) {
       remote_suppressed_notes_[ev.note] = false;
       continue;
@@ -399,16 +441,27 @@ void AppController::process_note_events(const std::vector<midi::MidiNoteEvent>& 
     }
 
     if (ev.is_note_on && ev.note < 128U) {
-      const bool needs_soft_guard =
+      const bool in_lessons = (active_practice_stage() == core::AutopilotStage::Stage3Lessons);
+      const bool score_uses_a0 =
+          in_lessons && core::score_uses_remote_guard_key(lesson_view_.engine().score());
+      const bool needs_shift_guard =
           (app_mode_ == AppMode::CompanionTool) ||
-          (active_practice_stage() == core::AutopilotStage::Stage3Lessons &&
-           core::score_uses_remote_keys(lesson_view_.engine().score()));
+          (in_lessons && core::score_uses_remote_keys(lesson_view_.engine().score()));
+
+      if (ev.note == core::kPianoRemoteGuardKey && midi_bar_state_.piano_remote_enabled &&
+          app_mode_ != AppMode::MidiMonitor && needs_shift_guard && !score_uses_a0) {
+        remote_guard_key_held_ = true;
+        remote_suppressed_notes_[ev.note] = true;
+        continue;
+      }
+
       const core::PianoRemoteContext pr_ctx{
           .enabled = midi_bar_state_.piano_remote_enabled,
           .in_midi_monitor = (app_mode_ == AppMode::MidiMonitor),
           .active_stage = active_practice_stage(),
-          .soft_pedal_held = soft_pedal_down_,
-          .require_soft_pedal_guard = needs_soft_guard,
+          .guard_key_held = remote_guard_key_held_,
+          .require_shift_guard = needs_shift_guard,
+          .score_uses_guard_key = score_uses_a0,
       };
       const auto action = core::resolve_piano_remote_action(ev.note, pr_ctx);
       if (action != core::PianoRemoteAction::None) {
@@ -1414,13 +1467,13 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
     ImGui::EndChild();
     ImGui::PopStyleVar(2);
 
-    const bool soft_guard_active =
+    const bool shift_guard_active =
         (app_mode_ == AppMode::CompanionTool) ||
         (active_practice_stage() == core::AutopilotStage::Stage3Lessons &&
          core::score_uses_remote_keys(lesson_view_.engine().score()));
     if (ui::draw_piano_remote_overlay(show_piano_remote_overlay_,
                                       midi_bar_state_.piano_remote_enabled, active_practice_stage(),
-                                      soft_guard_active)) {
+                                      shift_guard_active)) {
       persist_profile_now();
     }
 

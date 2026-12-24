@@ -141,12 +141,25 @@ inline constexpr std::array<PianoRemoteBinding, 16> kPianoRemoteBindings{{
      .detail = "SRS Good, Continue transition, or Promote to SRS"},
 }};
 
+inline constexpr MidiPitch kPianoRemoteGuardKey = 21U; // A0
+inline constexpr double kSoftPedalDoubleTapWindowMs = 400.0;
+
 struct PianoRemoteContext {
   bool enabled{true};
   bool in_midi_monitor{false};
   std::optional<AutopilotStage> active_stage{};
-  bool soft_pedal_held{false};
-  bool require_soft_pedal_guard{false};
+  bool guard_key_held{false};
+  bool require_shift_guard{false};
+  bool score_uses_guard_key{false};
+};
+
+struct SoftPedalDoubleTapTracker {
+  bool pedal_down{false};
+  double last_tap_ms{-10000.0};
+
+  // Returns true only on a deliberate double-tap (<= 400 ms) while stopped/paused.
+  // While actively playing, CC 67 stays 100% pure for expressive una corda pedaling.
+  [[nodiscard]] bool on_soft_pedal(bool is_down, double now_ms, bool is_actively_playing) noexcept;
 };
 
 // Returns true if `midi_note` belongs to one of the 16 dedicated outer Piano Remote keys.

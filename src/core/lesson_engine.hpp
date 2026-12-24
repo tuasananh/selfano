@@ -280,6 +280,7 @@ struct Stage3SessionPlan {
                                                            std::int64_t today_epoch_day) noexcept;
 
 [[nodiscard]] bool score_uses_remote_keys(const LessonScore& score) noexcept;
+[[nodiscard]] bool score_uses_remote_guard_key(const LessonScore& score) noexcept;
 
 [[nodiscard]] LessonProgressUpdateResult
 apply_run_to_progress(LessonProgress& prog, const LessonRunSummary& run, double target_bpm,

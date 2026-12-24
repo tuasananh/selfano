@@ -13,7 +13,9 @@ TEST_CASE("PianoRemote maps all 16 outer 88-key bindings and ignores playable ra
       .enabled = true,
       .in_midi_monitor = false,
       .active_stage = AutopilotStage::Stage1WarmUp,
-      .soft_pedal_held = false,
+      .guard_key_held = false,
+      .require_shift_guard = false,
+      .score_uses_guard_key = false,
   };
 
   for (const auto& b : kPianoRemoteBindings) {
@@ -38,13 +40,13 @@ TEST_CASE("PianoRemote maps all 16 outer 88-key bindings and ignores playable ra
   REQUIRE(resolve_piano_remote_action(108, ctx) == PianoRemoteAction::ConfirmOrGood);
 }
 
-TEST_CASE("PianoRemote pauses inside MIDI Monitor and gates Companion Mode on Soft Pedal",
-          "[piano_remote]") {
+TEST_CASE("PianoRemote pauses in MIDI Monitor, uses A0 shift guard, and keeps CC 67 expressive",
+          "[piano_remote][phase37]") {
   SECTION("Disabled globally returns None") {
     const PianoRemoteContext disabled{.enabled = false,
                                       .in_midi_monitor = false,
                                       .active_stage = AutopilotStage::Stage1WarmUp,
-                                      .soft_pedal_held = true};
+                                      .guard_key_held = true};
     REQUIRE(resolve_piano_remote_action(103, disabled) == PianoRemoteAction::None);
     REQUIRE(resolve_piano_remote_action(21, disabled) == PianoRemoteAction::None);
   }
@@ -53,23 +55,65 @@ TEST_CASE("PianoRemote pauses inside MIDI Monitor and gates Companion Mode on So
     const PianoRemoteContext mon{.enabled = true,
                                  .in_midi_monitor = true,
                                  .active_stage = std::nullopt,
-                                 .soft_pedal_held = true};
+                                 .guard_key_held = true};
     REQUIRE(resolve_piano_remote_action(21, mon) == PianoRemoteAction::None);
     REQUIRE(resolve_piano_remote_action(103, mon) == PianoRemoteAction::None);
     REQUIRE(resolve_piano_remote_action(108, mon) == PianoRemoteAction::None);
   }
 
-  SECTION("Companion Mode / Soft-Pedal Guard requires Soft Pedal (CC 67) held") {
-    PianoRemoteContext comp{.enabled = true,
-                            .in_midi_monitor = false,
-                            .active_stage = std::nullopt,
-                            .soft_pedal_held = false,
-                            .require_soft_pedal_guard = true};
-    REQUIRE(resolve_piano_remote_action(103, comp) == PianoRemoteAction::None);
-    REQUIRE(resolve_piano_remote_action(21, comp) == PianoRemoteAction::None);
+  SECTION("Guarded mode requires A0 shift key and never fires GoHome on A0 press") {
+    PianoRemoteContext guarded{.enabled = true,
+                               .in_midi_monitor = false,
+                               .active_stage = std::nullopt,
+                               .guard_key_held = false,
+                               .require_shift_guard = true,
+                               .score_uses_guard_key = false};
+    // Unguarded outer keys are ignored
+    REQUIRE(resolve_piano_remote_action(103, guarded) == PianoRemoteAction::None);
+    REQUIRE(resolve_piano_remote_action(21, guarded) == PianoRemoteAction::None);
 
-    comp.soft_pedal_held = true;
-    REQUIRE(resolve_piano_remote_action(103, comp) == PianoRemoteAction::ResetOrRepeatPass);
-    REQUIRE(resolve_piano_remote_action(21, comp) == PianoRemoteAction::GoHome);
+    // Holding A0 enables command keys without firing GoHome on A0 itself
+    guarded.guard_key_held = true;
+    REQUIRE(resolve_piano_remote_action(21, guarded) == PianoRemoteAction::None);
+    REQUIRE(resolve_piano_remote_action(103, guarded) == PianoRemoteAction::ResetOrRepeatPass);
+    REQUIRE(resolve_piano_remote_action(100, guarded) == PianoRemoteAction::ReplayOrHear);
+  }
+
+  SECTION("If the score itself uses A0, outer-key remote yields completely") {
+    const PianoRemoteContext uses_a0{.enabled = true,
+                                     .in_midi_monitor = false,
+                                     .active_stage = AutopilotStage::Stage3Lessons,
+                                     .guard_key_held = true,
+                                     .require_shift_guard = true,
+                                     .score_uses_guard_key = true};
+    REQUIRE(resolve_piano_remote_action(21, uses_a0) == PianoRemoteAction::None);
+    REQUIRE(resolve_piano_remote_action(103, uses_a0) == PianoRemoteAction::None);
+    REQUIRE(resolve_piano_remote_action(108, uses_a0) == PianoRemoteAction::None);
+  }
+
+  SECTION(
+      "Soft pedal CC 67 never triggers during active play and requires double-tap when stopped") {
+    SoftPedalDoubleTapTracker tracker{};
+
+    // Single press and even rapid double-tap during active play never trigger replay
+    REQUIRE_FALSE(tracker.on_soft_pedal(true, 1000.0, /*is_actively_playing=*/true));
+    REQUIRE_FALSE(tracker.on_soft_pedal(false, 1100.0, true));
+    REQUIRE_FALSE(tracker.on_soft_pedal(true, 1200.0, true));
+    REQUIRE_FALSE(tracker.on_soft_pedal(false, 1300.0, true));
+
+    // When stopped/paused, a single tap does not trigger
+    REQUIRE_FALSE(tracker.on_soft_pedal(true, 2000.0, /*is_actively_playing=*/false));
+    REQUIRE_FALSE(tracker.on_soft_pedal(false, 2100.0, false));
+
+    // A second tap within 400 ms triggers replay once
+    REQUIRE(tracker.on_soft_pedal(true, 2280.0, false));
+    REQUIRE_FALSE(tracker.on_soft_pedal(false, 2350.0, false));
+
+    // A third tap immediately after starts a fresh window (no double-fire)
+    REQUIRE_FALSE(tracker.on_soft_pedal(true, 2450.0, false));
+    REQUIRE_FALSE(tracker.on_soft_pedal(false, 2500.0, false));
+
+    // A tap > 400 ms later does not trigger
+    REQUIRE_FALSE(tracker.on_soft_pedal(true, 3100.0, false));
   }
 }

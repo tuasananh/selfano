@@ -16,7 +16,7 @@ namespace selfano::ui {
 
 bool draw_piano_remote_overlay(bool& is_open, bool& piano_remote_enabled,
                                std::optional<core::AutopilotStage> active_stage,
-                               bool soft_pedal_guard_active) {
+                               bool shift_guard_active) {
   if (!begin_modal_sheet("##pr_dim_backdrop", "##piano_remote_overlay_win", is_open, 760.0f,
                          550.0f)) {
     return false;
@@ -57,9 +57,9 @@ bool draw_piano_remote_overlay(bool& is_open, bool& piano_remote_enabled,
       pref_changed = true;
     }
 
-    if (soft_pedal_guard_active) {
+    if (shift_guard_active) {
       ImGui::Spacing();
-      status_pill("Soft Pedal Guard Active: Hold Soft Pedal (CC 67) + key to trigger",
+      status_pill("Shift Guard Active: Hold A0 + key to trigger (Soft Pedal stays expressive)",
                   StatusTone::Warning, IconId::Sparkles);
     }
     (void)active_stage;
@@ -125,8 +125,8 @@ bool draw_piano_remote_overlay(bool& is_open, bool& piano_remote_enabled,
         {
           ScopedFont cf(TypeStyle::Caption);
           ImGui::TextWrapped(
-              "Tap Soft Pedal to hear/replay prompts, reset a completed Warm-Up pass, or hold it "
-              "in Companion Mode to safely trigger outer command keys.");
+              "%s", "Stays 100% expressive (una corda) while playing. Double-tap Soft Pedal while "
+                    "stopped or paused to replay the current passage.");
         }
 
         ImGui::TableSetColumnIndex(1);
