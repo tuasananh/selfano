@@ -192,16 +192,20 @@ MyPiecesActions MyPiecesView::draw(const core::LessonLibrary& library,
                              prog.best_accuracy * 100.0);
         }
         if (reach.is_reach_piece && !reach.coach_note.empty()) {
-          ImGui::Dummy(ImVec2(0.0f, 2.0f * scale));
-          ScopedFont cf(TypeStyle::Caption);
-          ImGui::TextColored(c.text_tertiary, "%s", reach.coach_note.c_str());
+          ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
+          {
+            ScopedFont cf(TypeStyle::Caption);
+            ImGui::PushStyleColor(ImGuiCol_Text, c.text_tertiary);
+            ImGui::TextWrapped("%s", reach.coach_note.c_str());
+            ImGui::PopStyleColor();
+          }
           if (!reach.suggested_bridge_lesson_id.empty()) {
             if (const auto* bridge = library.find_lesson(reach.suggested_bridge_lesson_id)) {
-              ImGui::SameLine(0.0f, 8.0f * scale);
+              ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
               const std::string bridge_btn = std::format("Try stepping-stone: {}##mp_br_{}",
                                                          bridge->meta.title, score->meta.id);
               if (pill_button(bridge_btn.c_str(), ButtonTone::SoftAccent, IconId::ChevronRight,
-                              22.0f)) {
+                              24.0f)) {
                 actions.open_bridge_lesson_id = bridge->meta.id;
               }
             }
