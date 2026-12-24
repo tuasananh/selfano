@@ -186,6 +186,27 @@ void EtudeEngine::configure(EtudeConfig config) {
   rebuild_systems();
 }
 
+void EtudeEngine::configure_for_piece(const LessonScore& score) {
+  EtudeConfig cfg = config_;
+  cfg.key = score.meta.key;
+  cfg.minor_mode = MinorScaleMode::Harmonic;
+  cfg.source_mode = EtudeSourceMode::Procedural;
+  cfg.bpm = std::clamp(std::round(score.meta.target_bpm * 0.75), 56.0, 108.0);
+  const auto ts = score.meta.time_signature;
+  if (ts.numerator == 3 && ts.denominator == 4) {
+    cfg.difficulty = EtudeDifficultyLevel::Level2EighthsAndWaltz;
+  } else if (ts.numerator == 6 && ts.denominator == 8) {
+    cfg.difficulty = EtudeDifficultyLevel::Level3CompoundAndDotted;
+  } else if (ts.numerator == 6 && ts.denominator == 4) {
+    cfg.difficulty = EtudeDifficultyLevel::Level5RomanticTextures;
+  } else if (score.meta.tier >= 4U) {
+    cfg.difficulty = EtudeDifficultyLevel::Level4AlbertiAndAccidentals;
+  } else {
+    cfg.difficulty = EtudeDifficultyLevel::Level1Foundations;
+  }
+  configure(cfg);
+}
+
 void EtudeEngine::set_corpus(const SightReadingCorpus* corpus) {
   corpus_ = corpus;
   if (config_.source_mode == EtudeSourceMode::HybridClassical) {

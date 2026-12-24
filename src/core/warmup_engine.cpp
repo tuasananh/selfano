@@ -329,6 +329,18 @@ WarmUpEngine::WarmUpEngine(WarmUpConfig config) : config_{config} {
   rebuild_steps();
 }
 
+void WarmUpEngine::configure_for_piece(const LessonScore& score) {
+  WarmUpConfig cfg{};
+  cfg.key = score.meta.key;
+  cfg.octaves = 1;
+  cfg.hand = HandSelection::HandsTogether;
+  cfg.minor_mode = MinorScaleMode::Harmonic;
+  cfg.exercise = WarmUpExerciseKind::PieceQuickPrime;
+  cfg.start_bpm = std::clamp(std::round(score.meta.target_bpm * 0.75), kMinWarmUpBpm, 112.0);
+  cfg.auto_continue_passes = false;
+  configure(cfg);
+}
+
 void WarmUpEngine::configure(WarmUpConfig config) {
   const bool key_changed = (config.key != config_.key);
   config.octaves = std::clamp(config.octaves, 1, 2);
@@ -768,14 +780,17 @@ void WarmUpEngine::rebuild_steps() {
   const bool include_scale = (config_.exercise == WarmUpExerciseKind::FullCircuit ||
                               config_.exercise == WarmUpExerciseKind::RomanticCircuit ||
                               config_.exercise == WarmUpExerciseKind::ScaleAndCadence ||
-                              config_.exercise == WarmUpExerciseKind::ScaleOnly);
+                              config_.exercise == WarmUpExerciseKind::ScaleOnly ||
+                              config_.exercise == WarmUpExerciseKind::PieceQuickPrime);
   const bool include_arpeggio = (config_.exercise == WarmUpExerciseKind::FullCircuit ||
-                                 config_.exercise == WarmUpExerciseKind::ArpeggioOnly);
+                                 config_.exercise == WarmUpExerciseKind::ArpeggioOnly ||
+                                 config_.exercise == WarmUpExerciseKind::PieceQuickPrime);
   const bool include_inversions = (config_.exercise == WarmUpExerciseKind::FullCircuit ||
                                    config_.exercise == WarmUpExerciseKind::InversionsOnly);
   const bool include_cadence = (config_.exercise == WarmUpExerciseKind::FullCircuit ||
                                 config_.exercise == WarmUpExerciseKind::ScaleAndCadence ||
-                                config_.exercise == WarmUpExerciseKind::CadenceOnly);
+                                config_.exercise == WarmUpExerciseKind::CadenceOnly ||
+                                config_.exercise == WarmUpExerciseKind::PieceQuickPrime);
   const bool include_chromatic = (config_.exercise == WarmUpExerciseKind::RomanticCircuit ||
                                   config_.exercise == WarmUpExerciseKind::ChromaticOnly);
   const bool include_seventh_arp = (config_.exercise == WarmUpExerciseKind::RomanticCircuit ||

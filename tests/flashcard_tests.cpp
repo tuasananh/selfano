@@ -272,3 +272,60 @@ TEST_CASE("Phase 30: Romantic FlashcardLevel adds 7th chords, extreme ledgers, c
     }
   }
 }
+
+TEST_CASE("Phase 40: FlashcardEngine::seed_from_score_bars extracts deduplicated bar shapes",
+          "[flashcards][phase40]") {
+  LessonScore score{};
+  score.meta.id = "imp_bar_test";
+  score.meta.title = "Nocturne Excerpt";
+  score.meta.key = KeySignature{.fifths = -2, .mode = Mode::Minor}; // G Minor
+  score.meta.time_signature = TimeSignature{.numerator = 4, .denominator = 4};
+
+  LessonMeasure m0{};
+  m0.bar_number = 1;
+  m0.treble_events.push_back(LessonEvent{
+      .start_tick = 0,
+      .duration = {.base = NoteBaseDuration::Half},
+      .notes = {LessonNote{.spelled = {NoteLetter::G, Accidental::Natural, 4}, .midi = 67},
+                LessonNote{.spelled = {NoteLetter::B, Accidental::Flat, 4}, .midi = 70}},
+  });
+  // Duplicate shape in same bar should be deduplicated
+  m0.treble_events.push_back(LessonEvent{
+      .start_tick = 960,
+      .duration = {.base = NoteBaseDuration::Half},
+      .notes = {LessonNote{.spelled = {NoteLetter::G, Accidental::Natural, 4}, .midi = 67},
+                LessonNote{.spelled = {NoteLetter::B, Accidental::Flat, 4}, .midi = 70}},
+  });
+  m0.bass_events.push_back(LessonEvent{
+      .start_tick = 0,
+      .duration = {.base = NoteBaseDuration::Whole},
+      .notes = {LessonNote{.spelled = {NoteLetter::G, Accidental::Natural, 2}, .midi = 43}},
+  });
+
+  LessonMeasure m1{};
+  m1.bar_number = 2;
+  m1.treble_events.push_back(LessonEvent{
+      .start_tick = 0,
+      .duration = {.base = NoteBaseDuration::Whole},
+      .notes = {LessonNote{.spelled = {NoteLetter::F, Accidental::Sharp, 4}, .midi = 66},
+                LessonNote{.spelled = {NoteLetter::A, Accidental::Natural, 4}, .midi = 69},
+                LessonNote{.spelled = {NoteLetter::D, Accidental::Natural, 5}, .midi = 74}},
+  });
+  score.measures = {m0, m1};
+
+  FlashcardEngine engine;
+  const std::size_t seeded = engine.seed_from_score_bars(score, 0U, 1U, 100.0);
+  REQUIRE(seeded == 3U); // G4+Bb4 (deduped), G2, F#4+A4+D5
+  REQUIRE(engine.has_custom_deck());
+  REQUIRE(engine.key() == score.meta.key);
+  REQUIRE(engine.current_prompt().steps.size() == 1U);
+  REQUIRE_FALSE(engine.current_prompt().steps[0].expected_midi.empty());
+
+  // Solving advances cleanly through custom deck
+  const auto solve =
+      engine.submit_played_notes(engine.current_prompt().steps[0].expected_midi, 600.0);
+  REQUIRE(solve.status == FlashcardEvalStatus::Solved);
+
+  engine.clear_custom_deck(700.0);
+  REQUIRE_FALSE(engine.has_custom_deck());
+}

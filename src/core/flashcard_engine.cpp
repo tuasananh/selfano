@@ -556,14 +556,111 @@ void FlashcardEngine::set_category(FlashcardCategory category, double now_ms) {
 }
 
 void FlashcardEngine::set_level(FlashcardLevel level, double now_ms) {
-  if (level_ == level) {
+  if (level_ == level && custom_deck_.empty()) {
     return;
   }
   level_ = level;
+  custom_deck_.clear();
+  custom_deck_cursor_ = 0;
+  next_card(now_ms);
+}
+
+std::size_t FlashcardEngine::seed_from_score_bars(const LessonScore& score, std::size_t start_bar,
+                                                  std::size_t end_bar, double now_ms) {
+  key_ = score.meta.key;
+  minor_mode_ = MinorScaleMode::Harmonic;
+  custom_deck_.clear();
+  custom_deck_cursor_ = 0;
+
+  if (score.measures.empty()) {
+    next_card(now_ms);
+    return 0U;
+  }
+
+  const std::size_t s = std::min(start_bar, score.measures.size() - 1U);
+  const std::size_t e = std::min(std::max(s, end_bar), score.measures.size() - 1U);
+
+  std::vector<std::pair<Clef, std::vector<MidiPitch>>> seen;
+  auto try_add = [&](Clef clef, std::uint32_t bar_num, const LessonEvent& ev) {
+    if (custom_deck_.size() >= 12U || ev.is_rest || ev.notes.empty()) {
+      return;
+    }
+    std::vector<MidiPitch> midi;
+    std::vector<SpelledNote> spelled;
+    midi.reserve(ev.notes.size());
+    spelled.reserve(ev.notes.size());
+    for (const auto& ln : ev.notes) {
+      midi.push_back(ln.midi);
+      spelled.push_back(ln.spelled);
+    }
+    midi = normalize_midi_set(midi);
+    if (midi.empty()) {
+      return;
+    }
+    const auto key_pair = std::pair{clef, midi};
+    if (std::ranges::find(seen, key_pair) != seen.end()) {
+      return;
+    }
+    seen.push_back(key_pair);
+
+    FlashcardPrompt prompt{};
+    prompt.shape_id = std::format("piece_{}_b{}_{}", score.meta.id, bar_num, custom_deck_.size());
+    prompt.clef = clef;
+    if (midi.size() == 1U) {
+      prompt.kind = FlashcardShapeKind::Landmark;
+      prompt.display_name = std::format("Bar {} Note", bar_num);
+    } else if (midi.size() == 2U) {
+      prompt.kind = FlashcardShapeKind::HarmonicInterval;
+      prompt.display_name = std::format("Bar {} Interval", bar_num);
+    } else {
+      prompt.kind = FlashcardShapeKind::TriadInversion;
+      prompt.display_name = std::format("Bar {} Chord", bar_num);
+    }
+    prompt.detail_label = std::format(
+        "{} · Bar {}", score.meta.title.empty() ? "Active Piece" : score.meta.title, bar_num);
+    prompt.steps.push_back(FlashcardStep{
+        .notes = std::move(spelled),
+        .expected_midi = std::move(midi),
+        .clef = clef,
+        .note_clefs = {},
+    });
+    custom_deck_.push_back(std::move(prompt));
+  };
+
+  for (std::size_t b = s; b <= e; ++b) {
+    const auto& m = score.measures[b];
+    for (const auto& ev : m.treble_events) {
+      try_add(Clef::Treble, m.bar_number, ev);
+    }
+    for (const auto& ev : m.bass_events) {
+      try_add(Clef::Bass, m.bar_number, ev);
+    }
+  }
+
+  next_card(now_ms);
+  return custom_deck_.size();
+}
+
+void FlashcardEngine::clear_custom_deck(double now_ms) {
+  custom_deck_.clear();
+  custom_deck_cursor_ = 0;
   next_card(now_ms);
 }
 
 void FlashcardEngine::next_card(double now_ms) {
+  if (!custom_deck_.empty()) {
+    current_prompt_ = custom_deck_[custom_deck_cursor_ % custom_deck_.size()];
+    custom_deck_cursor_ = (custom_deck_cursor_ + 1U) % custom_deck_.size();
+    last_shape_id_ = current_prompt_.shape_id;
+    substep_index_ = 0;
+    prompt_shown_ms_ = now_ms;
+    card_solved_at_ms_ = -1.0;
+    card_solved_ = false;
+    card_had_error_ = false;
+    card_recorded_ = false;
+    last_played_midi_.clear();
+    return;
+  }
   const auto active_bank = flashcard_shape_bank(level_);
   std::vector<const FlashcardShapeMeta*> candidates;
   std::vector<double> weights;

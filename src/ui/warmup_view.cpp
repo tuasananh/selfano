@@ -110,6 +110,8 @@ partition_warmup_bars(std::span<const core::WarmUpStep> steps) {
     return "Contrary Motion Scale Only";
   case core::WarmUpExerciseKind::LhStrideOnly:
     return "LH Stride Jumps Only";
+  case core::WarmUpExerciseKind::PieceQuickPrime:
+    return "90s Key Prime";
   }
   return "Foundation Circuit";
 }

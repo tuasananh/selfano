@@ -159,6 +159,7 @@ public:
   explicit EtudeEngine(EtudeConfig config = {});
 
   void configure(EtudeConfig config);
+  void configure_for_piece(const LessonScore& score);
   void set_corpus(const SightReadingCorpus* corpus);
   void regenerate(std::uint32_t new_seed);
   void set_bpm(double bpm) noexcept;

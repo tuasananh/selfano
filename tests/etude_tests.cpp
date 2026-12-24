@@ -365,3 +365,33 @@ TEST_CASE("Phase 30: 5-tier multi-meter EtudeEngine and HybridClassical SightRea
     REQUIRE_FALSE(hybrid.active_system().source_label.empty());
   }
 }
+
+TEST_CASE("Phase 40: EtudeEngine::configure_for_piece matches piece key and time signature",
+          "[etude][phase40]") {
+  LessonScore waltz{};
+  waltz.meta.id = "waltz_cm";
+  waltz.meta.title = "Waltz in C Minor";
+  waltz.meta.key = KeySignature{.fifths = -3, .mode = Mode::Minor};
+  waltz.meta.time_signature = TimeSignature{.numerator = 3, .denominator = 4};
+  waltz.meta.target_bpm = 104.0;
+  waltz.meta.tier = 5;
+
+  EtudeEngine engine;
+  engine.configure_for_piece(waltz);
+  REQUIRE(engine.config().key == waltz.meta.key);
+  REQUIRE(engine.active_system().time_signature == waltz.meta.time_signature);
+  REQUIRE(engine.preview_system().time_signature == waltz.meta.time_signature);
+  REQUIRE(engine.active_system().measures.size() == 4U);
+  REQUIRE(engine.preview_system().measures.size() == 4U);
+
+  LessonScore ballade{};
+  ballade.meta.id = "ballade_gm";
+  ballade.meta.key = KeySignature{.fifths = -2, .mode = Mode::Minor};
+  ballade.meta.time_signature = TimeSignature{.numerator = 6, .denominator = 4};
+  ballade.meta.target_bpm = 96.0;
+  ballade.meta.tier = 10;
+
+  engine.configure_for_piece(ballade);
+  REQUIRE(engine.config().key == ballade.meta.key);
+  REQUIRE(engine.active_system().time_signature == ballade.meta.time_signature);
+}

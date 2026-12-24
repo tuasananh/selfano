@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/key_signature.hpp"
+#include "core/lesson_score.hpp"
 #include "core/pitch.hpp"
 #include "core/weekly_key.hpp"
 
@@ -115,6 +116,11 @@ public:
   void set_key(KeySignature key, MinorScaleMode minor_mode, double now_ms);
   void set_category(FlashcardCategory category, double now_ms);
   void set_level(FlashcardLevel level, double now_ms);
+  std::size_t seed_from_score_bars(const LessonScore& score, std::size_t start_bar,
+                                   std::size_t end_bar, double now_ms = 0.0);
+  void clear_custom_deck(double now_ms = 0.0);
+  [[nodiscard]] bool has_custom_deck() const noexcept { return !custom_deck_.empty(); }
+  [[nodiscard]] std::size_t custom_deck_size() const noexcept { return custom_deck_.size(); }
   void set_auto_advance_delay_ms(double delay_ms) noexcept { auto_advance_delay_ms_ = delay_ms; }
 
   void next_card(double now_ms);
@@ -158,6 +164,8 @@ private:
   std::mt19937 rng_;
 
   std::map<std::string, ShapeTelemetry> telemetry_;
+  std::vector<FlashcardPrompt> custom_deck_{};
+  std::size_t custom_deck_cursor_{0};
   FlashcardPrompt current_prompt_{};
   std::string last_shape_id_{};
   std::size_t substep_index_{0};

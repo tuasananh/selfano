@@ -742,3 +742,33 @@ TEST_CASE("WarmUpEngine detects hardware thumb-crossing velocity spikes and omit
   REQUIRE(engine.last_pass_summary().has_value());
   REQUIRE_FALSE(engine.last_pass_summary()->tone_smoothness_available);
 }
+
+TEST_CASE("Phase 40: WarmUpEngine::configure_for_piece builds 90s Key & Hand Prime",
+          "[warmup][phase40]") {
+  LessonScore score{};
+  score.meta.id = "waltz_c_sharp_minor";
+  score.meta.title = "Waltz in C# Minor";
+  score.meta.key = KeySignature{.fifths = 4, .mode = Mode::Minor};
+  score.meta.target_bpm = 116.0;
+
+  WarmUpEngine engine;
+  engine.configure_for_piece(score);
+  REQUIRE(engine.config().key == score.meta.key);
+  REQUIRE(engine.config().octaves == 1);
+  REQUIRE(engine.config().exercise == WarmUpExerciseKind::PieceQuickPrime);
+
+  bool has_scale = false;
+  bool has_arp = false;
+  bool has_cadence = false;
+  bool has_inversions = false;
+  for (const auto& step : engine.steps()) {
+    has_scale |= (step.station == WarmUpStation::ParallelScale);
+    has_arp |= (step.station == WarmUpStation::TonicArpeggio);
+    has_cadence |= (step.station == WarmUpStation::VoiceLedCadence);
+    has_inversions |= (step.station == WarmUpStation::TriadInversions);
+  }
+  REQUIRE(has_scale);
+  REQUIRE(has_arp);
+  REQUIRE(has_cadence);
+  REQUIRE_FALSE(has_inversions); // concise 90s prime omits full inversion arc
+}

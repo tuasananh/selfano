@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/key_signature.hpp"
+#include "core/lesson_score.hpp"
 #include "core/pitch.hpp"
 #include "core/weekly_key.hpp"
 
@@ -72,6 +73,7 @@ enum class WarmUpExerciseKind : std::uint8_t {
   SeventhArpeggiosOnly = 8,
   ContraryScaleOnly = 9,
   LhStrideOnly = 10,
+  PieceQuickPrime = 11,
 };
 
 enum class WarmUpPacingMode : std::uint8_t {
@@ -164,6 +166,7 @@ public:
   explicit WarmUpEngine(WarmUpConfig config = {});
 
   void configure(WarmUpConfig config);
+  void configure_for_piece(const LessonScore& score);
   void reset();
   void set_paused(bool paused) noexcept;
   void toggle_pause() noexcept { set_paused(!paused_); }
