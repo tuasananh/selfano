@@ -62,6 +62,7 @@ jobs:
         run: |
           cmake --preset native-debug \
             -DFETCHCONTENT_BASE_DIR="$GITHUB_WORKSPACE/.fetchcontent" \
+            -DSDL_UNIX_CONSOLE_BUILD=ON \
             -DCMAKE_C_COMPILER=clang \
             -DCMAKE_CXX_COMPILER=clang++
 
