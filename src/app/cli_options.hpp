@@ -27,6 +27,8 @@ enum class AppMode : std::uint8_t {
   MidiMonitor = 4,
   DevTools = 5,
   MyPieces = 6,
+  Course = 7,
+  Studio = 8,
 };
 
 enum class SmokeCoachMode : std::uint8_t { Clean = 0, Imperfect = 1, Virtual = 2 };
@@ -41,6 +43,9 @@ struct CliOptions {
   AppMode initial_mode{AppMode::Home};
   core::AutopilotStage initial_free_stage{core::AutopilotStage::Stage1WarmUp};
   int initial_dev_subtab{0};
+  bool initial_studio_free_tools{false};
+  bool initial_course_concert_list{false};
+  bool force_studio_tools{false};
   std::optional<ui::ShowcasePreset> showcase_preset;
   std::optional<ui::AppTheme> theme_override;
   bool open_keymap{false};

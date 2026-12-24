@@ -305,6 +305,13 @@ void AppController::handle_shell_chrome_actions(const ui::ShellChromeActions& ac
     profile_.preferences.dark_ui_theme = (next_theme == ui::AppTheme::Dark);
     persist_profile_now();
   }
+  if (act.toggle_piano_remote_hints) {
+    profile_.preferences.show_piano_remote_hints = !profile_.preferences.show_piano_remote_hints;
+    persist_profile_now();
+    show_hud_toast(profile_.preferences.show_piano_remote_hints ? "Piano Key Badges Shown"
+                                                                : "Piano Key Badges Hidden",
+                   now_ms);
+  }
   if (act.reset_zoom || act.zoom_delta != 0.0f) {
     apply_zoom_change(act.zoom_delta, act.reset_zoom, now_ms);
   }
@@ -674,6 +681,12 @@ bool AppController::init(const CliOptions& cli_opts) {
   app_mode_ = cli_.initial_mode;
   free_stage_ = cli_.initial_free_stage;
   dev_subtab_ = cli_.initial_dev_subtab;
+  if (cli_.initial_studio_free_tools) {
+    studio_view_.set_sub_tab(ui::StudioSubTab::FreeTools);
+  }
+  if (cli_.initial_course_concert_list) {
+    course_view_.set_sub_view(ui::CourseSubView::ConcertList);
+  }
   if (cli_.showcase_preset.has_value()) {
     staff_showcase_.set_preset(*cli_.showcase_preset);
   }
@@ -1546,8 +1559,10 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
       const ui::SidebarViewState sb_state{
           .active_section = to_shell_section(app_mode_),
           .active_free_stage = free_stage_,
+          .active_lesson_is_imported = lesson_view_.engine().score().meta.is_imported,
           .autopilot_preset = profile_.preferences.autopilot_duration,
           .show_piano_dock = show_piano_dock_,
+          .show_piano_remote_hints = profile_.preferences.show_piano_remote_hints,
           .imported_pieces_count = lesson_library_.imported_lessons().size(),
           .due_srs_count = srs_view_.deck().due_cards(today_epoch_day).size(),
           .due_lessons_count = due_lessons,
@@ -1599,7 +1614,8 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
             request_musicxml_file_dialog();
           } else if (home_actions.open_my_pieces) {
             cleanup_stage_transitions(now_ms);
-            app_mode_ = AppMode::MyPieces;
+            studio_view_.set_sub_tab(ui::StudioSubTab::MyPieces);
+            app_mode_ = AppMode::Studio;
           } else if (home_actions.open_lesson_id.has_value()) {
             cleanup_stage_transitions(now_ms);
             if (select_active_lesson(*home_actions.open_lesson_id, now_ms, true)) {
@@ -1675,32 +1691,84 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
             ImGui::EndChild();
           }
         }
-      } else if (app_mode_ == AppMode::MyPieces) {
-        const auto mp_act = my_pieces_view_.draw(
-            lesson_library_, profile_, profile_.active_lesson_id, today_epoch_day,
-            lesson_view_.mutable_import_error(), lesson_view_.is_import_modal_open());
-        if (mp_act.request_import_dialog) {
+      } else if (app_mode_ == AppMode::Course) {
+        const auto cv_act = course_view_.draw(lesson_library_, profile_, today_epoch_day);
+        if (!cv_act.preview_playback_notes.empty()) {
+          for (const auto& act : playback_scheduler_.panic_all_notes_off()) {
+            send_outbound_note_logged(act.note, 0, act.channel, false, now_ms);
+          }
+          for (const auto& n : cv_act.preview_playback_notes) {
+            pending_playback_.push_back(midi::ScheduledMidiNote{
+                .note = n.midi,
+                .velocity = n.velocity,
+                .start_ms = now_ms + n.start_ms,
+                .duration_ms = n.duration_ms,
+                .channel = n.channel,
+            });
+          }
+        }
+        if (cv_act.open_lesson_id.has_value()) {
+          cleanup_stage_transitions(now_ms);
+          if (select_active_lesson(*cv_act.open_lesson_id, now_ms, true)) {
+            free_stage_ = core::AutopilotStage::Stage3Lessons;
+            app_mode_ = AppMode::FreePractice;
+          }
+        } else if (cv_act.play_from_memory.has_value()) {
+          const auto& [lid, card_id] = *cv_act.play_from_memory;
+          if (const auto* sc = lesson_library_.find_lesson(lid); sc != nullptr) {
+            cleanup_stage_transitions(now_ms);
+            profile_.active_lesson_id = sc->meta.id;
+            const auto it = profile_.lesson_progress.find(sc->meta.id);
+            const core::LessonProgress prog =
+                (it != profile_.lesson_progress.end()) ? it->second : core::LessonProgress{};
+            const auto lvl = prog.memory_map_clean ? core::MemoryFadeLevel::BlankMemory
+                                                   : core::MemoryFadeLevel::HarmonyMapOnly;
+            lesson_view_.launch_memory_recall(*sc, prog, lvl, card_id);
+            free_stage_ = core::AutopilotStage::Stage3Lessons;
+            app_mode_ = AppMode::FreePractice;
+            show_hud_toast("Concert Recall: " + sc->meta.title, now_ms);
+          }
+        } else if (cv_act.rerun_checkin_requested) {
+          show_hud_toast("Bench Check-In launches in Onboarding", now_ms);
+        }
+      } else if (app_mode_ == AppMode::Studio || app_mode_ == AppMode::MyPieces) {
+        const auto st_act = studio_view_.draw(
+            my_pieces_view_, lesson_library_, profile_, profile_.active_lesson_id, today_epoch_day,
+            srs_view_.deck().due_cards(today_epoch_day).size(), lesson_view_.mutable_import_error(),
+            lesson_view_.is_import_modal_open());
+        if (st_act.my_pieces.request_import_dialog) {
           request_musicxml_file_dialog();
         }
-        if (mp_act.open_lesson_id.has_value()) {
+        if (st_act.my_pieces.open_lesson_id.has_value()) {
           cleanup_stage_transitions(now_ms);
-          if (select_active_lesson(*mp_act.open_lesson_id, now_ms, true)) {
+          if (select_active_lesson(*st_act.my_pieces.open_lesson_id, now_ms, true)) {
             free_stage_ = core::AutopilotStage::Stage3Lessons;
             app_mode_ = AppMode::FreePractice;
           }
         }
-        if (mp_act.open_bridge_lesson_id.has_value()) {
+        if (st_act.my_pieces.open_bridge_lesson_id.has_value()) {
           cleanup_stage_transitions(now_ms);
-          if (select_active_lesson(*mp_act.open_bridge_lesson_id, now_ms, true)) {
+          if (select_active_lesson(*st_act.my_pieces.open_bridge_lesson_id, now_ms, true)) {
             free_stage_ = core::AutopilotStage::Stage3Lessons;
             app_mode_ = AppMode::FreePractice;
           }
         }
-        if (mp_act.edit_lesson.has_value()) {
-          lesson_view_.open_edit_imported_lesson(*mp_act.edit_lesson);
+        if (st_act.my_pieces.edit_lesson.has_value()) {
+          lesson_view_.open_edit_imported_lesson(*st_act.my_pieces.edit_lesson);
         }
-        if (mp_act.delete_lesson_id.has_value()) {
-          delete_imported_lesson(*mp_act.delete_lesson_id, now_ms);
+        if (st_act.my_pieces.delete_lesson_id.has_value()) {
+          delete_imported_lesson(*st_act.my_pieces.delete_lesson_id, now_ms);
+        }
+        if (st_act.open_companion_tool) {
+          cleanup_stage_transitions(now_ms);
+          last_skill_lab_was_companion_ = true;
+          app_mode_ = AppMode::CompanionTool;
+        } else if (st_act.open_free_stage.has_value()) {
+          cleanup_stage_transitions(now_ms);
+          free_stage_ = *st_act.open_free_stage;
+          last_skill_lab_stage_ = free_stage_;
+          last_skill_lab_was_companion_ = false;
+          app_mode_ = AppMode::FreePractice;
         }
       } else if (app_mode_ == AppMode::FreePractice) {
         if (free_stage_ != core::AutopilotStage::Stage3Lessons) {
@@ -1834,8 +1902,9 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
         (active_practice_stage() == core::AutopilotStage::Stage3Lessons &&
          core::score_uses_remote_keys(lesson_view_.engine().score()));
     if (ui::draw_piano_remote_overlay(show_piano_remote_overlay_,
-                                      midi_bar_state_.piano_remote_enabled, active_practice_stage(),
-                                      shift_guard_active)) {
+                                      midi_bar_state_.piano_remote_enabled,
+                                      profile_.preferences.show_piano_remote_hints,
+                                      active_practice_stage(), shift_guard_active)) {
       persist_profile_now();
     }
 
@@ -1971,9 +2040,9 @@ void AppController::tick() {
     send_outbound_note_logged(act.note, act.velocity, act.channel, act.is_note_on, now_ms);
   }
 
-  ui::set_show_piano_key_hints((midi_engine_.is_input_open() || cli_.force_key_hints) &&
-                               midi_bar_state_.piano_remote_enabled &&
-                               (app_mode_ != AppMode::MidiMonitor));
+  ui::set_show_piano_key_hints(
+      (profile_.preferences.show_piano_remote_hints || cli_.force_key_hints) &&
+      midi_bar_state_.piano_remote_enabled && (app_mode_ != AppMode::MidiMonitor));
 
   render_ui(now_ms, today_epoch_day);
 

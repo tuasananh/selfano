@@ -15,6 +15,7 @@
 namespace selfano::ui {
 
 bool draw_piano_remote_overlay(bool& is_open, bool& piano_remote_enabled,
+                               bool& show_piano_remote_hints,
                                std::optional<core::AutopilotStage> active_stage,
                                bool shift_guard_active) {
   if (!begin_modal_sheet("##pr_dim_backdrop", "##piano_remote_overlay_win", is_open, 760.0f,
@@ -54,6 +55,10 @@ bool draw_piano_remote_overlay(bool& is_open, bool& piano_remote_enabled,
     ImGui::Spacing();
     if (settings_toggle_row("Enable Piano Remote (auto-paused in MIDI Monitor)", "##pr_en_sw",
                             &piano_remote_enabled)) {
+      pref_changed = true;
+    }
+    if (settings_toggle_row("Show key badges on buttons (C8, A7, G#7)", "##pr_hints_sw",
+                            &show_piano_remote_hints)) {
       pref_changed = true;
     }
 

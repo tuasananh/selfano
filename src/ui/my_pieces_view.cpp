@@ -24,35 +24,44 @@ namespace selfano::ui {
 MyPiecesActions MyPiecesView::draw(const core::LessonLibrary& library,
                                    const core::UserProfile& profile,
                                    std::string_view active_lesson_id, std::int64_t today_epoch_day,
-                                   std::string& import_error, bool import_modal_open) {
+                                   std::string& import_error, bool import_modal_open,
+                                   bool embedded_in_studio, float embedded_width) {
   MyPiecesActions actions{};
   const auto& c = colors();
   const float scale = ImGui::GetStyle().FontScaleDpi;
   const float avail_w = ImGui::GetContentRegionAvail().x;
-  const float max_w = std::min(1040.0f * scale, avail_w);
-  const float left_pad = std::max(0.0f, (avail_w - max_w) * 0.5f);
+  const float max_w = embedded_in_studio && embedded_width > 0.0f
+                          ? embedded_width
+                          : std::min(1040.0f * scale, avail_w);
+  const float left_pad = embedded_in_studio ? 0.0f : std::max(0.0f, (avail_w - max_w) * 0.5f);
 
-  if (ImGui::BeginChild("##my_pieces_scroll", ImVec2(0.0f, 0.0f))) {
-    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + left_pad);
+  const bool opened_child =
+      embedded_in_studio || ImGui::BeginChild("##my_pieces_scroll", ImVec2(0.0f, 0.0f));
+  if (opened_child) {
+    if (!embedded_in_studio) {
+      ImGui::SetCursorPosX(ImGui::GetCursorPosX() + left_pad);
+    }
     const float col_right_screen = ImGui::GetCursorScreenPos().x + max_w;
     ImGui::BeginGroup();
     ImGui::PushItemWidth(max_w);
 
-    // Header row
-    {
-      ScopedFont lt(TypeStyle::LargeTitle);
-      ImGui::TextUnformatted("My Pieces");
-    }
     const auto imported = library.imported_lessons();
-    const char* import_top_label = "Import Score (.mxl / .musicxml)";
-    const float import_btn_w = ImGui::CalcTextSize(import_top_label).x + 48.0f * scale;
-    if (ImGui::GetItemRectMax().x + 12.0f * scale + import_btn_w <= col_right_screen) {
-      ImGui::SameLine(0.0f, std::max(12.0f * scale,
-                                     col_right_screen - ImGui::GetItemRectMax().x - import_btn_w));
-    }
-    if (pill_button("Import Score (.mxl / .musicxml)##mp_import_top", ButtonTone::Primary,
-                    IconId::Plus, 36.0f, import_btn_w / scale, true)) {
-      actions.request_import_dialog = true;
+    if (!embedded_in_studio) {
+      // Header row
+      {
+        ScopedFont lt(TypeStyle::LargeTitle);
+        ImGui::TextUnformatted("My Pieces");
+      }
+      const char* import_top_label = "Import Score (.mxl / .musicxml)";
+      const float import_btn_w = ImGui::CalcTextSize(import_top_label).x + 48.0f * scale;
+      if (ImGui::GetItemRectMax().x + 12.0f * scale + import_btn_w <= col_right_screen) {
+        ImGui::SameLine(0.0f, std::max(12.0f * scale, col_right_screen - ImGui::GetItemRectMax().x -
+                                                          import_btn_w));
+      }
+      if (pill_button("Import Score (.mxl / .musicxml)##mp_import_top", ButtonTone::Primary,
+                      IconId::Plus, 36.0f, import_btn_w / scale, true)) {
+        actions.request_import_dialog = true;
+      }
     }
 
     {
@@ -243,7 +252,9 @@ MyPiecesActions MyPiecesView::draw(const core::LessonLibrary& library,
     ImGui::PopItemWidth();
     ImGui::EndGroup();
   }
-  ImGui::EndChild();
+  if (!embedded_in_studio) {
+    ImGui::EndChild();
+  }
   return actions;
 }
 

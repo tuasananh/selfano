@@ -1,0 +1,570 @@
+#include "ui/course_view.hpp"
+
+#include "core/journey_summary.hpp"
+#include "core/key_signature.hpp"
+#include "core/lesson_engine.hpp"
+#include "core/lesson_library.hpp"
+#include "core/profile_store.hpp"
+#include "core/theory_glossary.hpp"
+
+#include "ui/design_system.hpp"
+#include "ui/icons.hpp"
+#include "ui/widgets.hpp"
+
+#include "imgui.h"
+
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <format>
+#include <string>
+#include <string_view>
+
+namespace selfano::ui {
+
+namespace {
+
+[[nodiscard]] const char* mastery_label(core::LessonMasteryStatus st) noexcept {
+  switch (st) {
+  case core::LessonMasteryStatus::New:
+    return "New";
+  case core::LessonMasteryStatus::Learning:
+    return "In Progress";
+  case core::LessonMasteryStatus::Mastered:
+    return "Mastered";
+  case core::LessonMasteryStatus::NeedsReview:
+    return "Needs Refresh";
+  }
+  return "New";
+}
+
+[[nodiscard]] StatusTone mastery_tone(core::LessonMasteryStatus st) noexcept {
+  switch (st) {
+  case core::LessonMasteryStatus::New:
+    return StatusTone::Neutral;
+  case core::LessonMasteryStatus::Learning:
+    return StatusTone::Accent;
+  case core::LessonMasteryStatus::Mastered:
+    return StatusTone::Success;
+  case core::LessonMasteryStatus::NeedsReview:
+    return StatusTone::Warning;
+  }
+  return StatusTone::Neutral;
+}
+
+[[nodiscard]] const char* freshness_label(core::ConcertFreshness f) noexcept {
+  switch (f) {
+  case core::ConcertFreshness::Fresh:
+    return "Fresh";
+  case core::ConcertFreshness::Due:
+    return "Due";
+  case core::ConcertFreshness::Rusty:
+    return "Rusty";
+  }
+  return "Fresh";
+}
+
+[[nodiscard]] StatusTone freshness_tone(core::ConcertFreshness f) noexcept {
+  switch (f) {
+  case core::ConcertFreshness::Fresh:
+    return StatusTone::Success;
+  case core::ConcertFreshness::Due:
+    return StatusTone::Warning;
+  case core::ConcertFreshness::Rusty:
+    return StatusTone::Danger;
+  }
+  return StatusTone::Success;
+}
+
+[[nodiscard]] core::KeySignature preview_key_for_tier(std::uint8_t tier) noexcept {
+  switch (tier) {
+  case 5U:
+    return core::KeySignature{.fifths = 1, .mode = core::Mode::Minor};
+  case 6U:
+  case 10U:
+    return core::KeySignature{.fifths = -2, .mode = core::Mode::Minor};
+  case 7U:
+    return core::KeySignature{.fifths = -1, .mode = core::Mode::Minor};
+  case 8U:
+    return core::KeySignature{.fifths = -3, .mode = core::Mode::Major};
+  case 9U:
+    return core::KeySignature{.fifths = -4, .mode = core::Mode::Major};
+  default:
+    return core::KeySignature{.fifths = 0, .mode = core::Mode::Major};
+  }
+}
+
+} // namespace
+
+CourseViewActions CourseView::draw(const core::LessonLibrary& library,
+                                   const core::UserProfile& profile, std::int64_t today_epoch_day) {
+  CourseViewActions actions{};
+  const auto& c = colors();
+  const float scale = ImGui::GetStyle().FontScaleDpi;
+  const float avail_w = ImGui::GetContentRegionAvail().x;
+  const float max_w = std::min(1080.0f * scale, avail_w);
+  const float left_pad = std::max(0.0f, (avail_w - max_w) * 0.5f);
+
+  const core::JourneySummary journey =
+      core::compute_journey_summary(profile, library, today_epoch_day);
+
+  if (!initialized_expanded_) {
+    expanded_tiers_.insert(journey.current_course_tier);
+    initialized_expanded_ = true;
+  }
+
+  if (ImGui::BeginChild("##course_scroll", ImVec2(0.0f, 0.0f))) {
+    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + left_pad);
+    const float col_right = ImGui::GetCursorScreenPos().x + max_w;
+    ImGui::BeginGroup();
+    ImGui::PushItemWidth(max_w);
+
+    // Inline Tier Chapter Guide Reader (if opened)
+    if (active_guide_tier_.has_value()) {
+      if (const auto* guide = library.find_tier_guide(*active_guide_tier_); guide != nullptr) {
+        if (pill_button("Back to Roadmap##cv_guide_back", ButtonTone::Secondary,
+                        IconId::ChevronLeft, 30.0f, 0.0f, true)) {
+          active_guide_tier_.reset();
+        }
+        ImGui::SameLine(0.0f, 12.0f * scale);
+        {
+          ScopedFont tf(TypeStyle::Title);
+          ImGui::AlignTextToFramePadding();
+          ImGui::TextUnformatted(guide->title.c_str());
+        }
+        ImGui::SameLine(0.0f, 10.0f * scale);
+        status_pill(guide->reading_time, StatusTone::Accent, IconId::None, true);
+        ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
+        {
+          ScopedFont sf(TypeStyle::Body);
+          ImGui::TextColored(c.text_secondary, "%s", guide->subtitle.c_str());
+        }
+        ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
+
+        for (std::size_t si = 0; si < guide->sections.size(); ++si) {
+          const auto& sec = guide->sections[si];
+          const std::string cid = std::format("##cv_gsec_{}", si);
+          begin_card(cid.c_str(), ImVec2(max_w, 0.0f), 16.0f, 14.0f, true, true);
+          {
+            ScopedFont hf(TypeStyle::Headline);
+            ImGui::TextWrapped("%s", sec.heading.c_str());
+          }
+          ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
+          {
+            ScopedFont bf(TypeStyle::Body);
+            ImGui::TextWrapped("%s", sec.body.c_str());
+          }
+          end_card();
+          ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
+        }
+
+        if (!guide->audio_examples.empty()) {
+          begin_card("##cv_gaudio", ImVec2(max_w, 0.0f), 16.0f, 14.0f, true, true);
+          section_kicker("HEAR & COMPARE");
+          ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
+          const auto pkey = preview_key_for_tier(guide->tier);
+          for (std::size_t ei = 0; ei < guide->audio_examples.size(); ++ei) {
+            const auto& ex = guide->audio_examples[ei];
+            const std::string btn = std::format("Listen##cv_gex_{}", ei);
+            if (pill_button(btn.c_str(), ButtonTone::SoftAccent, IconId::VolumeOn, 28.0f, 88.0f,
+                            true)) {
+              actions.preview_playback_notes =
+                  core::build_chord_sequence_preview(ex.chords, pkey, 780.0);
+            }
+            ImGui::SameLine(0.0f, 12.0f * scale);
+            ImGui::BeginGroup();
+            {
+              ScopedFont hf(TypeStyle::Headline);
+              ImGui::TextWrapped("%s", ex.label.c_str());
+            }
+            if (!ex.caption.empty()) {
+              ScopedFont sf(TypeStyle::Subheadline);
+              ImGui::TextColored(c.text_secondary, "%s", ex.caption.c_str());
+            }
+            ImGui::EndGroup();
+            if (ei + 1U < guide->audio_examples.size()) {
+              ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
+            }
+          }
+          end_card();
+        }
+
+        ImGui::PopItemWidth();
+        ImGui::EndGroup();
+        ImGui::EndChild();
+        return actions;
+      }
+      active_guide_tier_.reset();
+    }
+
+    // Header Row: Title + [Roadmap | Concert List] + [Re-run Check-In]
+    {
+      ScopedFont lt(TypeStyle::LargeTitle);
+      ImGui::AlignTextToFramePadding();
+      ImGui::TextUnformatted("Course");
+    }
+
+    const std::string concert_tab =
+        journey.concert_list.empty()
+            ? std::string("Concert List")
+            : std::format("Concert List ({})", journey.concert_list.size());
+    const std::array<std::string_view, 2> kSubTabs{"Roadmap", concert_tab};
+    int sub_idx = static_cast<int>(sub_view_);
+    const float seg_w = 248.0f;
+    const float checkin_w = 138.0f * scale;
+    if (ImGui::GetItemRectMax().x + 16.0f * scale + seg_w * scale <= col_right) {
+      ImGui::SameLine(0.0f, 16.0f * scale);
+    }
+    if (segmented_control("##course_sub_seg", &sub_idx, kSubTabs, seg_w, 32.0f)) {
+      sub_view_ = static_cast<CourseSubView>(sub_idx);
+    }
+    if (ImGui::GetItemRectMax().x + 12.0f * scale + checkin_w <= col_right) {
+      ImGui::SameLine(0.0f,
+                      std::max(12.0f * scale, col_right - ImGui::GetItemRectMax().x - checkin_w));
+    }
+    if (pill_button("Re-run Check-In##cv_checkin", ButtonTone::Secondary, IconId::Sliders, 32.0f,
+                    checkin_w / scale, true)) {
+      actions.rerun_checkin_requested = true;
+    }
+
+    ImGui::Dummy(ImVec2(0.0f, 12.0f * scale));
+
+    // 4-Pillar Journey Strip
+    const bool two_by_two = (max_w < 780.0f * scale);
+    static float pillar_min_h = 0.0f;
+    auto draw_pillar_card = [&](const char* id, const char* kicker, const std::string& value,
+                                const std::string& detail, ImVec4 val_color, float min_h,
+                                float frac = -1.0f) -> float {
+      if (min_h > 0.0f) {
+        ImGui::SetNextWindowSizeConstraints(ImVec2(0.0f, min_h), ImVec2(1e6f, 1e6f));
+      }
+      begin_card(id, ImVec2(0.0f, 0.0f), 14.0f, 12.0f, true, true);
+      section_kicker(kicker);
+      ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
+      {
+        ScopedFont tf(TypeStyle::Title);
+        ImGui::TextColored(val_color, "%s", value.c_str());
+      }
+      {
+        ScopedFont sf(TypeStyle::Caption);
+        ImGui::PushStyleColor(ImGuiCol_Text, c.text_secondary);
+        ImGui::TextWrapped("%s", detail.c_str());
+        ImGui::PopStyleColor();
+      }
+      if (frac >= 0.0f) {
+        ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
+        const float bw = ImGui::GetContentRegionAvail().x;
+        const float bh = 5.0f * scale;
+        const ImVec2 p0 = ImGui::GetCursorScreenPos();
+        ImGui::Dummy(ImVec2(bw, bh));
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        dl->AddRectFilled(p0, ImVec2(p0.x + bw, p0.y + bh), to_u32(c.control_bg), bh * 0.5f);
+        if (frac > 0.0f) {
+          dl->AddRectFilled(p0, ImVec2(p0.x + bw * std::clamp(frac, 0.0f, 1.0f), p0.y + bh),
+                            to_u32(c.accent), bh * 0.5f);
+        }
+      }
+      end_card();
+      return ImGui::GetItemRectSize().y;
+    };
+
+    const std::string p1_val = std::format("Level {}", journey.reading_level);
+    const std::string p1_det = journey.avg_rt_ms > 0.0
+                                   ? std::format("Avg {:.1f}s per note", journey.avg_rt_ms / 1000.0)
+                                   : std::string("Independent of course tier");
+
+    const std::string p2_val = std::format("{} / 24", journey.keys_mastered_count);
+    const std::string p2_det = journey.keys_mastered_count > 0 ? "Major & minor keys cleared"
+                                                               : "Warm up cleanly to master keys";
+    const float p2_frac = static_cast<float>(journey.keys_mastered_count) / 24.0f;
+
+    const std::string p3_val = (journey.current_course_tier == 0U)
+                                   ? std::string("Unit 0")
+                                   : std::format("Tier {}", journey.current_course_tier);
+    const std::string p3_det =
+        std::format("{} / {} lessons completed", journey.completed_lessons, journey.total_lessons);
+    const float p3_frac = journey.total_lessons > 0U
+                              ? static_cast<float>(journey.completed_lessons) /
+                                    static_cast<float>(journey.total_lessons)
+                              : 0.0f;
+
+    const std::string p4_val = std::format("{} {}", journey.concert_list.size(),
+                                           journey.concert_list.size() == 1U ? "piece" : "pieces");
+    const std::string p4_det =
+        journey.concert_list.empty()
+            ? std::string("Mastered pieces live here")
+            : (journey.concert_due_count > 0U
+                   ? std::format("{} due for a quick refresh", journey.concert_due_count)
+                   : std::string("All repertoire fresh"));
+
+    ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2(6.0f * scale, 6.0f * scale));
+    const int cols = two_by_two ? 2 : 4;
+    if (ImGui::BeginTable("##course_pillars", cols,
+                          ImGuiTableFlags_SizingStretchSame | ImGuiTableFlags_NoPadOuterX,
+                          ImVec2(max_w, 0.0f))) {
+      float max_h = 0.0f;
+      ImGui::TableNextRow();
+      ImGui::TableSetColumnIndex(0);
+      max_h = std::max(max_h, draw_pillar_card("##cp_read", "READING LEVEL", p1_val, p1_det,
+                                               c.accent, pillar_min_h));
+      ImGui::TableSetColumnIndex(1);
+      max_h = std::max(max_h, draw_pillar_card("##cp_keys", "KEYS MASTERED", p2_val, p2_det,
+                                               c.text_primary, pillar_min_h, p2_frac));
+      if (two_by_two) {
+        ImGui::TableNextRow();
+        ImGui::TableSetColumnIndex(0);
+      } else {
+        ImGui::TableSetColumnIndex(2);
+      }
+      max_h = std::max(max_h, draw_pillar_card("##cp_prog", "COURSE PROGRESS", p3_val, p3_det,
+                                               c.text_primary, pillar_min_h, p3_frac));
+      ImGui::TableSetColumnIndex(two_by_two ? 1 : 3);
+      max_h = std::max(
+          max_h, draw_pillar_card("##cp_conc", "CONCERT LIST", p4_val, p4_det,
+                                  journey.concert_due_count > 0U ? c.warning_text : c.success_text,
+                                  pillar_min_h));
+      pillar_min_h = max_h;
+      ImGui::EndTable();
+    }
+    ImGui::PopStyleVar();
+
+    ImGui::Dummy(ImVec2(0.0f, 14.0f * scale));
+
+    if (sub_view_ == CourseSubView::Roadmap) {
+      // Tier Filter Bar
+      auto draw_filter = [&](std::string_view label, int target_tier, float w_unscaled) {
+        const bool sel = (tier_filter_ == target_tier);
+        const std::string id = std::format("{}##cv_tf_{}", label, target_tier);
+        if (pill_button(id.c_str(), sel ? ButtonTone::Primary : ButtonTone::Secondary, IconId::None,
+                        26.0f, w_unscaled, true)) {
+          tier_filter_ = target_tier;
+          if (target_tier >= 0) {
+            expanded_tiers_.insert(static_cast<std::uint8_t>(target_tier));
+          }
+        }
+      };
+      draw_filter("All", -1, 44.0f);
+      for (const auto& t : library.tiers()) {
+        const std::string lbl = (t.tier == 0U) ? std::string("U0") : std::format("T{}", t.tier);
+        const float pw = (t.tier >= 10U) ? 46.0f : 40.0f;
+        if (ImGui::GetItemRectMax().x + 6.0f * scale + pw * scale <= col_right) {
+          ImGui::SameLine(0.0f, 6.0f * scale);
+        }
+        draw_filter(lbl, static_cast<int>(t.tier), pw);
+      }
+      ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
+
+      // Collapsible Tiers (Zero locked tiers; current tier expanded by default)
+      for (const auto& tier : library.tiers()) {
+        if (tier_filter_ >= 0 && tier.tier != static_cast<std::uint8_t>(tier_filter_)) {
+          continue;
+        }
+        const auto lessons = library.lessons_in_tier(tier.tier);
+        if (lessons.empty()) {
+          continue;
+        }
+
+        std::size_t mastered_in_tier = 0U;
+        for (const auto* l : lessons) {
+          if (const auto it = profile.lesson_progress.find(l->meta.id);
+              it != profile.lesson_progress.end() &&
+              it->second.status == core::LessonMasteryStatus::Mastered) {
+            ++mastered_in_tier;
+          }
+        }
+
+        const bool expanded = (tier_filter_ >= 0) || expanded_tiers_.contains(tier.tier);
+        const std::string tier_card_id = std::format("##cv_tier_{}", tier.tier);
+        begin_card(tier_card_id.c_str(), ImVec2(max_w, 0.0f), 14.0f, 12.0f, true,
+                   tier.tier == journey.current_course_tier);
+
+        // Tier Header Row
+        const std::string tog_id = std::format("##cv_tog_{}", tier.tier);
+        if (icon_button(tog_id.c_str(), expanded ? IconId::ChevronDown : IconId::ChevronRight,
+                        expanded ? "Collapse tier" : "Expand tier", false, 26.0f,
+                        ButtonTone::Ghost)) {
+          if (expanded_tiers_.contains(tier.tier)) {
+            expanded_tiers_.erase(tier.tier);
+          } else {
+            expanded_tiers_.insert(tier.tier);
+          }
+        }
+        ImGui::SameLine(0.0f, 8.0f * scale);
+        {
+          ScopedFont hf(TypeStyle::Headline);
+          ImGui::AlignTextToFramePadding();
+          ImGui::TextUnformatted(tier.title.c_str());
+        }
+        ImGui::SameLine(0.0f, 8.0f * scale);
+        status_pill(std::format("{} / {}", mastered_in_tier, lessons.size()),
+                    mastered_in_tier == lessons.size() ? StatusTone::Success : StatusTone::Neutral);
+
+        if (library.find_tier_guide(tier.tier) != nullptr) {
+          const float gw = 112.0f * scale;
+          const float card_right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
+          if (ImGui::GetItemRectMax().x + 8.0f * scale + gw <= card_right) {
+            ImGui::SameLine(0.0f,
+                            std::max(8.0f * scale, card_right - ImGui::GetItemRectMax().x - gw));
+          }
+          const std::string gb = std::format("Tier Guide##cv_tg_{}", tier.tier);
+          if (pill_button(gb.c_str(), ButtonTone::SoftAccent, IconId::Eye, 26.0f, 108.0f, true)) {
+            active_guide_tier_ = tier.tier;
+          }
+        }
+        {
+          ScopedFont cf(TypeStyle::Caption);
+          ImGui::TextColored(c.text_secondary, "%s  \xC2\xB7  %s", tier.subtitle.c_str(),
+                             tier.focus.c_str());
+        }
+
+        if (expanded) {
+          hairline_separator(8.0f);
+          for (std::size_t li = 0; li < lessons.size(); ++li) {
+            const auto* lesson = lessons[li];
+            const auto pit = profile.lesson_progress.find(lesson->meta.id);
+            const core::LessonProgress prog =
+                (pit != profile.lesson_progress.end()) ? pit->second : core::LessonProgress{};
+            const auto eff_st = core::effective_mastery_status(prog, today_epoch_day);
+            const bool is_active = (lesson->meta.id == profile.active_lesson_id);
+
+            const std::string row_id = std::format("##cv_lrow_{}", lesson->meta.id);
+            ImGui::PushID(row_id.c_str());
+            if (is_active) {
+              status_pill("Current", StatusTone::Accent, IconId::Play);
+              ImGui::SameLine(0.0f, 6.0f * scale);
+            }
+            status_pill(mastery_label(eff_st), mastery_tone(eff_st), IconId::None, true);
+
+            ImGui::SameLine(0.0f, 10.0f * scale);
+            {
+              ScopedFont hf(TypeStyle::Headline);
+              ImGui::AlignTextToFramePadding();
+              ImGui::TextUnformatted(lesson->meta.title.c_str());
+            }
+
+            const float btn_w = (is_active ? 114.0f : 86.0f) * scale;
+            const float card_right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
+            if (ImGui::GetItemRectMax().x + 12.0f * scale + btn_w <= card_right) {
+              ImGui::SameLine(
+                  0.0f, std::max(8.0f * scale, card_right - ImGui::GetItemRectMax().x - btn_w));
+            }
+            const std::string open_lbl = is_active
+                                             ? std::format("Continue##cv_open_{}", lesson->meta.id)
+                                             : std::format("Open##cv_open_{}", lesson->meta.id);
+            if (pill_button(open_lbl.c_str(),
+                            is_active ? ButtonTone::Primary : ButtonTone::Secondary,
+                            IconId::ChevronRight, 28.0f, btn_w / scale, true)) {
+              actions.open_lesson_id = lesson->meta.id;
+            }
+
+            {
+              ScopedFont sf(TypeStyle::Caption);
+              ImGui::TextColored(c.text_secondary,
+                                 "%s  \xC2\xB7  %s  \xC2\xB7  %d/%d  \xC2\xB7  %.0f BPM  \xC2\xB7  "
+                                 "%zu bars",
+                                 lesson->meta.composer_source.c_str(),
+                                 core::format_key_name(lesson->meta.key).c_str(),
+                                 lesson->meta.time_signature.numerator,
+                                 lesson->meta.time_signature.denominator, lesson->meta.target_bpm,
+                                 lesson->measures.size());
+            }
+
+            if (li + 1U < lessons.size()) {
+              hairline_separator(6.0f);
+            }
+            ImGui::PopID();
+          }
+        }
+        end_card();
+        ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
+      }
+    } else {
+      // Concert List Sub-View
+      if (journey.concert_list.empty()) {
+        begin_card("##cv_concert_empty", ImVec2(max_w, 0.0f), 22.0f, 16.0f, true, true);
+        {
+          ScopedFont tf(TypeStyle::Title);
+          ImGui::TextUnformatted("Your Concert List grows as you master pieces");
+        }
+        ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
+        {
+          ScopedFont bf(TypeStyle::Body);
+          ImGui::PushStyleColor(ImGuiCol_Text, c.text_secondary);
+          ImGui::TextWrapped(
+              "Every Course lesson or personal piece you master appears here with its memory "
+              "freshness so you never forget music you worked hard to learn.");
+          ImGui::PopStyleColor();
+        }
+        ImGui::Dummy(ImVec2(0.0f, 12.0f * scale));
+        if (pill_button("Open Current Lesson##cv_empty_cta", ButtonTone::Primary, IconId::Play,
+                        36.0f, 0.0f, true)) {
+          actions.open_lesson_id = profile.active_lesson_id;
+        }
+        end_card();
+      } else {
+        section_kicker(std::format("PLAYABLE REPERTOIRE  \xC2\xB7  {} {}",
+                                   journey.concert_list.size(),
+                                   journey.concert_list.size() == 1U ? "PIECE" : "PIECES")
+                           .c_str());
+        ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
+        for (const auto& item : journey.concert_list) {
+          const std::string cid = std::format("##cv_conc_{}", item.lesson_id);
+          begin_card(cid.c_str(), ImVec2(max_w, 0.0f), 14.0f, 12.0f, true, true);
+
+          status_pill(freshness_label(item.freshness), freshness_tone(item.freshness), IconId::None,
+                      true);
+          ImGui::SameLine(0.0f, 6.0f * scale);
+          status_pill(item.is_imported ? std::string("My Pieces")
+                                       : (item.tier == 0U ? std::string("Unit 0")
+                                                          : std::format("Tier {}", item.tier)),
+                      StatusTone::Neutral);
+
+          const float act_w = 248.0f * scale;
+          const float card_right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
+          if (ImGui::GetItemRectMax().x + 10.0f * scale + act_w <= card_right) {
+            ImGui::SameLine(0.0f,
+                            std::max(8.0f * scale, card_right - ImGui::GetItemRectMax().x - act_w));
+          }
+          const std::string mem_btn = std::format("Play from Memory##cv_mem_{}", item.lesson_id);
+          if (pill_button(mem_btn.c_str(), ButtonTone::Primary, IconId::Play, 28.0f, 150.0f,
+                          true)) {
+            actions.play_from_memory = {item.lesson_id, item.linked_srs_card_id};
+          }
+          ImGui::SameLine(0.0f, 6.0f * scale);
+          const std::string prac_btn = std::format("Practice##cv_prac_{}", item.lesson_id);
+          if (pill_button(prac_btn.c_str(), ButtonTone::Secondary, IconId::None, 28.0f, 88.0f,
+                          true)) {
+            actions.open_lesson_id = item.lesson_id;
+          }
+
+          ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
+          {
+            ScopedFont hf(TypeStyle::Headline);
+            ImGui::TextWrapped("%s", item.title.c_str());
+          }
+          {
+            ScopedFont sf(TypeStyle::Caption);
+            const std::string days_txt =
+                item.days_since_practiced == 0
+                    ? std::string("Practiced today")
+                    : std::format("{}d since last played", item.days_since_practiced);
+            ImGui::TextColored(c.text_secondary,
+                               "%s  \xC2\xB7  %s  \xC2\xB7  %.0f BPM  \xC2\xB7  %s",
+                               item.composer_source.c_str(), item.key_name.c_str(),
+                               item.best_clean_bpm, days_txt.c_str());
+          }
+          end_card();
+          ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
+        }
+      }
+    }
+
+    ImGui::PopItemWidth();
+    ImGui::EndGroup();
+  }
+  ImGui::EndChild();
+  return actions;
+}
+
+} // namespace selfano::ui

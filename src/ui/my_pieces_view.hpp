@@ -21,11 +21,10 @@ struct MyPiecesActions {
 
 class MyPiecesView {
 public:
-  [[nodiscard]] MyPiecesActions draw(const core::LessonLibrary& library,
-                                     const core::UserProfile& profile,
-                                     std::string_view active_lesson_id,
-                                     std::int64_t today_epoch_day, std::string& import_error,
-                                     bool import_modal_open);
+  [[nodiscard]] MyPiecesActions
+  draw(const core::LessonLibrary& library, const core::UserProfile& profile,
+       std::string_view active_lesson_id, std::int64_t today_epoch_day, std::string& import_error,
+       bool import_modal_open, bool embedded_in_studio = false, float embedded_width = 0.0f);
 
 private:
   std::optional<std::string> pending_delete_id_{};

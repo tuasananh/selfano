@@ -17,6 +17,7 @@
 
 #include "ui/app_shell_chrome.hpp"
 #include "ui/companion_view.hpp"
+#include "ui/course_view.hpp"
 #include "ui/ear_trainer_view.hpp"
 #include "ui/etude_view.hpp"
 #include "ui/flashcard_view.hpp"
@@ -29,6 +30,7 @@
 #include "ui/session_closure_modal.hpp"
 #include "ui/srs_view.hpp"
 #include "ui/staff_showcase.hpp"
+#include "ui/studio_view.hpp"
 #include "ui/virtual_piano.hpp"
 #include "ui/warmup_view.hpp"
 
@@ -158,6 +160,8 @@ private:
   core::LessonLibrary lesson_library_;
   core::SightReadingCorpus sight_reading_corpus_;
   ui::LessonView lesson_view_;
+  ui::CourseView course_view_;
+  ui::StudioView studio_view_;
   ui::MyPiecesView my_pieces_view_;
   ui::SessionClosureModal session_closure_modal_;
   ui::CompanionView companion_view_;

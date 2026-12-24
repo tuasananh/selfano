@@ -50,12 +50,22 @@ namespace {
 
 void parse_tab_arg(std::string_view arg, CliOptions& opts) noexcept {
   using S = core::AutopilotStage;
-  if (arg == "home") {
+  if (arg == "home" || arg == "today") {
     opts.initial_mode = AppMode::Home;
+  } else if (arg == "course" || arg == "roadmap") {
+    opts.initial_mode = AppMode::Course;
+    opts.initial_course_concert_list = false;
+  } else if (arg == "concert" || arg == "concert-list") {
+    opts.initial_mode = AppMode::Course;
+    opts.initial_course_concert_list = true;
+  } else if (arg == "studio" || arg == "my-pieces" || arg == "mypieces" || arg == "pieces") {
+    opts.initial_mode = AppMode::Studio;
+    opts.initial_studio_free_tools = false;
+  } else if (arg == "free-tools" || arg == "tools") {
+    opts.initial_mode = AppMode::Studio;
+    opts.initial_studio_free_tools = true;
   } else if (arg == "autopilot") {
     opts.initial_mode = AppMode::Autopilot;
-  } else if (arg == "my-pieces" || arg == "mypieces" || arg == "pieces") {
-    opts.initial_mode = AppMode::MyPieces;
   } else if (arg == "skill-lab" || arg == "skilllab" || arg == "warmup") {
     opts.initial_mode = AppMode::FreePractice;
     opts.initial_free_stage = S::Stage1WarmUp;
@@ -127,6 +137,8 @@ CliOptions parse_cli(int argc, char* argv[]) {
       opts.open_keymap = true;
     } else if (arg == "--show-key-hints") {
       opts.force_key_hints = true;
+    } else if (arg == "--studio-tools") {
+      opts.force_studio_tools = true;
     } else if (arg == "--lesson-tab" && i + 1 < argc) {
       const std::string_view tab = argv[++i];
       if (tab == "learn") {

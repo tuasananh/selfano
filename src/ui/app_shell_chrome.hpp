@@ -23,13 +23,17 @@ enum class ShellSection : std::uint8_t {
   MidiMonitor = 4,
   DevTools = 5,
   MyPieces = 6,
+  Course = 7,
+  Studio = 8,
 };
 
 struct SidebarViewState {
   ShellSection active_section{ShellSection::Home};
   core::AutopilotStage active_free_stage{core::AutopilotStage::Stage1WarmUp};
+  bool active_lesson_is_imported{false};
   core::AutopilotDurationPreset autopilot_preset{core::AutopilotDurationPreset::Standard30};
   bool show_piano_dock{true};
+  bool show_piano_remote_hints{false};
   std::size_t imported_pieces_count{0};
   std::size_t due_srs_count{0};
   std::size_t due_lessons_count{0};
@@ -47,6 +51,7 @@ struct ShellChromeActions {
   bool expand_sidebar{false};
   bool toggle_piano_dock{false};
   bool toggle_theme{false};
+  bool toggle_piano_remote_hints{false};
   float zoom_delta{0.0f};
   bool reset_zoom{false};
   MidiDeviceBarActions midi_popover_actions{};

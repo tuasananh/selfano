@@ -69,64 +69,48 @@ ShellChromeActions draw_sidebar(const SidebarViewState& state,
 
     ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
 
-    // Streamlined 5-Destination Studio Navigation
-    // 1. Bench (Home)
-    if (sidebar_nav_item("##nav_bench", "Bench", IconId::Home,
-                         state.active_section == ShellSection::Home, nullptr, false, "A0")) {
-      actions.switch_section = ShellSection::Home;
-    }
-
-    // 2. My Pieces (First-class imported .mxl / .musicxml library)
-    const std::string pieces_badge = state.imported_pieces_count > 0
-                                         ? std::to_string(state.imported_pieces_count)
-                                         : std::string{};
-    if (sidebar_nav_item("##nav_my_pieces", "My Pieces", IconId::MusicNote,
-                         state.active_section == ShellSection::MyPieces,
-                         pieces_badge.empty() ? nullptr : pieces_badge.c_str())) {
-      actions.switch_section = ShellSection::MyPieces;
-    }
-
-    // 3. Curriculum (52-lesson Road to Chopin Ballade No. 1 + active piece stand)
-    const std::string due_lessons_badge =
-        state.due_lessons_count > 0 ? std::to_string(state.due_lessons_count) : std::string{};
-    const bool in_curriculum = (state.active_section == ShellSection::FreePractice &&
-                                state.active_free_stage == core::AutopilotStage::Stage3Lessons);
-    if (sidebar_nav_item("##nav_curriculum", "Curriculum", IconId::Chords, in_curriculum,
-                         due_lessons_badge.empty() ? nullptr : due_lessons_badge.c_str())) {
-      actions.switch_free_stage = core::AutopilotStage::Stage3Lessons;
-    }
-
-    // 4. Skill Lab (Warm-Up, Sight-Reading, Flashcards, Ear, Companion, Review Queue)
-    const bool in_skill_lab = (state.active_section == ShellSection::CompanionTool) ||
-                              (state.active_section == ShellSection::FreePractice &&
-                               state.active_free_stage != core::AutopilotStage::Stage3Lessons);
-    const std::string due_srs_badge =
-        state.due_srs_count > 0 ? std::to_string(state.due_srs_count) : std::string{};
-    if (sidebar_nav_item("##nav_skill_lab", "Skill Lab", IconId::Scale, in_skill_lab,
-                         due_srs_badge.empty() ? nullptr : due_srs_badge.c_str())) {
-      actions.open_skill_lab = true;
-    }
-
-    // 5. Guided Session (Elective 10m / 15m / 30m / 45m / 60m Autopilot)
+    // 3 Unmistakable Destinations: Today, Course, Studio
+    // 1. Today (Daily 4-step guided piano session)
     const bool ap_active = (autopilot.state() == core::AutopilotState::Running ||
                             autopilot.state() == core::AutopilotState::Paused);
-    std::string ap_badge;
+    std::string today_badge;
     if (ap_active) {
       const int tot_rem = static_cast<int>(
           std::ceil(std::max(0.0, autopilot.total_duration_sec() - autopilot.total_elapsed_sec())));
-      ap_badge = std::format("{:02d}:{:02d}", tot_rem / 60, tot_rem % 60);
+      today_badge = std::format("{:02d}:{:02d}", tot_rem / 60, tot_rem % 60);
     }
-    const std::string ap_label =
-        std::format("Guided ({}m)", core::autopilot_preset_minutes(state.autopilot_preset));
-    if (sidebar_nav_item("##nav_autopilot", ap_label.c_str(), IconId::PlayCircle,
-                         state.active_section == ShellSection::Autopilot,
-                         ap_badge.empty() ? nullptr : ap_badge.c_str(), ap_active, "B0")) {
-      if (autopilot.state() == core::AutopilotState::Idle ||
-          autopilot.state() == core::AutopilotState::Completed) {
-        actions.start_autopilot = true;
-      } else {
-        actions.switch_section = ShellSection::Autopilot;
-      }
+    const bool in_today = (state.active_section == ShellSection::Home ||
+                           state.active_section == ShellSection::Autopilot);
+    if (sidebar_nav_item("##nav_today", "Today", IconId::Home, in_today,
+                         today_badge.empty() ? nullptr : today_badge.c_str(), ap_active, "A0")) {
+      actions.switch_section = ShellSection::Home;
+    }
+
+    // 2. Course (Unit 0 -> Tier 10 Roadmap, 4-Pillar Journey & Concert List)
+    const std::string due_lessons_badge =
+        state.due_lessons_count > 0 ? std::to_string(state.due_lessons_count) : std::string{};
+    const bool in_course = (state.active_section == ShellSection::Course) ||
+                           (state.active_section == ShellSection::FreePractice &&
+                            state.active_free_stage == core::AutopilotStage::Stage3Lessons &&
+                            !state.active_lesson_is_imported);
+    if (sidebar_nav_item("##nav_course", "Course", IconId::Layers, in_course,
+                         due_lessons_badge.empty() ? nullptr : due_lessons_badge.c_str())) {
+      actions.switch_section = ShellSection::Course;
+    }
+
+    // 3. Studio (My Pieces + Free Tools)
+    const std::string pieces_badge = state.imported_pieces_count > 0
+                                         ? std::to_string(state.imported_pieces_count)
+                                         : std::string{};
+    const bool in_studio = (state.active_section == ShellSection::Studio) ||
+                           (state.active_section == ShellSection::MyPieces) ||
+                           (state.active_section == ShellSection::CompanionTool) ||
+                           (state.active_section == ShellSection::FreePractice &&
+                            (state.active_free_stage != core::AutopilotStage::Stage3Lessons ||
+                             state.active_lesson_is_imported));
+    if (sidebar_nav_item("##nav_studio", "Studio", IconId::MusicNote, in_studio,
+                         pieces_badge.empty() ? nullptr : pieces_badge.c_str())) {
+      actions.switch_section = ShellSection::Studio;
     }
 
     // Pin Footer to bottom of sidebar
@@ -170,13 +154,17 @@ ShellChromeActions draw_sidebar(const SidebarViewState& state,
     }
 
     if (ImGui::BeginPopup("##developer_menu_pop")) {
-      section_kicker("UTILITIES");
+      section_kicker("SETTINGS & UTILITIES");
       ImGui::Spacing();
+      bool hints = state.show_piano_remote_hints;
+      if (ImGui::MenuItem("Show Piano Key Badges (C8, A7)", nullptr, &hints)) {
+        actions.toggle_piano_remote_hints = true;
+      }
+      if (ImGui::MenuItem("Piano Remote Key Map")) {
+        actions.midi_popover_actions.open_key_map = true;
+      }
       if (ImGui::MenuItem("MIDI Monitor")) {
         actions.switch_section = ShellSection::MidiMonitor;
-      }
-      if (ImGui::MenuItem("Piano Remote Key Map (A#0)")) {
-        actions.midi_popover_actions.open_key_map = true;
       }
       hairline_separator(6.0f);
       section_kicker("DEVELOPER TOOLS");
