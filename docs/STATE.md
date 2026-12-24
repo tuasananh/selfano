@@ -2,9 +2,9 @@
 
 > Read this file first at the start of every session. Update it at the end of every phase or mid-phase handoff.
 
-- **Last Updated:** 2026-11-29
-- **Active Phase:** **Track D Complete (Phases 32–36)** — Full 52-Lesson Curriculum & Complete Chopin *Ballade No. 1, Op. 23*
-- **Last Completed Phase:** Phase 36 — Tier 10B: Chopin *Ballade No. 1, Op. 23* Second Half, Coda & Seam Stitching (mm. 126–264)
+- **Last Updated:** 2026-12-24
+- **Active Phase:** **Phase 38 — Repertoire-First "Studio Bench" Home & First-Class `My Pieces`** *(Track E: Self-Directed Studio Bench Redesign — In Progress)*
+- **Last Completed Phase:** Phase 37 — Emergency Friction Removal & Instant Musical Entry *(Track E)*
 
 ---
 
@@ -299,7 +299,14 @@
 
 ## Next Concrete Action
 
-- **Phases 21–36 Planned — Conservatory Mastery & Full *Ballade No. 1, Op. 23* Roadmap (4 Tracks):**
+- **Phases 37–41 In Progress — Track E: Self-Directed Studio Bench Redesign** (Research & redesign spec: [`docs/ux-sdl-research.md`](./ux-sdl-research.md)):
+  - **Phase 37:** Emergency Friction Removal & Instant Musical Entry ([`docs/phases/phase-37-friction-removal-and-instant-entry.md`](./phases/phase-37-friction-removal-and-instant-entry.md)) (`[x] Complete` — `cmake --build --preset native-debug` 0 warnings, `ctest` 141/141 passed, `web-release` 0 warnings, core purity 0 matches, `clang-format` clean, headless `.mxl` / `t1_01` / `--profile` persistence & Light/Dark screenshots verified)
+  - **Phase 38:** Repertoire-First "Studio Bench" Home & First-Class `My Pieces` ([`docs/phases/phase-38-studio-bench-home-and-my-pieces.md`](./phases/phase-38-studio-bench-home-and-my-pieces.md)) (`[ ] In Progress` — **NEXT:** Hero Resume card, 5-destination sidebar, top-level `My Pieces` + global drop overlay, Reach Piece analysis, `10m/15m` Piece-Synced Autopilot)
+  - **Phase 39:** Hands-On-Keys Direct Control Dock & `PianoRemote` v2 ([`docs/phases/phase-39-hands-on-keys-dock-and-piano-remote-v2.md`](./phases/phase-39-hands-on-keys-dock-and-piano-remote-v2.md)) (`[ ] Planned` — auto-dimming single-row direct dock, complete `PianoRemote` lesson/Coach controls, 1-key desktop shortcuts, widget keyboard focus rings)
+  - **Phase 40:** Bar Mastery Heatmap, Focus Re-Engraving & Pull-Based Contextual Lenses ([`docs/phases/phase-40-bar-heatmap-focus-engraving-and-pull-lenses.md`](./phases/phase-40-bar-heatmap-focus-engraving-and-pull-lenses.md)) (`[ ] Planned` — click/drag bar-snapped `ImDrawList` heatmap, Focus Mode re-engraving, 90s piece-derived Warm-Up, trouble-bar Flashcards, piece-key Etudes, A/B interleaving)
+  - **Phase 41:** Peak-End Session Closure, Weekly Rhythm & Lapse Recovery ([`docs/phases/phase-41-peak-end-closure-weekly-rhythm-and-recovery.md`](./phases/phase-41-peak-end-closure-weekly-rhythm-and-recovery.md)) (`[ ] Planned` — Peak-End Musical Gains Closure Card + optional 30s Encore, Zeigarnik Next-Session Bookmark, voluntary Practice Ritual, warm Fresh Start lapse recovery)
+
+- **Phases 21–36 Complete — Conservatory Mastery & Full *Ballade No. 1, Op. 23* Roadmap (4 Tracks):**
   - **Track A (Learning Speed Multipliers — Complete):**
     - **Phase 21:** Micro-Increment Tempo Ramp & Trouble-Spot Micro-SRS ([`docs/phases/phase-21-tempo-ramp-and-trouble-spot-srs.md`](./phases/phase-21-tempo-ramp-and-trouble-spot-srs.md)) (`[x] Complete` — `cmake --build --preset native-debug` 0 warnings, `ctest` 101/101 passed, `web-release` 0 warnings, core purity 0 matches, `clang-format` clean, Light/Dark screenshots verified on `t3_04 --auto-ramp`, settings Auto-ramp switch, `t5_02` Post-Run Coach `Drill (Ramp Loop)` & `Save for tomorrow`, and `home --seed-trouble-spot`)
     - **Phase 22:** Chopin Speed Lab: Rhythmic Alteration, `4+1` Bursts & Hand Blocking ([`docs/phases/phase-22-chopin-speed-lab-practice-methods.md`](./phases/phase-22-chopin-speed-lab-practice-methods.md)) (`[x] Complete` — `cmake --build --preset native-debug` 0 warnings, `ctest` 106/106 passed, `web-release` 0 warnings, core purity 0 matches, `clang-format` clean, Light/Dark screenshots verified on `t2_01 --practice-transform block`, `t3_04 --practice-transform long-short`, and `t4_02 --practice-transform burst`)
@@ -338,5 +345,5 @@
 
 ## Active Handoff / Open Blockers
 
-- None. All MVP phases complete and verified on `main`.
+- **Ready for Track E execution:** Start with [`docs/phases/phase-37-friction-removal-and-instant-entry.md`](./phases/phase-37-friction-removal-and-instant-entry.md) (no app code has been modified yet; Phases 37–41 are strictly sequential: `37 -> 38 -> 39 -> 40 -> 41`).
 - Physical hardware spot-check reminder: Korg LP-380 5-pin DIN MIDI-to-USB hotplug & speaker monitoring check remains open whenever physical hardware is connected.
