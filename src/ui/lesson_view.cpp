@@ -887,8 +887,8 @@ void LessonView::draw_top_strip(const core::LessonLibrary& library,
   const char* title_str = meta.title.empty() ? "Guided Lessons" : meta.title.c_str();
   const float row_end_x = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
   const bool show_brief_btn = !meta.is_imported;
-  const float right_controls_w = (show_brief_btn ? 112.0f * scale : 0.0f) +
-                                 (practice ? (72.0f + 36.0f) * scale : 0.0f) + 12.0f * scale;
+  const float right_controls_w = (show_brief_btn ? 114.0f * scale : 0.0f) +
+                                 (practice ? (92.0f + 36.0f) * scale : 0.0f) + 12.0f * scale;
 
   ImGui::SameLine(0.0f, 10.0f * scale);
   {
