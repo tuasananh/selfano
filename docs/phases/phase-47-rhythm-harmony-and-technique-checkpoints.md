@@ -1,6 +1,6 @@
 # Phase 47: Interactive Rhythm Tap, Play-the-Chord Theory & Technique Checkpoints
 
-**Status:** `[ ] Planned` (Depends on Phase 46 — Track F: Guided Piano Journey & Onboarding)  
+**Status:** `[x] Complete` (Depends on Phase 46 — Track F: Guided Piano Journey & Onboarding)  
 **Goal:** Turn passive music theory and physical technique guidance into short, active **2-minute bench drills** that slot automatically into **`Today` Step 1** right before a new concept appears in the Course (and remain manually accessible in `Studio → Free Tools`).
 
 **Required Skills:** `spec-phase-workflow`, `cpp23-tdd`, `music-notation-imgui`, `apple-hig-imgui`, `verification-and-review`  

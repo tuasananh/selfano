@@ -3,8 +3,8 @@
 > Read this file first at the start of every session. Update it at the end of every phase or mid-phase handoff.
 
 - **Last Updated:** 2026-12-24
-- **Active Phase:** **Phase 47 — Interactive Rhythm Tap, Play-the-Chord Theory & Technique Checkpoints** *(Track F)*
-- **Last Completed Phase:** Phase 46 — Record & Listen Back ("The Musicianship Mirror") & Mastery Self-Check *(Track F)*
+- **Active Phase:** **Phase 48 — Standard MIDI File (`.mid`) Importer & Score-Finding Guide (`Studio → My Pieces`)** *(Track F)*
+- **Last Completed Phase:** Phase 47 — Interactive Rhythm Tap, Play-the-Chord Theory & Technique Checkpoints *(Track F)*
 
 ---
 
@@ -306,7 +306,7 @@
   - **Phase 44:** 4-Screen Interactive Onboarding & 2-Minute Bench Check-In ([`docs/phases/phase-44-interactive-onboarding-and-checkin.md`](./phases/phase-44-interactive-onboarding-and-checkin.md)) (`[x] Complete` — `cmake --build --preset native-debug` 0 warnings, `ctest` 159/159 passed, `web-release` 0 warnings, core purity 0 matches, `clang-format` clean, Light/Dark screenshots of Screens 1–4 at `1360x860` & `980x710` & post-onboarding `Today` relaunch verified)
   - **Phase 45:** Unit 0: Piano Foundations (6 Interactive Mini-Lessons) & Finger Touch Grading ([`docs/phases/phase-45-unit0-piano-foundations.md`](./phases/phase-45-unit0-piano-foundations.md)) (`[x] Complete` — `cmake --build --preset native-debug` 0 warnings, `ctest` 163/163 passed, `web-release` 0 warnings with `unit0.json` preloaded in `selfano.data`, core purity 0 matches, `clang-format` clean, Light/Dark screenshots of `u0_01`, `u0_05`, `u0_06`, and `Course` Unit 0 at `1360x860` & `980x710` verified, `--profile` pinned refresher clearing persisted cleanly)
   - **Phase 46:** Record & Listen Back ("The Musicianship Mirror") & Mastery Self-Check ([`docs/phases/phase-46-record-and-listen-back.md`](./phases/phase-46-record-and-listen-back.md)) (`[x] Complete` — `cmake --build --preset native-debug` 0 warnings, `ctest` 167/167 passed, `web-release` 0 warnings, core purity 0 matches, `clang-format` clean, Light/Dark screenshots at `1360x860` & `980x710` verified context-aware Record, Listen-Back Bar, and Mastery Self-Check, live Chromium CDP passed with 0 console/JS/HTTP errors + `IDBFS` `/persist/takes/` reload persistence)
-  - **Phase 47:** Interactive Rhythm Tap, Play-the-Chord Theory & Technique Checkpoints ([`docs/phases/phase-47-rhythm-harmony-and-technique-checkpoints.md`](./phases/phase-47-rhythm-harmony-and-technique-checkpoints.md)) (`[ ] Planned`)
+  - **Phase 47:** Interactive Rhythm Tap, Play-the-Chord Theory & Technique Checkpoints ([`docs/phases/phase-47-rhythm-harmony-and-technique-checkpoints.md`](./phases/phase-47-rhythm-harmony-and-technique-checkpoints.md)) (`[x] Complete` — `cmake --build --preset native-debug` 0 warnings, `ctest` 172/172 passed, `web-release` 0 warnings, core purity 0 matches, `clang-format` clean, Light/Dark screenshots at `1360x860` & `980x710` verified Rhythm Tap 2-key 3:2 lane, Harmony Lab `V7/V -> V`, Technique Checkpoint `Thumb-Under`, and Comfort Check, plus `seen_technique_checkpoints` round-trip persistence)
   - **Phase 48:** Standard MIDI File (`.mid`) Importer & Score-Finding Guide ([`docs/phases/phase-48-midi-file-importer-and-score-guide.md`](./phases/phase-48-midi-file-importer-and-score-guide.md)) (`[ ] Planned`)
 
 - **Phases 37–41 Complete — Track E: Self-Directed Studio Bench Redesign** (Research & redesign spec: [`docs/ux-sdl-research.md`](./ux-sdl-research.md)):
