@@ -3,8 +3,8 @@
 > Read this file first at the start of every session. Update it at the end of every phase or mid-phase handoff.
 
 - **Last Updated:** 2026-12-24
-- **Active Phase:** **Track F Spec Finalized (Phases 42–48)** *(Ready to start Phase 42 — 3-Tab Shell & Guided Mode)*
-- **Last Completed Phase:** Phase 41 — Peak-End Session Closure, Weekly Rhythm & Lapse Recovery *(Track E)*
+- **Active Phase:** **Phase 43 — Goal-Based 4-Step `Today` Daily Planner & Transparent Confirm/Override** *(Track F)*
+- **Last Completed Phase:** Phase 42 — 3-Tab Shell (`Today`, `Course`, `Studio`), Journey Dashboard & Calm `Guided Mode` *(Track F)*
 
 ---
 
@@ -301,7 +301,7 @@
 
 - **Track F Spec Baseline Ready for Refinement (Phases 42–48 — Guided Piano Journey, Onboarding & Complete Learning Ecosystem):**
   - Master Baseline Spec: [`docs/ux-guided-journey-spec.md`](./ux-guided-journey-spec.md)
-  - **Phase 42:** 3-Tab Shell (`Today`, `Course`, `Studio`), Journey Dashboard & Calm `Guided Mode` ([`docs/phases/phase-42-three-tab-shell-and-guided-mode.md`](./phases/phase-42-three-tab-shell-and-guided-mode.md)) (`[ ] Planned`)
+  - **Phase 42:** 3-Tab Shell (`Today`, `Course`, `Studio`), Journey Dashboard & Calm `Guided Mode` ([`docs/phases/phase-42-three-tab-shell-and-guided-mode.md`](./phases/phase-42-three-tab-shell-and-guided-mode.md)) (`[x] Complete` — `cmake --build --preset native-debug` 0 warnings, `ctest` 154/154 passed, `web-release` 0 warnings, core purity 0 matches, `clang-format` clean, Light/Dark screenshots at `1360x860` & `980x710` verified, live Chromium CDP passed with 0 console/JS/HTTP errors + `IDBFS` v2 reload persistence)
   - **Phase 43:** Goal-Based 4-Step `Today` Daily Planner & Transparent Confirm/Override ([`docs/phases/phase-43-goal-based-today-planner.md`](./phases/phase-43-goal-based-today-planner.md)) (`[ ] Planned`)
   - **Phase 44:** 4-Screen Interactive Onboarding & 2-Minute Bench Check-In ([`docs/phases/phase-44-interactive-onboarding-and-checkin.md`](./phases/phase-44-interactive-onboarding-and-checkin.md)) (`[ ] Planned`)
   - **Phase 45:** Unit 0: Piano Foundations (6 Interactive Mini-Lessons) & Finger Touch Grading ([`docs/phases/phase-45-unit0-piano-foundations.md`](./phases/phase-45-unit0-piano-foundations.md)) (`[ ] Planned`)

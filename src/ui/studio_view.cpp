@@ -29,11 +29,10 @@ StudioViewActions StudioView::draw(MyPiecesView& my_pieces_view, const core::Les
   StudioViewActions actions{};
   const auto& c = colors();
   const float scale = ImGui::GetStyle().FontScaleDpi;
-  const float avail_w = ImGui::GetContentRegionAvail().x;
-  const float max_w = std::min(1080.0f * scale, avail_w);
-  const float left_pad = std::max(0.0f, (avail_w - max_w) * 0.5f);
-
   if (ImGui::BeginChild("##studio_scroll", ImVec2(0.0f, 0.0f))) {
+    const float avail_w = ImGui::GetContentRegionAvail().x;
+    const float max_w = std::min(1080.0f * scale, std::max(320.0f * scale, avail_w - 6.0f * scale));
+    const float left_pad = std::max(0.0f, (avail_w - max_w) * 0.5f);
     ImGui::SetCursorPosX(ImGui::GetCursorPosX() + left_pad);
     const float col_right = ImGui::GetCursorScreenPos().x + max_w;
     ImGui::BeginGroup();

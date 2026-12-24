@@ -102,10 +102,6 @@ CourseViewActions CourseView::draw(const core::LessonLibrary& library,
   CourseViewActions actions{};
   const auto& c = colors();
   const float scale = ImGui::GetStyle().FontScaleDpi;
-  const float avail_w = ImGui::GetContentRegionAvail().x;
-  const float max_w = std::min(1080.0f * scale, avail_w);
-  const float left_pad = std::max(0.0f, (avail_w - max_w) * 0.5f);
-
   const core::JourneySummary journey =
       core::compute_journey_summary(profile, library, today_epoch_day);
 
@@ -115,6 +111,9 @@ CourseViewActions CourseView::draw(const core::LessonLibrary& library,
   }
 
   if (ImGui::BeginChild("##course_scroll", ImVec2(0.0f, 0.0f))) {
+    const float avail_w = ImGui::GetContentRegionAvail().x;
+    const float max_w = std::min(1080.0f * scale, std::max(320.0f * scale, avail_w - 6.0f * scale));
+    const float left_pad = std::max(0.0f, (avail_w - max_w) * 0.5f);
     ImGui::SetCursorPosX(ImGui::GetCursorPosX() + left_pad);
     const float col_right = ImGui::GetCursorScreenPos().x + max_w;
     ImGui::BeginGroup();
@@ -212,7 +211,11 @@ CourseViewActions CourseView::draw(const core::LessonLibrary& library,
     const std::array<std::string_view, 2> kSubTabs{"Roadmap", concert_tab};
     int sub_idx = static_cast<int>(sub_view_);
     const float seg_w = 248.0f;
-    const float checkin_w = 138.0f * scale;
+    float checkin_w = 160.0f * scale;
+    {
+      ScopedFont bf(TypeStyle::Headline);
+      checkin_w = ImGui::CalcTextSize("Re-run Check-In").x + 48.0f * scale;
+    }
     if (ImGui::GetItemRectMax().x + 16.0f * scale + seg_w * scale <= col_right) {
       ImGui::SameLine(0.0f, 16.0f * scale);
     }

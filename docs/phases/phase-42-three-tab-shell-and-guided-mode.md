@@ -1,6 +1,7 @@
 # Phase 42: 3-Tab Shell (`Today`, `Course`, `Studio`), Journey Dashboard & Calm `Guided Mode`
 
-**Status:** `[ ] Planned` (Depends on Phase 41 — Track F: Guided Piano Journey & Onboarding)  
+**Status:** `[x] Complete` (Depends on Phase 41 — Track F: Guided Piano Journey & Onboarding)  
+**Verified:** 2026-12-24 — `native-debug` 0 warnings, `ctest` 154/154 passed, `web-release` 0 warnings, `src/core/` purity 0 matches, `clang-format --dry-run --Werror` clean, Light/Dark screenshots at `1360x860` & `980x710` verified (`Today`, `Course`, `Studio`, `Guided Mode`, `Studio Tools`), headless Chromium CDP passed with 0 console/JS/HTTP errors + `IDBFS` reload persistence (`schema_version=2`, `show_piano_remote_hints`, `my_pieces_studio_tools`).  
 **Goal:** Replace the overlapping 5-tab sidebar and 12-button default practice cockpit with Selfano's clear 3-tab structure (**`Today`**, **`Course`**, **`Studio`**), surface the 4-Pillar **My Piano Journey** dashboard and **Concert List** inside `Course`, move `My Pieces` and `Free Tools` cleanly into `Studio`, and default the practice screen to a calm **Guided Mode** with 1-click **`Studio Tools`** expansion.
 
 **Required Skills:** `spec-phase-workflow`, `cpp23-tdd`, `apple-hig-imgui`, `better-layout`, `better-writing`, `verification-and-review`  
