@@ -1566,7 +1566,7 @@ import_musicxml_string(std::string_view xml_text, MusicXmlImportOptions options)
       }
       if (populated_bars > 0U) {
         result.warnings.push_back(std::format(
-            "Auto-analyzed harmony for {} bars (editable in My Books)", populated_bars));
+            "Auto-analyzed harmony for {} bars (editable in My Pieces)", populated_bars));
       }
     }
   }

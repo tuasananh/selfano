@@ -748,7 +748,7 @@ void LessonView::draw_top_strip(const core::LessonLibrary& library,
   const std::string all_label =
       (pos.total > 0U)
           ? (pos.is_imported
-                 ? std::format("My Books \xC2\xB7 {}/{}##lv_all", pos.index, pos.total)
+                 ? std::format("My Pieces \xC2\xB7 {}/{}##lv_all", pos.index, pos.total)
                  : std::format("All Lessons \xC2\xB7 {}/{}##lv_all", pos.index, pos.total))
           : std::string("All Lessons##lv_all");
 
@@ -756,7 +756,7 @@ void LessonView::draw_top_strip(const core::LessonLibrary& library,
     curriculum_modal_.open_for_lesson(meta.is_imported);
   }
   if (ImGui::IsItemHovered()) {
-    ImGui::SetTooltip("Browse all lessons and My Books");
+    ImGui::SetTooltip("Browse Curriculum and My Pieces");
   }
 
   ImGui::SameLine(0.0f, 6.0f * scale);
@@ -844,7 +844,7 @@ void LessonView::draw_top_strip(const core::LessonLibrary& library,
   const char* title_str = meta.title.empty() ? "Guided lessons" : meta.title.c_str();
   const std::string meta_str =
       meta.is_imported
-          ? std::format("My Books \xC2\xB7 {} \xC2\xB7 {}/{}", core::format_key_name(meta.key),
+          ? std::format("My Pieces \xC2\xB7 {} \xC2\xB7 {}/{}", core::format_key_name(meta.key),
                         meta.time_signature.numerator, meta.time_signature.denominator)
           : std::format("Tier {} \xC2\xB7 {} \xC2\xB7 {}/{}", meta.tier,
                         core::format_key_name(meta.key), meta.time_signature.numerator,

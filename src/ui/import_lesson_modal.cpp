@@ -62,7 +62,7 @@ std::optional<core::LessonScore> ImportLessonModal::draw() {
 
   {
     ScopedFont tf(TypeStyle::Title);
-    ImGui::TextUnformatted(is_editing_ ? "Edit My Books Score" : "Import MusicXML Score");
+    ImGui::TextUnformatted(is_editing_ ? "Edit My Pieces Score" : "Import MusicXML Score");
   }
   ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
   status_pill(core::format_key_name(draft_.meta.key), StatusTone::Accent);
