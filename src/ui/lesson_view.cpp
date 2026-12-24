@@ -522,15 +522,13 @@ bool LessonView::on_played_chord(const midi::PlayedChord& chord, core::UserProfi
     return false;
   }
   if (show_post_run_coach_) {
-    const auto mode = engine_.config().practice_mode;
-    if (mode == core::LessonPracticeMode::ChordSkeleton ||
-        mode == core::LessonPracticeMode::WaitForNote) {
-      show_post_run_coach_ = false;
-      coach_focus_bar_.reset();
-      just_mastered_banner_ = false;
-      engine_.stop();
-    } else {
-      return false;
+    show_post_run_coach_ = false;
+    coach_focus_bar_.reset();
+    just_mastered_banner_ = false;
+    engine_.stop();
+    if (engine_.config().practice_mode == core::LessonPracticeMode::SteadyPulse ||
+        engine_.config().practice_mode == core::LessonPracticeMode::RubatoFollow) {
+      (void)engine_.start();
     }
   }
   const auto res = engine_.submit_played_notes(chord.notes, chord.velocities, chord.from_hardware);
@@ -563,10 +561,26 @@ void LessonView::toggle_play_pause(bool& out_click, bool& out_accent, bool* out_
   if (active_tab_ == LessonViewTab::Learn) {
     return;
   }
-  if (engine_.config().practice_mode != core::LessonPracticeMode::SteadyPulse) {
-    engine_.set_practice_mode(core::LessonPracticeMode::SteadyPulse);
-  }
+  const auto mode = engine_.config().practice_mode;
   const auto st = engine_.playback_state();
+  if (mode == core::LessonPracticeMode::WaitForNote ||
+      mode == core::LessonPracticeMode::ChordSkeleton) {
+    // Preserve Wait / Chord Map mode — never silently hijack into Steady!
+    if (st == core::LessonPlaybackState::DemoPlaying) {
+      engine_.stop_demo();
+      if (out_stopped != nullptr) {
+        *out_stopped = true;
+      }
+    } else if (st == core::LessonPlaybackState::Paused) {
+      engine_.resume();
+    } else {
+      engine_.pause();
+      if (out_stopped != nullptr) {
+        *out_stopped = true;
+      }
+    }
+    return;
+  }
   if (st == core::LessonPlaybackState::Stopped || st == core::LessonPlaybackState::Completed ||
       st == core::LessonPlaybackState::DemoPlaying) {
     show_post_run_coach_ = false;
@@ -626,25 +640,86 @@ void LessonView::reset_phrase() noexcept {
   engine_.stop();
 }
 
-std::string LessonView::cycle_phrase() {
+std::string LessonView::step_phrase(int delta) {
   show_post_run_coach_ = false;
   coach_focus_bar_.reset();
   last_loop_accuracy_.reset();
   const auto& phrases = engine_.phrases();
-  if (phrases.empty()) {
-    return "Full Piece";
+  const auto next_idx =
+      core::step_phrase_index(engine_.config().phrase_index, phrases.size(), delta);
+  engine_.set_phrase_index(next_idx);
+  return next_idx.has_value() ? phrases[*next_idx].label : std::string("Full piece");
+}
+
+std::string LessonView::cycle_phrase() {
+  return step_phrase(+1);
+}
+
+core::LessonHandMode LessonView::cycle_hand() {
+  show_post_run_coach_ = false;
+  coach_focus_bar_.reset();
+  last_loop_accuracy_.reset();
+  const auto next = core::cycle_lesson_hand(engine_.config().hand_mode);
+  engine_.set_hand_mode(next);
+  return next;
+}
+
+bool LessonView::toggle_loop() {
+  show_post_run_coach_ = false;
+  const bool next = !engine_.config().loop_phrase;
+  engine_.set_loop_phrase(next);
+  if (!next) {
+    last_loop_accuracy_.reset();
   }
-  const auto cur = engine_.config().phrase_index;
-  if (!cur.has_value()) {
-    engine_.set_phrase_index(0U);
-    return phrases[0].label;
+  return next;
+}
+
+bool LessonView::toggle_accomp() {
+  const bool next = !engine_.config().play_other_hand_accomp;
+  engine_.set_play_other_hand_accomp(next);
+  return next;
+}
+
+bool LessonView::accept_coach_primary_action(const core::LessonLibrary& library,
+                                             const core::LessonProgress& progress,
+                                             LessonViewActions& actions) {
+  if (!show_post_run_coach_) {
+    return false;
   }
-  if (*cur + 1U < phrases.size()) {
-    engine_.set_phrase_index(*cur + 1U);
-    return phrases[*cur + 1U].label;
+  const auto& score = engine_.score();
+  const auto next = core::suggest_next_practice_step(score, progress);
+  const auto next_lesson =
+      seam_next_lesson_id_.has_value()
+          ? seam_next_lesson_id_
+          : (just_mastered_banner_ ? library.next_lesson_id(score.meta.id) : std::nullopt);
+  const bool clean =
+      last_run_summary_ &&
+      last_run_summary_->accuracy >=
+          (last_run_summary_->practice_mode == core::LessonPracticeMode::ChordSkeleton ? 0.85
+                                                                                       : 0.90);
+  const auto spot =
+      last_run_summary_ && !clean ? core::find_trouble_spot(*last_run_summary_) : std::nullopt;
+
+  actions.stop_all_playback = true;
+  if (next_lesson) {
+    actions.next_lesson_id = next_lesson;
+  } else if (just_mastered_banner_ || clean) {
+    engine_.configure(next.target_config);
+  } else if (spot) {
+    auto cfg = engine_.config();
+    cfg.practice_mode = core::LessonPracticeMode::SteadyPulse;
+    cfg.custom_bar_range = std::pair{spot->start_bar_index, spot->end_bar_index};
+    cfg.tempo_step = core::TempoLadderStep::Slow60;
+    cfg.loop_phrase = true;
+    cfg.auto_tempo_ramp = true;
+    cfg.ramp_step_bpm = 4.0;
+    engine_.configure(cfg);
+  } else {
+    reset_phrase();
   }
-  engine_.set_phrase_index(std::nullopt);
-  return "Full Piece";
+  show_post_run_coach_ = false;
+  coach_focus_bar_.reset();
+  return true;
 }
 
 core::LessonPracticeMode LessonView::cycle_mode() {

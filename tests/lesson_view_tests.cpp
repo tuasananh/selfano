@@ -167,17 +167,37 @@ TEST_CASE("Lessons prepare the exercise from progress and only score practice in
     CHECK(view.engine().active_target_index() == 1U);
     CHECK_FALSE(view.coach_focus_bar().has_value());
 
-    // Imperfect run sets coach_focus_bar_, reset_phrase() clears it
+    // Imperfect run sets coach_focus_bar_, and playing MIDI dismisses Steady Coach cleanly (no
+    // deadlock!)
     view.mutable_engine().set_phrase_index(std::nullopt);
     view.simulate_completed_run_for_smoke(ui::SmokeCoachSimMode::Imperfect, profile, 1);
     REQUIRE(view.is_post_run_coach_visible());
     CHECK(view.coach_focus_bar().has_value());
 
-    // SteadyPulse with coach visible still blocks MIDI input until count-in starts
-    CHECK_FALSE(view.on_played_chord(retry_chord, profile, 1, chime, mastered));
+    // F7 in Wait mode must NOT silently hijack practice_mode to SteadyPulse
     view.reset_phrase();
+    view.mutable_engine().set_practice_mode(core::LessonPracticeMode::WaitForNote);
+    bool f7_click = false;
+    bool f7_accent = false;
+    bool f7_stopped = false;
+    view.toggle_play_pause(f7_click, f7_accent, &f7_stopped);
+    CHECK(view.engine().config().practice_mode == core::LessonPracticeMode::WaitForNote);
+
+    // SteadyPulse Coach dismisses cleanly on live MIDI input without blocking
+    view.simulate_completed_run_for_smoke(ui::SmokeCoachSimMode::Imperfect, profile, 1);
+    REQUIRE(view.is_post_run_coach_visible());
+    (void)view.on_played_chord(retry_chord, profile, 1, chime, mastered);
     CHECK_FALSE(view.is_post_run_coach_visible());
     CHECK_FALSE(view.coach_focus_bar().has_value());
+
+    // Bidirectional phrase stepping & hand/loop toggles
+    CHECK(view.cycle_hand() == core::LessonHandMode::RightHand);
+    CHECK(view.toggle_loop());
+    CHECK_FALSE(view.toggle_loop());
+    const std::string p_next = view.step_phrase(+1);
+    CHECK_FALSE(p_next.empty());
+    const std::string p_prev = view.step_phrase(-1);
+    CHECK(p_prev == "Full piece");
 
     // Loop mode updates last_loop_accuracy_ without showing coach
     view.mutable_engine().set_practice_mode(core::LessonPracticeMode::WaitForNote);

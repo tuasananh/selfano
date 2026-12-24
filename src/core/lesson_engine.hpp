@@ -281,6 +281,19 @@ struct Stage3SessionPlan {
 
 [[nodiscard]] bool score_uses_remote_keys(const LessonScore& score) noexcept;
 [[nodiscard]] bool score_uses_remote_guard_key(const LessonScore& score) noexcept;
+[[nodiscard]] constexpr LessonHandMode cycle_lesson_hand(LessonHandMode hand) noexcept {
+  switch (hand) {
+  case LessonHandMode::RightHand:
+    return LessonHandMode::LeftHand;
+  case LessonHandMode::LeftHand:
+    return LessonHandMode::HandsTogether;
+  case LessonHandMode::HandsTogether:
+    return LessonHandMode::RightHand;
+  }
+  return LessonHandMode::RightHand;
+}
+[[nodiscard]] std::optional<std::size_t>
+step_phrase_index(std::optional<std::size_t> current, std::size_t phrase_count, int delta) noexcept;
 
 [[nodiscard]] LessonProgressUpdateResult
 apply_run_to_progress(LessonProgress& prog, const LessonRunSummary& run, double target_bpm,

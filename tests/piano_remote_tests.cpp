@@ -117,3 +117,26 @@ TEST_CASE("PianoRemote pauses in MIDI Monitor, uses A0 shift guard, and keeps CC
     REQUIRE_FALSE(tracker.on_soft_pedal(true, 3100.0, false));
   }
 }
+
+TEST_CASE("Phase 39: PianoRemote v2 documents complete Lesson bindings accurately",
+          "[piano_remote][phase39]") {
+  const auto b_prev = find_piano_remote_binding(PianoRemoteAction::PrevStage);
+  const auto b_next = find_piano_remote_binding(PianoRemoteAction::NextStageOrSkipBlock);
+  const auto b_hand = find_piano_remote_binding(PianoRemoteAction::SrsHardOrFocusMode);
+  const auto b_loop = find_piano_remote_binding(PianoRemoteAction::NextPromptOrPassage);
+  const auto b_accomp = find_piano_remote_binding(PianoRemoteAction::SrsGoodOrPanic);
+  const auto b_confirm = find_piano_remote_binding(PianoRemoteAction::ConfirmOrGood);
+
+  REQUIRE(b_prev.has_value());
+  REQUIRE(b_next.has_value());
+  REQUIRE(b_hand.has_value());
+  REQUIRE(b_loop.has_value());
+  REQUIRE(b_accomp.has_value());
+  REQUIRE(b_confirm.has_value());
+  REQUIRE(b_prev->detail.find("Phrase") != std::string_view::npos);
+  REQUIRE(b_next->detail.find("Phrase") != std::string_view::npos);
+  REQUIRE(b_hand->detail.find("Hand") != std::string_view::npos);
+  REQUIRE(b_loop->detail.find("Loop") != std::string_view::npos);
+  REQUIRE(b_accomp->detail.find("Accomp") != std::string_view::npos);
+  REQUIRE(b_confirm->detail.find("Coach") != std::string_view::npos);
+}

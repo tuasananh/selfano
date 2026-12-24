@@ -104,9 +104,16 @@ public:
                             double advance_ms = 550.0);
   void stop() noexcept { engine_.stop(); }
   void reset_phrase() noexcept;
+  [[nodiscard]] std::string step_phrase(int delta);
   [[nodiscard]] std::string cycle_phrase();
+  [[nodiscard]] core::LessonHandMode cycle_hand();
+  [[nodiscard]] bool toggle_loop();
+  [[nodiscard]] bool toggle_accomp();
   [[nodiscard]] core::LessonPracticeMode cycle_mode();
   [[nodiscard]] double adjust_bpm(double delta);
+  [[nodiscard]] bool accept_coach_primary_action(const core::LessonLibrary& library,
+                                                 const core::LessonProgress& progress,
+                                                 LessonViewActions& actions);
   [[nodiscard]] bool toggle_metronome() noexcept {
     metronome_enabled_ = !metronome_enabled_;
     return metronome_enabled_;

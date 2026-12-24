@@ -133,7 +133,12 @@ void AppController::execute_piano_remote_action(core::PianoRemoteAction action, 
     }
     break;
   case A::PrevStage:
-    cycle_free_stage(-1);
+    if (stage == S::Stage3Lessons) {
+      const std::string lbl = lesson_view_.step_phrase(-1);
+      show_hud_toast(lbl, now_ms);
+    } else {
+      cycle_free_stage(-1);
+    }
     break;
   case A::NextStageOrSkipBlock:
     if (app_mode_ == AppMode::Autopilot) {
@@ -155,6 +160,9 @@ void AppController::execute_piano_remote_action(core::PianoRemoteAction action, 
           show_hud_toast("Skipped Block", now_ms);
         }
       }
+    } else if (stage == S::Stage3Lessons) {
+      const std::string lbl = lesson_view_.step_phrase(+1);
+      show_hud_toast(lbl, now_ms);
     } else {
       cycle_free_stage(+1);
     }
@@ -199,9 +207,8 @@ void AppController::execute_piano_remote_action(core::PianoRemoteAction action, 
       if (click) {
         audio_synth_.play_metronome_click(accent);
       }
-      show_hud_toast(lesson_view_.engine().playback_state() == core::LessonPlaybackState::Paused
-                         ? "Lesson Paused"
-                         : "Steady Pulse Active",
+      const auto st = lesson_view_.engine().playback_state();
+      show_hud_toast(st == core::LessonPlaybackState::Paused ? "Lesson Paused" : "Practice Active",
                      now_ms);
     } else if (app_mode_ == AppMode::CompanionTool) {
       const bool running = companion_view_.toggle_timer();
@@ -254,8 +261,8 @@ void AppController::execute_piano_remote_action(core::PianoRemoteAction action, 
       etude_view_.new_passage();
       show_hud_toast("New Etude Passage", now_ms);
     } else if (stage == S::Stage3Lessons) {
-      const std::string lbl = lesson_view_.cycle_phrase();
-      show_hud_toast(lbl, now_ms);
+      const bool looping = lesson_view_.toggle_loop();
+      show_hud_toast(looping ? "Loop On" : "Loop Off", now_ms);
     } else if (stage == S::Stage4BEarTrainer) {
       ear_trainer_view_.new_melody(now_ms, pending_playback_);
       show_hud_toast("New Ear Melody", now_ms);
@@ -301,9 +308,23 @@ void AppController::execute_piano_remote_action(core::PianoRemoteAction action, 
       show_hud_toast("Continuing Session", now_ms);
     } else if (stage == S::Stage3Lessons) {
       const auto& lid = lesson_view_.engine().score().meta.id;
-      if (!lid.empty() && profile_.lesson_progress.contains(lid) &&
-          profile_.lesson_progress.at(lid).status == core::LessonMasteryStatus::Mastered &&
-          !profile_.lesson_progress.at(lid).added_to_srs) {
+      const auto it = profile_.lesson_progress.find(lid);
+      const core::LessonProgress prog =
+          (it != profile_.lesson_progress.end()) ? it->second : core::LessonProgress{};
+      ui::LessonViewActions coach_act{};
+      if (lesson_view_.accept_coach_primary_action(lesson_library_, prog, coach_act)) {
+        if (coach_act.stop_all_playback) {
+          for (const auto& act : playback_scheduler_.panic_all_notes_off()) {
+            send_outbound_note_logged(act.note, 0, act.channel, false, now_ms);
+          }
+        }
+        if (coach_act.next_lesson_id.has_value()) {
+          (void)select_active_lesson(*coach_act.next_lesson_id, now_ms, true);
+        }
+        show_hud_toast("Coach Action Applied", now_ms);
+      } else if (!lid.empty() && profile_.lesson_progress.contains(lid) &&
+                 profile_.lesson_progress.at(lid).status == core::LessonMasteryStatus::Mastered &&
+                 !profile_.lesson_progress.at(lid).added_to_srs) {
         promote_lesson_to_srs(lid, today_epoch_day, now_ms);
       } else {
         lesson_view_.reset_phrase();
@@ -384,6 +405,12 @@ void AppController::execute_piano_remote_action(core::PianoRemoteAction action, 
         persist_profile_now();
         show_hud_toast(*lbl, now_ms);
       }
+    } else if (stage == S::Stage3Lessons) {
+      const auto next_hand = lesson_view_.cycle_hand();
+      const char* h_lbl = (next_hand == core::LessonHandMode::RightHand)  ? "Right Hand"
+                          : (next_hand == core::LessonHandMode::LeftHand) ? "Left Hand"
+                                                                          : "Both Hands";
+      show_hud_toast(h_lbl, now_ms);
     } else {
       sidebar_collapsed_ = !sidebar_collapsed_;
       show_hud_toast(sidebar_collapsed_ ? "Focus Mode On" : "Sidebar Shown", now_ms);
@@ -396,6 +423,15 @@ void AppController::execute_piano_remote_action(core::PianoRemoteAction action, 
         persist_profile_now();
         show_hud_toast(*lbl, now_ms);
       }
+    } else if (stage == S::Stage3Lessons &&
+               lesson_view_.engine().config().hand_mode != core::LessonHandMode::HandsTogether) {
+      const bool acc = lesson_view_.toggle_accomp();
+      if (!acc) {
+        for (const auto& act : playback_scheduler_.panic_all_notes_off()) {
+          send_outbound_note_logged(act.note, 0, act.channel, false, now_ms);
+        }
+      }
+      show_hud_toast(acc ? "Accompaniment On" : "Accompaniment Off", now_ms);
     } else {
       trigger_panic_all(now_ms);
       show_hud_toast("All Notes Off", now_ms);

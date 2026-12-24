@@ -711,6 +711,27 @@ TEST_CASE("LessonProgress records per-phrase masks and suggest_next_practice_ste
   REQUIRE(step.milestone_index == 4);
 }
 
+TEST_CASE("Phase 39: cycle_lesson_hand and step_phrase_index cycle cleanly in both directions",
+          "[lesson_engine][phase39]") {
+  REQUIRE(cycle_lesson_hand(LessonHandMode::RightHand) == LessonHandMode::LeftHand);
+  REQUIRE(cycle_lesson_hand(LessonHandMode::LeftHand) == LessonHandMode::HandsTogether);
+  REQUIRE(cycle_lesson_hand(LessonHandMode::HandsTogether) == LessonHandMode::RightHand);
+
+  // Forward stepping: nullopt -> 0 -> 1 -> 2 -> nullopt
+  REQUIRE(step_phrase_index(std::nullopt, 3U, +1) == 0U);
+  REQUIRE(step_phrase_index(0U, 3U, +1) == 1U);
+  REQUIRE(step_phrase_index(2U, 3U, +1) == std::nullopt);
+
+  // Backward stepping: nullopt -> 2 -> 1 -> 0 -> nullopt
+  REQUIRE(step_phrase_index(std::nullopt, 3U, -1) == 2U);
+  REQUIRE(step_phrase_index(2U, 3U, -1) == 1U);
+  REQUIRE(step_phrase_index(0U, 3U, -1) == std::nullopt);
+
+  // Empty phrase list always yields nullopt
+  REQUIRE(step_phrase_index(std::nullopt, 0U, +1) == std::nullopt);
+  REQUIRE(step_phrase_index(std::nullopt, 0U, -1) == std::nullopt);
+}
+
 TEST_CASE("LessonEngine supports custom_bar_range across phrase seams with safe clamping",
           "[lesson_engine]") {
   LessonScore four_bar = make_sample_lesson();

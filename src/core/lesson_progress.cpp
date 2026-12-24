@@ -600,4 +600,27 @@ TroubleSpotReviewResult complete_trouble_spot_review(std::vector<TroubleSpotCard
   return out;
 }
 
+std::optional<std::size_t> step_phrase_index(std::optional<std::size_t> current,
+                                             std::size_t phrase_count, int delta) noexcept {
+  if (phrase_count == 0U) {
+    return std::nullopt;
+  }
+  if (delta >= 0) {
+    if (!current.has_value()) {
+      return 0U;
+    }
+    if (*current + 1U < phrase_count) {
+      return *current + 1U;
+    }
+    return std::nullopt;
+  }
+  if (!current.has_value()) {
+    return phrase_count - 1U;
+  }
+  if (*current > 0U) {
+    return *current - 1U;
+  }
+  return std::nullopt;
+}
+
 } // namespace selfano::core
