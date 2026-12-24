@@ -68,7 +68,13 @@ struct ParsedPitch {
   }
   Accidental acc = Accidental::Natural;
   std::size_t consumed = 1;
-  if (sv.size() >= 2) {
+  if (sv.size() >= 3 && sv[1] == '#' && sv[2] == '#') {
+    acc = Accidental::DoubleSharp;
+    consumed = 3;
+  } else if (sv.size() >= 3 && sv[1] == 'b' && sv[2] == 'b') {
+    acc = Accidental::DoubleFlat;
+    consumed = 3;
+  } else if (sv.size() >= 2) {
     if (sv[1] == '#') {
       acc = Accidental::Sharp;
       consumed = 2;

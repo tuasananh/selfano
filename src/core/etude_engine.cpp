@@ -696,10 +696,15 @@ EtudeSystem EtudeEngine::generate_system(std::uint32_t first_bar_number) {
         mel_evs.push_back(emit_mel_ev(720, {.base = NoteBaseDuration::Eighth}));
         mel_evs.push_back(emit_mel_ev(960, {.base = NoteBaseDuration::Eighth}));
         mel_evs.push_back(emit_mel_ev(1200, {.base = NoteBaseDuration::Eighth}, b == 0U, false));
-        if (b == 1U && !sys.measures[0].treble_events.empty()) {
-          mel_evs.front().notes = sys.measures[0].treble_events.back().notes;
-          mel_evs.front().midi = sys.measures[0].treble_events.back().midi;
-          mel_evs.front().tie_stop = true;
+        if (b == 1U) {
+          const auto& prev_mel = (config_.hand_mode == EtudeHandMode::LeftHand)
+                                     ? sys.measures[0].bass_events
+                                     : sys.measures[0].treble_events;
+          if (!prev_mel.empty()) {
+            mel_evs.front().notes = prev_mel.back().notes;
+            mel_evs.front().midi = prev_mel.back().midi;
+            mel_evs.front().tie_stop = true;
+          }
         }
       } else if (config_.difficulty == EtudeDifficultyLevel::Level4AlbertiAndAccidentals) {
         // 4/4: 4x16ths + Quarter + Half (1920 ticks)
@@ -909,7 +914,9 @@ EtudeSystem EtudeEngine::generate_system(std::uint32_t first_bar_number) {
               build_accompaniment_voicing(config_.key, prog[b], EtudeDurationBeats::Half, rng_);
           EtudeVoiceEvent bass_ev{};
           bass_ev.beat_start = beat_start;
+          bass_ev.start_tick = beat_start * kTicksPerQuarter;
           bass_ev.duration = EtudeDurationBeats::Half;
+          bass_ev.rhythmic_value = RhythmicValue{.base = NoteBaseDuration::Half};
           bass_ev.is_rest = false;
           for (const auto& pn : voicing) {
             bass_ev.notes.push_back(pn.spelled);
@@ -922,7 +929,9 @@ EtudeSystem EtudeEngine::generate_system(std::uint32_t first_bar_number) {
             build_accompaniment_voicing(config_.key, prog[b], EtudeDurationBeats::Whole, rng_);
         EtudeVoiceEvent bass_ev{};
         bass_ev.beat_start = 0;
+        bass_ev.start_tick = 0;
         bass_ev.duration = EtudeDurationBeats::Whole;
+        bass_ev.rhythmic_value = RhythmicValue{.base = NoteBaseDuration::Whole};
         bass_ev.is_rest = false;
         for (const auto& pn : voicing) {
           bass_ev.notes.push_back(pn.spelled);
@@ -951,6 +960,7 @@ EtudeSystem EtudeEngine::generate_system(std::uint32_t first_bar_number) {
       sys.targets.push_back(EtudeBeatTarget{
           .bar_index = b,
           .beat_in_bar = beat_in_bar,
+          .tick_in_bar = beat_in_bar * kTicksPerQuarter,
           .system_beat = static_cast<double>(b * 4U) + static_cast<double>(beat_in_bar),
           .expected_midi = normalize_midi_set(midi_list),
           .status = EtudeTargetStatus::Pending,

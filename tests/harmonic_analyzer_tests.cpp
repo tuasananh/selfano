@@ -247,3 +247,34 @@ TEST_CASE("analyze_score_harmony achieves >=80% root/quality accuracy on strippe
   CHECK(accuracy >= 0.80);
   CHECK(saw_t6_03_bii6);
 }
+
+TEST_CASE("analyze_score_harmony preserves double-sharp accidentals in sharp minor keys",
+          "[harmonic_analyzer][regression]") {
+  // G# minor (5 sharps): first-inversion V7 chord D#7/F## with bass F## (pc 7).
+  LessonScore score{};
+  score.meta.id = "reg_gsharp_minor";
+  score.meta.title = "G# minor V6/5";
+  score.meta.key = KeySignature{.fifths = 5, .mode = Mode::Minor};
+
+  LessonMeasure m1{};
+  m1.bar_number = 1;
+  m1.bass_events = {{.start_tick = 0,
+                     .duration = {.base = NoteBaseDuration::Whole},
+                     .notes = {make_ln(NoteLetter::F, Accidental::DoubleSharp, 3)}}};
+  m1.treble_events = {{.start_tick = 0,
+                       .duration = {.base = NoteBaseDuration::Whole},
+                       .notes = {make_ln(NoteLetter::D, Accidental::Sharp, 4),
+                                 make_ln(NoteLetter::A, Accidental::Sharp, 4),
+                                 make_ln(NoteLetter::C, Accidental::Sharp, 5)}}};
+  score.measures = {m1};
+
+  const auto out = analyze_score_harmony(score);
+  REQUIRE(out.size() == 1U);
+  REQUIRE_FALSE(out[0].empty());
+  const auto& sym = out[0][0].chord_symbol;
+  INFO("Detected symbol: " << sym);
+  REQUIRE(sym == "D#7/F##");
+  const auto parsed = parse_chord_symbol(sym);
+  REQUIRE(parsed.has_value());
+  REQUIRE(parsed->bass_pc == std::optional<std::uint8_t>{7U});
+}

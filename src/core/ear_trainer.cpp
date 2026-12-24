@@ -97,8 +97,18 @@ struct PoolNote {
   EarChordEvent ev{};
   ev.roman_label = std::move(roman_label);
   ev.chord_symbol = std::move(chord_symbol);
+  int base = static_cast<int>(root_midi);
+  if (!semitones.empty()) {
+    const auto [min_it, max_it] = std::minmax_element(semitones.begin(), semitones.end());
+    while (base + *max_it > 84 && base + *min_it - 12 >= 48) {
+      base -= 12;
+    }
+    while (base + *min_it < 48 && base + *max_it + 12 <= 84) {
+      base += 12;
+    }
+  }
   for (const int st : semitones) {
-    const int raw = static_cast<int>(root_midi) + st;
+    const int raw = base + st;
     const auto clamped = static_cast<MidiPitch>(std::clamp(raw, 48, 84));
     ev.midi.push_back(clamped);
     ev.spelled.push_back(spell_midi_in_key(clamped, key).value_or(SpelledNote{}));

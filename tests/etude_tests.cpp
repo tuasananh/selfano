@@ -395,3 +395,56 @@ TEST_CASE("Phase 40: EtudeEngine::configure_for_piece matches piece key and time
   REQUIRE(engine.config().key == ballade.meta.key);
   REQUIRE(engine.active_system().time_signature == ballade.meta.time_signature);
 }
+
+TEST_CASE("EtudeEngine regressions: Level1 bass ticks/durations and Level3 LH barline tie",
+          "[etude][regression]") {
+  SECTION("Level1Foundations populates start_tick, rhythmic_value, and target tick_in_bar") {
+    bool saw_two_halves = false;
+    bool saw_whole = false;
+    for (std::uint32_t seed = 1U; seed <= 30U && (!saw_two_halves || !saw_whole); ++seed) {
+      EtudeEngine engine(EtudeConfig{
+          .key = KeySignature{.fifths = 0, .mode = Mode::Major},
+          .hand_mode = EtudeHandMode::EasyHandsTogether,
+          .timing_mode = EtudeTimingMode::WaitForNote,
+          .difficulty = EtudeDifficultyLevel::Level1Foundations,
+          .seed = seed,
+      });
+      const auto& sys = engine.active_system();
+      for (const auto& m : sys.measures) {
+        if (m.bass_events.size() == 2U) {
+          saw_two_halves = true;
+          REQUIRE(m.bass_events[0].start_tick == 0);
+          REQUIRE(m.bass_events[0].rhythmic_value.base == NoteBaseDuration::Half);
+          REQUIRE(m.bass_events[1].start_tick == 2 * kTicksPerQuarter);
+          REQUIRE(m.bass_events[1].rhythmic_value.base == NoteBaseDuration::Half);
+        } else if (m.bass_events.size() == 1U) {
+          saw_whole = true;
+          REQUIRE(m.bass_events[0].start_tick == 0);
+          REQUIRE(m.bass_events[0].rhythmic_value.base == NoteBaseDuration::Whole);
+        }
+      }
+      for (const auto& t : sys.targets) {
+        REQUIRE(t.tick_in_bar == t.beat_in_bar * kTicksPerQuarter);
+      }
+    }
+    REQUIRE(saw_two_halves);
+    REQUIRE(saw_whole);
+  }
+
+  SECTION("Level3CompoundAndDotted LeftHand ties bar 0 last bass note to bar 1 beat 0") {
+    EtudeEngine engine(EtudeConfig{
+        .key = KeySignature{.fifths = 0, .mode = Mode::Major},
+        .hand_mode = EtudeHandMode::LeftHand,
+        .timing_mode = EtudeTimingMode::WaitForNote,
+        .difficulty = EtudeDifficultyLevel::Level3CompoundAndDotted,
+        .seed = 4242U,
+    });
+    const auto& sys = engine.active_system();
+    REQUIRE(sys.measures[0].treble_events.empty());
+    REQUIRE_FALSE(sys.measures[0].bass_events.empty());
+    REQUIRE_FALSE(sys.measures[1].bass_events.empty());
+    REQUIRE(sys.measures[0].bass_events.back().tie_start);
+    REQUIRE(sys.measures[1].bass_events.front().tie_stop);
+    REQUIRE(sys.measures[1].bass_events.front().midi == sys.measures[0].bass_events.back().midi);
+  }
+}

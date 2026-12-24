@@ -442,6 +442,10 @@ struct RomanTag {
     out.push_back('#');
   } else if (sp.accidental == Accidental::Flat) {
     out.push_back('b');
+  } else if (sp.accidental == Accidental::DoubleSharp) {
+    out.append("##");
+  } else if (sp.accidental == Accidental::DoubleFlat) {
+    out.append("bb");
   }
   return out;
 }

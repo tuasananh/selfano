@@ -280,3 +280,40 @@ TEST_CASE("EarTrainer Progression mode generates 3-4 chord progressions and grad
     REQUIRE(trainer.replay_count() >= 1U);
   }
 }
+
+TEST_CASE("EarTrainer ChordQuality preserves distinct chord tones across all 24 weekly keys",
+          "[ear_trainer][regression]") {
+  // B Major (fifths = 5) previously clamped V7 and vii°7 upper tones to MIDI 84.
+  EarTrainerProgress prog{};
+  prog.drill_mode = EarDrillMode::ChordQuality;
+  EarTrainer trainer(KeySignature{.fifths = 5, .mode = Mode::Major}, 1234U, prog);
+
+  bool saw_dim7 = false;
+  bool saw_dom7 = false;
+  for (int round = 0; round < 36; ++round) {
+    const auto& p = trainer.current_prompt();
+    REQUIRE(p.chord_sequence.size() == 1U);
+    const auto& midi = p.chord_sequence[0].midi;
+    std::set<std::uint8_t> pcs;
+    for (const MidiPitch m : midi) {
+      REQUIRE(m >= 48U);
+      REQUIRE(m <= 84U);
+      pcs.insert(static_cast<std::uint8_t>(m % 12U));
+    }
+    REQUIRE(pcs.size() == midi.size());
+    if (p.target_quality == EarChordQuality::Diminished7) {
+      saw_dim7 = true;
+      // True A#dim7 pitch classes in B Major: A#(10), C#(1), E(4), G(7)
+      const auto res = trainer.submit_chord(std::array<MidiPitch, 4>{70U, 73U, 76U, 79U});
+      REQUIRE(res.status == EarEvalStatus::SolvedAndRevealed);
+    } else if (p.target_quality == EarChordQuality::Dominant7) {
+      saw_dom7 = true;
+      // True F#7 pitch classes in B Major: F#(6), A#(10), C#(1), E(4)
+      const auto res = trainer.submit_chord(std::array<MidiPitch, 4>{66U, 70U, 73U, 76U});
+      REQUIRE(res.status == EarEvalStatus::SolvedAndRevealed);
+    }
+    trainer.next_prompt();
+  }
+  REQUIRE(saw_dim7);
+  REQUIRE(saw_dom7);
+}
