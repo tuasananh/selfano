@@ -622,7 +622,11 @@ void LessonEngine::set_phrase_index(std::optional<std::size_t> phrase_index) {
   }
   const bool had_custom = config_.custom_bar_range.has_value();
   config_.custom_bar_range.reset();
-  if (config_.phrase_index != phrase_index || had_custom) {
+  if (config_.phrase_index != phrase_index || had_custom ||
+      config_.interleave_bar_ranges.has_value()) {
+    config_.interleave_bar_ranges.reset();
+    active_interleave_slot_ = 0;
+    interleave_clean_passes_ = 0;
     config_.phrase_index = phrase_index;
     rebuild_slice_and_targets();
     reset_transport_state();
@@ -630,6 +634,9 @@ void LessonEngine::set_phrase_index(std::optional<std::size_t> phrase_index) {
 }
 
 void LessonEngine::set_custom_bar_range(std::optional<std::pair<std::size_t, std::size_t>> range) {
+  config_.interleave_bar_ranges.reset();
+  active_interleave_slot_ = 0;
+  interleave_clean_passes_ = 0;
   config_.custom_bar_range = range;
   clamp_custom_bar_range();
   if (config_.custom_bar_range.has_value()) {
@@ -637,6 +644,23 @@ void LessonEngine::set_custom_bar_range(std::optional<std::pair<std::size_t, std
   }
   rebuild_slice_and_targets();
   reset_transport_state();
+}
+
+void LessonEngine::set_interleave_bar_ranges(
+    std::optional<
+        std::pair<std::pair<std::size_t, std::size_t>, std::pair<std::size_t, std::size_t>>>
+        ranges) {
+  config_.interleave_bar_ranges = ranges;
+  active_interleave_slot_ = 0;
+  interleave_clean_passes_ = 0;
+  if (ranges.has_value()) {
+    config_.custom_bar_range = ranges->first;
+    config_.phrase_index.reset();
+    config_.loop_phrase = true;
+    clamp_custom_bar_range();
+    rebuild_slice_and_targets();
+    reset_transport_state();
+  }
 }
 
 void LessonEngine::set_loop_phrase(bool loop) {
@@ -713,6 +737,7 @@ void LessonEngine::reset_transport_state() {
   partial_hits_ = 0;
   misses_ = 0;
   consecutive_clean_loops_ = 0;
+  current_pass_had_error_ = false;
   last_loop_accuracy_ = 0.0;
   memory_peek_count_ = 0U;
   last_loop_peek_count_ = 0U;
@@ -1499,13 +1524,37 @@ LessonTickResult LessonEngine::update(double dt_ms) {
     }
 
     if (config_.loop_phrase) {
+      const bool pass_clean =
+          (loop_total > 0U && loop_misses == 0U && loop_acc >= 0.95 && !current_pass_had_error_);
+      current_pass_had_error_ = false;
+      bool switched_interleave = false;
+      if (config_.interleave_bar_ranges.has_value()) {
+        if (pass_clean) {
+          ++interleave_clean_passes_;
+          if (interleave_clean_passes_ >= 2) {
+            interleave_clean_passes_ = 0;
+            active_interleave_slot_ = (active_interleave_slot_ == 0) ? 1 : 0;
+            config_.custom_bar_range = (active_interleave_slot_ == 0)
+                                           ? config_.interleave_bar_ranges->first
+                                           : config_.interleave_bar_ranges->second;
+            clamp_custom_bar_range();
+            rebuild_slice_and_targets();
+            switched_interleave = true;
+          }
+        } else {
+          interleave_clean_passes_ = 0;
+        }
+      }
       last_loop_peek_count_ = 0U;
       for (const auto& t : targets_) {
         if (t.memory_peeked) {
           ++last_loop_peek_count_;
         }
       }
-      elapsed_ticks_ = std::max(0.0, elapsed_ticks_ - static_cast<double>(total_slice_ticks_));
+      elapsed_ticks_ =
+          switched_interleave
+              ? 0.0
+              : std::max(0.0, elapsed_ticks_ - static_cast<double>(total_slice_ticks_));
       const int full_ticks = slice_bar_meters_.front().measure_ticks();
       const int bar0_ticks = slice_bar_ticks_.empty() ? full_ticks : slice_bar_ticks_.front();
       const int beat_ticks = std::max(1, slice_bar_meters_.front().beat_ticks());
@@ -1942,10 +1991,30 @@ LessonEngine::submit_played_notes(std::span<const MidiPitch> played_midi,
                                 ? 0.0
                                 : static_cast<double>(loop_hits) / static_cast<double>(loop_total);
       if (config_.loop_phrase) {
+        const bool pass_clean = (loop_total > 0U && loop_misses == 0U && !current_pass_had_error_);
+        current_pass_had_error_ = false;
         last_loop_peek_count_ = 0U;
         for (const auto& t : targets_) {
           if (t.memory_peeked) {
             ++last_loop_peek_count_;
+          }
+        }
+        if (config_.interleave_bar_ranges.has_value()) {
+          if (pass_clean) {
+            ++interleave_clean_passes_;
+            if (interleave_clean_passes_ >= 2) {
+              interleave_clean_passes_ = 0;
+              active_interleave_slot_ = (active_interleave_slot_ == 0) ? 1 : 0;
+              config_.custom_bar_range = (active_interleave_slot_ == 0)
+                                             ? config_.interleave_bar_ranges->first
+                                             : config_.interleave_bar_ranges->second;
+              clamp_custom_bar_range();
+              rebuild_slice_and_targets();
+              active_target_index_ = 0;
+              return res;
+            }
+          } else {
+            interleave_clean_passes_ = 0;
           }
         }
         active_target_index_ = 0;
@@ -1961,6 +2030,7 @@ LessonEngine::submit_played_notes(std::span<const MidiPitch> played_midi,
     }
   } else {
     tgt.status = LessonTargetStatus::Missed;
+    current_pass_had_error_ = true;
     if (config_.memory_fade != MemoryFadeLevel::FullScore && !tgt.memory_peeked) {
       tgt.memory_peeked = true;
       ++memory_peek_count_;

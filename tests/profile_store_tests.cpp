@@ -412,3 +412,30 @@ TEST_CASE("Phase 38: NextSessionBookmark and 10m/15m repertoire-first preference
   REQUIRE(legacy->preferences.autopilot_duration == AutopilotDurationPreset::Focused45);
   REQUIRE_FALSE(legacy->preferences.autopilot_repertoire_first);
 }
+
+TEST_CASE("Phase 40: LessonProgress bar_mastery round-trips cleanly with v1 backward compat",
+          "[profile_store][phase40]") {
+  UserProfile profile = make_default_profile(20810);
+  LessonProgress lp{};
+  lp.status = LessonMasteryStatus::Learning;
+  lp.bar_mastery = {
+      BarMasteryRecord{.level = BarMasteryLevel::FluentAtTempo, .best_clean_bpm = 112.0},
+      BarMasteryRecord{.level = BarMasteryLevel::SlowClean, .best_clean_bpm = 78.0},
+      BarMasteryRecord{.level = BarMasteryLevel::WaitClean, .best_clean_bpm = 0.0},
+      BarMasteryRecord{.level = BarMasteryLevel::Unplayed, .best_clean_bpm = 0.0},
+  };
+  profile.lesson_progress["t1_01"] = lp;
+
+  const std::string saved = to_json_string(profile);
+  const auto loaded = from_json_string(saved);
+  REQUIRE(loaded.has_value());
+  REQUIRE(loaded->lesson_progress.contains("t1_01"));
+  const auto& loaded_lp = loaded->lesson_progress.at("t1_01");
+  REQUIRE(loaded_lp.bar_mastery == lp.bar_mastery);
+
+  // Legacy v1 JSON lacking bar_mastery defaults cleanly to empty vector
+  const auto legacy = from_json_string(
+      R"({"schema_version":1,"lesson_progress":{"t1_01":{"status":1,"best_accuracy":0.9}}})");
+  REQUIRE(legacy.has_value());
+  REQUIRE(legacy->lesson_progress.at("t1_01").bar_mastery.empty());
+}

@@ -121,13 +121,43 @@ bool score_uses_remote_guard_key(const LessonScore& score) noexcept {
 }
 
 LessonProgressUpdateResult apply_run_to_progress(LessonProgress& prog, const LessonRunSummary& run,
-                                                 double target_bpm,
-                                                 std::int64_t today_epoch_day) noexcept {
+                                                 double target_bpm, std::int64_t today_epoch_day) {
   LessonProgressUpdateResult out{};
   prog.last_practiced_epoch_day = today_epoch_day;
   prog.best_accuracy = std::max(prog.best_accuracy, run.accuracy);
   if (prog.status == LessonMasteryStatus::New) {
     prog.status = LessonMasteryStatus::Learning;
+  }
+
+  // Phase 40: Monotonic per-bar mastery promotion from bar diagnostics
+  const double safe_target_bpm = std::clamp(target_bpm, 36.0, 220.0);
+  if (!run.bar_diagnostics.empty()) {
+    std::size_t max_bar = 0U;
+    for (const auto& bd : run.bar_diagnostics) {
+      max_bar = std::max(max_bar, bd.bar_index);
+    }
+    if (prog.bar_mastery.size() <= max_bar) {
+      prog.bar_mastery.resize(max_bar + 1U);
+    }
+    for (const auto& bd : run.bar_diagnostics) {
+      if (bd.hits == 0U || bd.misses > 0U || bd.partial_hits > 0U) {
+        continue;
+      }
+      auto& rec = prog.bar_mastery[bd.bar_index];
+      BarMasteryLevel earned = BarMasteryLevel::Unplayed;
+      if (run.practice_mode == LessonPracticeMode::WaitForNote ||
+          run.practice_mode == LessonPracticeMode::ChordSkeleton) {
+        earned = BarMasteryLevel::WaitClean;
+      } else {
+        // SteadyPulse or RubatoFollow
+        earned = (run.effective_bpm >= safe_target_bpm * 0.95) ? BarMasteryLevel::FluentAtTempo
+                                                               : BarMasteryLevel::SlowClean;
+        rec.best_clean_bpm = std::max(rec.best_clean_bpm, run.effective_bpm);
+      }
+      if (static_cast<std::uint8_t>(earned) > static_cast<std::uint8_t>(rec.level)) {
+        rec.level = earned;
+      }
+    }
   }
 
   if (run.practice_mode == LessonPracticeMode::ChordSkeleton && run.accuracy >= 0.85) {

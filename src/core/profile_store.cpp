@@ -330,6 +330,13 @@ std::string to_json_string(const UserProfile& profile) {
 
   json lp_obj = json::object();
   for (const auto& [lid, lp] : profile.lesson_progress) {
+    json bm_arr = json::array();
+    for (const auto& bm : lp.bar_mastery) {
+      bm_arr.push_back({
+          {"level", static_cast<int>(bm.level)},
+          {"best_clean_bpm", bm.best_clean_bpm},
+      });
+    }
     lp_obj[lid] = {
         {"status", static_cast<int>(lp.status)},
         {"best_accuracy", lp.best_accuracy},
@@ -350,6 +357,7 @@ std::string to_json_string(const UserProfile& profile) {
         {"phrase_both_mask", lp.phrase_both_mask},
         {"memory_map_clean", lp.memory_map_clean},
         {"memory_blank_clean", lp.memory_blank_clean},
+        {"bar_mastery", std::move(bm_arr)},
     };
   }
   j["lesson_progress"] = std::move(lp_obj);
@@ -616,6 +624,22 @@ std::expected<UserProfile, std::string> from_json_string(std::string_view json_t
       st_int = std::clamp(st_int, 0, 3);
       lp.status = static_cast<LessonMasteryStatus>(st_int);
       lp.review_ease_factor = std::clamp(lp.review_ease_factor, kMinEaseFactor, kMaxEaseFactor);
+      if (val.contains("bar_mastery") && val.at("bar_mastery").is_array()) {
+        for (const auto& item : val.at("bar_mastery")) {
+          if (!item.is_object()) {
+            continue;
+          }
+          BarMasteryRecord rec{};
+          int lvl = 0;
+          if (!read_int_field(item, "level", lvl, err) ||
+              !read_double_field(item, "best_clean_bpm", rec.best_clean_bpm, err)) {
+            return std::unexpected(err);
+          }
+          rec.level = static_cast<BarMasteryLevel>(std::clamp(lvl, 0, 3));
+          rec.best_clean_bpm = std::clamp(rec.best_clean_bpm, 0.0, 260.0);
+          lp.bar_mastery.push_back(rec);
+        }
+      }
       p.lesson_progress[lid] = lp;
     }
   }

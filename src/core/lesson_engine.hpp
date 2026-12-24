@@ -66,6 +66,20 @@ enum class MemoryFadeLevel : std::uint8_t {
   BlankMemory = 2,
 };
 
+enum class BarMasteryLevel : std::uint8_t {
+  Unplayed = 0,
+  WaitClean = 1,
+  SlowClean = 2,
+  FluentAtTempo = 3,
+};
+
+struct BarMasteryRecord {
+  BarMasteryLevel level{BarMasteryLevel::Unplayed};
+  double best_clean_bpm{0.0};
+
+  bool operator==(const BarMasteryRecord&) const = default;
+};
+
 struct LessonProgress {
   LessonMasteryStatus status{LessonMasteryStatus::New};
   double best_accuracy{0.0};
@@ -86,6 +100,7 @@ struct LessonProgress {
   std::uint32_t phrase_both_mask{0U};
   bool memory_map_clean{false};
   bool memory_blank_clean{false};
+  std::vector<BarMasteryRecord> bar_mastery{};
 
   bool operator==(const LessonProgress&) const = default;
 };
@@ -133,6 +148,8 @@ struct LessonConfig {
   double custom_bpm{72.0};
   std::optional<std::size_t> phrase_index{};
   std::optional<std::pair<std::size_t, std::size_t>> custom_bar_range{};
+  std::optional<std::pair<std::pair<std::size_t, std::size_t>, std::pair<std::size_t, std::size_t>>>
+      interleave_bar_ranges{};
   bool loop_phrase{false};
   bool play_other_hand_accomp{true};
   bool auto_tempo_ramp{false};
@@ -295,9 +312,10 @@ struct Stage3SessionPlan {
 [[nodiscard]] std::optional<std::size_t>
 step_phrase_index(std::optional<std::size_t> current, std::size_t phrase_count, int delta) noexcept;
 
-[[nodiscard]] LessonProgressUpdateResult
-apply_run_to_progress(LessonProgress& prog, const LessonRunSummary& run, double target_bpm,
-                      std::int64_t today_epoch_day) noexcept;
+[[nodiscard]] LessonProgressUpdateResult apply_run_to_progress(LessonProgress& prog,
+                                                               const LessonRunSummary& run,
+                                                               double target_bpm,
+                                                               std::int64_t today_epoch_day);
 
 [[nodiscard]] SrsRating suggest_memory_srs_rating(double accuracy,
                                                   std::uint32_t peek_count) noexcept;
@@ -367,6 +385,10 @@ public:
   void set_tempo_step(TempoLadderStep step, double custom_bpm = 0.0);
   void set_phrase_index(std::optional<std::size_t> phrase_index);
   void set_custom_bar_range(std::optional<std::pair<std::size_t, std::size_t>> range);
+  void set_interleave_bar_ranges(
+      std::optional<
+          std::pair<std::pair<std::size_t, std::size_t>, std::pair<std::size_t, std::size_t>>>
+          ranges);
   void set_loop_phrase(bool loop);
   void set_play_other_hand_accomp(bool enabled) noexcept;
   void set_auto_tempo_ramp(bool enabled) noexcept;
@@ -431,6 +453,8 @@ public:
   [[nodiscard]] double accuracy() const noexcept;
   [[nodiscard]] std::uint32_t completed_runs() const noexcept { return completed_runs_; }
   [[nodiscard]] int consecutive_clean_loops() const noexcept { return consecutive_clean_loops_; }
+  [[nodiscard]] int active_interleave_slot() const noexcept { return active_interleave_slot_; }
+  [[nodiscard]] int interleave_clean_passes() const noexcept { return interleave_clean_passes_; }
   [[nodiscard]] double last_loop_accuracy() const noexcept { return last_loop_accuracy_; }
   [[nodiscard]] std::uint32_t memory_peek_count() const noexcept { return memory_peek_count_; }
   [[nodiscard]] std::uint32_t last_loop_peek_count() const noexcept {
@@ -500,6 +524,9 @@ private:
   std::uint32_t misses_{0};
   std::uint32_t completed_runs_{0};
   int consecutive_clean_loops_{0};
+  int active_interleave_slot_{0};
+  int interleave_clean_passes_{0};
+  bool current_pass_had_error_{false};
   double last_loop_accuracy_{0.0};
   std::uint32_t memory_peek_count_{0U};
   std::uint32_t last_loop_peek_count_{0U};

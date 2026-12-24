@@ -2063,3 +2063,123 @@ TEST_CASE("Phase 29: IOI evenness, thumb-crossing spikes, dynamic contrast, and 
     REQUIRE_FALSE(virt_sum.musicality.dynamics_available);
   }
 }
+
+TEST_CASE("Phase 40: Per-bar mastery promotes monotonically and tracks best_clean_bpm",
+          "[lesson_engine][phase40]") {
+  LessonProgress prog{};
+  constexpr double kTargetBpm = 100.0;
+
+  // 1. Clean WaitForNote on bars 0..1 promotes Unplayed -> WaitClean (bar 2 has a miss -> stays
+  // Unplayed)
+  LessonRunSummary wait_run{};
+  wait_run.lesson_id = "test_piece";
+  wait_run.practice_mode = LessonPracticeMode::WaitForNote;
+  wait_run.hand_mode = LessonHandMode::RightHand;
+  wait_run.effective_bpm = 60.0;
+  wait_run.accuracy = 0.80;
+  wait_run.bar_diagnostics = {
+      BarDiagnostic{.bar_index = 0, .bar_number = 1, .hits = 4, .partial_hits = 0, .misses = 0},
+      BarDiagnostic{.bar_index = 1, .bar_number = 2, .hits = 4, .partial_hits = 0, .misses = 0},
+      BarDiagnostic{.bar_index = 2, .bar_number = 3, .hits = 3, .partial_hits = 0, .misses = 1},
+  };
+  (void)apply_run_to_progress(prog, wait_run, kTargetBpm, 20800);
+  REQUIRE(prog.bar_mastery.size() == 3U);
+  REQUIRE(prog.bar_mastery[0].level == BarMasteryLevel::WaitClean);
+  REQUIRE(prog.bar_mastery[1].level == BarMasteryLevel::WaitClean);
+  REQUIRE(prog.bar_mastery[2].level == BarMasteryLevel::Unplayed);
+
+  // 2. Clean SteadyPulse at 80 BPM (< 95% of 100 BPM) promotes bar 0 to SlowClean with
+  // best_clean_bpm=80
+  LessonRunSummary slow_run{};
+  slow_run.lesson_id = "test_piece";
+  slow_run.practice_mode = LessonPracticeMode::SteadyPulse;
+  slow_run.hand_mode = LessonHandMode::HandsTogether;
+  slow_run.effective_bpm = 80.0;
+  slow_run.accuracy = 1.0;
+  slow_run.bar_diagnostics = {
+      BarDiagnostic{.bar_index = 0, .bar_number = 1, .hits = 4, .partial_hits = 0, .misses = 0},
+  };
+  (void)apply_run_to_progress(prog, slow_run, kTargetBpm, 20800);
+  REQUIRE(prog.bar_mastery[0].level == BarMasteryLevel::SlowClean);
+  REQUIRE_THAT(prog.bar_mastery[0].best_clean_bpm, WithinAbs(80.0, 1e-6));
+
+  // 3. Clean SteadyPulse at 96 BPM (>= 95% of 100 BPM) promotes bar 0 to FluentAtTempo
+  LessonRunSummary fast_run = slow_run;
+  fast_run.effective_bpm = 96.0;
+  (void)apply_run_to_progress(prog, fast_run, kTargetBpm, 20800);
+  REQUIRE(prog.bar_mastery[0].level == BarMasteryLevel::FluentAtTempo);
+  REQUIRE_THAT(prog.bar_mastery[0].best_clean_bpm, WithinAbs(96.0, 1e-6));
+
+  // 4. Subsequent slower or dirty run NEVER downgrades FluentAtTempo or best_clean_bpm
+  LessonRunSummary dirty_run = slow_run;
+  dirty_run.effective_bpm = 64.0;
+  dirty_run.bar_diagnostics[0].misses = 2;
+  (void)apply_run_to_progress(prog, dirty_run, kTargetBpm, 20801);
+  REQUIRE(prog.bar_mastery[0].level == BarMasteryLevel::FluentAtTempo);
+  REQUIRE_THAT(prog.bar_mastery[0].best_clean_bpm, WithinAbs(96.0, 1e-6));
+}
+
+TEST_CASE("Phase 40: LessonEngine interleaves A/B trouble spots every 2 clean looped passes",
+          "[lesson_engine][phase40]") {
+  LessonScore score = make_sample_lesson();
+  // Extend to 4 measures so Spot A (bar 0) and Spot B (bars 2..3) are disjoint
+  for (int i = 0; i < 2; ++i) {
+    LessonMeasure extra = score.measures[static_cast<std::size_t>(i)];
+    extra.bar_number = static_cast<std::uint32_t>(score.measures.size() + 1U);
+    score.measures.push_back(std::move(extra));
+  }
+  REQUIRE(score.measures.size() >= 4U);
+
+  LessonEngine engine;
+  LessonConfig cfg{};
+  cfg.practice_mode = LessonPracticeMode::WaitForNote;
+  cfg.hand_mode = LessonHandMode::RightHand;
+  engine.load_score(score, cfg);
+
+  const std::pair<std::size_t, std::size_t> spot_a{0U, 0U};
+  const std::pair<std::size_t, std::size_t> spot_b{2U, 3U};
+  engine.set_interleave_bar_ranges(std::pair{spot_a, spot_b});
+  REQUIRE(engine.config().loop_phrase);
+  REQUIRE(engine.active_interleave_slot() == 0);
+  REQUIRE(engine.slice_start_bar() == 0U);
+  REQUIRE(engine.slice_end_bar() == 0U);
+
+  auto play_clean_pass = [&]() {
+    const std::size_t count = engine.targets().size();
+    REQUIRE(count > 0U);
+    for (std::size_t i = 0; i < count; ++i) {
+      const auto expected = engine.targets()[engine.active_target_index()].expected_midi;
+      const auto res = engine.submit_played_notes(expected);
+      REQUIRE(res.matched);
+    }
+  };
+
+  // Pass 1 clean on Spot A -> stays on Spot A
+  play_clean_pass();
+  REQUIRE(engine.active_interleave_slot() == 0);
+  REQUIRE(engine.slice_start_bar() == 0U);
+
+  // Pass 2 clean on Spot A -> automatically switches to Spot B!
+  play_clean_pass();
+  REQUIRE(engine.active_interleave_slot() == 1);
+  REQUIRE(engine.slice_start_bar() == 2U);
+  REQUIRE(engine.slice_end_bar() == 3U);
+
+  // Dirty pass on Spot B resets clean streak -> still on Spot B after 1 more clean pass
+  const auto wrong_note = std::array<MidiPitch, 1>{21U};
+  (void)engine.submit_played_notes(wrong_note);
+  play_clean_pass();
+  REQUIRE(engine.active_interleave_slot() == 1);
+
+  // 2 clean passes on Spot B -> switches back to Spot A!
+  play_clean_pass();
+  REQUIRE(engine.active_interleave_slot() == 1);
+  play_clean_pass();
+  REQUIRE(engine.active_interleave_slot() == 0);
+  REQUIRE(engine.slice_start_bar() == 0U);
+  REQUIRE(engine.slice_end_bar() == 0U);
+
+  // Clearing interleaving exits cleanly
+  engine.set_interleave_bar_ranges(std::nullopt);
+  REQUIRE_FALSE(engine.config().interleave_bar_ranges.has_value());
+}
