@@ -83,7 +83,7 @@ SessionClosureActions SessionClosureModal::draw() {
                                        ? std::format("{} min focused", gains_.focused_minutes)
                                        : std::string("Quick practice pass");
       ImGui::TextColored(c.text_secondary, "%s  \xC2\xB7  %s",
-                         gains_.lesson_title.empty() ? "Studio Practice"
+                         gains_.lesson_title.empty() ? "Practice Session"
                                                      : gains_.lesson_title.c_str(),
                          mins_txt.c_str());
     }

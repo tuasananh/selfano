@@ -44,6 +44,8 @@ void ImportLessonModal::populate_draft(core::LessonScore score, bool is_editing,
 
 void ImportLessonModal::open_preview(core::MusicXmlImportResult result) {
   is_midi_import_ = false;
+  user_edited_bpm_ = false;
+  user_edited_chords_ = false;
   raw_midi_bytes_.clear();
   midi_source_filename_.clear();
   populate_draft(std::move(result.score), false, std::move(result.warnings));
@@ -53,15 +55,20 @@ void ImportLessonModal::open_midi_preview(core::MusicXmlImportResult result,
                                           std::vector<std::uint8_t> raw_midi,
                                           std::string source_filename) {
   is_midi_import_ = true;
+  user_edited_bpm_ = false;
+  user_edited_chords_ = false;
   raw_midi_bytes_ = std::move(raw_midi);
   midi_source_filename_ = std::move(source_filename);
   midi_split_point_ = 60;
   midi_quantize_idx_ = 2;
+  midi_preserve_two_track_ = true;
   populate_draft(std::move(result.score), false, std::move(result.warnings));
 }
 
 void ImportLessonModal::open_edit(const core::LessonScore& score) {
   is_midi_import_ = false;
+  user_edited_bpm_ = false;
+  user_edited_chords_ = false;
   raw_midi_bytes_.clear();
   midi_source_filename_.clear();
   populate_draft(score, true, {});
@@ -73,12 +80,13 @@ void ImportLessonModal::reimport_midi_with_options() {
   }
   const std::string keep_title = title_buf_.data();
   const std::string keep_comp = composer_buf_.data();
+  const float keep_bpm = bpm_buf_;
+  const auto keep_chords = bar_chords_;
   core::MidiImportOptions opts{};
   opts.fallback_title = keep_title.empty() ? std::string("Imported MIDI") : keep_title;
   opts.split_point = static_cast<core::MidiPitch>(std::clamp(midi_split_point_, 55, 67));
   opts.quantize_grid = static_cast<core::MidiQuantizeGrid>(std::clamp(midi_quantize_idx_, 0, 2));
-  // If user explicitly adjusts the split point away from C4, apply hysteresis split across tracks.
-  opts.preserve_two_track_split = (midi_split_point_ == 60);
+  opts.preserve_two_track_split = midi_preserve_two_track_;
   auto res = core::import_midi_bytes(raw_midi_bytes_, std::move(opts));
   if (!res.has_value()) {
     error_ = res.error();
@@ -92,6 +100,12 @@ void ImportLessonModal::reimport_midi_with_options() {
     res->score.meta.composer_source = keep_comp;
   }
   populate_draft(std::move(res->score), false, std::move(res->warnings));
+  if (user_edited_bpm_) {
+    bpm_buf_ = keep_bpm;
+  }
+  if (user_edited_chords_ && keep_chords.size() == bar_chords_.size()) {
+    bar_chords_ = keep_chords;
+  }
 }
 
 std::optional<core::LessonScore> ImportLessonModal::draw() {
@@ -130,8 +144,16 @@ std::optional<core::LessonScore> ImportLessonModal::draw() {
     ImGui::InputText("Title##imp_title", title_buf_.data(), title_buf_.size());
     ImGui::SetNextItemWidth(-1.0f);
     ImGui::InputText("Composer / Source##imp_comp", composer_buf_.data(), composer_buf_.size());
-    ImGui::SetNextItemWidth(220.0f * scale);
-    ImGui::SliderFloat("Target BPM##imp_bpm", &bpm_buf_, 36.0f, 220.0f, "%.0f BPM");
+    ImGui::SetNextItemWidth(200.0f * scale);
+    if (ImGui::SliderFloat("##imp_bpm", &bpm_buf_, 36.0f, 220.0f, "")) {
+      user_edited_bpm_ = true;
+    }
+    ImGui::SameLine(0.0f, 10.0f * scale);
+    {
+      ScopedFont hf(TypeStyle::Headline);
+      ImGui::AlignTextToFramePadding();
+      ImGui::Text("Target BPM: %.0f", bpm_buf_);
+    }
 
     if (is_midi_import_ && !raw_midi_bytes_.empty()) {
       ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
@@ -142,9 +164,20 @@ std::optional<core::LessonScore> ImportLessonModal::draw() {
           "G3",  "G#3", "A3", "Bb3", "B3", "C4 (Default)", "C#4", "D4",
           "Eb4", "E4",  "F4", "F#4", "G4"};
       const int idx = std::clamp(midi_split_point_ - 55, 0, 12);
-      ImGui::SetNextItemWidth(210.0f * scale);
-      if (ImGui::SliderInt("Hand Split Point##imp_split", &midi_split_point_, 55, 67,
-                           kSplitNames[static_cast<std::size_t>(idx)])) {
+      ImGui::SetNextItemWidth(190.0f * scale);
+      (void)ImGui::SliderInt("##imp_split", &midi_split_point_, 55, 67, "");
+      if (ImGui::IsItemDeactivatedAfterEdit()) {
+        midi_preserve_two_track_ = false;
+        reimport_midi_with_options();
+      }
+      ImGui::SameLine(0.0f, 10.0f * scale);
+      {
+        ScopedFont hf(TypeStyle::Headline);
+        ImGui::AlignTextToFramePadding();
+        ImGui::Text("Hand Split: %s", kSplitNames[static_cast<std::size_t>(idx)]);
+      }
+      if (ImGui::Checkbox("Preserve 2-track LH/RH split when present##imp_two_trk",
+                          &midi_preserve_two_track_)) {
         reimport_midi_with_options();
       }
       ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
@@ -240,6 +273,7 @@ std::optional<core::LessonScore> ImportLessonModal::draw() {
           ImGui::SetNextItemWidth(140.0f * scale);
           if (ImGui::InputText(lbl.c_str(), buf.data(), buf.size())) {
             bar_chords_[bi] = buf.data();
+            user_edited_chords_ = true;
           }
         }
       }

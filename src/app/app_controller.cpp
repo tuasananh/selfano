@@ -300,6 +300,15 @@ void AppController::handle_shell_chrome_actions(const ui::ShellChromeActions& ac
     app_mode_ = target;
     if (target == AppMode::CompanionTool) {
       last_skill_lab_was_companion_ = true;
+    } else if (target == AppMode::Studio &&
+               (app_mode_ == AppMode::FreePractice || app_mode_ == AppMode::CompanionTool ||
+                app_mode_ == AppMode::RhythmTap || app_mode_ == AppMode::HarmonyLab)) {
+      studio_view_.set_sub_tab(ui::StudioSubTab::FreeTools);
+    }
+    if (target == AppMode::RhythmTap) {
+      rhythm_tap_view_.set_breadcrumb_origin("Studio");
+    } else if (target == AppMode::HarmonyLab) {
+      harmony_challenge_view_.set_breadcrumb_origin("Studio");
     }
   }
   if (act.switch_dev_subtab.has_value()) {
@@ -2011,9 +2020,10 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
                           ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)) {
       if (sidebar_collapsed_ && app_mode_ != AppMode::Autopilot &&
           app_mode_ != AppMode::Onboarding) {
-        const auto focus_act =
-            ui::draw_focus_mode_strip(show_piano_dock_, midi_engine_, audio_synth_, chord_grouper_,
-                                      midi_bar_state_, qwerty_mapper_.base_octave(), now_ms);
+        const bool in_lessons = (active_practice_stage() == core::AutopilotStage::Stage3Lessons);
+        const auto focus_act = ui::draw_focus_mode_strip(
+            show_piano_dock_, midi_engine_, audio_synth_, chord_grouper_, midi_bar_state_,
+            qwerty_mapper_.base_octave(), now_ms, in_lessons);
         handle_shell_chrome_actions(focus_act, now_ms);
       }
 
@@ -2148,7 +2158,27 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
           }
         }
       } else if (app_mode_ == AppMode::Course) {
-        const auto cv_act = course_view_.draw(lesson_library_, profile_, today_epoch_day);
+        ui::CourseReplayState replay_st{};
+        if (replaying_take_ && active_take_.has_value()) {
+          replay_st.duration_ms = active_take_->duration_ms;
+          replay_st.elapsed_ms =
+              std::clamp(now_ms - take_replay_start_ms_, 0.0, active_take_->duration_ms);
+          if (replay_st.elapsed_ms >= replay_st.duration_ms && replay_st.duration_ms > 0.0) {
+            replaying_take_ = false;
+            cached_replay_notes_.clear();
+          } else {
+            replay_st.is_replaying = true;
+            if (const auto* sc = lesson_library_.find_lesson(active_take_->lesson_id);
+                sc != nullptr) {
+              replay_st.lesson_title = sc->meta.title;
+            }
+          }
+        }
+        const auto cv_act =
+            course_view_.draw(lesson_library_, profile_, today_epoch_day, replay_st);
+        if (cv_act.stop_take_replay) {
+          stop_take_replay(now_ms);
+        }
         if (!cv_act.preview_playback_notes.empty()) {
           for (const auto& act : playback_scheduler_.panic_all_notes_off()) {
             send_outbound_note_logged(act.note, 0, act.channel, false, now_ms);
@@ -2216,8 +2246,9 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
         }
         if (ImGui::BeginChild("##foundations_body", ImVec2(0.0f, -dock_reserve_h))) {
           draw_due_technique_checkpoint(now_ms);
-          const auto fv_act = foundations_view_.draw(fonts_.smufl_font, fonts_.ui_font,
-                                                     chord_grouper_.held_notes(), now_ms);
+          const auto fv_act =
+              foundations_view_.draw(fonts_.smufl_font, fonts_.ui_font, chord_grouper_.held_notes(),
+                                     now_ms, today_session_.active);
           if (!fv_act.preview_playback.empty()) {
             panic_and_schedule_playback(fv_act.preview_playback, now_ms);
           }
@@ -2306,6 +2337,20 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
           if (select_active_lesson(*st_act.my_pieces.open_lesson_id, now_ms, true)) {
             free_stage_ = core::AutopilotStage::Stage3Lessons;
             app_mode_ = AppMode::FreePractice;
+          }
+        }
+        if (st_act.my_pieces.record_lesson_id.has_value()) {
+          cleanup_stage_transitions(now_ms);
+          if (select_active_lesson(*st_act.my_pieces.record_lesson_id, now_ms, true)) {
+            lesson_view_.mutable_engine().set_phrase_index(std::nullopt);
+            lesson_view_.mutable_engine().set_hand_mode(core::LessonHandMode::HandsTogether);
+            lesson_view_.mutable_engine().set_practice_mode(core::LessonPracticeMode::SteadyPulse);
+            lesson_view_.set_studio_tools_open(false);
+            lesson_view_.set_breadcrumb_origin("Studio");
+            mini_performance_context_ = true;
+            free_stage_ = core::AutopilotStage::Stage3Lessons;
+            app_mode_ = AppMode::FreePractice;
+            toggle_take_recording(now_ms, today_epoch_day);
           }
         }
         if (st_act.my_pieces.open_bridge_lesson_id.has_value()) {

@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -59,7 +60,11 @@ StudioViewActions StudioView::draw(MyPiecesView& my_pieces_view, const core::Les
     }
 
     const char* import_lbl = "Import .mxl / .mid";
-    const float import_w = ImGui::CalcTextSize(import_lbl).x + 48.0f * scale;
+    float import_w = 180.0f * scale;
+    {
+      ScopedFont hf(TypeStyle::Headline);
+      import_w = ImGui::CalcTextSize(import_lbl).x + 48.0f * scale;
+    }
     if (ImGui::GetItemRectMax().x + 12.0f * scale + import_w <= col_right) {
       ImGui::SameLine(0.0f,
                       std::max(12.0f * scale, col_right - ImGui::GetItemRectMax().x - import_w));
@@ -79,6 +84,9 @@ StudioViewActions StudioView::draw(MyPiecesView& my_pieces_view, const core::Les
       }
       if (mp_act.open_lesson_id.has_value()) {
         actions.my_pieces.open_lesson_id = mp_act.open_lesson_id;
+      }
+      if (mp_act.record_lesson_id.has_value()) {
+        actions.my_pieces.record_lesson_id = mp_act.record_lesson_id;
       }
       if (mp_act.edit_lesson.has_value()) {
         actions.my_pieces.edit_lesson = mp_act.edit_lesson;
@@ -170,7 +178,15 @@ StudioViewActions StudioView::draw(MyPiecesView& my_pieces_view, const core::Les
       }};
 
       const int cols = (max_w >= 860.0f * scale) ? 3 : ((max_w >= 540.0f * scale) ? 2 : 1);
-      static float tool_min_h = 0.0f;
+      const int cache_w = static_cast<int>(std::round(max_w));
+      const int cache_scale = static_cast<int>(std::round(scale * 100.0f));
+      if (cols != tool_cache_cols_ || std::abs(cache_w - tool_cache_w_) > 4 ||
+          cache_scale != tool_cache_scale_) {
+        tool_min_h_ = 0.0f;
+        tool_cache_cols_ = cols;
+        tool_cache_w_ = cache_w;
+        tool_cache_scale_ = cache_scale;
+      }
       float max_h = 0.0f;
 
       ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2(6.0f * scale, 6.0f * scale));
@@ -183,8 +199,8 @@ StudioViewActions StudioView::draw(MyPiecesView& my_pieces_view, const core::Les
           }
           ImGui::TableSetColumnIndex(static_cast<int>(i) % cols);
           const auto& t = tools[i];
-          if (cols > 1 && tool_min_h > 0.0f) {
-            ImGui::SetNextWindowSizeConstraints(ImVec2(0.0f, tool_min_h), ImVec2(1e6f, 1e6f));
+          if (cols > 1 && tool_min_h_ > 0.0f) {
+            ImGui::SetNextWindowSizeConstraints(ImVec2(0.0f, tool_min_h_), ImVec2(1e6f, 1e6f));
           }
           begin_card(t.id, ImVec2(0.0f, 0.0f), 16.0f, 14.0f, true, true);
           section_kicker(t.kicker);
@@ -224,7 +240,7 @@ StudioViewActions StudioView::draw(MyPiecesView& my_pieces_view, const core::Les
       }
       ImGui::PopStyleVar();
       if (cols > 1) {
-        tool_min_h = max_h;
+        tool_min_h_ = max_h;
       }
     }
 

@@ -115,8 +115,8 @@ void FoundationsView::draw_step_staff(ImFont* smufl_font, ImFont* ui_font) const
 }
 
 FoundationsViewActions FoundationsView::draw(ImFont* smufl_font, ImFont* ui_font,
-                                             const std::array<bool, 128>& held_notes,
-                                             double now_ms) {
+                                             const std::array<bool, 128>& held_notes, double now_ms,
+                                             bool in_today_session) {
   FoundationsViewActions actions{};
   const auto& c = colors();
   const float scale = ImGui::GetStyle().FontScaleDpi;
@@ -131,12 +131,14 @@ FoundationsViewActions FoundationsView::draw(ImFont* smufl_font, ImFont* ui_font
     ImGui::BeginGroup();
     ImGui::PushItemWidth(max_w);
 
-    // Header Row
-    const std::string back_lbl = std::format("\xE2\x86\x90 {}##u0_back", breadcrumb_origin_);
-    if (pill_button(back_lbl.c_str(), ButtonTone::Ghost, IconId::None, 28.0f, 0.0f, true)) {
-      actions.back_requested = true;
+    // Header Row (suppress duplicate back button when TodayRunnerBar already shows <- Today)
+    if (!in_today_session) {
+      const std::string back_lbl = std::format("\xE2\x86\x90 {}##u0_back", breadcrumb_origin_);
+      if (pill_button(back_lbl.c_str(), ButtonTone::Ghost, IconId::None, 28.0f, 0.0f, true)) {
+        actions.back_requested = true;
+      }
+      ImGui::SameLine(0.0f, 8.0f * scale);
     }
-    ImGui::SameLine(0.0f, 8.0f * scale);
     status_pill("Unit 0", StatusTone::Accent, IconId::Sparkles, true);
     ImGui::SameLine(0.0f, 8.0f * scale);
     {
@@ -219,7 +221,7 @@ FoundationsViewActions FoundationsView::draw(ImFont* smufl_font, ImFont* ui_font
         actions.lesson_completed_and_continue = true;
       }
       const int cur_ord = static_cast<int>(engine_.lesson_id());
-      if (cur_ord < 5) {
+      if (!in_today_session && cur_ord < 5) {
         ImGui::SameLine(0.0f, 8.0f * scale);
         if (pill_button("Next Unit 0 Lesson \xE2\x86\x92##u0_next", ButtonTone::SoftAccent,
                         IconId::ChevronRight, 34.0f, 0.0f, true)) {
@@ -242,6 +244,8 @@ FoundationsViewActions FoundationsView::draw(ImFont* smufl_font, ImFont* ui_font
                     engine_.last_feedback_positive() ? StatusTone::Success : StatusTone::Warning,
                     IconId::None, true);
       }
+      const float card_right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
+      bool drew_action_row_btn = false;
       if (engine_.lesson_id() == core::FoundationLessonId::ChordsAndPedal &&
           !engine_.touch_metrics().pedal_skipped) {
         ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
@@ -249,9 +253,16 @@ FoundationsViewActions FoundationsView::draw(ImFont* smufl_font, ImFont* ui_font
                         ButtonTone::Secondary, IconId::None, 28.0f, 0.0f, true)) {
           engine_.skip_pedal_requirement();
         }
+        drew_action_row_btn = true;
       }
       if (!st.expected_midi.empty()) {
-        ImGui::SameLine(0.0f, 8.0f * scale);
+        const float hear_w = 132.0f * scale;
+        if (drew_action_row_btn &&
+            ImGui::GetItemRectMax().x + 8.0f * scale + hear_w <= card_right) {
+          ImGui::SameLine(0.0f, 8.0f * scale);
+        } else {
+          ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
+        }
         if (pill_button("Hear Target##u0_hear", ButtonTone::SoftAccent, IconId::Headphones, 28.0f,
                         0.0f, true)) {
           for (const auto m : st.expected_midi) {

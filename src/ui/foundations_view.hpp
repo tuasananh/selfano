@@ -45,7 +45,8 @@ public:
   [[nodiscard]] core::FoundationsEngine& mutable_engine() noexcept { return engine_; }
 
   [[nodiscard]] FoundationsViewActions draw(ImFont* smufl_font, ImFont* ui_font,
-                                            const std::array<bool, 128>& held_notes, double now_ms);
+                                            const std::array<bool, 128>& held_notes, double now_ms,
+                                            bool in_today_session = false);
 
 private:
   void draw_step_staff(ImFont* smufl_font, ImFont* ui_font) const;

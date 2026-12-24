@@ -231,12 +231,12 @@ ShellChromeActions draw_focus_mode_strip(bool show_piano_dock, midi::MidiEngine&
                                          midi::AudioSynth& audio_synth,
                                          midi::PolyphonicChordGrouper& chord_grouper,
                                          MidiDeviceBarState& midi_bar_state, int qwerty_base_octave,
-                                         double now_ms) {
+                                         double now_ms, bool in_lesson_stage) {
   ShellChromeActions actions{};
   const float scale = ImGui::GetStyle().FontScaleDpi;
 
   if (icon_button("##ws_expand_sb", IconId::SidebarToggle, "Show Sidebar", false, 30.0f,
-                  ButtonTone::Secondary, "G#7")) {
+                  ButtonTone::Secondary, in_lesson_stage ? "" : "G#7")) {
     actions.expand_sidebar = true;
   }
   ImGui::SameLine(0.0f, 8.0f * scale);
@@ -294,8 +294,8 @@ void draw_drop_overlay() {
   ImFont* sf = font_for_style(TypeStyle::Subheadline);
   const float t_px = draw_font_size(type_base_size(TypeStyle::Title2));
   const float s_px = draw_font_size(type_base_size(TypeStyle::Subheadline));
-  const char* title = "Drop .mxl or .musicxml to add to My Pieces";
-  const char* sub = "Automatically slices phrases and opens straight to melody";
+  const char* title = "Drop .mxl, .musicxml, or .mid to add to My Pieces";
+  const char* sub = "Automatically splits hands, slices phrases, and detects chords";
   if (tf != nullptr) {
     const ImVec2 tsz = tf->CalcTextSizeA(t_px, FLT_MAX, 0.0f, title);
     fdl->AddText(
@@ -317,25 +317,36 @@ ShellChromeActions draw_skill_lab_bar(ShellSection active_section,
                                       std::size_t due_srs_count) {
   ShellChromeActions actions{};
   const float scale = ImGui::GetStyle().FontScaleDpi;
+
+  if (pill_button("\xE2\x86\x90 Studio##sl_back_studio", ButtonTone::Ghost, IconId::None, 30.0f,
+                  0.0f, true)) {
+    actions.switch_section = ShellSection::Studio;
+  }
+  ImGui::SameLine(0.0f, 8.0f * scale);
+
   int idx = 0;
-  if (active_section == ShellSection::CompanionTool) {
-    idx = 4;
+  if (active_section == ShellSection::RhythmTap) {
+    idx = 1;
+  } else if (active_section == ShellSection::HarmonyLab) {
+    idx = 2;
+  } else if (active_section == ShellSection::CompanionTool) {
+    idx = 6;
   } else {
     switch (active_free_stage) {
     case core::AutopilotStage::Stage1WarmUp:
       idx = 0;
       break;
     case core::AutopilotStage::Stage2BEtudes:
-      idx = 1;
-      break;
-    case core::AutopilotStage::Stage2AFlashcards:
-      idx = 2;
-      break;
-    case core::AutopilotStage::Stage4BEarTrainer:
       idx = 3;
       break;
-    case core::AutopilotStage::Stage4ASrs:
+    case core::AutopilotStage::Stage2AFlashcards:
+      idx = 4;
+      break;
+    case core::AutopilotStage::Stage4BEarTrainer:
       idx = 5;
+      break;
+    case core::AutopilotStage::Stage4ASrs:
+      idx = 7;
       break;
     case core::AutopilotStage::Stage3Lessons:
       idx = 0;
@@ -345,28 +356,34 @@ ShellChromeActions draw_skill_lab_bar(ShellSection active_section,
 
   const std::string review_lbl =
       due_srs_count > 0U ? std::format("Review ({})", due_srs_count) : std::string("Review");
-  const std::array<std::string_view, 6> kTabs{
-      "Warm-Up", "Sight-Reading", "Flashcards", "Ear", "Companion", review_lbl,
+  const std::array<std::string_view, 8> kTabs{
+      "Warm-Up", "Rhythm", "Harmony", "Sight-Read", "Flashcards", "Ear", "Companion", review_lbl,
   };
-  const float seg_w = std::min(620.0f, ImGui::GetContentRegionAvail().x / scale);
+  const float seg_w = std::min(760.0f, std::max(280.0f, ImGui::GetContentRegionAvail().x / scale));
   if (segmented_control("##skill_lab_seg", &idx, kTabs, seg_w, 30.0f)) {
     switch (idx) {
     case 0:
       actions.switch_free_stage = core::AutopilotStage::Stage1WarmUp;
       break;
     case 1:
-      actions.switch_free_stage = core::AutopilotStage::Stage2BEtudes;
+      actions.switch_section = ShellSection::RhythmTap;
       break;
     case 2:
-      actions.switch_free_stage = core::AutopilotStage::Stage2AFlashcards;
+      actions.switch_section = ShellSection::HarmonyLab;
       break;
     case 3:
-      actions.switch_free_stage = core::AutopilotStage::Stage4BEarTrainer;
+      actions.switch_free_stage = core::AutopilotStage::Stage2BEtudes;
       break;
     case 4:
-      actions.switch_section = ShellSection::CompanionTool;
+      actions.switch_free_stage = core::AutopilotStage::Stage2AFlashcards;
       break;
     case 5:
+      actions.switch_free_stage = core::AutopilotStage::Stage4BEarTrainer;
+      break;
+    case 6:
+      actions.switch_section = ShellSection::CompanionTool;
+      break;
+    case 7:
       actions.switch_free_stage = core::AutopilotStage::Stage4ASrs;
       break;
     default:

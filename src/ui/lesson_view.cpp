@@ -110,6 +110,8 @@ void LessonView::load_lesson(const core::LessonScore& score, const core::LessonP
   const auto step = core::suggest_next_practice_step(score, progress);
   just_mastered_banner_ = false;
   show_post_run_coach_ = false;
+  pending_mastery_self_check_ = false;
+  comfort_check_choice_ = 0;
   coach_focus_bar_.reset();
   last_loop_accuracy_.reset();
   trouble_spot_saved_for_run_ = false;
@@ -130,6 +132,8 @@ void LessonView::load_seam_practice(const core::LessonScore& seam_score,
                                     std::string next_lesson_id) {
   just_mastered_banner_ = false;
   show_post_run_coach_ = false;
+  pending_mastery_self_check_ = false;
+  comfort_check_choice_ = 0;
   coach_focus_bar_.reset();
   last_loop_accuracy_.reset();
   trouble_spot_saved_for_run_ = false;
@@ -152,6 +156,8 @@ void LessonView::launch_trouble_spot_drill(const core::LessonScore& score,
                                            const core::TroubleSpotCard& card) {
   just_mastered_banner_ = false;
   show_post_run_coach_ = false;
+  pending_mastery_self_check_ = false;
+  comfort_check_choice_ = 0;
   coach_focus_bar_.reset();
   last_loop_accuracy_.reset();
   trouble_spot_saved_for_run_ = false;
@@ -182,6 +188,8 @@ void LessonView::launch_memory_recall(const core::LessonScore& score,
                                       core::MemoryFadeLevel level, std::string linked_srs_card_id) {
   just_mastered_banner_ = false;
   show_post_run_coach_ = false;
+  pending_mastery_self_check_ = false;
+  comfort_check_choice_ = 0;
   coach_focus_bar_.reset();
   last_loop_accuracy_.reset();
   trouble_spot_saved_for_run_ = false;
@@ -1041,26 +1049,33 @@ void LessonView::draw_guided_header(core::UserProfile& profile, LessonViewAction
   const auto& meta = engine_.score().meta;
   const float scale = ImGui::GetStyle().FontScaleDpi;
   const float row_end_x = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
+  const bool in_brief = (active_tab_ == LessonViewTab::Learn);
 
-  const std::string origin =
-      !breadcrumb_origin_.empty() ? breadcrumb_origin_ : (meta.is_imported ? "Studio" : "Course");
-  const std::string back_lbl = std::format("\xE2\x86\x90 {}##lv_guided_back", origin);
-  if (pill_button(back_lbl.c_str(), ButtonTone::Ghost, IconId::None, 28.0f, 0.0f, true)) {
-    actions.request_back_navigation = true;
-    actions.stop_all_playback = true;
+  if (!suppress_back_button_) {
+    const std::string origin =
+        !breadcrumb_origin_.empty() ? breadcrumb_origin_ : (meta.is_imported ? "Studio" : "Course");
+    const std::string back_lbl = std::format("\xE2\x86\x90 {}##lv_guided_back", origin);
+    if (pill_button(back_lbl.c_str(), ButtonTone::Ghost, IconId::None, 28.0f, 0.0f, true)) {
+      actions.request_back_navigation = true;
+      actions.stop_all_playback = true;
+    }
+    ImGui::SameLine(0.0f, 6.0f * scale);
   }
 
   const float tools_w = 132.0f * scale;
+  const float brief_btn_w = (!meta.is_imported && in_brief) ? 124.0f * scale : 0.0f;
+  const float right_w = tools_w + (brief_btn_w > 0.0f ? (brief_btn_w + 8.0f * scale) : 0.0f);
   const std::string title_str = meta.title.empty() ? "Practice" : meta.title;
-  const std::string passage = passage_label();
-  const std::string crumb = std::format("\xC2\xB7  {}  \xC2\xB7  {}", title_str, passage);
+  const std::string passage = in_brief ? std::string("Study Brief") : passage_label();
+  const std::string crumb = suppress_back_button_
+                                ? std::format("{}  \xC2\xB7  {}", title_str, passage)
+                                : std::format("\xC2\xB7  {}  \xC2\xB7  {}", title_str, passage);
 
-  ImGui::SameLine(0.0f, 6.0f * scale);
   {
     ScopedFont hf(TypeStyle::Headline);
     ImGui::AlignTextToFramePadding();
     const float max_crumb_w = std::max(100.0f * scale, row_end_x - ImGui::GetCursorScreenPos().x -
-                                                           tools_w - 16.0f * scale);
+                                                           right_w - 16.0f * scale);
     std::string disp = crumb;
     if (ImGui::CalcTextSize(disp.c_str()).x > max_crumb_w && disp.size() > 16U) {
       while (disp.size() > 12U &&
@@ -1076,8 +1091,15 @@ void LessonView::draw_guided_header(core::UserProfile& profile, LessonViewAction
   }
 
   const float cur_right = ImGui::GetItemRectMax().x;
-  if (cur_right + 10.0f * scale + tools_w <= row_end_x) {
-    ImGui::SameLine(0.0f, std::max(8.0f * scale, row_end_x - cur_right - tools_w));
+  if (cur_right + 10.0f * scale + right_w <= row_end_x) {
+    ImGui::SameLine(0.0f, std::max(8.0f * scale, row_end_x - cur_right - right_w));
+  }
+  if (!meta.is_imported && in_brief) {
+    if (pill_button("Back to Score##lv_guided_score", ButtonTone::Primary, IconId::Play, 28.0f,
+                    brief_btn_w / scale, true)) {
+      start_practicing(profile, actions);
+    }
+    ImGui::SameLine(0.0f, 8.0f * scale);
   }
   if (pill_button("Studio Tools##lv_open_tools", ButtonTone::Secondary, IconId::Sliders, 28.0f,
                   tools_w / scale, true)) {
@@ -1933,7 +1955,7 @@ void LessonView::draw_result(const core::LessonLibrary& library,
       trouble_spot_saved_for_run_ = true;
       actions.profile_dirty = true;
       actions.hud_toast =
-          std::format("Saved {} to Focus Spots",
+          std::format("Saved {} to Today's Focus Queue",
                       format_bar_range(spot->start_bar_number, spot->end_bar_number));
     }
     ImGui::EndDisabled();
@@ -2865,7 +2887,7 @@ LessonViewActions LessonView::draw(ImFont* smufl_font, ImFont* ui_font,
   if (open_settings) {
     studio_tools_open_ = true;
   }
-  const bool guided_chrome = (active_tab_ == LessonViewTab::Practice) && !studio_tools_open_;
+  const bool guided_chrome = !studio_tools_open_;
   if (guided_chrome) {
     draw_guided_header(profile, actions);
   } else {

@@ -39,6 +39,9 @@ private:
   std::string midi_source_filename_{};
   int midi_split_point_{60}; // G3 (55) .. G4 (67)
   int midi_quantize_idx_{2}; // 0=1/8, 1=1/16, 2=1/16+Triplets
+  bool midi_preserve_two_track_{true};
+  bool user_edited_bpm_{false};
+  bool user_edited_chords_{false};
   core::LessonScore draft_{};
   std::vector<std::string> warnings_{};
   std::string error_{};

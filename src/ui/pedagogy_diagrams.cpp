@@ -166,6 +166,8 @@ void draw_posture_and_keyboard_diagram(float width, const std::array<bool, 128>&
     const ImVec2 a0 = p0;
     const ImVec2 a1(p0.x + w_left, p0.y + h);
     draw_panel_box(dl, a0, a1, r);
+    dl->PushClipRect(ImVec2(a0.x + 4.0f * scale, a0.y + 2.0f * scale),
+                     ImVec2(a1.x - 4.0f * scale, a1.y - 2.0f * scale), true);
     draw_centered_text(dl, cap_f, cap_px, ImVec2((a0.x + a1.x) * 0.5f, a0.y + 14.0f * scale),
                        to_u32(c.text_secondary), "BENCH & POSTURE");
 
@@ -211,8 +213,11 @@ void draw_posture_and_keyboard_diagram(float width, const std::array<bool, 128>&
     dl->AddLine(knee, foot, ink, 2.8f * scale);
     dl->AddLine(foot, ImVec2(foot.x + 10.0f * scale, floor_y - 2.0f * scale), ink, 2.8f * scale);
 
+    const char* posture_lbl =
+        (w_left < 200.0f * scale) ? "Level forearms" : "Front half · Level forearms";
     draw_centered_text(dl, cap_f, cap_px, ImVec2((a0.x + a1.x) * 0.5f, a1.y - 11.0f * scale),
-                       to_u32(c.accent), "Front half · Level forearms");
+                       to_u32(c.accent), posture_lbl);
+    dl->PopClipRect();
   }
 
   // Panel 2: Curved hand arch ("Holding a Ball") vs collapsed wrist
@@ -220,6 +225,8 @@ void draw_posture_and_keyboard_diagram(float width, const std::array<bool, 128>&
     const ImVec2 b0(p0.x + w_left + gap, p0.y);
     const ImVec2 b1(b0.x + w_mid, p0.y + h);
     draw_panel_box(dl, b0, b1, r);
+    dl->PushClipRect(ImVec2(b0.x + 4.0f * scale, b0.y + 2.0f * scale),
+                     ImVec2(b1.x - 4.0f * scale, b1.y - 2.0f * scale), true);
     draw_centered_text(dl, cap_f, cap_px, ImVec2((b0.x + b1.x) * 0.5f, b0.y + 14.0f * scale),
                        to_u32(c.text_secondary), "CURVED HAND ARCH");
 
@@ -233,8 +240,10 @@ void draw_posture_and_keyboard_diagram(float width, const std::array<bool, 128>&
     dl->AddBezierCubic(g0, g1, g2, g3, to_u32(c.success), 3.0f * scale, 20);
     dl->AddCircle(ImVec2(b0.x + w_mid * 0.54f, mid_y - 4.0f * scale), 12.0f * scale,
                   with_alpha(c.success, 0.35f), 20, 1.5f * scale);
+    const char* dome_lbl =
+        (w_mid < 200.0f * scale) ? "Natural dome" : "Natural dome (holding a ball)";
     draw_centered_text(dl, cap_f, cap_px, ImVec2((b0.x + b1.x) * 0.5f, mid_y + 14.0f * scale),
-                       to_u32(c.success_text), "Natural dome (holding a ball)");
+                       to_u32(c.success_text), dome_lbl);
 
     // Bad collapsed wrist (bottom)
     const float bad_y = b1.y - 34.0f * scale;
@@ -245,6 +254,7 @@ void draw_posture_and_keyboard_diagram(float width, const std::array<bool, 128>&
     dl->AddBezierCubic(x0, x1, x2, x3, to_u32(c.danger), 2.5f * scale, 16);
     draw_centered_text(dl, cap_f, cap_px, ImVec2((b0.x + b1.x) * 0.5f, b1.y - 11.0f * scale),
                        to_u32(c.danger_text), "Avoid collapsed wrist");
+    dl->PopClipRect();
   }
 
   // Panel 3: 2-Octave Keyboard Map with 2/3 black key groups & mirrored fingers
@@ -252,13 +262,18 @@ void draw_posture_and_keyboard_diagram(float width, const std::array<bool, 128>&
     const ImVec2 c0(p0.x + w_left + w_mid + gap * 2.0f, p0.y);
     const ImVec2 c1(p0.x + width, p0.y + h);
     draw_panel_box(dl, c0, c1, r);
-    draw_centered_text(dl, cap_f, cap_px, ImVec2((c0.x + c1.x) * 0.5f, c0.y + 14.0f * scale),
-                       to_u32(c.text_secondary), "BLACK-KEY GROUPS & FINGERS (C3 - B4)");
+    dl->PushClipRect(ImVec2(c0.x + 4.0f * scale, c0.y + 2.0f * scale),
+                     ImVec2(c1.x - 4.0f * scale, c1.y - 2.0f * scale), true);
+    const char* kb_title = (w_right < 320.0f * scale) ? "BLACK-KEY GROUPS (C3 - B4)"
+                                                      : "BLACK-KEY GROUPS & FINGERS (C3 - B4)";
+    draw_centered_text(dl, cap_f, cap_px, ImVec2((c0.x + c1.x) * 0.5f, c0.y + 13.0f * scale),
+                       to_u32(c.text_secondary), kb_title);
 
     const float pad = 14.0f * scale;
-    const ImVec2 kb_p0(c0.x + pad, c0.y + 52.0f * scale);
-    draw_mini_keyboard(dl, kb_p0, w_right - pad * 2.0f, h - 66.0f * scale, 3, 2, &held_notes, 60,
+    const ImVec2 kb_p0(c0.x + pad, c0.y + 58.0f * scale);
+    draw_mini_keyboard(dl, kb_p0, w_right - pad * 2.0f, h - 70.0f * scale, 3, 2, &held_notes, 60,
                        true, true, scale);
+    dl->PopClipRect();
   }
 }
 
@@ -304,16 +319,19 @@ void draw_landmarks_bridge_diagram(float width, core::MidiPitch highlight_midi) 
         {7, "Middle C4", "Floating Ledger", c.accent},
         {11, "Treble G4", "Line 2 (Treble)", c.success},
     }};
+    const float half_badge_w = std::min(56.0f * scale, std::max(34.0f * scale, kw * 1.80f));
     for (const auto& t : tags) {
       const float cx = a0.x + pad + (static_cast<float>(t.white_idx) + 0.5f) * kw;
       const float by = a0.y + 34.0f * scale;
-      const ImVec2 b0(cx - 56.0f * scale, by);
-      const ImVec2 b1(cx + 56.0f * scale, by + 34.0f * scale);
+      const ImVec2 b0(cx - half_badge_w, by);
+      const ImVec2 b1(cx + half_badge_w, by + 34.0f * scale);
       dl->AddRectFilled(b0, b1, with_alpha(t.col, 0.16f), 8.0f * scale);
       dl->AddRect(b0, b1, to_u32(t.col), 8.0f * scale, 0, 1.4f * scale);
+      dl->PushClipRect(b0, b1, true);
       draw_centered_text(dl, cap_f, cap_px, ImVec2(cx, by + 11.0f * scale), to_u32(t.col), t.name);
       draw_centered_text(dl, cap_f, draw_font_size(9.5f), ImVec2(cx, by + 24.0f * scale),
                          to_u32(c.text_secondary), t.where);
+      dl->PopClipRect();
       // Connecting bridge arrow down to exact key
       dl->AddLine(ImVec2(cx, b1.y), ImVec2(cx, kb_y - 2.0f * scale), to_u32(t.col), 1.8f * scale);
       dl->AddCircleFilled(ImVec2(cx, kb_y + 10.0f * scale), 4.0f * scale, to_u32(t.col), 12);
@@ -429,7 +447,7 @@ void draw_beat_blocks_diagram(float width, std::size_t active_step_idx, double p
 void draw_accidentals_spotlight_diagram(float width, core::MidiPitch highlight_midi) {
   const auto& c = colors();
   const float scale = ImGui::GetStyle().FontScaleDpi;
-  const float h = 154.0f * scale;
+  const float h = 158.0f * scale;
   const ImVec2 p0 = ImGui::GetCursorScreenPos();
   ImGui::Dummy(ImVec2(width, h));
   ImDrawList* dl = ImGui::GetWindowDrawList();
@@ -442,11 +460,21 @@ void draw_accidentals_spotlight_diagram(float width, core::MidiPitch highlight_m
       to_u32(c.text_secondary),
       "SHARP (# = +1 KEY RIGHT)  \xC2\xB7  FLAT (b = -1 KEY LEFT)  \xC2\xB7  G MAJOR = F#");
 
-  const float pad = 26.0f * scale;
-  const float kb_w = std::min(520.0f * scale, width - pad * 2.0f);
-  const float kb_x = p0.x + (width - kb_w) * 0.5f;
-  const float kb_y = p0.y + 52.0f * scale;
-  draw_mini_keyboard(dl, ImVec2(kb_x, kb_y), kb_w, h - 68.0f * scale, 4, 1, nullptr, highlight_midi,
+  const float pad = 20.0f * scale;
+  const bool show_staff_card = (width >= 560.0f * scale);
+  const float staff_box_w = show_staff_card ? 156.0f * scale : 0.0f;
+  const float inner_gap = show_staff_card ? 14.0f * scale : 0.0f;
+  const float kb_w = std::min(480.0f * scale, width - pad * 2.0f - staff_box_w - inner_gap);
+  const float total_w = kb_w + inner_gap + staff_box_w;
+  const float kb_x = p0.x + (width - total_w) * 0.5f;
+  const float kb_y = p0.y + 56.0f * scale;
+  const float kb_h = h - 72.0f * scale;
+
+  // Glow F#4 (66) and Bb4 (70) black keys simultaneously as visual reference alongside highlight.
+  std::array<bool, 128> spotlight_keys{};
+  spotlight_keys[66] = true; // F#4
+  spotlight_keys[70] = true; // Bb4
+  draw_mini_keyboard(dl, ImVec2(kb_x, kb_y), kb_w, kb_h, 4, 1, &spotlight_keys, highlight_midi,
                      false, false, scale);
 
   const float kw = kb_w / 7.0f;
@@ -465,6 +493,32 @@ void draw_accidentals_spotlight_diagram(float width, core::MidiPitch highlight_m
               to_u32(c.warning), 2.2f * scale);
   draw_centered_text(dl, cap_f, cap_px, ImVec2((b_cx + bb_cx) * 0.5f, kb_y - 26.0f * scale),
                      to_u32(c.warning_text), "B -> Bb (-1)");
+
+  // Mini G-Major key signature staff showing persistent F# on top line
+  if (show_staff_card) {
+    const ImVec2 s0(kb_x + kb_w + inner_gap, p0.y + 34.0f * scale);
+    const ImVec2 s1(s0.x + staff_box_w, p0.y + h - 14.0f * scale);
+    dl->AddRectFilled(s0, s1, to_u32(c.control_bg), 8.0f * scale);
+    dl->AddRect(s0, s1, to_u32(c.hairline), 8.0f * scale, 0, 1.0f);
+    draw_centered_text(dl, cap_f, draw_font_size(10.0f),
+                       ImVec2((s0.x + s1.x) * 0.5f, s0.y + 12.0f * scale), to_u32(c.accent),
+                       "G MAJOR KEY SIG");
+    const float sx0 = s0.x + 16.0f * scale;
+    const float sx1 = s1.x - 16.0f * scale;
+    const float sp = 10.0f * scale;
+    const float sy0 = s0.y + 30.0f * scale;
+    for (int l = 0; l < 5; ++l) {
+      const float y = sy0 + static_cast<float>(l) * sp;
+      dl->AddLine(ImVec2(sx0, y), ImVec2(sx1, y), to_u32(c.hairline_strong), 1.2f);
+    }
+    // Glowing sharp badge on top line (F5)
+    const ImVec2 f_pos(sx0 + (sx1 - sx0) * 0.45f, sy0);
+    dl->AddCircleFilled(f_pos, 10.0f * scale, with_alpha(c.accent, 0.22f), 16);
+    draw_centered_text(dl, cap_f, draw_font_size(13.0f), f_pos, to_u32(c.accent), "#");
+    draw_centered_text(dl, cap_f, draw_font_size(10.0f),
+                       ImVec2((s0.x + s1.x) * 0.5f, s1.y - 12.0f * scale), to_u32(c.text_secondary),
+                       "Every F -> F#");
+  }
 }
 
 void draw_touch_and_dynamics_diagram(float width, const core::FoundationsEngine& engine) {
@@ -493,8 +547,18 @@ void draw_touch_and_dynamics_diagram(float width, const core::FoundationsEngine&
 
     const float pad = 16.0f * scale;
     const float lane_w = w_left - pad * 2.0f;
-    // Reference legend row
-    const float ref_y = a0.y + 34.0f * scale;
+    // Reference legend row (measure text width so Staccato never collides with Legato)
+    const float ref_y = a0.y + 32.0f * scale;
+    const char* leg_txt = "Legato (connected, pedal off)";
+    const char* stac_txt = "Staccato (crisp)";
+    const float leg_txt_w =
+        cap_f != nullptr ? cap_f->CalcTextSizeA(cap_px, FLT_MAX, 0.0f, leg_txt).x : 165.0f * scale;
+    const float stac_txt_w =
+        cap_f != nullptr ? cap_f->CalcTextSizeA(cap_px, FLT_MAX, 0.0f, stac_txt).x : 90.0f * scale;
+    const float leg_end_x = a0.x + pad + 94.0f * scale + leg_txt_w;
+    const float stac_total_w = 28.0f * scale + stac_txt_w;
+    const bool stac_inline = (leg_end_x + 18.0f * scale + stac_total_w <= a1.x - pad);
+
     dl->AddRectFilled(ImVec2(a0.x + pad, ref_y),
                       ImVec2(a0.x + pad + 42.0f * scale, ref_y + 12.0f * scale), to_u32(c.success),
                       4.0f * scale);
@@ -502,18 +566,18 @@ void draw_touch_and_dynamics_diagram(float width, const core::FoundationsEngine&
                       ImVec2(a0.x + pad + 86.0f * scale, ref_y + 12.0f * scale), to_u32(c.success),
                       4.0f * scale);
     dl->AddText(cap_f, cap_px, ImVec2(a0.x + pad + 94.0f * scale, ref_y), to_u32(c.success_text),
-                "Legato (connected, pedal off)");
+                leg_txt);
 
-    const float st_x0 = a0.x + w_left * 0.58f;
-    dl->AddCircleFilled(ImVec2(st_x0, ref_y + 6.0f * scale), 5.0f * scale, to_u32(c.accent), 12);
-    dl->AddCircleFilled(ImVec2(st_x0 + 18.0f * scale, ref_y + 6.0f * scale), 5.0f * scale,
+    const float st_x0 = stac_inline ? (leg_end_x + 18.0f * scale) : (a0.x + pad + 5.0f * scale);
+    const float st_y = stac_inline ? ref_y : (ref_y + 18.0f * scale);
+    dl->AddCircleFilled(ImVec2(st_x0, st_y + 6.0f * scale), 5.0f * scale, to_u32(c.accent), 12);
+    dl->AddCircleFilled(ImVec2(st_x0 + 18.0f * scale, st_y + 6.0f * scale), 5.0f * scale,
                         to_u32(c.accent), 12);
-    dl->AddText(cap_f, cap_px, ImVec2(st_x0 + 28.0f * scale, ref_y), to_u32(c.accent),
-                "Staccato (crisp)");
+    dl->AddText(cap_f, cap_px, ImVec2(st_x0 + 28.0f * scale, st_y), to_u32(c.accent), stac_txt);
 
     // Live note stream lane
-    const float lane_y0 = a0.y + 60.0f * scale;
-    const float lane_y1 = a1.y - 24.0f * scale;
+    const float lane_y0 = stac_inline ? (a0.y + 56.0f * scale) : (a0.y + 72.0f * scale);
+    const float lane_y1 = a1.y - 22.0f * scale;
     dl->AddRectFilled(ImVec2(a0.x + pad, lane_y0), ImVec2(a0.x + pad + lane_w, lane_y1),
                       to_u32(c.control_bg), 6.0f * scale);
 
@@ -521,7 +585,7 @@ void draw_touch_and_dynamics_diagram(float width, const core::FoundationsEngine&
     if (notes.empty()) {
       draw_centered_text(
           dl, cap_f, cap_px, ImVec2(a0.x + w_left * 0.5f, (lane_y0 + lane_y1) * 0.5f),
-          to_u32(c.text_tertiary), "Play C4 - D4 - E4 - F4 smoothly to see your touch ribbon");
+          to_u32(c.text_secondary), "Play C4 - D4 - E4 - F4 smoothly to see your touch ribbon");
     } else {
       const double t_end =
           notes.back().release_ms > 0.0 ? notes.back().release_ms : (notes.back().onset_ms + 300.0);

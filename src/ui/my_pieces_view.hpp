@@ -14,6 +14,7 @@ namespace selfano::ui {
 struct MyPiecesActions {
   bool request_import_dialog{false};
   std::optional<std::string> open_lesson_id{};
+  std::optional<std::string> record_lesson_id{};
   std::optional<core::LessonScore> edit_lesson{};
   std::optional<std::string> delete_lesson_id{};
   std::optional<std::string> open_bridge_lesson_id{};

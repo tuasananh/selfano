@@ -390,10 +390,13 @@ OnboardingViewActions OnboardingView::draw(ImFont* smufl_font, ImFont* ui_font,
       }
       if (pill_button("Skip Check-In##ob_skip_all", ButtonTone::Ghost, IconId::None, 24.0f,
                       skip_all_w / scale, true)) {
+        last_feedback_.clear();
         engine_.skip_whole_checkin();
       }
 
       ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
+      const float vp_h = ImGui::GetMainViewport()->WorkSize.y;
+      const float ob_piano_h = (vp_h < 720.0f * scale) ? 74.0f * scale : 92.0f * scale;
 
       if (stage == core::CheckInStage::ReadingSpeed) {
         {
@@ -406,17 +409,18 @@ OnboardingViewActions OnboardingView::draw(ImFont* smufl_font, ImFont* ui_font,
           ImGui::TextColored(c.text_secondary,
                              "Play the shown note, interval, or triad on your keyboard. No rush.");
         }
-        ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
+        ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
         draw_reading_staff(smufl_font, ui_font);
-        ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
+        ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
 
         VirtualPianoHighlights hi{};
         hi.held = held_notes;
-        piano_.draw("##ob_read_piano", piano_mode, hi, now_ms, out_virtual_events, 92.0f * scale);
+        piano_.draw("##ob_read_piano", piano_mode, hi, now_ms, out_virtual_events, ob_piano_h);
 
-        ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
+        ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
         if (pill_button("Not sure \xE2\x80\x94 skip this note##ob_skip_r", ButtonTone::Secondary,
                         IconId::ChevronRight, 30.0f, 0.0f, true)) {
+          last_feedback_.clear();
           engine_.skip_reading_prompt(now_ms);
         }
       } else if (stage == core::CheckInStage::PlayingFeel) {
@@ -432,9 +436,9 @@ OnboardingViewActions OnboardingView::draw(ImFont* smufl_font, ImFont* ui_font,
                              "Wait mode — take your time. If this feels tricky, click 'Feels hard' "
                              "anytime.");
         }
-        ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
+        ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
         draw_snippet_staff(smufl_font, ui_font);
-        ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
+        ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
 
         VirtualPianoHighlights hi{};
         hi.held = held_notes;
@@ -446,11 +450,12 @@ OnboardingViewActions OnboardingView::draw(ImFont* smufl_font, ImFont* ui_font,
             }
           }
         }
-        piano_.draw("##ob_snip_piano", piano_mode, hi, now_ms, out_virtual_events, 92.0f * scale);
+        piano_.draw("##ob_snip_piano", piano_mode, hi, now_ms, out_virtual_events, ob_piano_h);
 
-        ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
+        ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
         if (pill_button("Feels challenging \xE2\x80\x94 place me comfortably##ob_hard",
                         ButtonTone::Secondary, IconId::None, 30.0f, 0.0f, true)) {
+          last_feedback_.clear();
           engine_.mark_snippet_feels_hard();
         }
       } else if (stage == core::CheckInStage::BasicChords) {
@@ -464,7 +469,7 @@ OnboardingViewActions OnboardingView::draw(ImFont* smufl_font, ImFont* ui_font,
           ScopedFont sf(TypeStyle::Subheadline);
           ImGui::TextColored(c.text_secondary, "Play this chord in any octave or inversion.");
         }
-        ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
+        ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
         begin_card("##ob_chord_box", ImVec2(0.0f, 0.0f), 18.0f, 14.0f, true, false);
         {
           ScopedFont hn(TypeStyle::HeroNumber);
@@ -475,15 +480,16 @@ OnboardingViewActions OnboardingView::draw(ImFont* smufl_font, ImFont* ui_font,
           ImGui::TextColored(c.text_secondary, "%s", cp.hint.c_str());
         }
         end_card();
-        ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
+        ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
 
         VirtualPianoHighlights hi{};
         hi.held = held_notes;
-        piano_.draw("##ob_chord_piano", piano_mode, hi, now_ms, out_virtual_events, 92.0f * scale);
+        piano_.draw("##ob_chord_piano", piano_mode, hi, now_ms, out_virtual_events, ob_piano_h);
 
-        ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
+        ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
         if (pill_button("Skip this chord##ob_skip_c", ButtonTone::Secondary, IconId::ChevronRight,
                         30.0f, 0.0f, true)) {
+          last_feedback_.clear();
           engine_.skip_chord_prompt();
         }
       } else {

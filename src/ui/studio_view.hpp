@@ -41,6 +41,10 @@ public:
 
 private:
   StudioSubTab sub_tab_{StudioSubTab::MyPieces};
+  float tool_min_h_{0.0f};
+  int tool_cache_cols_{0};
+  int tool_cache_w_{0};
+  int tool_cache_scale_{0};
 };
 
 } // namespace selfano::ui

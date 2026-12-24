@@ -30,11 +30,11 @@ namespace {
   case core::LessonMasteryStatus::New:
     return "New";
   case core::LessonMasteryStatus::Learning:
-    return "Learning";
+    return "In Progress";
   case core::LessonMasteryStatus::Mastered:
     return "Mastered";
   case core::LessonMasteryStatus::NeedsReview:
-    return "Needs Review";
+    return "Needs Refresh";
   }
   return "New";
 }
@@ -398,8 +398,8 @@ CurriculumModalActions CurriculumModal::draw(const core::LessonLibrary& library,
           const float guide_w = 132.0f * scale;
           const float end_x = ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x;
           ImGui::SameLine(std::max(ImGui::GetCursorPosX() + 12.0f * scale, end_x - guide_w));
-          const std::string cg_btn = std::format("Chapter Guide##cg_open_{}", tier.tier);
-          if (pill_button(cg_btn.c_str(), ButtonTone::SoftAccent, IconId::Eye, 24.0f, 124.0f,
+          const std::string cg_btn = std::format("Tier Guide##cg_open_{}", tier.tier);
+          if (pill_button(cg_btn.c_str(), ButtonTone::SoftAccent, IconId::Eye, 24.0f, 112.0f,
                           true)) {
             active_guide_tier_ = tier.tier;
           }
@@ -416,7 +416,7 @@ CurriculumModalActions CurriculumModal::draw(const core::LessonLibrary& library,
         ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
       }
     } else {
-      if (pill_button("Import Score (.musicxml / .mxl)##mb_import", ButtonTone::Primary,
+      if (pill_button("Import Score (.mxl / .musicxml / .mid)##mb_import", ButtonTone::Primary,
                       IconId::Plus, 34.0f, 0.0f, true)) {
         actions.request_import_file_dialog = true;
       }
@@ -425,16 +425,18 @@ CurriculumModalActions CurriculumModal::draw(const core::LessonLibrary& library,
         ScopedFont cf(TypeStyle::Subheadline);
         ImGui::AlignTextToFramePadding();
         ImGui::TextColored(c.text_secondary,
-                           "Or drag & drop a .musicxml / .mxl file onto the window");
+                           "Or drag & drop a .mxl, .musicxml, or .mid file onto the window");
       }
       if (!import_error.empty() && !import_modal_open) {
         ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
         begin_card("##mb_err_card", ImVec2(0.0f, 0.0f), 10.0f, 10.0f, true, false);
         {
           ScopedFont sf(TypeStyle::Subheadline);
-          ImGui::TextColored(c.danger_text, "Import Error: %s", import_error.c_str());
+          ImGui::PushStyleColor(ImGuiCol_Text, c.danger_text);
+          ImGui::TextWrapped("Import Error: %s", import_error.c_str());
+          ImGui::PopStyleColor();
         }
-        ImGui::SameLine(0.0f, 10.0f * scale);
+        ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
         if (pill_button("Dismiss##mb_err_ok", ButtonTone::Secondary, IconId::None, 24.0f)) {
           import_error.clear();
         }
@@ -447,9 +449,10 @@ CurriculumModalActions CurriculumModal::draw(const core::LessonLibrary& library,
         begin_card("##my_books_empty", ImVec2(0.0f, 0.0f), 18.0f, 12.0f, true, false);
         {
           ScopedFont bf(TypeStyle::Body);
-          ImGui::TextColored(c.text_secondary,
-                             "No custom MusicXML scores imported yet. Click Import Score above "
-                             "to add your own piano books.");
+          ImGui::PushStyleColor(ImGuiCol_Text, c.text_secondary);
+          ImGui::TextWrapped("No custom scores imported yet. Click Import Score above to add a "
+                             ".mxl, .musicxml, or .mid file.");
+          ImGui::PopStyleColor();
         }
         end_card();
       } else {

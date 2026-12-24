@@ -53,7 +53,11 @@ MyPiecesActions MyPiecesView::draw(const core::LessonLibrary& library,
         ImGui::TextUnformatted("My Pieces");
       }
       const char* import_top_label = "Import Score (.mxl / .mid)";
-      const float import_btn_w = ImGui::CalcTextSize(import_top_label).x + 48.0f * scale;
+      float import_btn_w = 210.0f * scale;
+      {
+        ScopedFont hf(TypeStyle::Headline);
+        import_btn_w = ImGui::CalcTextSize(import_top_label).x + 48.0f * scale;
+      }
       if (ImGui::GetItemRectMax().x + 12.0f * scale + import_btn_w <= col_right_screen) {
         ImGui::SameLine(0.0f, std::max(12.0f * scale, col_right_screen - ImGui::GetItemRectMax().x -
                                                           import_btn_w));
@@ -78,18 +82,28 @@ MyPiecesActions MyPiecesView::draw(const core::LessonLibrary& library,
     // Inline Drag-and-Drop Banner + Expandable Score-Finding Guide button
     begin_card("##mp_drop_hint", ImVec2(max_w, 0.0f), 14.0f, 12.0f, true, false);
     {
+      const float guide_w = 196.0f * scale;
+      const float card_right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
       status_pill("Drag & Drop", StatusTone::Accent, IconId::Plus);
       ImGui::SameLine(0.0f, 10.0f * scale);
+      const float text_start_x = ImGui::GetCursorScreenPos().x;
+      const float inline_text_w = card_right - text_start_x - guide_w - 14.0f * scale;
+      const bool guide_inline = (inline_text_w >= 260.0f * scale);
+      ImGui::BeginGroup();
       {
         ScopedFont sf(TypeStyle::Subheadline);
         ImGui::AlignTextToFramePadding();
-        ImGui::TextColored(c.text_secondary,
-                           "Drop a .mxl, .musicxml, or .mid file anywhere onto Selfano to preview "
-                           "and play it right away.");
+        ImGui::PushStyleColor(ImGuiCol_Text, c.text_secondary);
+        ImGui::PushTextWrapPos(
+            ImGui::GetCursorPosX() +
+            (guide_inline ? inline_text_w : std::max(160.0f * scale, card_right - text_start_x)));
+        ImGui::TextUnformatted("Drop a .mxl, .musicxml, or .mid file anywhere onto Selfano to "
+                               "preview and play it right away.");
+        ImGui::PopTextWrapPos();
+        ImGui::PopStyleColor();
       }
-      const float guide_w = 216.0f * scale;
-      const float card_right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
-      if (ImGui::GetItemRectMax().x + 10.0f * scale + guide_w <= card_right) {
+      ImGui::EndGroup();
+      if (guide_inline) {
         ImGui::SameLine(0.0f,
                         std::max(8.0f * scale, card_right - ImGui::GetItemRectMax().x - guide_w));
       } else {
@@ -140,9 +154,11 @@ MyPiecesActions MyPiecesView::draw(const core::LessonLibrary& library,
       begin_card("##mp_err_card", ImVec2(max_w, 0.0f), 12.0f, 10.0f, true, false);
       {
         ScopedFont sf(TypeStyle::Subheadline);
-        ImGui::TextColored(c.danger_text, "Unable to import score: %s", import_error.c_str());
+        ImGui::PushStyleColor(ImGuiCol_Text, c.danger_text);
+        ImGui::TextWrapped("Unable to import score: %s", import_error.c_str());
+        ImGui::PopStyleColor();
       }
-      ImGui::SameLine(0.0f, 10.0f * scale);
+      ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
       if (pill_button("Dismiss##mp_err_dismiss", ButtonTone::Secondary, IconId::None, 24.0f)) {
         import_error.clear();
       }
@@ -206,17 +222,25 @@ MyPiecesActions MyPiecesView::draw(const core::LessonLibrary& library,
           status_pill("Reach Piece", StatusTone::Warning);
         }
 
-        const float actions_w = 216.0f * scale;
+        const float actions_w = 314.0f * scale;
         const float card_right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
         if (ImGui::GetItemRectMax().x + 12.0f * scale + actions_w <= card_right) {
           ImGui::SameLine(
               0.0f, std::max(8.0f * scale, card_right - ImGui::GetItemRectMax().x - actions_w));
+        } else {
+          ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
         }
 
         const std::string play_id =
             std::format("{}##mp_play_{}", is_active ? "Resume" : "Play", score->meta.id);
         if (pill_button(play_id.c_str(), ButtonTone::Primary, IconId::Play, 30.0f, 94.0f, true)) {
           actions.open_lesson_id = score->meta.id;
+        }
+        ImGui::SameLine(0.0f, 6.0f * scale);
+        const std::string rec_id = std::format("Record##mp_rec_{}", score->meta.id);
+        if (pill_button(rec_id.c_str(), ButtonTone::SoftAccent, IconId::Record, 30.0f, 92.0f,
+                        true)) {
+          actions.record_lesson_id = score->meta.id;
         }
         ImGui::SameLine(0.0f, 6.0f * scale);
         const std::string edit_id = std::format("Edit##mp_edit_{}", score->meta.id);

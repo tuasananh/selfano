@@ -6,16 +6,19 @@
 #include "core/lesson_engine.hpp"
 #include "core/lesson_library.hpp"
 #include "core/profile_store.hpp"
+#include "core/technique_checkpoints.hpp"
 #include "core/theory_glossary.hpp"
 
 #include "ui/design_system.hpp"
 #include "ui/icons.hpp"
+#include "ui/technique_checkpoint_card.hpp"
 #include "ui/widgets.hpp"
 
 #include "imgui.h"
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -99,16 +102,17 @@ namespace {
 } // namespace
 
 CourseViewActions CourseView::draw(const core::LessonLibrary& library,
-                                   const core::UserProfile& profile, std::int64_t today_epoch_day) {
+                                   const core::UserProfile& profile, std::int64_t today_epoch_day,
+                                   const CourseReplayState& replay_state) {
   CourseViewActions actions{};
   const auto& c = colors();
   const float scale = ImGui::GetStyle().FontScaleDpi;
   const core::JourneySummary journey =
       core::compute_journey_summary(profile, library, today_epoch_day);
 
-  if (!initialized_expanded_) {
+  if (!last_current_tier_.has_value() || *last_current_tier_ != journey.current_course_tier) {
     expanded_tiers_.insert(journey.current_course_tier);
-    initialized_expanded_ = true;
+    last_current_tier_ = journey.current_course_tier;
   }
 
   if (ImGui::BeginChild("##course_scroll", ImVec2(0.0f, 0.0f))) {
@@ -229,14 +233,24 @@ CourseViewActions CourseView::draw(const core::LessonLibrary& library,
     }
     if (pill_button("Re-run Check-In##cv_checkin", ButtonTone::Secondary, IconId::Sliders, 32.0f,
                     checkin_w / scale, true)) {
+      last_current_tier_.reset();
       actions.rerun_checkin_requested = true;
     }
 
     ImGui::Dummy(ImVec2(0.0f, 12.0f * scale));
 
-    // 4-Pillar Journey Strip
+    // 4-Pillar Journey Strip (reset cached height whenever layout dimensions/zoom change)
     const bool two_by_two = (max_w < 780.0f * scale);
-    static float pillar_min_h = 0.0f;
+    const int pillar_cols = two_by_two ? 2 : 4;
+    const int cache_w = static_cast<int>(std::round(max_w));
+    const int cache_scale = static_cast<int>(std::round(scale * 100.0f));
+    if (pillar_cols != pillar_cache_cols_ || std::abs(cache_w - pillar_cache_w_) > 4 ||
+        cache_scale != pillar_cache_scale_) {
+      pillar_min_h_ = 0.0f;
+      pillar_cache_cols_ = pillar_cols;
+      pillar_cache_w_ = cache_w;
+      pillar_cache_scale_ = cache_scale;
+    }
     auto draw_pillar_card = [&](const char* id, const char* kicker, const std::string& value,
                                 const std::string& detail, ImVec4 val_color, float min_h,
                                 float frac = -1.0f) -> float {
@@ -311,10 +325,10 @@ CourseViewActions CourseView::draw(const core::LessonLibrary& library,
       ImGui::TableNextRow();
       ImGui::TableSetColumnIndex(0);
       max_h = std::max(max_h, draw_pillar_card("##cp_read", "READING LEVEL", p1_val, p1_det,
-                                               c.accent, pillar_min_h));
+                                               c.accent, pillar_min_h_));
       ImGui::TableSetColumnIndex(1);
       max_h = std::max(max_h, draw_pillar_card("##cp_keys", "KEYS MASTERED", p2_val, p2_det,
-                                               c.text_primary, pillar_min_h, p2_frac));
+                                               c.text_primary, pillar_min_h_, p2_frac));
       if (two_by_two) {
         ImGui::TableNextRow();
         ImGui::TableSetColumnIndex(0);
@@ -322,13 +336,13 @@ CourseViewActions CourseView::draw(const core::LessonLibrary& library,
         ImGui::TableSetColumnIndex(2);
       }
       max_h = std::max(max_h, draw_pillar_card("##cp_prog", "COURSE PROGRESS", p3_val, p3_det,
-                                               c.text_primary, pillar_min_h, p3_frac));
+                                               c.text_primary, pillar_min_h_, p3_frac));
       ImGui::TableSetColumnIndex(two_by_two ? 1 : 3);
       max_h = std::max(
           max_h, draw_pillar_card("##cp_conc", "CONCERT LIST", p4_val, p4_det,
                                   journey.concert_due_count > 0U ? c.warning_text : c.success_text,
-                                  pillar_min_h));
-      pillar_min_h = max_h;
+                                  pillar_min_h_));
+      pillar_min_h_ = max_h;
       ImGui::EndTable();
     }
     ImGui::PopStyleVar();
@@ -570,8 +584,81 @@ CourseViewActions CourseView::draw(const core::LessonLibrary& library,
         end_card();
         ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
       }
+
+      // Revisit Physical Technique Checkpoints (Phase 47 Slice 47.2)
+      const auto& all_cps = core::all_technique_checkpoints();
+      if (!all_cps.empty()) {
+        ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
+        begin_card("##cv_tech_cps", ImVec2(max_w, 0.0f), 14.0f, 12.0f, true, false);
+        section_kicker("PHYSICAL TECHNIQUE CHECKPOINTS");
+        ImGui::SameLine(0.0f, 10.0f * scale);
+        status_pill(std::format("{}/{} viewed", profile.journey.seen_technique_checkpoints.size(),
+                                all_cps.size()),
+                    StatusTone::Neutral);
+        const float tog_w = 112.0f * scale;
+        const float cp_right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
+        if (ImGui::GetItemRectMax().x + 10.0f * scale + tog_w <= cp_right) {
+          ImGui::SameLine(0.0f,
+                          std::max(8.0f * scale, cp_right - ImGui::GetItemRectMax().x - tog_w));
+        }
+        if (pill_button(checkpoints_expanded_ ? "Hide##cv_cp_tog" : "Revisit##cv_cp_tog",
+                        ButtonTone::Secondary, IconId::Eye, 26.0f, 92.0f, true)) {
+          checkpoints_expanded_ = !checkpoints_expanded_;
+        }
+        if (checkpoints_expanded_) {
+          ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
+          const float inner_w = ImGui::GetContentRegionAvail().x;
+          for (const auto& cp : all_cps) {
+            (void)draw_technique_checkpoint_card(cp, inner_w);
+            ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
+          }
+        }
+        end_card();
+      }
     } else {
       // Concert List Sub-View
+      if (replay_state.is_replaying) {
+        auto fmt_mmss = [](double ms) {
+          const int sec = std::max(0, static_cast<int>(ms / 1000.0));
+          return std::format("{}:{:02d}", sec / 60, sec % 60);
+        };
+        begin_card("##cv_replay_bar", ImVec2(max_w, 0.0f), 12.0f, 10.0f, true, true);
+        status_pill("Playing Saved Take", StatusTone::Success, IconId::Headphones, true);
+        ImGui::SameLine(0.0f, 10.0f * scale);
+        {
+          ScopedFont hf(TypeStyle::Headline);
+          ImGui::AlignTextToFramePadding();
+          ImGui::Text("%s  (%s / %s)",
+                      replay_state.lesson_title.empty() ? "Last Take"
+                                                        : replay_state.lesson_title.c_str(),
+                      fmt_mmss(replay_state.elapsed_ms).c_str(),
+                      fmt_mmss(replay_state.duration_ms).c_str());
+        }
+        const float stop_w = 108.0f * scale;
+        const float bar_right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
+        if (ImGui::GetItemRectMax().x + 10.0f * scale + stop_w <= bar_right) {
+          ImGui::SameLine(0.0f,
+                          std::max(8.0f * scale, bar_right - ImGui::GetItemRectMax().x - stop_w));
+        }
+        if (pill_button("Stop Take##cv_stop_take", ButtonTone::Destructive, IconId::Stop, 28.0f,
+                        stop_w / scale, true)) {
+          actions.stop_take_replay = true;
+        }
+        const float frac = replay_state.duration_ms > 0.0
+                               ? static_cast<float>(std::clamp(
+                                     replay_state.elapsed_ms / replay_state.duration_ms, 0.0, 1.0))
+                               : 0.0f;
+        ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
+        const float pw = ImGui::GetContentRegionAvail().x;
+        const float ph = 5.0f * scale;
+        const ImVec2 pp0 = ImGui::GetCursorScreenPos();
+        ImGui::Dummy(ImVec2(pw, ph));
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        dl->AddRectFilled(pp0, ImVec2(pp0.x + pw, pp0.y + ph), to_u32(c.control_bg), ph * 0.5f);
+        dl->AddRectFilled(pp0, ImVec2(pp0.x + pw * frac, pp0.y + ph), to_u32(c.success), ph * 0.5f);
+        end_card();
+        ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
+      }
       if (journey.concert_list.empty()) {
         begin_card("##cv_concert_empty", ImVec2(max_w, 0.0f), 22.0f, 16.0f, true, true);
         {
@@ -615,37 +702,50 @@ CourseViewActions CourseView::draw(const core::LessonLibrary& library,
           const bool has_take =
               (lp_it != profile.lesson_progress.end() && lp_it->second.last_recorded_epoch_day > 0);
 
-          const float act_w = (has_take ? 492.0f : 368.0f) * scale;
           const float card_right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
-          if (ImGui::GetItemRectMax().x + 10.0f * scale + act_w <= card_right) {
-            ImGui::SameLine(0.0f,
-                            std::max(8.0f * scale, card_right - ImGui::GetItemRectMax().x - act_w));
+          const float b1_w = 158.0f * scale;
+          const float b2_w = 122.0f * scale;
+          const float b3_w = has_take ? 132.0f * scale : 0.0f;
+          const float b4_w = 92.0f * scale;
+          const float gap_w = 6.0f * scale;
+          const float total_act_w =
+              b1_w + gap_w + b2_w + (has_take ? (gap_w + b3_w) : 0.0f) + gap_w + b4_w;
+          if (ImGui::GetItemRectMax().x + 12.0f * scale + total_act_w <= card_right) {
+            ImGui::SameLine(
+                0.0f, std::max(8.0f * scale, card_right - ImGui::GetItemRectMax().x - total_act_w));
           } else {
-            ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
+            ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
           }
+
+          auto place_btn = [&](float est_w) {
+            if (ImGui::GetItemRectMax().x + gap_w + est_w <= card_right) {
+              ImGui::SameLine(0.0f, gap_w);
+            }
+          };
+
           const std::string mem_btn = std::format("Play from Memory##cv_mem_{}", item.lesson_id);
-          if (pill_button(mem_btn.c_str(), ButtonTone::Primary, IconId::Play, 28.0f, 148.0f,
+          if (pill_button(mem_btn.c_str(), ButtonTone::Primary, IconId::Play, 28.0f, b1_w / scale,
                           true)) {
             actions.play_from_memory = {item.lesson_id, item.linked_srs_card_id};
           }
-          ImGui::SameLine(0.0f, 6.0f * scale);
+          place_btn(b2_w);
           const std::string rec_btn = std::format("Record Take##cv_rec_{}", item.lesson_id);
-          if (pill_button(rec_btn.c_str(), ButtonTone::SoftAccent, IconId::Record, 28.0f, 114.0f,
-                          true)) {
+          if (pill_button(rec_btn.c_str(), ButtonTone::SoftAccent, IconId::Record, 28.0f,
+                          b2_w / scale, true)) {
             actions.record_take_lesson_id = item.lesson_id;
           }
           if (has_take) {
-            ImGui::SameLine(0.0f, 6.0f * scale);
+            place_btn(b3_w);
             const std::string play_btn = std::format("Play Last Take##cv_ptk_{}", item.lesson_id);
             if (pill_button(play_btn.c_str(), ButtonTone::Secondary, IconId::Headphones, 28.0f,
-                            120.0f, true)) {
+                            b3_w / scale, true)) {
               actions.play_last_take_lesson_id = item.lesson_id;
             }
           }
-          ImGui::SameLine(0.0f, 6.0f * scale);
+          place_btn(b4_w);
           const std::string prac_btn = std::format("Practice##cv_prac_{}", item.lesson_id);
-          if (pill_button(prac_btn.c_str(), ButtonTone::Secondary, IconId::None, 28.0f, 84.0f,
-                          true)) {
+          if (pill_button(prac_btn.c_str(), ButtonTone::Secondary, IconId::None, 28.0f,
+                          b4_w / scale, true)) {
             actions.open_lesson_id = item.lesson_id;
           }
 

@@ -262,4 +262,31 @@ TEST_CASE("Lessons prepare the exercise from progress and only score practice in
     }
     CHECK(any_target_lit);
   }
+  SECTION("Mastery self-check state resets across lesson switches and drill launches") {
+    const auto* other = library.find_lesson("t1_02");
+    REQUIRE(other != nullptr);
+    view.load_lesson(*score, progress);
+    view.set_mastery_self_check_pending(true);
+    REQUIRE(view.is_mastery_self_check_pending());
+
+    view.load_lesson(*other, {});
+    CHECK_FALSE(view.is_mastery_self_check_pending());
+
+    view.set_mastery_self_check_pending(true);
+    view.load_seam_practice(*score, "t1_02");
+    CHECK_FALSE(view.is_mastery_self_check_pending());
+
+    view.set_mastery_self_check_pending(true);
+    core::TroubleSpotCard ts{};
+    ts.lesson_id = score->meta.id;
+    ts.start_bar_index = 0U;
+    ts.end_bar_index = 1U;
+    ts.target_bpm = 80.0;
+    view.launch_trouble_spot_drill(*score, progress, ts);
+    CHECK_FALSE(view.is_mastery_self_check_pending());
+
+    view.set_mastery_self_check_pending(true);
+    view.launch_memory_recall(*score, progress, core::MemoryFadeLevel::HarmonyMapOnly);
+    CHECK_FALSE(view.is_mastery_self_check_pending());
+  }
 }

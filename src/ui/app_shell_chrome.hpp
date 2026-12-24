@@ -71,7 +71,8 @@ draw_sidebar(const SidebarViewState& state, const core::AutopilotSession& autopi
 [[nodiscard]] ShellChromeActions
 draw_focus_mode_strip(bool show_piano_dock, midi::MidiEngine& midi_engine,
                       midi::AudioSynth& audio_synth, midi::PolyphonicChordGrouper& chord_grouper,
-                      MidiDeviceBarState& midi_bar_state, int qwerty_base_octave, double now_ms);
+                      MidiDeviceBarState& midi_bar_state, int qwerty_base_octave, double now_ms,
+                      bool in_lesson_stage = false);
 
 [[nodiscard]] ShellChromeActions draw_skill_lab_bar(ShellSection active_section,
                                                     core::AutopilotStage active_free_stage,
