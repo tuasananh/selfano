@@ -141,6 +141,6 @@ Phase 0 (Workflow/Repo)
 - **Phases 37–41 (Planned — Track E: Self-Directed Studio Bench Redesign, grounded in [`docs/ux-sdl-research.md`](./ux-sdl-research.md)):**
   - [x] [Phase 37 — Emergency Friction Removal & Instant Musical Entry](./phases/phase-37-friction-removal-and-instant-entry.md)
   - [x] [Phase 38 — Repertoire-First "Studio Bench" Home & First-Class `My Pieces`](./phases/phase-38-studio-bench-home-and-my-pieces.md)
-  - [ ] [Phase 39 — Hands-On-Keys Direct Control Dock & `PianoRemote` v2](./phases/phase-39-hands-on-keys-dock-and-piano-remote-v2.md)
+  - [x] [Phase 39 — Hands-On-Keys Direct Control Dock & `PianoRemote` v2](./phases/phase-39-hands-on-keys-dock-and-piano-remote-v2.md)
   - [ ] [Phase 40 — Bar Mastery Heatmap, Focus Re-Engraving & Pull-Based Contextual Lenses](./phases/phase-40-bar-heatmap-focus-engraving-and-pull-lenses.md)
   - [ ] [Phase 41 — Peak-End Session Closure, Weekly Rhythm & Lapse Recovery](./phases/phase-41-peak-end-closure-weekly-rhythm-and-recovery.md)
