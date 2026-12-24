@@ -1745,9 +1745,12 @@ void LessonView::draw_staff_systems(ImFont* smufl_font, ImFont* ui_font,
   if (focus_active) {
     const float rows_factor = (view_mode == StaffViewMode::GrandStaff) ? 23.0f : 14.0f;
     const float avail_h = std::max(180.0f, ImGui::GetContentRegionAvail().y - 108.0f * scale);
-    const float max_by_h = std::max(15.0f, avail_h / (rows_factor * scale));
-    const float target_space = (avail_w >= 1060.0f) ? 19.5f : 17.5f;
-    opts1.staff_space = std::clamp(target_space, 15.0f, std::min(21.0f, max_by_h));
+    const float max_by_h = std::max(14.5f, avail_h / (rows_factor * scale));
+    const std::size_t vis_bars = (sys1_end >= sys1_start) ? (sys1_end - sys1_start + 1U) : 1U;
+    const float max_by_w =
+        std::max(14.0f, (avail_w / scale) / (12.0f * static_cast<float>(vis_bars) + 10.0f));
+    const float target_space = (avail_w >= 1060.0f * scale) ? 19.5f : 17.5f;
+    opts1.staff_space = std::clamp(target_space, 14.0f, std::min({21.0f, max_by_h, max_by_w}));
   } else {
     opts1.staff_space = 15.0f;
   }
@@ -1901,8 +1904,8 @@ void LessonView::draw_focus_breadcrumb(LessonViewActions& actions) {
     ImGui::SameLine(0.0f, 4.0f * scale);
     ImGui::TextColored(c.text_tertiary, ">");
     ImGui::SameLine(0.0f, 4.0f * scale);
-    const std::string ph_lbl = std::format("{}##bc_ph", ph.label);
     const bool can_zoom_phrase = cfg.custom_bar_range.has_value();
+    const std::string ph_lbl = can_zoom_phrase ? std::format("{}##bc_ph", ph.label) : ph.label;
     if (crumb_btn(ph_lbl.c_str(), can_zoom_phrase)) {
       engine_.set_custom_bar_range(std::nullopt);
       engine_.set_phrase_index(*container_phrase);
