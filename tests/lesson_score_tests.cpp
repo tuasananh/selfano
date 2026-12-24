@@ -768,4 +768,16 @@ TEST_CASE("validate_lesson_score rejects signed start_tick overflow and NaN temp
         TempoEvent{.start_tick = 0, .bpm = std::numeric_limits<double>::quiet_NaN()});
     REQUIRE_FALSE(validate_lesson_score(bad_tc).has_value());
   }
+
+  SECTION("split_ticks_to_values decomposes every valid multiple of 30 >= 60 exactly") {
+    for (int ticks = 60; ticks <= 1920; ticks += 30) {
+      const auto vals = split_ticks_to_values(ticks);
+      int sum = 0;
+      for (const auto& rv : vals) {
+        sum += rv.ticks();
+      }
+      INFO("ticks=" << ticks);
+      REQUIRE(sum == ticks);
+    }
+  }
 }

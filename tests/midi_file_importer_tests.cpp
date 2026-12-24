@@ -394,4 +394,18 @@ TEST_CASE("MidiFileImporter handles non-UTF8 track names, mixed straight+triplet
     REQUIRE(bar1_tie_start);
     REQUIRE(bar2_tie_stop);
   }
+
+  SECTION("Large VLQ delta with small division does not trigger signed integer overflow") {
+    std::vector<std::uint8_t> trk;
+    push_vlq(trk, 4); // half a beat at division=8 -> 240 ticks
+    trk.insert(trk.end(), {0x90, 60, 80});
+    push_vlq(trk, 35791392U); // * 60 = 2147483520 ticks (near INT_MAX)
+    trk.insert(trk.end(), {0x80, 60, 0});
+    push_vlq(trk, 0);
+    trk.insert(trk.end(), {0xFF, 0x2F, 0x00});
+
+    const auto res = import_midi_bytes(build_smf(0, 8, {trk}));
+    REQUIRE(res.has_value());
+    REQUIRE(validate_lesson_score(res->score).has_value());
+  }
 }

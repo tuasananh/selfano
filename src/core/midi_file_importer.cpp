@@ -389,21 +389,27 @@ void build_staff_events_for_measure(const std::vector<RawMidiNote>& staff_notes,
   std::map<int, Bucket> buckets;
 
   auto add_note_to_bucket = [&](const RawMidiNote& n, bool is_carried) {
-    const std::int64_t rel_raw = is_carried ? 0 : (n.start_tick - win.start_tick);
+    const std::int64_t rel_raw =
+        is_carried ? 0 : std::clamp<std::int64_t>(n.start_tick - win.start_tick, 0, win.ticks);
     bool trip = false;
-    int q_start = is_carried ? 0 : static_cast<int>(snap_tick(rel_raw, grid, trip));
+    int q_start =
+        is_carried
+            ? 0
+            : static_cast<int>(std::min<std::int64_t>(snap_tick(rel_raw, grid, trip), win.ticks));
     if (q_start >= win.ticks) {
       q_start = std::max(0, win.ticks - (kTicksPerQuarter / 4));
       trip = false;
     }
-    const std::int64_t remaining_raw =
-        std::max<std::int64_t>(60, n.end_tick - (win.start_tick + q_start));
+    const std::int64_t remaining_raw = std::clamp<std::int64_t>(
+        n.end_tick - (win.start_tick + static_cast<std::int64_t>(q_start)), 60, win.ticks);
     bool dur_trip = false;
-    int q_dur = static_cast<int>(snap_tick(remaining_raw, grid, dur_trip));
+    int q_dur = static_cast<int>(
+        std::min<std::int64_t>(snap_tick(remaining_raw, grid, dur_trip), win.ticks));
     if (q_dur <= 0) {
       q_dur = (grid == MidiQuantizeGrid::Eighth) ? (kTicksPerQuarter / 2) : (kTicksPerQuarter / 4);
     }
-    const int end_t = std::min(win.ticks, q_start + q_dur);
+    const int end_t = static_cast<int>(
+        std::min<std::int64_t>(win.ticks, static_cast<std::int64_t>(q_start) + q_dur));
     auto& b = buckets[q_start];
     b.start_tick = q_start;
     b.desired_end_tick = std::max(b.desired_end_tick, end_t);

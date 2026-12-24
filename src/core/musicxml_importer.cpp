@@ -813,13 +813,23 @@ void parse_note_node(pugi::xml_node child, MeasureVoiceState& vs, MeasureParseCo
     }
   }
 
+  auto scale_xml_duration_ticks = [](int raw_d, int active_div, int max_cap) noexcept -> int {
+    if (raw_d <= 0 || active_div <= 0 || max_cap <= 0) {
+      return 0;
+    }
+    const double scaled_d =
+        static_cast<double>(raw_d) * static_cast<double>(kTicksPerQuarter) / active_div;
+    const double clamped = std::clamp(scaled_d, 0.0, static_cast<double>(max_cap));
+    return static_cast<int>(std::llround(clamped));
+  };
+
   int dur_ticks = 480;
   if (is_grace) {
     dur_ticks = 0;
   } else if (const auto raw_d = parse_int_sv(child.child_value("duration"));
              raw_d.has_value() && *raw_d > 0) {
-    const int scaled = static_cast<int>(
-        std::llround(static_cast<double>(*raw_d) * kTicksPerQuarter / vs.active_div));
+    const int max_note_ticks = std::max(vs.measure_ticks * 4, kTicksPerQuarter * 16);
+    const int scaled = scale_xml_duration_ticks(*raw_d, vs.active_div, max_note_ticks);
     if (tuplet_ratio.has_value()) {
       dur_ticks = std::max(1, scaled);
     } else if (scaled < 30) {
@@ -853,7 +863,9 @@ void parse_note_node(pugi::xml_node child, MeasureVoiceState& vs, MeasureParseCo
           .tuplet = tuplet_ratio,
       });
       vs.last_event_idx[{resolved_staff, resolved_v}] = vec.size() - 1U;
-      vs.cursor_ticks = std::min(vs.measure_ticks, vs.cursor_ticks + dur_ticks);
+      vs.cursor_ticks = static_cast<int>(
+          std::min<std::int64_t>(vs.measure_ticks, static_cast<std::int64_t>(vs.cursor_ticks) +
+                                                       static_cast<std::int64_t>(dur_ticks)));
     }
     return;
   }
@@ -962,7 +974,9 @@ void parse_note_node(pugi::xml_node child, MeasureVoiceState& vs, MeasureParseCo
     if (!is_grace) {
       vs.last_event_idx[{staff_id, v}] = vec.size() - 1U;
       if (!is_chord) {
-        vs.cursor_ticks = std::min(vs.measure_ticks, vs.cursor_ticks + dur_ticks);
+        vs.cursor_ticks = static_cast<int>(
+            std::min<std::int64_t>(vs.measure_ticks, static_cast<std::int64_t>(vs.cursor_ticks) +
+                                                         static_cast<std::int64_t>(dur_ticks)));
       }
     }
   }
@@ -1173,15 +1187,21 @@ void parse_measure_nodes(pugi::xml_node meas, int& active_div, bool force_bass_s
         ctx.phrase_break_bars.push_back(bar_idx + 1U);
       }
     } else if (tag == "backup") {
-      if (const auto raw_d = parse_int_sv(child.child_value("duration")); raw_d.has_value()) {
+      if (const auto raw_d = parse_int_sv(child.child_value("duration"));
+          raw_d.has_value() && *raw_d > 0 && vs.active_div > 0) {
+        const double scaled_d =
+            static_cast<double>(*raw_d) * static_cast<double>(kTicksPerQuarter) / vs.active_div;
         const int dt = static_cast<int>(
-            std::llround(static_cast<double>(*raw_d) * kTicksPerQuarter / vs.active_div));
+            std::llround(std::clamp(scaled_d, 0.0, static_cast<double>(vs.measure_ticks))));
         vs.cursor_ticks = std::max(0, vs.cursor_ticks - dt);
       }
     } else if (tag == "forward") {
-      if (const auto raw_d = parse_int_sv(child.child_value("duration")); raw_d.has_value()) {
+      if (const auto raw_d = parse_int_sv(child.child_value("duration"));
+          raw_d.has_value() && *raw_d > 0 && vs.active_div > 0) {
+        const double scaled_d =
+            static_cast<double>(*raw_d) * static_cast<double>(kTicksPerQuarter) / vs.active_div;
         const int dt = static_cast<int>(
-            std::llround(static_cast<double>(*raw_d) * kTicksPerQuarter / vs.active_div));
+            std::llround(std::clamp(scaled_d, 0.0, static_cast<double>(vs.measure_ticks))));
         vs.cursor_ticks = std::min(vs.measure_ticks, vs.cursor_ticks + dt);
       }
     } else if (tag == "harmony") {
@@ -1405,12 +1425,20 @@ import_musicxml_string(std::string_view xml_text, MusicXmlImportOptions options)
       int max_end = 0;
       for (const auto& ev : treble_raw) {
         if (ev.voice == 0U) {
-          max_end = std::max(max_end, ev.start_tick + ev.duration_ticks);
+          const int ev_end = static_cast<int>(
+              std::clamp<std::int64_t>(static_cast<std::int64_t>(ev.start_tick) +
+                                           static_cast<std::int64_t>(ev.duration_ticks),
+                                       0, full_mticks));
+          max_end = std::max(max_end, ev_end);
         }
       }
       for (const auto& ev : bass_raw) {
         if (ev.voice == 0U) {
-          max_end = std::max(max_end, ev.start_tick + ev.duration_ticks);
+          const int ev_end = static_cast<int>(
+              std::clamp<std::int64_t>(static_cast<std::int64_t>(ev.start_tick) +
+                                           static_cast<std::int64_t>(ev.duration_ticks),
+                                       0, full_mticks));
+          max_end = std::max(max_end, ev_end);
         }
       }
       const int quantized_end = (max_end > 0) ? quantize_raw_ticks(max_end) : 0;
@@ -1580,6 +1608,31 @@ import_musicxml_string(std::string_view xml_text, MusicXmlImportOptions options)
   score.meta.theory.technique_tip =
       "Isolate Left Hand and Right Hand separately at 60% tempo, then combine.";
   score.meta.theory.ballade_link.clear();
+
+  bool has_playable_notes = false;
+  for (const auto& m : score.measures) {
+    for (const auto& ev : m.treble_events) {
+      if (!ev.is_rest && !ev.notes.empty()) {
+        has_playable_notes = true;
+        break;
+      }
+    }
+    if (has_playable_notes) {
+      break;
+    }
+    for (const auto& ev : m.bass_events) {
+      if (!ev.is_rest && !ev.notes.empty()) {
+        has_playable_notes = true;
+        break;
+      }
+    }
+    if (has_playable_notes) {
+      break;
+    }
+  }
+  if (!has_playable_notes) {
+    return std::unexpected("MusicXML contains no playable piano notes");
+  }
 
   if (const auto valid = validate_lesson_score(score); !valid.has_value()) {
     return std::unexpected(

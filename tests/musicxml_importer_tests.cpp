@@ -766,3 +766,84 @@ TEST_CASE("MusicXmlImporter auto-analyzes missing harmony and preserves explicit
   CHECK(res_off->score.measures[0].harmony.empty());
   CHECK(res_off->score.measures[1].harmony.empty());
 }
+
+TEST_CASE("MusicXmlImporter regressions: 150-tick durations, overflow safety, and rest-only reject",
+          "[musicxml_importer][regression]") {
+  SECTION("150-tick quantized duration (divisions=16, duration=5) imports validly") {
+    constexpr const char* k150TickXml = R"xml(<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="3.1">
+  <part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list>
+  <part id="P1">
+    <measure number="1">
+      <attributes>
+        <divisions>16</divisions>
+        <key><fifths>0</fifths><mode>major</mode></key>
+        <time><beats>4</beats><beat-type>4</beat-type></time>
+      </attributes>
+      <note><pitch><step>C</step><octave>4</octave></pitch><duration>5</duration><voice>1</voice></note>
+      <note><rest/><duration>59</duration><voice>1</voice></note>
+    </measure>
+  </part>
+</score-partwise>)xml";
+    const auto res = import_musicxml_string(k150TickXml);
+    REQUIRE(res.has_value());
+    REQUIRE(validate_lesson_score(res->score).has_value());
+  }
+
+  SECTION("Extreme note/backup/forward durations do not trigger signed integer overflow") {
+    constexpr const char* kExtremeDurXml = R"xml(<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="3.1">
+  <part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list>
+  <part id="P1">
+    <measure number="0" implicit="yes">
+      <attributes>
+        <divisions>1</divisions>
+        <key><fifths>0</fifths><mode>major</mode></key>
+        <time><beats>4</beats><beat-type>4</beat-type></time>
+      </attributes>
+      <note><pitch><step>C</step><octave>4</octave></pitch><duration>4473924</duration><voice>1</voice></note>
+      <backup><duration>-2147483648</duration></backup>
+      <forward><duration>2147483647</duration></forward>
+      <note><pitch><step>E</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice></note>
+    </measure>
+  </part>
+</score-partwise>)xml";
+    const auto res = import_musicxml_string(kExtremeDurXml);
+    REQUIRE(res.has_value());
+    REQUIRE(validate_lesson_score(res->score).has_value());
+  }
+
+  SECTION("Rest-only and out-of-range-only MusicXML files are rejected") {
+    constexpr const char* kOnlyRestsXml = R"xml(<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="3.1">
+  <part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list>
+  <part id="P1">
+    <measure number="1">
+      <attributes>
+        <divisions>1</divisions>
+        <key><fifths>0</fifths><mode>major</mode></key>
+        <time><beats>4</beats><beat-type>4</beat-type></time>
+      </attributes>
+      <note><rest/><duration>4</duration><voice>1</voice><type>whole</type></note>
+    </measure>
+  </part>
+</score-partwise>)xml";
+    REQUIRE_FALSE(import_musicxml_string(kOnlyRestsXml).has_value());
+
+    constexpr const char* kOutOfRangeXml = R"xml(<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="3.1">
+  <part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list>
+  <part id="P1">
+    <measure number="1">
+      <attributes>
+        <divisions>1</divisions>
+        <key><fifths>0</fifths><mode>major</mode></key>
+        <time><beats>4</beats><beat-type>4</beat-type></time>
+      </attributes>
+      <note><pitch><step>C</step><octave>9</octave></pitch><duration>4</duration><voice>1</voice><type>whole</type></note>
+    </measure>
+  </part>
+</score-partwise>)xml";
+    REQUIRE_FALSE(import_musicxml_string(kOutOfRangeXml).has_value());
+  }
+}

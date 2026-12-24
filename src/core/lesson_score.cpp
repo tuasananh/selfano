@@ -257,11 +257,23 @@ std::vector<RhythmicValue> split_ticks_to_values(int total_ticks) {
   while (rem >= 60) {
     bool matched = false;
     for (const auto& rv : kRhythmicValuesDesc) {
-      if (rv.ticks() <= rem) {
+      const int t = rv.ticks();
+      if (t <= rem && (rem - t == 0 || rem - t >= 60)) {
         out.push_back(rv);
-        rem -= rv.ticks();
+        rem -= t;
         matched = true;
         break;
+      }
+    }
+    if (!matched) {
+      for (const auto& rv : kRhythmicValuesDesc) {
+        const int t = rv.ticks();
+        if (t <= rem) {
+          out.push_back(rv);
+          rem -= t;
+          matched = true;
+          break;
+        }
       }
     }
     if (!matched) {
