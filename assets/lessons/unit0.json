@@ -1,0 +1,79 @@
+{
+  "unit": 0,
+  "title": "Unit 0 — Piano Foundations",
+  "subtitle": "Day-1 physical, reading, rhythm, touch, and pedal essentials",
+  "lessons": [
+    {
+      "id": "u0_01",
+      "title": "Posture, Keyboard Map & Eyes-Up Feel",
+      "subtitle": "Sit comfortably, find Middle C by black-key groups, and walk 5 fingers eyes-up",
+      "summary": "Sit on the front half of the bench with dropped shoulders and level forearms. Feel the groups of 2 and 3 black keys without staring down.",
+      "bullets": [
+        "Front half of bench · feet flat · elbows level with white keys",
+        "Curved hand arch like lightly holding a ball — never collapsed wrists",
+        "Group of 2 black keys points left to C · Group of 3 points left to F"
+      ],
+      "estimated_minutes": 3
+    },
+    {
+      "id": "u0_02",
+      "title": "The 3 Grand Staff Landmarks (G4, C4, F3)",
+      "subtitle": "Anchor your eyes on Treble G4, Middle C4, and Bass F3, then read Steps vs. Skips",
+      "summary": "Never memorize every line with mnemonics—anchor on three landmarks and read every other note by distance (Step = line to space, Skip = line to line).",
+      "bullets": [
+        "Treble G4 sits on line 2 (the curl of the treble clef)",
+        "Middle C4 floats cleanly on a single ledger line between the staves",
+        "Bass F3 sits on line 4 (between the two dots of the bass clef)"
+      ],
+      "estimated_minutes": 3
+    },
+    {
+      "id": "u0_03",
+      "title": "Pulse, Counting & Basic Rhythms",
+      "subtitle": "Tap Whole, Half, Quarter, and Eighth rhythms on any key against a steady beat",
+      "summary": "Separate rhythm from pitch first: keep a steady internal pulse while counting 1-2-3-4 and 1-&-2-& aloud.",
+      "bullets": [
+        "Whole note = 4 beats · Half note = 2 beats · Quarter = 1 beat · Eighth = half beat",
+        "Count subdivisions steadily ('1 & 2 & 3 & 4 &') before pressing the key",
+        "Tap any single comfortable key to lock your pulse"
+      ],
+      "estimated_minutes": 3
+    },
+    {
+      "id": "u0_04",
+      "title": "Black Keys, Sharps/Flats & Key Signatures",
+      "subtitle": "Move half-steps up (#) and down (b), then hear how a key signature persists",
+      "summary": "A sharp (#) raises any key one half-step right; a flat (b) lowers one half-step left. Key signatures apply automatically to every octave in the piece.",
+      "bullets": [
+        "Sharp (#) = one immediate key to the right · Flat (b) = one key to the left",
+        "G Major carries F# in the key signature — every F becomes F# automatically",
+        "Natural sign cancels a sharp or flat for the rest of that bar"
+      ],
+      "estimated_minutes": 3
+    },
+    {
+      "id": "u0_05",
+      "title": "Tone & Touch: Legato, Staccato & Dynamics",
+      "subtitle": "Connect notes with finger legato, bounce crisp staccato, and contrast p vs. f",
+      "summary": "True legato comes from transferring weight smoothly from finger to finger—not hiding behind the sustain pedal. Dynamics come from relaxed arm weight.",
+      "bullets": [
+        "Finger Legato: release the previous key right as the next sounds (gap <= 50 ms, pedal off)",
+        "Staccato: light, crisp release (< 45% of the beat) without stiffening the wrist",
+        "Soft (p) uses slow key descent; Bold (f) drops relaxed arm weight into the keybed"
+      ],
+      "estimated_minutes": 4
+    },
+    {
+      "id": "u0_06",
+      "title": "First Chords (I–IV–V–I) & Clean Sustain Pedal",
+      "subtitle": "Play C → F → G → C and practice syncopated damper pedal changes",
+      "summary": "Press the pedal right AFTER playing the chord, then lift and re-press right as the next chord sounds so harmonies never blur together.",
+      "bullets": [
+        "I (C–E–G) · IV (F–A–C) · V (G–B–D) · I (C–E–G) — the backbone of thousands of songs",
+        "Syncopated Pedal: Play chord -> press pedal (20-350 ms later) -> lift cleanly on next chord",
+        "No sustain pedal connected? Click 'Skip pedal check' to complete on chords alone"
+      ],
+      "estimated_minutes": 4
+    }
+  ]
+}

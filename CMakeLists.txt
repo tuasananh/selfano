@@ -186,6 +186,7 @@ add_library(piano_core STATIC
   src/core/journey_summary.cpp
   src/core/daily_plan.cpp
   src/core/onboarding.cpp
+  src/core/foundations_engine.cpp
   src/core/piano_remote.cpp
   src/core/lesson_score.cpp
   src/core/lesson_score_json.cpp
@@ -358,6 +359,7 @@ if(SELFANO_BUILD_TESTS AND NOT EMSCRIPTEN)
     tests/journey_summary_tests.cpp
     tests/daily_plan_tests.cpp
     tests/onboarding_tests.cpp
+    tests/foundations_tests.cpp
     tests/piano_remote_tests.cpp
     tests/lesson_view_tests.cpp
     tests/lesson_score_tests.cpp
