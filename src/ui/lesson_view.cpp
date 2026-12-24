@@ -897,7 +897,7 @@ void LessonView::draw_practice_settings(const core::LessonProgress& progress,
   const auto bar_label = [&](std::size_t i) { return format_bar_number(measures[i].bar_number); };
   const auto previous = cfg;
   section_kicker("PRACTICE MODE");
-  static constexpr std::array<std::string_view, 4> modes{"Chords", "Wait", "Steady", "Rubato"};
+  static constexpr std::array<std::string_view, 4> modes{"Chord Map", "Wait", "Steady", "Rubato"};
   int mode = static_cast<int>(cfg.practice_mode);
   if (segmented_control("##mode", &mode, modes)) {
     engine_.set_practice_mode(static_cast<core::LessonPracticeMode>(mode));
@@ -907,8 +907,7 @@ void LessonView::draw_practice_settings(const core::LessonProgress& progress,
   if (segmented_control("##hands", &hand, hands)) {
     engine_.set_hand_mode(static_cast<core::LessonHandMode>(hand));
   }
-  if (cfg.practice_mode == core::LessonPracticeMode::SteadyPulse &&
-      cfg.hand_mode != core::LessonHandMode::HandsTogether) {
+  if (cfg.hand_mode != core::LessonHandMode::HandsTogether) {
     bool accompany = cfg.play_other_hand_accomp;
     if (settings_toggle_row("Play the other hand", "##accomp", &accompany)) {
       engine_.set_play_other_hand_accomp(accompany);
@@ -1082,10 +1081,10 @@ void LessonView::draw_practice_prompt(const core::LessonProgress& progress,
   const bool running = state == State::CountIn || state == State::Playing;
   const float scale = ImGui::GetStyle().FontScaleDpi;
 
-  const char* mode_label = cfg.practice_mode == Mode::ChordSkeleton  ? "Chord shapes"
-                           : cfg.practice_mode == Mode::WaitForNote  ? "Wait for notes"
+  const char* mode_label = cfg.practice_mode == Mode::ChordSkeleton  ? "Chord Map"
+                           : cfg.practice_mode == Mode::WaitForNote  ? "Wait"
                            : cfg.practice_mode == Mode::RubatoFollow ? "Rubato"
-                                                                     : "Steady beat";
+                                                                     : "Steady";
   const char* hand_label = cfg.hand_mode == core::LessonHandMode::LeftHand    ? "Left hand"
                            : cfg.hand_mode == core::LessonHandMode::RightHand ? "Right hand"
                                                                               : "Both hands";
@@ -1955,21 +1954,31 @@ LessonViewActions LessonView::draw(ImFont* smufl_font, ImFont* ui_font,
       if (!engine_.config().custom_bar_range.has_value()) {
         const auto due_spots =
             core::due_trouble_spot_indices(profile.trouble_spot_queue, today_epoch_day);
-        if (!due_spots.empty()) {
-          const std::size_t q_idx = due_spots.front();
+        std::optional<std::size_t> local_spot_idx;
+        for (const std::size_t q_idx : due_spots) {
+          if (profile.trouble_spot_queue[q_idx].lesson_id == meta.id) {
+            local_spot_idx = q_idx;
+            break;
+          }
+        }
+        if (local_spot_idx.has_value()) {
+          const std::size_t q_idx = *local_spot_idx;
           const auto& card = profile.trouble_spot_queue[q_idx];
-          const auto* ts_score = library.find_lesson(card.lesson_id);
-          const std::string ts_title = ts_score ? ts_score->meta.title : card.lesson_id;
           const std::string bar_txt =
               format_bar_range(static_cast<std::uint32_t>(card.start_bar_index + 1U),
                                static_cast<std::uint32_t>(card.end_bar_index + 1U));
           begin_card("##lv_due_ts_cue", {}, 8.0f, 10.0f, true);
-          status_pill("Due Trouble-Spot", StatusTone::Warning);
+          status_pill("Focus Spot", StatusTone::Warning);
           ImGui::SameLine(0.0f, 8.0f * scale);
           {
             ScopedFont sf(TypeStyle::Subheadline);
             ImGui::AlignTextToFramePadding();
-            ImGui::Text("%s \xC2\xB7 %s", ts_title.c_str(), bar_txt.c_str());
+            ImGui::Text(
+                "%s  \xC2\xB7  %.0f / %.0f BPM", bar_txt.c_str(),
+                card.current_clean_bpm >= 40.0
+                    ? card.current_clean_bpm
+                    : core::compute_ladder_bpm(card.target_bpm, core::TempoLadderStep::Slow60),
+                card.target_bpm);
           }
           ImGui::SameLine(0.0f, 10.0f * scale);
           if (pill_button("Drill Now##lv_ts_drill", ButtonTone::SoftAccent, IconId::Repeat,
@@ -2072,8 +2081,7 @@ LessonViewActions LessonView::draw(ImFont* smufl_font, ImFont* ui_font,
       }
       if (summary.skeleton_applicable) {
         ImGui::TextColored(summary.skeleton_done ? c.success_text : c.text_secondary,
-                           "Chord shapes: %s",
-                           summary.skeleton_done ? "Cleared (>=85%)" : "Not cleared yet");
+                           "Chord Map: %s", summary.skeleton_done ? "Cleared (>=85%)" : "Optional");
       }
       ImGui::TextColored(
           (summary.phrases_total > 0U && summary.phrases_cleared >= summary.phrases_total)

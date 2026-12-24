@@ -183,8 +183,10 @@ CurriculumModalActions CurriculumModal::draw(const core::LessonLibrary& library,
     ImGui::TextUnformatted("Classical Curriculum");
   }
   ImGui::SameLine(0.0f, 14.0f * scale);
-  static constexpr std::array<std::string_view, 2> kTabs{"Curriculum", "My Books"};
-  segmented_control("##curr_tab_seg", &tab_, kTabs, 206.0f, 30.0f);
+  static constexpr std::array<std::string_view, 2> kTabs{"Curriculum", "My Pieces"};
+  if (segmented_control("##curr_tab_seg", &tab_, kTabs, 214.0f, 30.0f)) {
+    pending_delete_lesson_id_.reset();
+  }
 
   const auto built_in_all = library.built_in_lessons();
   std::size_t built_in_mastered = 0U;
@@ -286,9 +288,9 @@ CurriculumModalActions CurriculumModal::draw(const core::LessonLibrary& library,
         sub_hovered |= ImGui::IsItemHovered();
         ImGui::SameLine(0.0f, 6.0f * scale);
         const std::string del_id = std::format("##del_{}", lesson->meta.id);
-        if (icon_button(del_id.c_str(), IconId::Trash, "Delete Imported Score", false, 28.0f,
+        if (icon_button(del_id.c_str(), IconId::Trash, "Delete score", false, 28.0f,
                         ButtonTone::Destructive)) {
-          actions.delete_imported_lesson_id = lesson->meta.id;
+          pending_delete_lesson_id_ = lesson->meta.id;
           sub_clicked = true;
         }
         sub_hovered |= ImGui::IsItemHovered();
@@ -314,7 +316,35 @@ CurriculumModalActions CurriculumModal::draw(const core::LessonLibrary& library,
                            prog.best_accuracy * 100.0);
       }
 
-      const bool card_hovered = ImGui::IsWindowHovered() && !sub_hovered;
+      const bool confirming_delete = lesson->meta.is_imported &&
+                                     pending_delete_lesson_id_.has_value() &&
+                                     *pending_delete_lesson_id_ == lesson->meta.id;
+      if (confirming_delete) {
+        hairline_separator(6.0f);
+        {
+          ScopedFont sf(TypeStyle::Subheadline);
+          ImGui::TextColored(c.danger_text,
+                             "Delete \"%s\"? This removes the score and saved progress.",
+                             lesson->meta.title.c_str());
+        }
+        ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
+        const std::string cancel_id = std::format("Cancel##del_cancel_{}", lesson->meta.id);
+        if (pill_button(cancel_id.c_str(), ButtonTone::Secondary, IconId::None, 26.0f)) {
+          pending_delete_lesson_id_.reset();
+          sub_clicked = true;
+        }
+        sub_hovered |= ImGui::IsItemHovered();
+        ImGui::SameLine(0.0f, 8.0f * scale);
+        const std::string confirm_id = std::format("Delete score##del_ok_{}", lesson->meta.id);
+        if (pill_button(confirm_id.c_str(), ButtonTone::Destructive, IconId::Trash, 26.0f)) {
+          actions.delete_imported_lesson_id = lesson->meta.id;
+          pending_delete_lesson_id_.reset();
+          sub_clicked = true;
+        }
+        sub_hovered |= ImGui::IsItemHovered();
+      }
+
+      const bool card_hovered = ImGui::IsWindowHovered() && !sub_hovered && !confirming_delete;
       if (card_hovered) {
         ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
         if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !sub_clicked) {

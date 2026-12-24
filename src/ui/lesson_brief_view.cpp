@@ -155,8 +155,8 @@ LessonBriefActions draw_lesson_brief(const core::LessonScore& score, bool alread
     }
 
     // 4. Technique & Musicality Cues
-    if (!theory.pattern_tip.empty() || !theory.technique_tip.empty() ||
-        !theory.ballade_link.empty()) {
+    const bool show_ballade_link = !meta.is_imported && !theory.ballade_link.empty();
+    if (!theory.pattern_tip.empty() || !theory.technique_tip.empty() || show_ballade_link) {
       ImGui::Dummy({0.0f, 8.0f * scale});
       begin_card("##brief_cues_card", {}, 16.0f, 14.0f, true);
       section_kicker("TECHNIQUE & MUSICALITY CUES");
@@ -177,7 +177,9 @@ LessonBriefActions draw_lesson_brief(const core::LessonScore& score, bool alread
       };
       draw_cue("Pattern", theory.pattern_tip);
       draw_cue("Technique", theory.technique_tip);
-      draw_cue("Road to Ballade", theory.ballade_link);
+      if (show_ballade_link) {
+        draw_cue("Road to Ballade", theory.ballade_link);
+      }
       end_card();
     }
 
@@ -190,7 +192,18 @@ LessonBriefActions draw_lesson_brief(const core::LessonScore& score, bool alread
       {
         ScopedFont body(TypeStyle::Body);
         for (std::size_t si = 0; si < theory.practice_steps.size(); ++si) {
-          ImGui::TextWrapped("%zu. %s", si + 1U, theory.practice_steps[si].c_str());
+          const std::string& raw = theory.practice_steps[si];
+          std::size_t idx = 0U;
+          while (idx < raw.size() && raw[idx] >= '0' && raw[idx] <= '9') {
+            ++idx;
+          }
+          const bool already_numbered =
+              (idx > 0U && idx < raw.size() && (raw[idx] == '.' || raw[idx] == ')'));
+          if (already_numbered) {
+            ImGui::TextWrapped("%s", raw.c_str());
+          } else {
+            ImGui::TextWrapped("%zu. %s", si + 1U, raw.c_str());
+          }
           if (si + 1U < theory.practice_steps.size()) {
             ImGui::Dummy({0.0f, 3.0f * scale});
           }

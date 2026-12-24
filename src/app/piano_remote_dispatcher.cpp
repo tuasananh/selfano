@@ -121,7 +121,10 @@ void AppController::execute_piano_remote_action(core::PianoRemoteAction action, 
     if (app_mode_ != AppMode::Autopilot || autopilot_.state() == core::AutopilotState::Idle ||
         autopilot_.state() == core::AutopilotState::Completed) {
       start_autopilot_session(now_ms);
-      show_hud_toast("30-Min Session Started", now_ms);
+      show_hud_toast(
+          std::format("{}-Min Guided Session Started",
+                      core::autopilot_preset_minutes(profile_.preferences.autopilot_duration)),
+          now_ms);
     } else {
       autopilot_.toggle_pause();
       show_hud_toast(autopilot_.state() == core::AutopilotState::Paused ? "Session Paused"
@@ -210,7 +213,10 @@ void AppController::execute_piano_remote_action(core::PianoRemoteAction action, 
                      now_ms);
     } else if (app_mode_ == AppMode::Home) {
       start_autopilot_session(now_ms);
-      show_hud_toast("30-Min Session Started", now_ms);
+      show_hud_toast(
+          std::format("{}-Min Guided Session Started",
+                      core::autopilot_preset_minutes(profile_.preferences.autopilot_duration)),
+          now_ms);
     } else {
       trigger_replay_for_active_view(now_ms);
       show_hud_toast("Hear Target", now_ms);
@@ -273,11 +279,10 @@ void AppController::execute_piano_remote_action(core::PianoRemoteAction action, 
       const auto m = lesson_view_.cycle_mode();
       const char* name =
           (m == core::LessonPracticeMode::ChordSkeleton)
-              ? "Chord Skeleton"
+              ? "Chord Map"
               : (m == core::LessonPracticeMode::WaitForNote
-                     ? "Wait-for-Note"
-                     : (m == core::LessonPracticeMode::RubatoFollow ? "Rubato Follow"
-                                                                    : "Steady Pulse"));
+                     ? "Wait"
+                     : (m == core::LessonPracticeMode::RubatoFollow ? "Rubato" : "Steady"));
       show_hud_toast(name, now_ms);
     } else if (stage == S::Stage4ASrs) {
       const bool shown = srs_view_.toggle_hint();
@@ -320,7 +325,10 @@ void AppController::execute_piano_remote_action(core::PianoRemoteAction action, 
       }
     } else if (app_mode_ == AppMode::Home) {
       start_autopilot_session(now_ms);
-      show_hud_toast("30-Min Session Started", now_ms);
+      show_hud_toast(
+          std::format("{}-Min Guided Session Started",
+                      core::autopilot_preset_minutes(profile_.preferences.autopilot_duration)),
+          now_ms);
     }
     break;
   case A::DecreaseTempoOrKey:

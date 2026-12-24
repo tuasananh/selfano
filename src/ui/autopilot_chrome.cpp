@@ -255,8 +255,10 @@ AutopilotRecapActions draw_autopilot_recap(const core::SessionSummary& sum) {
     const float inner_w = ImGui::GetContentRegionAvail().x;
 
     // Celebratory badge + Title
-    status_pill(sum.ended_early ? "Session Saved" : "30-Minute Session Complete",
-                StatusTone::Success, IconId::Check);
+    const std::string badge_lbl =
+        sum.ended_early ? std::string("Session Saved")
+                        : std::format("{}-Min Guided Session Complete", sum.target_duration_min);
+    status_pill(badge_lbl, StatusTone::Success, IconId::Check);
     ImGui::Spacing();
     {
       ScopedFont lt(TypeStyle::LargeTitle);

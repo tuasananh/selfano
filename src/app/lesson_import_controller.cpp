@@ -45,7 +45,7 @@ void AppController::save_and_activate_imported_lesson(const core::LessonScore& s
     profile_.imported_lesson_ids.push_back(score.meta.id);
   }
   (void)select_active_lesson(score.meta.id, now_ms, true);
-  show_hud_toast("Saved to My Books: " + score.meta.title, now_ms);
+  show_hud_toast("Saved to My Pieces: " + score.meta.title, now_ms);
 }
 
 void AppController::delete_imported_lesson(std::string_view lesson_id, double now_ms) {
@@ -64,7 +64,7 @@ void AppController::delete_imported_lesson(std::string_view lesson_id, double no
     }
   }
   persist_profile_now();
-  show_hud_toast("Removed from My Books", now_ms);
+  show_hud_toast("Removed from My Pieces", now_ms);
 }
 
 void SDLCALL AppController::on_open_file_dialog(void* userdata, const char* const* filelist,

@@ -478,7 +478,7 @@ HomeDashboardActions draw_home_dashboard(core::UserProfile& profile,
   const auto due_trouble_spots =
       core::due_trouble_spot_indices(profile.trouble_spot_queue, today_epoch_day);
   if (!due_trouble_spots.empty()) {
-    section_kicker("TROUBLE-SPOT MICRO-SRS");
+    section_kicker("FOCUS SPOTS");
     ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
     begin_card("##home_trouble_spots", ImVec2(max_w, 0.0f), 14.0f, 12.0f, true, true);
     const std::size_t show_ts = std::min<std::size_t>(3U, due_trouble_spots.size());
@@ -575,8 +575,8 @@ HomeDashboardActions draw_home_dashboard(core::UserProfile& profile,
       {.id = "##tile_s4a",
        .icon = IconId::Layers,
        .tint = c.warning,
-       .title = "Retention Deck",
-       .subtitle = "SM-2 spaced repertoire recall",
+       .title = "Review Queue",
+       .subtitle = "Spaced repertoire recall",
        .stage = core::AutopilotStage::Stage4ASrs},
       {.id = "##tile_s4b",
        .icon = IconId::Headphones,
@@ -611,8 +611,8 @@ HomeDashboardActions draw_home_dashboard(core::UserProfile& profile,
   if (profile.practice_history.empty()) {
     ScopedFont sub(TypeStyle::Body);
     ImGui::TextColored(c.text_secondary,
-                       "No sessions logged yet. Start Today's 30-Minute Session above to begin "
-                       "tracking your streak.");
+                       "No sessions logged yet. Play any piece or start a guided session to "
+                       "begin tracking your practice rhythm.");
   } else if (ImGui::BeginTable("##recent_list", 6,
                                ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg)) {
     ImGui::TableSetupColumn("Date", ImGuiTableColumnFlags_WidthStretch, 1.0f);
