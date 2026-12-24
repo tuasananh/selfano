@@ -17,6 +17,7 @@
 #include <format>
 #include <fstream>
 #include <ios>
+#include <limits>
 #include <nlohmann/json.hpp>
 #include <set>
 #include <span>
@@ -185,6 +186,9 @@ int compute_practice_streak_days(std::span<const PracticeHistoryEntry> history,
 
   std::int64_t cursor = today_epoch_day;
   if (!days.contains(cursor)) {
+    if (today_epoch_day == std::numeric_limits<std::int64_t>::min()) {
+      return 0;
+    }
     cursor = today_epoch_day - 1;
     if (!days.contains(cursor)) {
       return 0;
@@ -194,6 +198,9 @@ int compute_practice_streak_days(std::span<const PracticeHistoryEntry> history,
   int streak = 0;
   while (days.contains(cursor)) {
     ++streak;
+    if (cursor == std::numeric_limits<std::int64_t>::min()) {
+      break;
+    }
     --cursor;
   }
   return streak;
@@ -209,8 +216,11 @@ WeeklyRhythmSummary compute_weekly_rhythm(std::span<const PracticeHistoryEntry> 
   }
 
   // Unix epoch_day 0 (1970-01-01) was Thursday (Monday=0 .. Sunday=6 -> 3).
-  const int dow = static_cast<int>((((today_epoch_day + 3) % 7) + 7) % 7);
-  const std::int64_t week_start = today_epoch_day - dow;
+  // Use modulo before adding 10 so extreme int64_t values never overflow.
+  const int dow = static_cast<int>(((today_epoch_day % 7) + 10) % 7);
+  const std::int64_t min_i64 = std::numeric_limits<std::int64_t>::min();
+  const std::int64_t week_start =
+      (today_epoch_day >= min_i64 + dow) ? (today_epoch_day - dow) : min_i64;
 
   std::set<std::int64_t> week_days;
   std::int64_t latest_day = -1;
@@ -232,7 +242,10 @@ WeeklyRhythmSummary compute_weekly_rhythm(std::span<const PracticeHistoryEntry> 
 
   out.days_practiced_this_week = static_cast<int>(week_days.size());
   if (has_latest) {
-    out.days_since_last_session = static_cast<int>(today_epoch_day - latest_day);
+    const std::uint64_t diff =
+        static_cast<std::uint64_t>(today_epoch_day) - static_cast<std::uint64_t>(latest_day);
+    out.days_since_last_session = static_cast<int>(
+        std::min<std::uint64_t>(diff, static_cast<std::uint64_t>(std::numeric_limits<int>::max())));
   }
   return out;
 }
@@ -483,7 +496,7 @@ std::string to_json_string(const UserProfile& profile) {
         {"lesson_id", bm.lesson_id},
         {"hand_mode", static_cast<int>(bm.hand_mode)},
         {"practice_mode", static_cast<int>(bm.practice_mode)},
-        {"target_bpm", bm.target_bpm},
+        {"target_bpm", safe_finite(bm.target_bpm, 72.0)},
         {"summary_label", bm.summary_label},
     };
     if (bm.phrase_index.has_value()) {
@@ -574,7 +587,7 @@ std::string to_json_string(const UserProfile& profile) {
         {"section_name", card.section_name},
         {"chord_roadmap_hint", card.chord_roadmap_hint},
         {"interval_days", card.interval_days},
-        {"ease_factor", card.ease_factor},
+        {"ease_factor", safe_finite(card.ease_factor, kDefaultEaseFactor)},
         {"repetitions", card.repetitions},
         {"due_epoch_day", card.due_epoch_day},
         {"lesson_id", card.lesson_id},
@@ -605,18 +618,18 @@ std::string to_json_string(const UserProfile& profile) {
   j["practice_history"] = std::move(hist_arr);
 
   j["preferences"] = {
-      {"default_bpm", profile.preferences.default_bpm},
-      {"chord_window_ms", profile.preferences.chord_window_ms},
+      {"default_bpm", safe_finite(profile.preferences.default_bpm, 72.0)},
+      {"chord_window_ms", safe_finite(profile.preferences.chord_window_ms, 100.0)},
       {"preferred_midi_in", profile.preferences.preferred_midi_in},
       {"preferred_midi_out", profile.preferences.preferred_midi_out},
       {"hand_mode", static_cast<int>(profile.preferences.hand_mode)},
       {"minor_scale_mode", static_cast<int>(profile.preferences.minor_scale_mode)},
       {"metronome_enabled", profile.preferences.metronome_enabled},
       {"companion_chime_enabled", profile.preferences.companion_chime_enabled},
-      {"companion_dwell_ms", profile.preferences.companion_dwell_ms},
+      {"companion_dwell_ms", safe_finite(profile.preferences.companion_dwell_ms, 500.0)},
       {"light_paper_staff", profile.preferences.light_paper_staff},
       {"dark_ui_theme", profile.preferences.dark_ui_theme},
-      {"ui_zoom", profile.preferences.ui_zoom},
+      {"ui_zoom", safe_finite(profile.preferences.ui_zoom, 1.0)},
       {"piano_remote_enabled", profile.preferences.piano_remote_enabled},
       {"show_piano_remote_hints", profile.preferences.show_piano_remote_hints},
       {"my_pieces_studio_tools", profile.preferences.my_pieces_studio_tools},
@@ -654,8 +667,10 @@ std::expected<UserProfile, std::string> from_json_string(std::string_view json_t
     return std::unexpected(std::format("Unsupported schema_version: {}", p.schema_version));
   }
   if (p.schema_version < kProfileSchemaVersion) {
-    // Older v1 files fall back cleanly to a fresh seeded v2 profile with zero crashes.
-    return make_default_profile(0);
+    // Migrate older v1 files into v2 while preserving existing user progress and seeding
+    // default starter decks only when the corresponding arrays are absent.
+    p = make_default_profile(0);
+    p.schema_version = kProfileSchemaVersion;
   }
 
   if (root.contains("onboarding")) {
@@ -962,6 +977,7 @@ std::expected<UserProfile, std::string> from_json_string(std::string_view json_t
     if (!arr.is_array()) {
       return std::unexpected("Field 'repertoire_phrases' must be an array");
     }
+    p.repertoire_phrases.clear();
     for (const auto& item : arr) {
       if (!item.is_object()) {
         return std::unexpected("Repertoire phrase entry must be an object");
@@ -982,6 +998,7 @@ std::expected<UserProfile, std::string> from_json_string(std::string_view json_t
     if (!arr.is_array()) {
       return std::unexpected("Field 'srs_cards' must be an array");
     }
+    p.srs_cards.clear();
     for (const auto& item : arr) {
       if (!item.is_object()) {
         return std::unexpected("SRS card entry must be an object");
@@ -1149,6 +1166,31 @@ std::expected<void, std::string> save_profile_file(const std::filesystem::path& 
     return std::unexpected(std::format("Failed atomic profile rename: {}", ec.message()));
   }
   return {};
+}
+
+std::expected<std::filesystem::path, std::string>
+backup_profile_file(const std::filesystem::path& path) {
+  std::error_code ec;
+  if (!std::filesystem::exists(path, ec) || ec) {
+    return std::unexpected(std::format("Profile file does not exist: {}", path.string()));
+  }
+  std::filesystem::path backup_path(path.string() + ".bak");
+  if (std::filesystem::exists(backup_path, ec) && !ec) {
+    for (int i = 1; i <= 99; ++i) {
+      const std::filesystem::path candidate(std::format("{}.bak.{}", path.string(), i));
+      if (!std::filesystem::exists(candidate, ec) && !ec) {
+        backup_path = candidate;
+        break;
+      }
+    }
+  }
+  std::filesystem::copy_file(path, backup_path, std::filesystem::copy_options::overwrite_existing,
+                             ec);
+  if (ec) {
+    return std::unexpected(std::format("Failed to create profile backup '{}': {}",
+                                       backup_path.string(), ec.message()));
+  }
+  return backup_path;
 }
 
 } // namespace selfano::core

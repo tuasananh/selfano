@@ -183,6 +183,9 @@ void AppController::sync_profile_from_views() {
 }
 
 void AppController::persist_profile_now() {
+  if (profile_load_failed_) {
+    return;
+  }
 #ifdef __EMSCRIPTEN__
   if (!idbfs_hydrated_) {
     return;
@@ -196,6 +199,9 @@ void AppController::persist_profile_now() {
 }
 
 void AppController::autosave_if_dirty(double now_ms) {
+  if (profile_load_failed_) {
+    return;
+  }
   if ((now_ms - last_autosave_check_ms_) < 750.0) {
     return;
   }

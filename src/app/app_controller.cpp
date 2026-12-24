@@ -197,11 +197,18 @@ void AppController::cleanup_stage_transitions(double now_ms) {
   etude_view_.stop();
   lesson_view_.stop();
   audio_synth_.all_notes_off();
-  const auto qrel = qwerty_mapper_.release_all(now_ms);
-  frame_events_.insert(frame_events_.end(), qrel.begin(), qrel.end());
-  shared_piano_dock_.release_mouse_key(now_ms, frame_events_);
-  phase2_sandbox_.release_virtual_piano(now_ms, frame_events_);
-  midi_monitor_view_.release_virtual_piano(now_ms, frame_events_);
+  std::vector<midi::MidiNoteEvent> released = qwerty_mapper_.release_all(now_ms);
+  shared_piano_dock_.release_mouse_key(now_ms, released);
+  phase2_sandbox_.release_virtual_piano(now_ms, released);
+  midi_monitor_view_.release_virtual_piano(now_ms, released);
+  for (const auto& ev : released) {
+    midi_monitor_view_.record_input_event(ev);
+    if (ev.is_note_message() && !ev.is_note_on) {
+      foundations_view_.on_note_off(ev.note, now_ms);
+      lesson_view_.on_note_off(ev.note);
+      send_outbound_note_logged(ev.note, ev.velocity, ev.channel, false, now_ms);
+    }
+  }
   chord_grouper_.clear();
   remote_suppressed_notes_.fill(false);
   for (const auto& act : playback_scheduler_.panic_all_notes_off()) {
@@ -216,11 +223,16 @@ void AppController::trigger_panic_all(double now_ms) {
   midi_engine_.send_all_notes_off();
   midi_monitor_view_.record_outbound_cc(123, 0, 0, now_ms);
   audio_synth_.all_notes_off();
-  const auto qrel = qwerty_mapper_.release_all(now_ms);
-  virtual_events_.insert(virtual_events_.end(), qrel.begin(), qrel.end());
-  phase2_sandbox_.release_virtual_piano(now_ms, virtual_events_);
-  midi_monitor_view_.release_virtual_piano(now_ms, virtual_events_);
-  shared_piano_dock_.release_mouse_key(now_ms, virtual_events_);
+  std::vector<midi::MidiNoteEvent> released = qwerty_mapper_.release_all(now_ms);
+  phase2_sandbox_.release_virtual_piano(now_ms, released);
+  midi_monitor_view_.release_virtual_piano(now_ms, released);
+  shared_piano_dock_.release_mouse_key(now_ms, released);
+  for (const auto& ev : released) {
+    if (ev.is_note_message() && !ev.is_note_on) {
+      foundations_view_.on_note_off(ev.note, now_ms);
+      lesson_view_.on_note_off(ev.note);
+    }
+  }
   chord_grouper_.clear();
   midi_monitor_view_.clear_held_notes();
   remote_suppressed_notes_.fill(false);
@@ -457,7 +469,10 @@ void AppController::route_played_chord(const midi::PlayedChord& chord, double no
 
 void AppController::process_note_events(const std::vector<midi::MidiNoteEvent>& events,
                                         double now_ms, std::int64_t today_epoch_day) {
-  for (const auto& ev : events) {
+  // Iterate over a local snapshot so actions triggered during processing cannot invalidate
+  // iterators if frame_events_ or virtual_events_ are modified indirectly.
+  const std::vector<midi::MidiNoteEvent> batch = events;
+  for (const auto& ev : batch) {
     midi_monitor_view_.record_input_event(ev);
 
     if (ev.is_soft_pedal) {
@@ -750,14 +765,21 @@ bool AppController::init(const CliOptions& cli_opts) {
   web_install_drop_zone();
 #else
   bool profile_loaded_cleanly = false;
+  profile_load_failed_ = false;
   if (std::filesystem::exists(profile_path_)) {
     const auto loaded = core::load_profile_file(profile_path_);
     if (loaded.has_value()) {
       profile_ = *loaded;
       profile_loaded_cleanly = true;
     } else {
+      profile_load_failed_ = true;
       std::cerr << "Warning: failed to parse profile (" << loaded.error()
-                << "); using default profile\n";
+                << "); using default profile without overwriting existing file\n";
+      if (const auto bak = core::backup_profile_file(profile_path_); bak.has_value()) {
+        std::cerr << "Backed up unreadable profile to: " << bak->string() << '\n';
+      } else {
+        std::cerr << "Warning: " << bak.error() << '\n';
+      }
     }
   }
   profile_.weekly_key = core::sync_weekly_key(profile_.weekly_key, boot_epoch_day);
@@ -1104,7 +1126,10 @@ void AppController::handle_web_viewport_and_idbfs(double now_ms, std::int64_t to
         try_open_preferred_midi_ports();
         last_saved_json_ = core::to_json_string(profile_);
       } else {
-        persist_profile_now();
+        profile_load_failed_ = true;
+        std::cerr << "Warning: failed to parse IDBFS profile (" << loaded.error()
+                  << "); keeping existing file untouched\n";
+        (void)core::backup_profile_file(profile_path_);
       }
     } else {
       persist_profile_now();

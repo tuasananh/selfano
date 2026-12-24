@@ -187,5 +187,7 @@ compute_session_gains(const LessonScore& score, const LessonProgress& before,
 load_profile_file(const std::filesystem::path& path);
 [[nodiscard]] std::expected<void, std::string> save_profile_file(const std::filesystem::path& path,
                                                                  const UserProfile& profile);
+[[nodiscard]] std::expected<std::filesystem::path, std::string>
+backup_profile_file(const std::filesystem::path& path);
 
 } // namespace selfano::core

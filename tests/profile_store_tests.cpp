@@ -8,6 +8,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <cstdint>
 #include <filesystem>
+#include <fstream>
 #include <limits>
 #include <string>
 #include <system_error>
@@ -606,12 +607,84 @@ TEST_CASE("ProfileStore regressions: reject negative uints, sanitize NaN, preser
     REQUIRE(loaded->lesson_progress.at("t1_01").best_accuracy == 0.0);
   }
 
-  SECTION("v1 profile fallback seeds starter repertoire_phrases and srs_cards") {
-    const auto v1 = from_json_string(R"({"schema_version":1,"active_lesson_id":"t3_04"})");
+  SECTION("v1 profile migration preserves user fields and seeds starter decks when absent") {
+    const auto v1 = from_json_string(R"({
+      "schema_version": 1,
+      "active_lesson_id": "t2_01",
+      "preferences": {"default_bpm": 88.0}
+    })");
     REQUIRE(v1.has_value());
     REQUIRE(v1->schema_version == kProfileSchemaVersion);
+    REQUIRE(v1->active_lesson_id == "t2_01");
+    REQUIRE(v1->preferences.default_bpm == 88.0);
     REQUIRE_FALSE(v1->onboarding.completed);
     REQUIRE_FALSE(v1->repertoire_phrases.empty());
     REQUIRE_FALSE(v1->srs_cards.empty());
+  }
+
+  SECTION("NaN in preferences, bookmark, and SRS cards serializes cleanly") {
+    UserProfile p = make_default_profile(20860);
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    p.preferences.default_bpm = nan;
+    p.preferences.chord_window_ms = nan;
+    p.preferences.companion_dwell_ms = nan;
+    p.preferences.ui_zoom = nan;
+    p.srs_cards[0].ease_factor = nan;
+    p.next_session_bookmark = NextSessionBookmark{
+        .lesson_id = "t1_01",
+        .target_bpm = nan,
+        .summary_label = "Full piece",
+    };
+    const std::string text = to_json_string(p);
+    const auto loaded = from_json_string(text);
+    REQUIRE(loaded.has_value());
+    REQUIRE(loaded->preferences.default_bpm == 72.0);
+    REQUIRE(loaded->preferences.chord_window_ms == 100.0);
+    REQUIRE(loaded->preferences.companion_dwell_ms == 500.0);
+    REQUIRE(loaded->preferences.ui_zoom == 1.0);
+    REQUIRE(loaded->srs_cards[0].ease_factor == kDefaultEaseFactor);
+    REQUIRE(loaded->next_session_bookmark.has_value());
+    REQUIRE(loaded->next_session_bookmark->target_bpm == 72.0);
+  }
+
+  SECTION("compute_weekly_rhythm and streak handle extreme epoch_day without overflow") {
+    std::vector<PracticeHistoryEntry> hist;
+    hist.push_back(PracticeHistoryEntry{
+        .epoch_day = std::numeric_limits<std::int64_t>::min(),
+        .duration_sec = 60,
+    });
+    const auto r1 = compute_weekly_rhythm(hist, 20860, 4);
+    REQUIRE(r1.total_sessions == 1);
+    REQUIRE(r1.days_since_last_session == std::numeric_limits<int>::max());
+
+    const auto r2 = compute_weekly_rhythm(hist, std::numeric_limits<std::int64_t>::min(), 4);
+    REQUIRE(r2.total_sessions == 1);
+    REQUIRE(r2.days_since_last_session == 0);
+
+    REQUIRE(compute_practice_streak_days(hist, std::numeric_limits<std::int64_t>::min()) == 1);
+  }
+
+  SECTION("backup_profile_file preserves original file and avoids clobbering existing backups") {
+    const auto temp_dir = std::filesystem::temp_directory_path() / "selfano_profile_backup_test";
+    std::error_code ec;
+    std::filesystem::remove_all(temp_dir, ec);
+    std::filesystem::create_directories(temp_dir, ec);
+
+    const auto prof = temp_dir / "profile.json";
+    {
+      std::ofstream ofs(prof, std::ios::binary);
+      ofs << "{corrupt_1";
+    }
+    const auto b1 = backup_profile_file(prof);
+    REQUIRE(b1.has_value());
+    REQUIRE(*b1 == std::filesystem::path(prof.string() + ".bak"));
+    REQUIRE(std::filesystem::exists(*b1));
+
+    const auto b2 = backup_profile_file(prof);
+    REQUIRE(b2.has_value());
+    REQUIRE(*b2 == std::filesystem::path(prof.string() + ".bak.1"));
+    REQUIRE(std::filesystem::exists(*b2));
+
+    std::filesystem::remove_all(temp_dir, ec);
   }
 }

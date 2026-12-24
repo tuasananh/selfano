@@ -230,6 +230,7 @@ private:
   bool mini_performance_context_{false};
   bool any_imgui_popup_open_{false};
   bool unit0_completion_recorded_{false};
+  bool profile_load_failed_{false};
   std::string last_saved_json_;
   double last_autosave_check_ms_{0.0};
 
