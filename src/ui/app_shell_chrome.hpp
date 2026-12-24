@@ -31,6 +31,7 @@ struct SidebarViewState {
   ShellSection active_section{ShellSection::Home};
   core::AutopilotStage active_free_stage{core::AutopilotStage::Stage1WarmUp};
   bool active_lesson_is_imported{false};
+  bool in_today_session{false};
   core::AutopilotDurationPreset autopilot_preset{core::AutopilotDurationPreset::Standard30};
   bool show_piano_dock{true};
   bool show_piano_remote_hints{false};

@@ -79,8 +79,9 @@ ShellChromeActions draw_sidebar(const SidebarViewState& state,
           std::ceil(std::max(0.0, autopilot.total_duration_sec() - autopilot.total_elapsed_sec())));
       today_badge = std::format("{:02d}:{:02d}", tot_rem / 60, tot_rem % 60);
     }
-    const bool in_today = (state.active_section == ShellSection::Home ||
-                           state.active_section == ShellSection::Autopilot);
+    const bool in_today =
+        (state.active_section == ShellSection::Home ||
+         state.active_section == ShellSection::Autopilot || state.in_today_session);
     if (sidebar_nav_item("##nav_today", "Today", IconId::Home, in_today,
                          today_badge.empty() ? nullptr : today_badge.c_str(), ap_active, "A0")) {
       actions.switch_section = ShellSection::Home;
@@ -89,10 +90,11 @@ ShellChromeActions draw_sidebar(const SidebarViewState& state,
     // 2. Course (Unit 0 -> Tier 10 Roadmap, 4-Pillar Journey & Concert List)
     const std::string due_lessons_badge =
         state.due_lessons_count > 0 ? std::to_string(state.due_lessons_count) : std::string{};
-    const bool in_course = (state.active_section == ShellSection::Course) ||
-                           (state.active_section == ShellSection::FreePractice &&
-                            state.active_free_stage == core::AutopilotStage::Stage3Lessons &&
-                            !state.active_lesson_is_imported);
+    const bool in_course = !state.in_today_session &&
+                           ((state.active_section == ShellSection::Course) ||
+                            (state.active_section == ShellSection::FreePractice &&
+                             state.active_free_stage == core::AutopilotStage::Stage3Lessons &&
+                             !state.active_lesson_is_imported));
     if (sidebar_nav_item("##nav_course", "Course", IconId::Layers, in_course,
                          due_lessons_badge.empty() ? nullptr : due_lessons_badge.c_str())) {
       actions.switch_section = ShellSection::Course;
@@ -102,12 +104,13 @@ ShellChromeActions draw_sidebar(const SidebarViewState& state,
     const std::string pieces_badge = state.imported_pieces_count > 0
                                          ? std::to_string(state.imported_pieces_count)
                                          : std::string{};
-    const bool in_studio = (state.active_section == ShellSection::Studio) ||
-                           (state.active_section == ShellSection::MyPieces) ||
-                           (state.active_section == ShellSection::CompanionTool) ||
-                           (state.active_section == ShellSection::FreePractice &&
-                            (state.active_free_stage != core::AutopilotStage::Stage3Lessons ||
-                             state.active_lesson_is_imported));
+    const bool in_studio = !state.in_today_session &&
+                           ((state.active_section == ShellSection::Studio) ||
+                            (state.active_section == ShellSection::MyPieces) ||
+                            (state.active_section == ShellSection::CompanionTool) ||
+                            (state.active_section == ShellSection::FreePractice &&
+                             (state.active_free_stage != core::AutopilotStage::Stage3Lessons ||
+                              state.active_lesson_is_imported)));
     if (sidebar_nav_item("##nav_studio", "Studio", IconId::MusicNote, in_studio,
                          pieces_badge.empty() ? nullptr : pieces_badge.c_str())) {
       actions.switch_section = ShellSection::Studio;

@@ -1,6 +1,7 @@
 # Phase 43: Goal-Based 4-Step `Today` Daily Planner & Transparent Confirm/Override
 
-**Status:** `[ ] Planned` (Depends on Phase 42 — Track F: Guided Piano Journey & Onboarding)  
+**Status:** `[x] Complete` (Depends on Phase 42 — Track F: Guided Piano Journey & Onboarding)  
+**Verified:** 2026-12-24 — `native-debug` 0 warnings, `ctest` 157/157 passed, `web-release` 0 warnings, `src/core/` purity 0 matches, `clang-format --dry-run --Werror` clean, Light/Dark screenshots at `1360x860` & `980x710` verified (`Today` single-card 4-step plan, Step Complete + Reading Promotion banners, Clean & Imperfect Coach Confirm/Override cards), `--profile` round-trip verified `reading_level`, `mastered_key_indices`, `step4_rotation_counter`, and `daily_budget_minutes`.  
 **Goal:** Replace the multi-card dashboard and stressful countdown-only Autopilot with a single calm, goal-based 4-step **`Today`** daily plan (`15m / 30m / 45m`), decouple **Reading Level** from **Course Tier**, track **24-Key Mastery**, and ship transparent **"Coach Suggests, You Confirm/Override"** verdicts so learners never feel trapped or rushed prematurely.
 
 **Required Skills:** `spec-phase-workflow`, `cpp23-tdd`, `self-directed-learning-ux`, `behavioral-design`, `apple-hig-imgui`, `verification-and-review`  

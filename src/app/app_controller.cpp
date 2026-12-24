@@ -1596,6 +1596,7 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
           .active_section = to_shell_section(app_mode_),
           .active_free_stage = free_stage_,
           .active_lesson_is_imported = lesson_view_.engine().score().meta.is_imported,
+          .in_today_session = today_session_.active,
           .autopilot_preset = profile_.preferences.autopilot_duration,
           .show_piano_dock = show_piano_dock_,
           .show_piano_remote_hints = profile_.preferences.show_piano_remote_hints,
