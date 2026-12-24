@@ -275,6 +275,147 @@ void record_practice_activity(UserProfile& profile, const PracticeHistoryEntry& 
   profile.practice_history.push_back(std::move(normalized));
 }
 
+bool should_offer_practice_ritual(const UserProfile& profile) noexcept {
+  return profile.practice_history.size() >= 2U && profile.practice_ritual.cue_text.empty() &&
+         !profile.practice_ritual.dismissed_prompt;
+}
+
+bool is_fresh_start_return(const UserProfile& profile, std::int64_t today_epoch_day) noexcept {
+  if (profile.practice_history.empty()) {
+    return false;
+  }
+  const auto rhythm = compute_weekly_rhythm(profile.practice_history, today_epoch_day,
+                                            profile.preferences.weekly_goal_days);
+  return rhythm.days_since_last_session >= 4;
+}
+
+NextSessionBookmark suggest_next_session_bookmark(const LessonScore& score,
+                                                  const LessonProgress& progress,
+                                                  const LessonConfig& last_cfg) {
+  NextSessionBookmark bm{};
+  bm.lesson_id = score.meta.id;
+  bm.hand_mode = last_cfg.hand_mode;
+  bm.practice_mode = last_cfg.practice_mode;
+  bm.target_bpm =
+      compute_ladder_bpm(score.meta.target_bpm, last_cfg.tempo_step, last_cfg.custom_bpm);
+
+  auto hand_label = [](LessonHandMode h) noexcept -> const char* {
+    switch (h) {
+    case LessonHandMode::RightHand:
+      return "Right hand";
+    case LessonHandMode::LeftHand:
+      return "Left hand";
+    case LessonHandMode::HandsTogether:
+      return "Both hands";
+    }
+    return "Both hands";
+  };
+
+  if (last_cfg.custom_bar_range.has_value() && !score.measures.empty()) {
+    const auto [s, e] = *last_cfg.custom_bar_range;
+    const std::size_t cs = std::min(s, score.measures.size() - 1U);
+    const std::size_t ce = std::min(std::max(cs, e), score.measures.size() - 1U);
+    bm.custom_bar_range = std::pair{cs, ce};
+    bm.summary_label = std::format("Bars {}\xE2\x80\x93{} \xC2\xB7 {} \xC2\xB7 {:.0f} BPM",
+                                   score.measures[cs].bar_number, score.measures[ce].bar_number,
+                                   hand_label(bm.hand_mode), bm.target_bpm);
+    return bm;
+  }
+
+  const auto& phrases = score.phrases;
+  if (!phrases.empty()) {
+    std::size_t target_idx = last_cfg.phrase_index.value_or(0U);
+    target_idx = std::min(target_idx, phrases.size() - 1U);
+
+    const bool current_cleared =
+        (target_idx < 32U) && ((last_cfg.hand_mode == LessonHandMode::RightHand &&
+                                ((progress.phrase_rh_mask & (1U << target_idx)) != 0U)) ||
+                               (last_cfg.hand_mode == LessonHandMode::LeftHand &&
+                                ((progress.phrase_lh_mask & (1U << target_idx)) != 0U)) ||
+                               (last_cfg.hand_mode == LessonHandMode::HandsTogether &&
+                                ((progress.phrase_both_mask & (1U << target_idx)) != 0U)));
+
+    if (current_cleared && target_idx + 1U < phrases.size()) {
+      target_idx += 1U;
+    }
+    bm.phrase_index = target_idx;
+    bm.summary_label = std::format("{} \xC2\xB7 {} \xC2\xB7 {:.0f} BPM", phrases[target_idx].label,
+                                   hand_label(bm.hand_mode), bm.target_bpm);
+    return bm;
+  }
+
+  bm.summary_label = std::format("Full piece \xC2\xB7 {} \xC2\xB7 {:.0f} BPM",
+                                 hand_label(bm.hand_mode), bm.target_bpm);
+  return bm;
+}
+
+SessionGainsSummary compute_session_gains(const LessonScore& score, const LessonProgress& before,
+                                          const LessonProgress& after, const LessonConfig& last_cfg,
+                                          int focused_sec, std::string_view musicality_highlight) {
+  SessionGainsSummary out{};
+  out.lesson_id = score.meta.id;
+  out.lesson_title = score.meta.title;
+  out.focused_minutes = std::max(0, (focused_sec + 30) / 60);
+  out.musicality_highlight = std::string(musicality_highlight);
+
+  const std::size_t n_bars =
+      std::max({score.measures.size(), before.bar_mastery.size(), after.bar_mastery.size()});
+  out.bars_before.assign(n_bars, BarMasteryLevel::Unplayed);
+  out.bars_after.assign(n_bars, BarMasteryLevel::Unplayed);
+  for (std::size_t i = 0; i < n_bars; ++i) {
+    if (i < before.bar_mastery.size()) {
+      out.bars_before[i] = before.bar_mastery[i].level;
+    }
+    if (i < after.bar_mastery.size()) {
+      out.bars_after[i] = after.bar_mastery[i].level;
+    }
+    if (static_cast<std::uint8_t>(out.bars_after[i]) >
+        static_cast<std::uint8_t>(out.bars_before[i])) {
+      ++out.bars_upgraded;
+    }
+  }
+
+  out.bpm_delta = std::max(0.0, after.best_clean_bpm - before.best_clean_bpm);
+  if (out.bpm_delta <= 0.0) {
+    double max_bar_delta = 0.0;
+    for (std::size_t i = 0; i < after.bar_mastery.size(); ++i) {
+      const double b_prev =
+          (i < before.bar_mastery.size()) ? before.bar_mastery[i].best_clean_bpm : 0.0;
+      const double b_now = after.bar_mastery[i].best_clean_bpm;
+      if (b_now > b_prev && b_prev > 0.0) {
+        max_bar_delta = std::max(max_bar_delta, b_now - b_prev);
+      }
+    }
+    out.bpm_delta = max_bar_delta;
+  }
+
+  if (!score.phrases.empty()) {
+    int best_score = -1;
+    std::optional<std::size_t> best_idx;
+    for (std::size_t pi = 0; pi < score.phrases.size(); ++pi) {
+      const auto& ph = score.phrases[pi];
+      int ph_score = 0;
+      for (std::size_t b = ph.start_bar; b <= ph.end_bar && b < out.bars_after.size(); ++b) {
+        ph_score += static_cast<int>(out.bars_after[b]);
+      }
+      if (ph_score > 0 && ph_score > best_score) {
+        best_score = ph_score;
+        best_idx = pi;
+      }
+    }
+    if (best_idx.has_value()) {
+      out.encore_phrase_index = *best_idx;
+    } else if (last_cfg.phrase_index.has_value() && *last_cfg.phrase_index < score.phrases.size()) {
+      out.encore_phrase_index = *last_cfg.phrase_index;
+    } else {
+      out.encore_phrase_index = 0U;
+    }
+  }
+
+  out.suggested_next_bookmark = suggest_next_session_bookmark(score, after, last_cfg);
+  return out;
+}
+
 std::string to_json_string(const UserProfile& profile) {
   json j;
   j["schema_version"] = profile.schema_version;
@@ -327,6 +468,11 @@ std::string to_json_string(const UserProfile& profile) {
     }
     j["next_session_bookmark"] = std::move(bm_j);
   }
+  j["practice_ritual"] = {
+      {"cue_text", profile.practice_ritual.cue_text},
+      {"target_minutes", profile.practice_ritual.target_minutes},
+      {"dismissed_prompt", profile.practice_ritual.dismissed_prompt},
+  };
 
   json lp_obj = json::object();
   for (const auto& [lid, lp] : profile.lesson_progress) {
@@ -587,6 +733,16 @@ std::expected<UserProfile, std::string> from_json_string(std::string_view json_t
     if (!bm.lesson_id.empty()) {
       p.next_session_bookmark = std::move(bm);
     }
+  }
+
+  if (root.contains("practice_ritual") && root.at("practice_ritual").is_object()) {
+    const auto& pr = root.at("practice_ritual");
+    if (!read_string_field(pr, "cue_text", p.practice_ritual.cue_text, err) ||
+        !read_int_field(pr, "target_minutes", p.practice_ritual.target_minutes, err) ||
+        !read_bool_field(pr, "dismissed_prompt", p.practice_ritual.dismissed_prompt, err)) {
+      return std::unexpected(err);
+    }
+    p.practice_ritual.target_minutes = std::clamp(p.practice_ritual.target_minutes, 5, 60);
   }
 
   if (root.contains("lesson_progress")) {

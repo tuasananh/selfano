@@ -439,3 +439,116 @@ TEST_CASE("Phase 40: LessonProgress bar_mastery round-trips cleanly with v1 back
   REQUIRE(legacy.has_value());
   REQUIRE(legacy->lesson_progress.at("t1_01").bar_mastery.empty());
 }
+
+TEST_CASE("Phase 41: PracticeRitual, FreshStart detector, and SessionGainsSummary",
+          "[profile_store][phase41]") {
+  const std::int64_t day0 = 20820;
+  UserProfile profile = make_default_profile(day0);
+
+  // 1. Ritual is NEVER offered during onboarding (0 or 1 sessions)
+  REQUIRE_FALSE(should_offer_practice_ritual(profile));
+  REQUIRE_FALSE(is_fresh_start_return(profile, day0));
+
+  record_practice_activity(profile, PracticeHistoryEntry{
+                                        .epoch_day = day0,
+                                        .duration_sec = 300,
+                                        .key_name = "C Major",
+                                        .lesson_runs_completed = 1,
+                                        .active_lesson_title = "Minuet in G",
+                                        .session_kind = "free",
+                                        .active_lesson_id = "t1_01",
+                                    });
+  REQUIRE_FALSE(should_offer_practice_ritual(profile));
+
+  // 2. Offered starting at 2+ sessions, until saved or dismissed
+  record_practice_activity(profile, PracticeHistoryEntry{
+                                        .epoch_day = day0 + 1,
+                                        .duration_sec = 420,
+                                        .key_name = "G Major",
+                                        .lesson_runs_completed = 2,
+                                        .active_lesson_title = "Minuet in G",
+                                        .session_kind = "free",
+                                        .active_lesson_id = "t1_01",
+                                    });
+  REQUIRE(should_offer_practice_ritual(profile));
+
+  // Fresh start detector: 3 days away -> false; 4+ days away -> true
+  REQUIRE_FALSE(is_fresh_start_return(profile, day0 + 4)); // 3 days since day0 + 1
+  REQUIRE(is_fresh_start_return(profile, day0 + 5));       // 4 days since day0 + 1
+
+  // Saving cue hides prompt; JSON round-trips cleanly with v1 backward compat
+  profile.practice_ritual = PracticeRitual{
+      .cue_text = "After dinner",
+      .target_minutes = 15,
+      .dismissed_prompt = false,
+  };
+  REQUIRE_FALSE(should_offer_practice_ritual(profile));
+
+  const std::string json_text = to_json_string(profile);
+  const auto loaded = from_json_string(json_text);
+  REQUIRE(loaded.has_value());
+  REQUIRE(loaded->practice_ritual == profile.practice_ritual);
+
+  const auto legacy = from_json_string(R"({"schema_version":1})");
+  REQUIRE(legacy.has_value());
+  REQUIRE(legacy->practice_ritual.cue_text.empty());
+  REQUIRE(legacy->practice_ritual.target_minutes == 10);
+  REQUIRE_FALSE(legacy->practice_ritual.dismissed_prompt);
+
+  // Dismissed prompt also suppresses offering
+  profile.practice_ritual.cue_text.clear();
+  profile.practice_ritual.dismissed_prompt = true;
+  REQUIRE_FALSE(should_offer_practice_ritual(profile));
+
+  // 3. compute_session_gains & suggest_next_session_bookmark
+  LessonScore score{};
+  score.meta.id = "t6_04";
+  score.meta.title = "Ballade Theme Study";
+  score.meta.target_bpm = 96.0;
+  score.measures.resize(8U);
+  for (std::size_t i = 0; i < 8U; ++i) {
+    score.measures[i].bar_number = static_cast<std::uint32_t>(i + 1U);
+  }
+  score.phrases = {
+      LessonPhrase{.label = "Phrase A (Bars 1-4)", .start_bar = 0U, .end_bar = 3U},
+      LessonPhrase{.label = "Phrase B (Bars 5-8)", .start_bar = 4U, .end_bar = 7U},
+  };
+
+  LessonProgress before{};
+  before.best_clean_bpm = 64.0;
+  before.bar_mastery = {
+      {BarMasteryLevel::WaitClean, 0.0}, {BarMasteryLevel::WaitClean, 0.0},
+      {BarMasteryLevel::Unplayed, 0.0},  {BarMasteryLevel::Unplayed, 0.0},
+      {BarMasteryLevel::Unplayed, 0.0},  {BarMasteryLevel::Unplayed, 0.0},
+      {BarMasteryLevel::Unplayed, 0.0},  {BarMasteryLevel::Unplayed, 0.0},
+  };
+
+  LessonProgress after = before;
+  after.best_clean_bpm = 76.0;
+  after.phrase_rh_mask = 0x1U; // Phrase A cleared
+  after.bar_mastery[0] = {BarMasteryLevel::SlowClean, 76.0};
+  after.bar_mastery[1] = {BarMasteryLevel::SlowClean, 76.0};
+  after.bar_mastery[2] = {BarMasteryLevel::WaitClean, 0.0};
+  after.bar_mastery[3] = {BarMasteryLevel::WaitClean, 0.0};
+
+  LessonConfig last_cfg{};
+  last_cfg.phrase_index = 0U;
+  last_cfg.hand_mode = LessonHandMode::RightHand;
+  last_cfg.practice_mode = LessonPracticeMode::SteadyPulse;
+  last_cfg.tempo_step = TempoLadderStep::Custom;
+  last_cfg.custom_bpm = 76.0;
+
+  const auto gains = compute_session_gains(score, before, after, last_cfg, 540,
+                                           "Melody voicing balanced over left hand");
+  REQUIRE(gains.lesson_id == "t6_04");
+  REQUIRE(gains.lesson_title == "Ballade Theme Study");
+  REQUIRE(gains.focused_minutes == 9);
+  REQUIRE(gains.bars_before.size() == 8U);
+  REQUIRE(gains.bars_after.size() == 8U);
+  REQUIRE(gains.bars_upgraded == 4);
+  REQUIRE(gains.bpm_delta == 12.0);
+  REQUIRE(gains.musicality_highlight == "Melody voicing balanced over left hand");
+  REQUIRE(gains.encore_phrase_index == 0U); // cleanest phrase played today
+  REQUIRE(gains.suggested_next_bookmark.lesson_id == "t6_04");
+  REQUIRE(gains.suggested_next_bookmark.phrase_index == 1U); // stages next phrase B!
+}

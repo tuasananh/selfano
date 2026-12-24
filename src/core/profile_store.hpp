@@ -95,6 +95,29 @@ struct WeeklyRhythmSummary {
   bool operator==(const WeeklyRhythmSummary&) const = default;
 };
 
+struct PracticeRitual {
+  std::string cue_text{};
+  int target_minutes{10};
+  bool dismissed_prompt{false};
+
+  bool operator==(const PracticeRitual&) const = default;
+};
+
+struct SessionGainsSummary {
+  std::string lesson_id{};
+  std::string lesson_title{};
+  int focused_minutes{0};
+  std::vector<BarMasteryLevel> bars_before{};
+  std::vector<BarMasteryLevel> bars_after{};
+  int bars_upgraded{0};
+  double bpm_delta{0.0};
+  std::string musicality_highlight{};
+  std::optional<std::size_t> encore_phrase_index{};
+  NextSessionBookmark suggested_next_bookmark{};
+
+  bool operator==(const SessionGainsSummary&) const = default;
+};
+
 struct UserProfile {
   int schema_version{kProfileSchemaVersion};
   WeeklyKeyState weekly_key{};
@@ -103,6 +126,7 @@ struct UserProfile {
   EarTrainerProgress ear_progress{};
   std::string active_lesson_id{"t1_01"};
   std::optional<NextSessionBookmark> next_session_bookmark{};
+  PracticeRitual practice_ritual{};
   std::map<std::string, LessonProgress> lesson_progress{};
   std::vector<std::string> imported_lesson_ids{};
   std::vector<TroubleSpotCard> trouble_spot_queue{};
@@ -122,6 +146,17 @@ struct UserProfile {
 compute_weekly_rhythm(std::span<const PracticeHistoryEntry> history, std::int64_t today_epoch_day,
                       int weekly_goal_days = 4) noexcept;
 void record_practice_activity(UserProfile& profile, const PracticeHistoryEntry& entry);
+
+[[nodiscard]] bool should_offer_practice_ritual(const UserProfile& profile) noexcept;
+[[nodiscard]] bool is_fresh_start_return(const UserProfile& profile,
+                                         std::int64_t today_epoch_day) noexcept;
+[[nodiscard]] NextSessionBookmark suggest_next_session_bookmark(const LessonScore& score,
+                                                                const LessonProgress& progress,
+                                                                const LessonConfig& last_cfg);
+[[nodiscard]] SessionGainsSummary
+compute_session_gains(const LessonScore& score, const LessonProgress& before,
+                      const LessonProgress& after, const LessonConfig& last_cfg, int focused_sec,
+                      std::string_view musicality_highlight = {});
 
 [[nodiscard]] std::string to_json_string(const UserProfile& profile);
 [[nodiscard]] std::expected<UserProfile, std::string> from_json_string(std::string_view json_text);
