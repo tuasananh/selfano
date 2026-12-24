@@ -1,0 +1,278 @@
+#include "ui/rhythm_tap_view.hpp"
+
+#include "ui/design_system.hpp"
+#include "ui/icons.hpp"
+#include "ui/widgets.hpp"
+
+#include "imgui.h"
+
+#include <algorithm>
+#include <cmath>
+#include <format>
+
+namespace selfano::ui {
+
+void RhythmTapView::update(double dt_ms, bool& out_click, bool& out_accent, bool& out_chime) {
+  const auto tk = engine_.update(dt_ms);
+  out_click = tk.metronome_click;
+  out_accent = tk.metronome_accent;
+  out_chime = tk.just_completed;
+}
+
+void RhythmTapView::on_note_on(core::MidiPitch midi) {
+  if (engine_.state() == core::RhythmPlaybackState::Idle ||
+      engine_.state() == core::RhythmPlaybackState::Completed) {
+    engine_.start();
+    return;
+  }
+  (void)engine_.on_tap(midi);
+}
+
+VirtualPianoHighlights
+RhythmTapView::virtual_piano_highlights(const std::array<bool, 128>& held_notes) const {
+  VirtualPianoHighlights hi{};
+  hi.held = held_notes;
+  if (engine_.preset().two_hand_polyrhythm) {
+    hi.target[48] = true; // C3 LH tap anchor
+    hi.target[64] = true; // E4 RH tap anchor
+  } else {
+    hi.target[60] = true; // C4 any-key tap anchor
+  }
+  return hi;
+}
+
+void RhythmTapView::draw_beat_lane(float width) const {
+  const auto& c = colors();
+  const auto& preset = engine_.preset();
+  const float scale = ImGui::GetStyle().FontScaleDpi;
+  const bool two_hand = preset.two_hand_polyrhythm;
+  const float h = (two_hand ? 186.0f : 124.0f) * scale;
+
+  const ImVec2 p0 = ImGui::GetCursorScreenPos();
+  ImGui::Dummy(ImVec2(width, h));
+  ImDrawList* dl = ImGui::GetWindowDrawList();
+  ImFont* cap_f = font_for_style(TypeStyle::Caption);
+  ImFont* head_f = font_for_style(TypeStyle::Headline);
+  const float cap_px = draw_font_size(11.0f);
+  const float head_px = draw_font_size(12.5f);
+
+  dl->AddRectFilled(p0, ImVec2(p0.x + width, p0.y + h), to_u32(c.card_elevated_bg), 10.0f * scale);
+  dl->AddRect(p0, ImVec2(p0.x + width, p0.y + h), to_u32(c.hairline), 10.0f * scale, 0,
+              1.0f * scale);
+
+  const float pad_l = (two_hand ? 94.0f : 52.0f) * scale;
+  const float pad_r = 24.0f * scale;
+  const float lane_x0 = p0.x + pad_l;
+  const float lane_w = std::max(140.0f * scale, width - pad_l - pad_r);
+  const double total_beats = std::max(1.0, engine_.total_beats());
+
+  auto beat_to_x = [&](double b) {
+    return lane_x0 + static_cast<float>(std::clamp(b / total_beats, 0.0, 1.0)) * lane_w;
+  };
+
+  // Vertical beat grid & barlines
+  const int n_beats = preset.beats_per_bar * preset.total_bars;
+  for (int b = 0; b <= n_beats; ++b) {
+    const float x = beat_to_x(static_cast<double>(b));
+    const bool is_barline = (b % preset.beats_per_bar) == 0;
+    dl->AddLine(ImVec2(x, p0.y + 18.0f * scale), ImVec2(x, p0.y + h - 18.0f * scale),
+                to_u32(is_barline ? c.hairline_strong : c.hairline),
+                (is_barline ? 1.8f : 1.0f) * scale);
+    if (b < n_beats) {
+      const int beat_in_bar = (b % preset.beats_per_bar) + 1;
+      const std::string lbl = std::format("{}", beat_in_bar);
+      const ImVec2 sz = cap_f->CalcTextSizeA(cap_px, 1e6f, 0.0f, lbl.c_str());
+      dl->AddText(cap_f, cap_px, ImVec2(x - sz.x * 0.5f, p0.y + 4.0f * scale),
+                  to_u32(is_barline ? c.text_primary : c.text_tertiary), lbl.c_str());
+    }
+  }
+
+  auto lane_y = [&](core::RhythmHandLane hand) -> float {
+    if (!two_hand) {
+      return p0.y + h * 0.54f;
+    }
+    return (hand == core::RhythmHandLane::RightHand) ? (p0.y + h * 0.34f) : (p0.y + h * 0.72f);
+  };
+
+  if (two_hand) {
+    const float ry = lane_y(core::RhythmHandLane::RightHand);
+    const float ly = lane_y(core::RhythmHandLane::LeftHand);
+    dl->AddLine(ImVec2(lane_x0, ry), ImVec2(lane_x0 + lane_w, ry), to_u32(c.hairline_strong),
+                2.0f * scale);
+    dl->AddLine(ImVec2(lane_x0, ly), ImVec2(lane_x0 + lane_w, ly), to_u32(c.hairline_strong),
+                2.0f * scale);
+    dl->AddText(head_f, head_px, ImVec2(p0.x + 12.0f * scale, ry - head_px * 0.5f),
+                to_u32(c.accent), "RH (>=C4)");
+    dl->AddText(head_f, head_px, ImVec2(p0.x + 12.0f * scale, ly - head_px * 0.5f),
+                to_u32(c.indigo), "LH (<C4)");
+  } else {
+    const float sy = lane_y(core::RhythmHandLane::Single);
+    dl->AddLine(ImVec2(lane_x0, sy), ImVec2(lane_x0 + lane_w, sy), to_u32(c.hairline_strong),
+                2.2f * scale);
+    dl->AddText(head_f, head_px, ImVec2(p0.x + 12.0f * scale, sy - head_px * 0.5f),
+                to_u32(c.text_secondary), "TAP");
+  }
+
+  // Draw target rhythm nodes
+  for (const auto& t : engine_.targets()) {
+    const float x = beat_to_x(t.beat_pos);
+    const float y = lane_y(t.hand);
+    ImVec4 fill = (t.hand == core::RhythmHandLane::LeftHand) ? c.indigo : c.accent;
+    if (t.hit) {
+      fill = (t.grade == core::TapTimingGrade::OnBeat) ? c.success : c.warning;
+    } else if (t.missed) {
+      fill = c.danger;
+    }
+    const float rad = (t.hit ? 10.0f : 8.5f) * scale;
+    dl->AddCircleFilled(ImVec2(x, y), rad, to_u32(fill), 20);
+    dl->AddCircle(ImVec2(x, y), rad + 1.5f * scale, to_u32(c.card_elevated_bg), 20, 1.5f * scale);
+
+    if (!t.count_label.empty()) {
+      const ImVec2 sz = cap_f->CalcTextSizeA(cap_px, 1e6f, 0.0f, t.count_label.c_str());
+      dl->AddText(cap_f, cap_px, ImVec2(x - sz.x * 0.5f, y + rad + 4.0f * scale),
+                  to_u32(c.text_secondary), t.count_label.c_str());
+    }
+  }
+
+  // Draw live tap markers (small diamonds/dots showing exact played timing)
+  for (const auto& m : engine_.tap_markers()) {
+    const float x = beat_to_x(m.beat_pos);
+    const float y = lane_y(m.hand) - 16.0f * scale;
+    const ImVec4 col = (m.grade == core::TapTimingGrade::OnBeat)  ? c.success
+                       : (m.grade == core::TapTimingGrade::Extra) ? c.danger
+                                                                  : c.warning;
+    dl->AddCircleFilled(ImVec2(x, y), 4.0f * scale, to_u32(col), 12);
+  }
+
+  // Moving playhead cursor
+  if (engine_.state() == core::RhythmPlaybackState::Running) {
+    const float px = beat_to_x(engine_.current_beat());
+    dl->AddLine(ImVec2(px, p0.y + 14.0f * scale), ImVec2(px, p0.y + h - 14.0f * scale),
+                to_u32(c.accent), 2.5f * scale);
+  }
+}
+
+RhythmTapViewActions RhythmTapView::draw() {
+  RhythmTapViewActions actions{};
+  const auto& c = colors();
+  const float scale = ImGui::GetStyle().FontScaleDpi;
+
+  if (ImGui::BeginChild("##rhythm_tap_scroll", ImVec2(0.0f, 0.0f), 0,
+                        ImGuiWindowFlags_AlwaysVerticalScrollbar)) {
+    const float avail_w = std::max(340.0f * scale, ImGui::GetContentRegionAvail().x - 6.0f * scale);
+    const float max_w = std::min(1020.0f * scale, avail_w);
+    const float pad_x = std::max(0.0f, (avail_w - max_w) * 0.5f);
+    if (pad_x > 1.0f) {
+      ImGui::SetCursorPosX(ImGui::GetCursorPosX() + pad_x);
+    }
+
+    ImGui::BeginGroup();
+    ImGui::PushItemWidth(max_w);
+
+    // Header breadcrumb
+    const std::string back_lbl = std::format("\xE2\x86\x90 {}##rt_back", breadcrumb_origin_);
+    if (pill_button(back_lbl.c_str(), ButtonTone::Ghost, IconId::None, 28.0f, 0.0f, true)) {
+      engine_.stop();
+      actions.back_requested = true;
+    }
+    ImGui::SameLine(0.0f, 10.0f * scale);
+    {
+      ScopedFont tf(TypeStyle::Title);
+      ImGui::AlignTextToFramePadding();
+      ImGui::TextUnformatted("Rhythm Tap");
+    }
+    ImGui::SameLine(0.0f, 10.0f * scale);
+    status_pill(std::format("{}/{}  \xC2\xB7  {:.0f} BPM", engine_.preset().beats_per_bar,
+                            engine_.preset().beat_unit, engine_.bpm()),
+                StatusTone::Accent);
+
+    ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
+
+    // Preset pills
+    const auto& presets = core::rhythm_tap_presets();
+    const float col_right = ImGui::GetCursorScreenPos().x + max_w;
+    for (std::size_t i = 0U; i < presets.size(); ++i) {
+      const auto& p = presets[i];
+      const std::string lbl = std::format("T{} {}##rt_pre_{}", p.min_tier, p.title, i);
+      const float est_w = ImGui::CalcTextSize(p.title.c_str()).x + 48.0f * scale;
+      if (i > 0U && ImGui::GetItemRectMax().x + 6.0f * scale + est_w <= col_right) {
+        ImGui::SameLine(0.0f, 6.0f * scale);
+      }
+      if (pill_button(lbl.c_str(),
+                      i == engine_.preset_index() ? ButtonTone::Primary : ButtonTone::Secondary,
+                      IconId::None, 28.0f, 0.0f, true)) {
+        engine_.select_preset(i);
+      }
+    }
+
+    ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
+
+    // Main exercise card
+    begin_card("##rt_main_card", ImVec2(max_w, 0.0f), 18.0f, 16.0f, true, true);
+    {
+      ScopedFont hf(TypeStyle::Headline);
+      ImGui::TextWrapped("%s", engine_.preset().title.c_str());
+    }
+    {
+      ScopedFont bf(TypeStyle::Subheadline);
+      ImGui::PushStyleColor(ImGuiCol_Text, c.text_secondary);
+      ImGui::TextWrapped("%s", engine_.preset().subtitle.c_str());
+      ImGui::PopStyleColor();
+    }
+
+    ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
+
+    // Controls row: Start/Stop + BPM -5 / +5 + live status
+    const bool active = (engine_.state() == core::RhythmPlaybackState::CountIn ||
+                         engine_.state() == core::RhythmPlaybackState::Running);
+    if (pill_button(active ? "Stop##rt_start" : "Start Pulse##rt_start",
+                    active ? ButtonTone::Destructive : ButtonTone::Primary,
+                    active ? IconId::Stop : IconId::Play, 32.0f, 0.0f, true)) {
+      if (active) {
+        engine_.stop();
+      } else {
+        engine_.start();
+      }
+    }
+    ImGui::SameLine(0.0f, 8.0f * scale);
+    if (pill_button("-5 BPM##rt_dec", ButtonTone::Secondary, IconId::None, 32.0f, 0.0f, true)) {
+      engine_.set_bpm(engine_.bpm() - 5.0);
+    }
+    ImGui::SameLine(0.0f, 4.0f * scale);
+    if (pill_button("+5 BPM##rt_inc", ButtonTone::Secondary, IconId::None, 32.0f, 0.0f, true)) {
+      engine_.set_bpm(engine_.bpm() + 5.0);
+    }
+    ImGui::SameLine(0.0f, 12.0f * scale);
+    if (engine_.state() == core::RhythmPlaybackState::CountIn) {
+      status_pill(std::format("Count-in: {}", engine_.count_in_beats_remaining()),
+                  StatusTone::Warning, IconId::Metronome, true);
+    } else if (engine_.state() == core::RhythmPlaybackState::Completed) {
+      status_pill(std::format("{:.0f}% steady ({}/{})", engine_.accuracy() * 100.0,
+                              engine_.hit_count(), engine_.targets().size()),
+                  engine_.accuracy() >= 0.80 ? StatusTone::Success : StatusTone::Warning,
+                  IconId::Check, true);
+    } else {
+      status_pill(std::format("Tolerance: \xC2\xB1{:.0f} ms", engine_.tolerance_ms()),
+                  StatusTone::Neutral);
+    }
+
+    ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
+    const float lane_w = std::max(280.0f * scale, ImGui::GetContentRegionAvail().x);
+    draw_beat_lane(lane_w);
+
+    ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
+    {
+      ScopedFont sf(TypeStyle::Subheadline);
+      ImGui::TextColored(c.text_secondary, "%.*s", static_cast<int>(engine_.last_feedback().size()),
+                         engine_.last_feedback().data());
+    }
+    end_card();
+
+    ImGui::PopItemWidth();
+    ImGui::EndGroup();
+  }
+  ImGui::EndChild();
+  return actions;
+}
+
+} // namespace selfano::ui

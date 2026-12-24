@@ -31,6 +31,8 @@ enum class AppMode : std::uint8_t {
   Studio = 8,
   Onboarding = 9,
   Foundations = 10,
+  RhythmTap = 11,
+  HarmonyLab = 12,
 };
 
 enum class SmokeCoachMode : std::uint8_t { Clean = 0, Imperfect = 1, Virtual = 2 };
@@ -55,6 +57,9 @@ struct CliOptions {
   std::optional<int> unit0_lesson_override{}; // 1..6
   bool simulate_take{false};
   bool simulate_self_check{false};
+  std::string rhythm_preset_override{};
+  std::string harmony_preset_override{};
+  std::string technique_checkpoint_override{};
   std::optional<ui::ShowcasePreset> showcase_preset;
   std::optional<ui::AppTheme> theme_override;
   bool open_keymap{false};

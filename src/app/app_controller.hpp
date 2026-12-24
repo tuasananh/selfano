@@ -25,12 +25,14 @@
 #include "ui/flashcard_view.hpp"
 #include "ui/font_loader.hpp"
 #include "ui/foundations_view.hpp"
+#include "ui/harmony_challenge_view.hpp"
 #include "ui/lesson_view.hpp"
 #include "ui/midi_device_bar.hpp"
 #include "ui/midi_monitor_view.hpp"
 #include "ui/my_pieces_view.hpp"
 #include "ui/onboarding_view.hpp"
 #include "ui/phase2_sandbox.hpp"
+#include "ui/rhythm_tap_view.hpp"
 #include "ui/session_closure_modal.hpp"
 #include "ui/srs_view.hpp"
 #include "ui/staff_showcase.hpp"
@@ -198,6 +200,9 @@ private:
   ui::MyPiecesView my_pieces_view_;
   ui::OnboardingView onboarding_view_;
   ui::FoundationsView foundations_view_;
+  ui::RhythmTapView rhythm_tap_view_;
+  ui::HarmonyChallengeView harmony_challenge_view_;
+  std::string active_technique_checkpoint_id_{};
   ui::SessionClosureModal session_closure_modal_;
   ui::CompanionView companion_view_;
   ui::SrsView srs_view_;

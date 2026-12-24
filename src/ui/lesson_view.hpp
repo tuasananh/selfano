@@ -271,6 +271,7 @@ private:
   std::size_t last_stall_target_idx_{0};
   TakeUiState take_state_{};
   bool pending_mastery_self_check_{false};
+  int comfort_check_choice_{0}; // 0=unanswered, 1=relaxed, 2=tense
 };
 
 } // namespace selfano::ui

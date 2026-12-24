@@ -4,6 +4,7 @@
 #include "core/lesson_engine.hpp"
 #include "core/piano_remote.hpp"
 #include "core/profile_store.hpp"
+#include "core/technique_checkpoints.hpp"
 #include "core/weekly_key.hpp"
 
 #include "midi/audio_synth.hpp"
@@ -21,6 +22,7 @@
 #include "ui/lesson_view.hpp"
 #include "ui/midi_device_bar.hpp"
 #include "ui/piano_remote_overlay.hpp"
+#include "ui/technique_checkpoint_card.hpp"
 #include "ui/virtual_piano.hpp"
 #include "ui/widgets.hpp"
 
@@ -189,6 +191,7 @@ void AppController::cleanup_stage_transitions(double now_ms) {
   take_recorder_.cancel();
   replaying_take_ = false;
   mini_performance_context_ = false;
+  rhythm_tap_view_.stop();
   warmup_view_.pause_transport();
   etude_view_.stop();
   lesson_view_.stop();
@@ -371,6 +374,14 @@ void AppController::route_played_chord(const midi::PlayedChord& chord, double no
     if (chime) {
       audio_synth_.play_confirmation_chime();
       complete_unit0_lesson(foundations_view_.engine().lesson_id(), today_epoch_day, now_ms);
+    }
+    return;
+  }
+  if (app_mode_ == AppMode::HarmonyLab) {
+    bool chime = false;
+    harmony_challenge_view_.on_played_chord(chord, chime);
+    if (chime) {
+      audio_synth_.play_confirmation_chime();
     }
     return;
   }
@@ -560,6 +571,9 @@ void AppController::process_note_events(const std::vector<midi::MidiNoteEvent>& 
         audio_synth_.play_confirmation_chime();
         complete_unit0_lesson(foundations_view_.engine().lesson_id(), today_epoch_day, now_ms);
       }
+    }
+    if (app_mode_ == AppMode::RhythmTap && ev.is_note_on) {
+      rhythm_tap_view_.on_note_on(ev.note);
     }
     if (app_mode_ == AppMode::CompanionTool && ev.is_note_on) {
       bool chime = false;
@@ -995,6 +1009,16 @@ bool AppController::init(const CliOptions& cli_opts) {
     lesson_view_.set_active_tab(ui::LessonViewTab::Practice);
     lesson_view_.set_mastery_self_check_pending(true);
   }
+  if (!cli_.rhythm_preset_override.empty()) {
+    rhythm_tap_view_.select_preset_by_id(cli_.rhythm_preset_override);
+  }
+  if (!cli_.harmony_preset_override.empty()) {
+    harmony_challenge_view_.select_preset_by_id(cli_.harmony_preset_override);
+  }
+  if (!cli_.technique_checkpoint_override.empty()) {
+    launch_today_step(0U, prev_now_ms_, boot_epoch_day);
+    active_technique_checkpoint_id_ = cli_.technique_checkpoint_override;
+  }
 
   if (cli_.unit0_lesson_override.has_value()) {
     const auto u_id =
@@ -1429,6 +1453,19 @@ void AppController::update_autopilot(double dt_ms, double now_ms, std::int64_t t
 }
 
 void AppController::update_active_stage(double dt_ms, double now_ms, std::int64_t today_epoch_day) {
+  if (app_mode_ == AppMode::RhythmTap) {
+    bool click = false;
+    bool accent = false;
+    bool chime = false;
+    rhythm_tap_view_.update(dt_ms, click, accent, chime);
+    if (click) {
+      audio_synth_.play_metronome_click(accent);
+    }
+    if (chime) {
+      audio_synth_.play_confirmation_chime();
+    }
+    return;
+  }
   if (const auto stage = active_practice_stage(); stage.has_value()) {
     if (*stage == core::AutopilotStage::Stage1WarmUp) {
       bool click = false;
@@ -1805,9 +1842,11 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
         handle_shell_chrome_actions(focus_act, now_ms);
       }
 
-      const bool dock_visible = show_piano_dock_ && (active_practice_stage().has_value() ||
-                                                     app_mode_ == AppMode::CompanionTool ||
-                                                     app_mode_ == AppMode::Foundations);
+      const bool dock_visible =
+          show_piano_dock_ &&
+          (active_practice_stage().has_value() || app_mode_ == AppMode::CompanionTool ||
+           app_mode_ == AppMode::Foundations || app_mode_ == AppMode::RhythmTap ||
+           app_mode_ == AppMode::HarmonyLab);
       const float piano_h = std::min(114.0f * scale, viewport->WorkSize.y * 0.24f);
       const float dock_reserve_h = dock_visible ? (piano_h + 36.0f * scale) : 0.0f;
 
@@ -2024,6 +2063,40 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
           }
         }
         ImGui::EndChild();
+      } else if (app_mode_ == AppMode::RhythmTap) {
+        if (ImGui::BeginChild("##rhythm_tap_body", ImVec2(0.0f, -dock_reserve_h))) {
+          const auto rt_act = rhythm_tap_view_.draw();
+          if (rt_act.back_requested) {
+            cleanup_stage_transitions(now_ms);
+            studio_view_.set_sub_tab(ui::StudioSubTab::FreeTools);
+            app_mode_ = AppMode::Studio;
+          }
+        }
+        ImGui::EndChild();
+      } else if (app_mode_ == AppMode::HarmonyLab) {
+        if (ImGui::BeginChild("##harmony_lab_body", ImVec2(0.0f, -dock_reserve_h))) {
+          const auto hc_act = harmony_challenge_view_.draw(fonts_.smufl_font, fonts_.ui_font);
+          if (!hc_act.preview_playback.empty()) {
+            std::vector<midi::ScheduledMidiNote> batch;
+            batch.reserve(hc_act.preview_playback.size());
+            for (const auto& n : hc_act.preview_playback) {
+              batch.push_back(midi::ScheduledMidiNote{
+                  .note = n.midi,
+                  .velocity = n.velocity,
+                  .start_ms = now_ms + n.start_ms,
+                  .duration_ms = n.duration_ms,
+                  .channel = n.channel,
+              });
+            }
+            panic_and_schedule_playback(batch, now_ms);
+          }
+          if (hc_act.back_requested) {
+            cleanup_stage_transitions(now_ms);
+            studio_view_.set_sub_tab(ui::StudioSubTab::FreeTools);
+            app_mode_ = AppMode::Studio;
+          }
+        }
+        ImGui::EndChild();
       } else if (app_mode_ == AppMode::Studio || app_mode_ == AppMode::MyPieces) {
         const auto st_act = studio_view_.draw(
             my_pieces_view_, lesson_library_, profile_, profile_.active_lesson_id, today_epoch_day,
@@ -2056,6 +2129,14 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
           cleanup_stage_transitions(now_ms);
           last_skill_lab_was_companion_ = true;
           app_mode_ = AppMode::CompanionTool;
+        } else if (st_act.open_rhythm_tap) {
+          cleanup_stage_transitions(now_ms);
+          rhythm_tap_view_.set_breadcrumb_origin("Studio");
+          app_mode_ = AppMode::RhythmTap;
+        } else if (st_act.open_harmony_lab) {
+          cleanup_stage_transitions(now_ms);
+          harmony_challenge_view_.set_breadcrumb_origin("Studio");
+          app_mode_ = AppMode::HarmonyLab;
         } else if (st_act.open_free_stage.has_value()) {
           cleanup_stage_transitions(now_ms);
           free_stage_ = *st_act.open_free_stage;
@@ -2185,6 +2266,23 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
           handle_shell_chrome_actions(sl_act, now_ms);
         }
         if (ImGui::BeginChild("##free_stage_body", ImVec2(0.0f, -dock_reserve_h))) {
+          if (today_session_.active && today_session_.current_step_index == 0U &&
+              !active_technique_checkpoint_id_.empty()) {
+            if (const auto* cp = core::find_technique_checkpoint(active_technique_checkpoint_id_);
+                cp != nullptr) {
+              const float cp_w = std::min(920.0f * scale, ImGui::GetContentRegionAvail().x);
+              const auto cp_act = ui::draw_technique_checkpoint_card(*cp, cp_w);
+              if (cp_act.acknowledged) {
+                core::mark_technique_checkpoint_seen(profile_, active_technique_checkpoint_id_);
+                active_technique_checkpoint_id_.clear();
+                persist_profile_now();
+                show_hud_toast("Technique checkpoint noted!", now_ms);
+              } else if (cp_act.dismissed) {
+                active_technique_checkpoint_id_.clear();
+              }
+              ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
+            }
+          }
           draw_stage_body(free_stage_, now_ms, today_epoch_day);
         }
         ImGui::EndChild();
@@ -2280,6 +2378,10 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
           }
         } else if (app_mode_ == AppMode::Foundations) {
           hi = foundations_view_.virtual_piano_highlights(chord_grouper_.held_notes());
+        } else if (app_mode_ == AppMode::RhythmTap) {
+          hi = rhythm_tap_view_.virtual_piano_highlights(chord_grouper_.held_notes());
+        } else if (app_mode_ == AppMode::HarmonyLab) {
+          hi = harmony_challenge_view_.virtual_piano_highlights(chord_grouper_.held_notes());
         } else if (app_mode_ == AppMode::CompanionTool) {
           hi = companion_view_.virtual_piano_highlights(chord_grouper_.held_notes());
         }

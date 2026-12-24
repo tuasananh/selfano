@@ -423,6 +423,7 @@ void AppController::launch_today_step(std::size_t step_index, double now_ms,
   const std::string key_name = core::format_key_name(key);
 
   if (clamped_idx == 0U) {
+    active_technique_checkpoint_id_ = step.due_technique_checkpoint_id;
     if (step.step1_focus == core::Step1Focus::PinnedRefresher) {
       if (const auto u0 = core::parse_foundation_lesson_id(step.target_lesson_id); u0.has_value()) {
         launch_unit0_lesson(*u0, "Today \xC2\xB7 Step 1 of 4", now_ms);

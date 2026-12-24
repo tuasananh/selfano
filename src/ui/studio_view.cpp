@@ -106,18 +106,34 @@ StudioViewActions StudioView::draw(MyPiecesView& my_pieces_view, const core::Les
         IconId icon;
         std::optional<core::AutopilotStage> stage;
         bool companion{false};
+        bool rhythm_tap{false};
+        bool harmony_lab{false};
         std::string badge{};
       };
 
       const std::string srs_badge =
           due_srs_count > 0U ? std::format("{} due", due_srs_count) : std::string{};
-      const std::array<ToolCardSpec, 6> tools{{
+      const std::array<ToolCardSpec, 8> tools{{
           {.id = "##st_tool_wu",
            .kicker = "TECHNIQUE & KEYS",
            .title = "Key & Harmony Warm-Up",
            .desc = "Scales, arpeggios, triad inversions, and voice-led cadences in all 24 keys.",
            .icon = IconId::Scale,
            .stage = core::AutopilotStage::Stage1WarmUp},
+          {.id = "##st_tool_rhy",
+           .kicker = "PULSE & POLYRHYTHM",
+           .title = "Rhythm Tap",
+           .desc = "Pitch-off dotted rhythms, 6/8 sway, and 2-hand Chopin 3:2 polyrhythms.",
+           .icon = IconId::Metronome,
+           .stage = std::nullopt,
+           .rhythm_tap = true},
+          {.id = "##st_tool_harm",
+           .kicker = "PLAY-THE-CHORD THEORY",
+           .title = "Harmony Lab",
+           .desc = "Play inversions, V7/V secondary dominants, and Neapolitan bII6 chords live.",
+           .icon = IconId::Chords,
+           .stage = std::nullopt,
+           .harmony_lab = true},
           {.id = "##st_tool_et",
            .kicker = "SIGHT-READING",
            .title = "Sight-Reading Etudes",
@@ -193,6 +209,10 @@ StudioViewActions StudioView::draw(MyPiecesView& my_pieces_view, const core::Les
           if (pill_button(btn.c_str(), ButtonTone::SoftAccent, t.icon, 30.0f, 0.0f, true)) {
             if (t.companion) {
               actions.open_companion_tool = true;
+            } else if (t.rhythm_tap) {
+              actions.open_rhythm_tap = true;
+            } else if (t.harmony_lab) {
+              actions.open_harmony_lab = true;
             } else if (t.stage.has_value()) {
               actions.open_free_stage = *t.stage;
             }

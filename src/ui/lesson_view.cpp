@@ -247,6 +247,7 @@ void LessonView::finalize_completed_run(core::UserProfile& profile, std::int64_t
                                         bool& out_chime, bool& out_just_mastered) {
   out_chime = true;
   trouble_spot_saved_for_run_ = false;
+  comfort_check_choice_ = 0;
   const auto summary = engine_.build_run_summary();
   last_run_summary_ = summary;
   const double run_acc =
@@ -2006,6 +2007,43 @@ void LessonView::draw_result(const core::LessonLibrary& library,
   if (pill_button("Dismiss##coach_dismiss", ButtonTone::Ghost)) {
     show_post_run_coach_ = false;
     coach_focus_bar_.reset();
+  }
+
+  // Optional 1-tap physical Comfort Check on Steady/Rubato/Speed-Lab runs
+  if (last_run_summary_.has_value() &&
+      (last_run_summary_->practice_mode == core::LessonPracticeMode::SteadyPulse ||
+       last_run_summary_->practice_mode == core::LessonPracticeMode::RubatoFollow ||
+       engine_.config().practice_transform != core::PracticeTransform::Straight)) {
+    ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
+    if (comfort_check_choice_ == 0) {
+      {
+        ScopedFont cf(TypeStyle::Caption);
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextColored(colors().text_secondary, "Hands felt:");
+      }
+      ImGui::SameLine(0.0f, 8.0f * scale);
+      if (pill_button("Relaxed##cc_ok", ButtonTone::Secondary, IconId::Check, 24.0f, 0.0f, true)) {
+        comfort_check_choice_ = 1;
+      }
+      ImGui::SameLine(0.0f, 6.0f * scale);
+      if (pill_button("A bit tense##cc_tense", ButtonTone::Secondary, IconId::None, 24.0f, 0.0f,
+                      true)) {
+        comfort_check_choice_ = 2;
+        const double eased_bpm = std::max(40.0, std::round(engine_.effective_bpm() * 0.90));
+        (void)adjust_bpm(eased_bpm - engine_.effective_bpm());
+        actions.hud_toast = std::format("Eased tempo to {:.0f} BPM (-10%)", eased_bpm);
+      }
+    } else if (comfort_check_choice_ == 1) {
+      status_pill("Hands relaxed — great physical ease", StatusTone::Success, IconId::Check, true);
+    } else {
+      status_pill("Tempo eased -10%", StatusTone::Accent, IconId::None, true);
+      ImGui::SameLine(0.0f, 8.0f * scale);
+      ScopedFont cf(TypeStyle::Caption);
+      ImGui::AlignTextToFramePadding();
+      ImGui::TextColored(
+          colors().text_secondary,
+          "Shake out your wrists, drop your shoulders, and float into the next pass.");
+    }
   }
   const auto viewport = ImGui::GetMainViewport()->WorkSize;
   const float width = std::min(340.0f * scale, viewport.x - 16.0f * scale);

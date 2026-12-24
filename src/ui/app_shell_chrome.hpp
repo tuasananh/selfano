@@ -27,6 +27,8 @@ enum class ShellSection : std::uint8_t {
   Studio = 8,
   Onboarding = 9,
   Foundations = 10,
+  RhythmTap = 11,
+  HarmonyLab = 12,
 };
 
 struct SidebarViewState {

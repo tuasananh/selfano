@@ -109,6 +109,8 @@ ShellChromeActions draw_sidebar(const SidebarViewState& state,
                            ((state.active_section == ShellSection::Studio) ||
                             (state.active_section == ShellSection::MyPieces) ||
                             (state.active_section == ShellSection::CompanionTool) ||
+                            (state.active_section == ShellSection::RhythmTap) ||
+                            (state.active_section == ShellSection::HarmonyLab) ||
                             (state.active_section == ShellSection::FreePractice &&
                              (state.active_free_stage != core::AutopilotStage::Stage3Lessons ||
                               state.active_lesson_is_imported)));

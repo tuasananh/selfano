@@ -677,4 +677,119 @@ void draw_syncopated_pedal_wave_diagram(float width, const core::FoundationsEngi
                      ped_status.c_str());
 }
 
+void draw_technique_checkpoint_diagram(float width, core::TechniqueCheckpointId id) {
+  const auto& c = colors();
+  const float scale = ImGui::GetStyle().FontScaleDpi;
+  const float h = 112.0f * scale;
+  const ImVec2 p0 = ImGui::GetCursorScreenPos();
+  ImGui::Dummy(ImVec2(width, h));
+  ImDrawList* dl = ImGui::GetWindowDrawList();
+  ImFont* cap_f = font_for_style(TypeStyle::Caption);
+  const float cap_px = draw_font_size(11.0f);
+
+  draw_panel_box(dl, p0, ImVec2(p0.x + width, p0.y + h), 10.0f * scale);
+  const float cx = p0.x + width * 0.5f;
+  const float kb_y = p0.y + h - 28.0f * scale;
+  dl->AddLine(ImVec2(p0.x + 28.0f * scale, kb_y), ImVec2(p0.x + width - 28.0f * scale, kb_y),
+              to_u32(c.hairline_strong), 2.2f * scale);
+
+  switch (id) {
+  case core::TechniqueCheckpointId::ThumbUnder: {
+    // 5 key dots C-D-E-F-G with smooth horizontal thumb glide underneath 3 -> F
+    const char* keys[5] = {"C (1)", "D (2)", "E (3)", "F (1)", "G (2)"};
+    const float span = std::min(width - 96.0f * scale, 360.0f * scale);
+    const float x0 = cx - span * 0.5f;
+    for (int i = 0; i < 5; ++i) {
+      const float x = x0 + (static_cast<float>(i) / 4.0f) * span;
+      const bool pivot = (i == 2 || i == 3);
+      dl->AddCircleFilled(ImVec2(x, kb_y), 6.0f * scale, to_u32(pivot ? c.accent : c.text_tertiary),
+                          16);
+      draw_centered_text(dl, cap_f, cap_px, ImVec2(x, kb_y + 14.0f * scale),
+                         to_u32(pivot ? c.text_primary : c.text_secondary), keys[i]);
+    }
+    const float x_c = x0;
+    const float x_e = x0 + span * 0.5f;
+    const float x_f = x0 + span * 0.75f;
+    // Horizontal glide arrow from thumb (C) gliding under E to F
+    dl->AddBezierCubic(ImVec2(x_c, kb_y - 26.0f * scale), ImVec2(x_e, kb_y - 16.0f * scale),
+                       ImVec2(x_e + 12.0f * scale, kb_y - 14.0f * scale),
+                       ImVec2(x_f, kb_y - 12.0f * scale), to_u32(c.success), 2.8f * scale);
+    dl->AddCircleFilled(ImVec2(x_f, kb_y - 12.0f * scale), 4.5f * scale, to_u32(c.success), 12);
+    draw_centered_text(dl, cap_f, cap_px, ImVec2(cx, p0.y + 18.0f * scale), to_u32(c.success_text),
+                       "HORIZONTAL THUMB GLIDE UNDER 3  (ELBOW STAYS QUIET)");
+    break;
+  }
+  case core::TechniqueCheckpointId::WristRotation: {
+    // Doorknob rotational pivot arc above broken chord C - G - E - G
+    const float r = 28.0f * scale;
+    const ImVec2 pivot(cx, kb_y - 26.0f * scale);
+    dl->AddCircle(pivot, r, to_u32(c.accent), 28, 2.2f * scale);
+    dl->AddLine(ImVec2(pivot.x - r * 0.9f, pivot.y + 8.0f * scale),
+                ImVec2(pivot.x + r * 0.9f, pivot.y - 8.0f * scale), to_u32(c.success),
+                3.2f * scale);
+    dl->AddCircleFilled(pivot, 5.0f * scale, to_u32(c.text_primary), 14);
+    draw_centered_text(dl, cap_f, cap_px, ImVec2(pivot.x - r - 44.0f * scale, pivot.y),
+                       to_u32(c.text_secondary), "5 (Low)");
+    draw_centered_text(dl, cap_f, cap_px, ImVec2(pivot.x + r + 48.0f * scale, pivot.y),
+                       to_u32(c.text_secondary), "1 (Thumb)");
+    draw_centered_text(dl, cap_f, cap_px, ImVec2(cx, p0.y + 16.0f * scale), to_u32(c.accent),
+                       "GENTLE DOORKNOB FOREARM ROTATION  (NO FINGER STRAIN)");
+    break;
+  }
+  case core::TechniqueCheckpointId::ArmWeightVoicing: {
+    // Tilted balance bar leaning arm weight gently onto finger 5 (melody)
+    const float x_l = cx - 90.0f * scale;
+    const float x_r = cx + 90.0f * scale;
+    dl->AddLine(ImVec2(x_l, kb_y - 34.0f * scale), ImVec2(x_r, kb_y - 16.0f * scale),
+                to_u32(c.accent), 3.4f * scale);
+    dl->AddCircleFilled(ImVec2(x_l, kb_y - 34.0f * scale), 6.0f * scale, to_u32(c.text_tertiary),
+                        16);
+    dl->AddCircleFilled(ImVec2(x_r, kb_y - 16.0f * scale), 9.0f * scale, to_u32(c.success), 18);
+    draw_centered_text(dl, cap_f, cap_px, ImVec2(x_l, kb_y + 12.0f * scale),
+                       to_u32(c.text_secondary), "Inner voices (light)");
+    draw_centered_text(dl, cap_f, cap_px, ImVec2(x_r, kb_y + 12.0f * scale), to_u32(c.success_text),
+                       "Pinky 4/5 (singing!)");
+    draw_centered_text(dl, cap_f, cap_px, ImVec2(cx, p0.y + 16.0f * scale), to_u32(c.success_text),
+                       "LEAN NATURAL ARM WEIGHT TOWARD MELODY SIDE");
+    break;
+  }
+  case core::TechniqueCheckpointId::LhStrideArc: {
+    // Low shallow rainbow arc from Bass to Chord vs tall stiff jump
+    const float x_bass = cx - 120.0f * scale;
+    const float x_chd = cx + 120.0f * scale;
+    dl->AddCircleFilled(ImVec2(x_bass, kb_y), 7.0f * scale, to_u32(c.indigo), 16);
+    dl->AddCircleFilled(ImVec2(x_chd, kb_y), 7.0f * scale, to_u32(c.success), 16);
+    dl->AddBezierQuadratic(ImVec2(x_bass, kb_y - 4.0f * scale), ImVec2(cx, kb_y - 36.0f * scale),
+                           ImVec2(x_chd, kb_y - 4.0f * scale), to_u32(c.success), 3.0f * scale);
+    draw_centered_text(dl, cap_f, cap_px, ImVec2(x_bass, kb_y + 14.0f * scale),
+                       to_u32(c.text_primary), "Bass Note");
+    draw_centered_text(dl, cap_f, cap_px, ImVec2(x_chd, kb_y + 14.0f * scale),
+                       to_u32(c.success_text), "Touch Chord Silently");
+    draw_centered_text(dl, cap_f, cap_px, ImVec2(cx, p0.y + 16.0f * scale), to_u32(c.accent),
+                       "LOW SHALLOW RAINBOW ARC — SWEEP EARLY, LAND SOFT");
+    break;
+  }
+  case core::TechniqueCheckpointId::RelaxedOctaves: {
+    // Drop-and-bounce wave across 3 octave impacts
+    const float span = std::min(width - 120.0f * scale, 320.0f * scale);
+    const float x0 = cx - span * 0.5f;
+    for (int i = 0; i < 3; ++i) {
+      const float xa = x0 + static_cast<float>(i) * (span / 2.5f);
+      const float xb = xa + (span / 2.5f);
+      dl->AddCircleFilled(ImVec2(xa, kb_y), 6.0f * scale, to_u32(c.accent), 16);
+      if (i < 2) {
+        dl->AddBezierQuadratic(ImVec2(xa, kb_y - 4.0f * scale),
+                               ImVec2((xa + xb) * 0.5f, kb_y - 44.0f * scale),
+                               ImVec2(xb, kb_y - 4.0f * scale), to_u32(c.success), 2.6f * scale);
+      }
+    }
+    draw_centered_text(dl, cap_f, cap_px, ImVec2(cx, kb_y + 14.0f * scale),
+                       to_u32(c.text_secondary), "Drop -> Sound -> Bounce & Release Bridge");
+    draw_centered_text(dl, cap_f, cap_px, ImVec2(cx, p0.y + 16.0f * scale), to_u32(c.success_text),
+                       "ELASTIC WRIST BOUNCE  (RELEASE BETWEEN EVERY OCTAVE)");
+    break;
+  }
+  }
+}
+
 } // namespace selfano::ui

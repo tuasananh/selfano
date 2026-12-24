@@ -1,0 +1,85 @@
+#include "ui/technique_checkpoint_card.hpp"
+
+#include "ui/design_system.hpp"
+#include "ui/icons.hpp"
+#include "ui/pedagogy_diagrams.hpp"
+#include "ui/widgets.hpp"
+
+#include "imgui.h"
+
+#include <algorithm>
+#include <format>
+
+namespace selfano::ui {
+
+TechniqueCheckpointActions
+draw_technique_checkpoint_card(const core::TechniqueCheckpoint& checkpoint, float max_width,
+                               bool show_dismiss_only) {
+  TechniqueCheckpointActions actions{};
+  const auto& c = colors();
+  const float scale = ImGui::GetStyle().FontScaleDpi;
+
+  const std::string cid = std::format("##tech_cp_{}", checkpoint.id_str);
+  begin_card(cid.c_str(), ImVec2(max_width, 0.0f), 16.0f, 14.0f, true, true);
+
+  status_pill("Technique Checkpoint", StatusTone::Accent, IconId::Sparkles, true);
+  ImGui::SameLine(0.0f, 8.0f * scale);
+  status_pill(std::format("Tier {}", checkpoint.min_tier), StatusTone::Neutral);
+
+  ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
+  {
+    ScopedFont tf(TypeStyle::Title);
+    ImGui::TextWrapped("%s", checkpoint.title.c_str());
+  }
+  {
+    ScopedFont sf(TypeStyle::Subheadline);
+    ImGui::TextColored(c.text_secondary, "%s", checkpoint.subtitle.c_str());
+  }
+
+  ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
+  const float diag_w = std::max(240.0f * scale, ImGui::GetContentRegionAvail().x);
+  draw_technique_checkpoint_diagram(diag_w, checkpoint.id);
+
+  ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
+  {
+    ScopedFont bf(TypeStyle::Body);
+    for (const auto& cue : checkpoint.cues) {
+      ImGui::TextColored(c.accent, "\xE2\x80\xA2");
+      ImGui::SameLine(0.0f, 8.0f * scale);
+      ImGui::TextWrapped("%s", cue.c_str());
+    }
+  }
+
+  if (!checkpoint.bench_micro_drill.empty()) {
+    ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
+    begin_card("##tech_cp_micro", ImVec2(0.0f, 0.0f), 10.0f, 8.0f, true);
+    section_kicker("30-SECOND BENCH FEEL");
+    {
+      ScopedFont bf(TypeStyle::Subheadline);
+      ImGui::TextWrapped("%s", checkpoint.bench_micro_drill.c_str());
+    }
+    end_card();
+  }
+
+  ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
+  if (show_dismiss_only) {
+    if (pill_button("Close##tcp_close", ButtonTone::Primary, IconId::Check, 32.0f, 0.0f, true)) {
+      actions.dismissed = true;
+    }
+  } else {
+    if (pill_button("Got it \xE2\x80\x94 Continue##tcp_ack", ButtonTone::Primary, IconId::Check,
+                    32.0f, 0.0f, true)) {
+      actions.acknowledged = true;
+    }
+    ImGui::SameLine(0.0f, 8.0f * scale);
+    if (pill_button("Remind me later##tcp_later", ButtonTone::Ghost, IconId::None, 32.0f, 0.0f,
+                    true)) {
+      actions.dismissed = true;
+    }
+  }
+
+  end_card();
+  return actions;
+}
+
+} // namespace selfano::ui

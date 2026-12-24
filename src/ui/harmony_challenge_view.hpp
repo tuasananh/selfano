@@ -1,0 +1,48 @@
+#pragma once
+
+#include "core/harmony_challenge_engine.hpp"
+#include "core/lesson_engine.hpp"
+#include "core/pitch.hpp"
+
+#include "midi/chord_grouper.hpp"
+
+#include "ui/virtual_piano.hpp"
+
+#include <array>
+#include <string>
+#include <vector>
+
+struct ImFont;
+
+namespace selfano::ui {
+
+struct HarmonyChallengeViewActions {
+  std::vector<core::LessonPlaybackNote> preview_playback{};
+  bool back_requested{false};
+};
+
+class HarmonyChallengeView {
+public:
+  HarmonyChallengeView() = default;
+
+  void select_preset_by_id(std::string_view id) { engine_.select_preset_by_id(id); }
+  void select_preset_for_tier(std::uint8_t tier) {
+    engine_.select_preset(core::recommended_harmony_preset_for_tier(tier));
+  }
+  void set_breadcrumb_origin(std::string origin) { breadcrumb_origin_ = std::move(origin); }
+
+  void on_played_chord(const midi::PlayedChord& chord, bool& out_chime);
+
+  [[nodiscard]] VirtualPianoHighlights
+  virtual_piano_highlights(const std::array<bool, 128>& held_notes) const;
+
+  [[nodiscard]] HarmonyChallengeViewActions draw(ImFont* smufl_font, ImFont* ui_font);
+
+  [[nodiscard]] const core::HarmonyChallengeEngine& engine() const noexcept { return engine_; }
+
+private:
+  core::HarmonyChallengeEngine engine_{};
+  std::string breadcrumb_origin_{"Studio"};
+};
+
+} // namespace selfano::ui

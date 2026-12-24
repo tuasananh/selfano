@@ -23,6 +23,8 @@ struct StudioViewActions {
   MyPiecesActions my_pieces{};
   std::optional<core::AutopilotStage> open_free_stage{};
   bool open_companion_tool{false};
+  bool open_rhythm_tap{false};
+  bool open_harmony_lab{false};
 };
 
 class StudioView {

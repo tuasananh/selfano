@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/foundations_engine.hpp"
+#include "core/technique_checkpoints.hpp"
 
 #include <array>
 #include <span>
@@ -16,5 +17,6 @@ void draw_beat_blocks_diagram(float width, std::size_t active_step_idx, double p
 void draw_accidentals_spotlight_diagram(float width, core::MidiPitch highlight_midi = 66);
 void draw_touch_and_dynamics_diagram(float width, const core::FoundationsEngine& engine);
 void draw_syncopated_pedal_wave_diagram(float width, const core::FoundationsEngine& engine);
+void draw_technique_checkpoint_diagram(float width, core::TechniqueCheckpointId id);
 
 } // namespace selfano::ui

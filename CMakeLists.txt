@@ -270,6 +270,9 @@ add_library(piano_ui STATIC
   src/ui/onboarding_view.cpp
   src/ui/pedagogy_diagrams.cpp
   src/ui/foundations_view.cpp
+  src/ui/technique_checkpoint_card.cpp
+  src/ui/rhythm_tap_view.cpp
+  src/ui/harmony_challenge_view.cpp
   src/ui/session_closure_modal.cpp
   src/ui/companion_view.cpp
   src/ui/srs_view.cpp

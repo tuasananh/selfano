@@ -80,6 +80,10 @@ void parse_tab_arg(std::string_view arg, CliOptions& opts) noexcept {
     opts.initial_free_stage = S::Stage3Lessons;
   } else if (arg == "companion") {
     opts.initial_mode = AppMode::CompanionTool;
+  } else if (arg == "rhythm") {
+    opts.initial_mode = AppMode::RhythmTap;
+  } else if (arg == "harmony") {
+    opts.initial_mode = AppMode::HarmonyLab;
   } else if (arg == "srs") {
     opts.initial_mode = AppMode::FreePractice;
     opts.initial_free_stage = S::Stage4ASrs;
@@ -160,6 +164,17 @@ CliOptions parse_cli(int argc, char* argv[]) {
       opts.simulate_take = true;
     } else if (arg == "--simulate-self-check") {
       opts.simulate_self_check = true;
+    } else if (arg == "--rhythm-preset" && i + 1 < argc) {
+      opts.rhythm_preset_override = argv[++i];
+      opts.initial_mode = AppMode::RhythmTap;
+      opts.explicit_tab_requested = true;
+    } else if (arg == "--harmony-preset" && i + 1 < argc) {
+      opts.harmony_preset_override = argv[++i];
+      opts.initial_mode = AppMode::HarmonyLab;
+      opts.explicit_tab_requested = true;
+    } else if (arg == "--technique-checkpoint" && i + 1 < argc) {
+      opts.technique_checkpoint_override = argv[++i];
+      opts.explicit_tab_requested = true;
     } else if (arg == "--lesson-tab" && i + 1 < argc) {
       const std::string_view tab = argv[++i];
       if (tab == "learn") {
