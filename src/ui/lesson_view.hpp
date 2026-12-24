@@ -58,6 +58,7 @@ struct LessonViewActions {
   std::optional<std::pair<std::size_t, std::size_t>> pull_piece_flashcards{};
   bool pull_piece_etude{false};
   bool request_end_session{false};
+  bool request_back_navigation{false};
 };
 
 class LessonView {
@@ -74,6 +75,9 @@ public:
   void start_practicing(core::UserProfile& profile, LessonViewActions& actions);
   void set_active_tab(LessonViewTab tab) noexcept;
   [[nodiscard]] LessonViewTab active_tab() const noexcept { return active_tab_; }
+  void set_studio_tools_open(bool open) noexcept { studio_tools_open_ = open; }
+  [[nodiscard]] bool studio_tools_open() const noexcept { return studio_tools_open_; }
+  void set_breadcrumb_origin(std::string origin) { breadcrumb_origin_ = std::move(origin); }
   void open_chapter_guide(std::uint8_t tier) noexcept {
     curriculum_modal_.open_chapter_guide(tier);
   }
@@ -177,6 +181,9 @@ private:
   void draw_top_strip(const core::LessonLibrary& library, const core::LessonProgress& prog,
                       core::UserProfile& profile, std::int64_t today_epoch_day,
                       LessonViewActions& actions, bool& out_open_settings);
+  void draw_guided_header(core::UserProfile& profile, LessonViewActions& actions);
+  void draw_guided_prompt(LessonViewActions& actions);
+  [[nodiscard]] std::string guided_instruction_text() const;
   void draw_practice_settings(const core::LessonProgress& prog, LessonViewActions& actions);
   void draw_practice_prompt(const core::LessonProgress& prog, LessonViewActions& actions,
                             bool& out_open_settings);
@@ -198,6 +205,8 @@ private:
   bool light_paper_theme_{true};
   bool show_fingerings_{true};
   bool show_harmony_{true};
+  bool studio_tools_open_{false};
+  std::string breadcrumb_origin_{"Course"};
   LessonViewTab active_tab_{LessonViewTab::Practice};
   CurriculumModal curriculum_modal_{};
   ImportLessonModal import_modal_{};

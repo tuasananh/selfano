@@ -252,7 +252,7 @@ HomeDashboardActions draw_home_dashboard(core::UserProfile& profile,
   {
     {
       ScopedFont lt(TypeStyle::LargeTitle);
-      ImGui::TextUnformatted("Studio Bench");
+      ImGui::TextUnformatted("Today");
     }
     const float rhythm_w = measure_weekly_rhythm_pill_width(rhythm);
     if (ImGui::GetItemRectMax().x + 12.0f * scale + rhythm_w <= col_right_screen) {

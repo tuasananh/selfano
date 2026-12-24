@@ -80,11 +80,16 @@ TEST_CASE("Lessons prepare the exercise from progress and only score practice in
     CHECK(view.engine().config().tempo_step == core::TempoLadderStep::Medium80);
     CHECK(view.engine().playback_state() == core::LessonPlaybackState::Stopped);
   }
-  SECTION("Imported lessons open directly on the score") {
+  SECTION("Imported lessons open directly on the score and Studio Tools defaults off") {
     auto imported = *score;
     imported.meta.is_imported = true;
     view.load_lesson(imported, {});
     CHECK(view.active_tab() == ui::LessonViewTab::Practice);
+    CHECK_FALSE(view.studio_tools_open());
+    view.set_studio_tools_open(true);
+    CHECK(view.studio_tools_open());
+    view.set_studio_tools_open(false);
+    CHECK_FALSE(view.studio_tools_open());
   }
   SECTION("Prev and Next lesson stepping switches scores and preserves tab semantics") {
     const auto nxt_id = library.next_lesson_id("t1_01");

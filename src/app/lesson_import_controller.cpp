@@ -25,6 +25,9 @@ bool AppController::select_active_lesson(std::string_view lesson_id, double now_
   const auto prog_it = profile_.lesson_progress.find(score->meta.id);
   lesson_view_.load_lesson(
       *score, prog_it == profile_.lesson_progress.end() ? core::LessonProgress{} : prog_it->second);
+  lesson_view_.set_studio_tools_open(
+      score->meta.is_imported ? profile_.preferences.my_pieces_studio_tools : false);
+  lesson_view_.set_breadcrumb_origin(score->meta.is_imported ? "Studio" : "Course");
   lesson_view_.set_revision_context(false);
   capture_lesson_session_baseline(now_ms);
   sync_weekly_key_to_active_lesson(now_ms);

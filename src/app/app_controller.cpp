@@ -714,7 +714,11 @@ bool AppController::init(const CliOptions& cli_opts) {
   }
   if (cli_.open_lesson_settings) {
     lesson_view_.set_active_tab(ui::LessonViewTab::Practice);
+    lesson_view_.set_studio_tools_open(true);
     lesson_view_.request_open_settings_popover();
+  }
+  if (cli_.force_studio_tools) {
+    lesson_view_.set_studio_tools_open(true);
   }
   if (cli_.open_theory_popover_index.has_value()) {
     lesson_view_.set_active_tab(ui::LessonViewTab::Practice);
@@ -1459,6 +1463,16 @@ void AppController::draw_stage_body(core::AutopilotStage stage, double now_ms,
     }
     if (lv_act.request_end_session) {
       open_session_closure(now_ms, today_epoch_day);
+    }
+    if (lv_act.request_back_navigation) {
+      cleanup_stage_transitions(now_ms);
+      if (lesson_view_.engine().score().meta.is_imported) {
+        studio_view_.set_sub_tab(ui::StudioSubTab::MyPieces);
+        app_mode_ = AppMode::Studio;
+      } else {
+        app_mode_ = AppMode::Course;
+      }
+      sidebar_collapsed_ = false;
     }
     if (!lv_act.hud_toast.empty()) {
       show_hud_toast(lv_act.hud_toast, now_ms);
