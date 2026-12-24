@@ -260,6 +260,7 @@ add_library(piano_ui STATIC
   src/ui/my_pieces_view.cpp
   src/ui/course_view.cpp
   src/ui/studio_view.cpp
+  src/ui/today_runner_bar.cpp
   src/ui/session_closure_modal.cpp
   src/ui/companion_view.cpp
   src/ui/srs_view.cpp

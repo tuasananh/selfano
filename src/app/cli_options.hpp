@@ -46,6 +46,7 @@ struct CliOptions {
   bool initial_studio_free_tools{false};
   bool initial_course_concert_list{false};
   bool force_studio_tools{false};
+  bool simulate_today_step_done{false};
   std::optional<ui::ShowcasePreset> showcase_preset;
   std::optional<ui::AppTheme> theme_override;
   bool open_keymap{false};

@@ -404,6 +404,203 @@ void AppController::start_autopilot_session(double now_ms) {
                    schedule, profile_.preferences.autopilot_duration);
 }
 
+void AppController::launch_today_step(std::size_t step_index, double now_ms,
+                                      std::int64_t today_epoch_day) {
+  cleanup_stage_transitions(now_ms);
+  const std::size_t clamped_idx = std::min<std::size_t>(step_index, 3U);
+  today_session_.plan = core::build_daily_plan(profile_, lesson_library_, today_epoch_day,
+                                               today_session_.completed_steps);
+  today_session_.active = true;
+  today_session_.current_step_index = clamped_idx;
+  today_session_.step_goal_reached = false;
+  today_session_.evidence_summary.clear();
+  today_session_.offer_reading_promotion = false;
+  today_session_.step2_subphase = 0;
+
+  const auto& step = today_session_.plan.steps[clamped_idx];
+  const auto key = core::weekly_key_at(step.key_index);
+  const std::string key_name = core::format_key_name(key);
+
+  if (clamped_idx == 0U) {
+    if (step.step1_focus == core::Step1Focus::PinnedRefresher &&
+        lesson_library_.find_lesson(step.target_lesson_id) != nullptr) {
+      (void)select_active_lesson(step.target_lesson_id, now_ms, false);
+      lesson_view_.set_studio_tools_open(false);
+      lesson_view_.set_breadcrumb_origin("Today \xC2\xB7 Step 1 of 4");
+      free_stage_ = core::AutopilotStage::Stage3Lessons;
+    } else {
+      double saved_bpm = core::kDefaultWarmUpBpm;
+      if (const auto it = profile_.warmup_key_bpm.find(key_name);
+          it != profile_.warmup_key_bpm.end()) {
+        saved_bpm = it->second;
+      }
+      warmup_view_.set_weekly_key(key, profile_.preferences.minor_scale_mode, saved_bpm);
+      warmup_view_.set_exercise(step.quick_one_octave_warmup
+                                    ? core::WarmUpExerciseKind::ScaleOnly
+                                    : core::WarmUpExerciseKind::FullCircuit);
+      free_stage_ = core::AutopilotStage::Stage1WarmUp;
+    }
+  } else if (clamped_idx == 1U) {
+    flashcard_view_.set_level(core::flashcard_level_for_reading_level(step.reading_level), now_ms);
+    flashcard_view_.set_key(key, profile_.preferences.minor_scale_mode, now_ms);
+    etude_view_.set_difficulty(core::etude_level_for_reading_level(step.reading_level));
+    etude_view_.set_key(key, profile_.preferences.minor_scale_mode);
+    free_stage_ = core::AutopilotStage::Stage2AFlashcards;
+  } else if (clamped_idx == 2U) {
+    if (step.has_due_trouble_spot && step.trouble_spot_index < profile_.trouble_spot_queue.size()) {
+      launch_trouble_spot_drill(step.trouble_spot_index, now_ms);
+    } else if (!step.target_lesson_id.empty()) {
+      (void)select_active_lesson(step.target_lesson_id, now_ms, true);
+    }
+    lesson_view_.set_studio_tools_open(false);
+    lesson_view_.set_breadcrumb_origin("Today \xC2\xB7 Step 3 of 4");
+    free_stage_ = core::AutopilotStage::Stage3Lessons;
+  } else {
+    if (step.step4_rotation == core::Step4Rotation::MemoryRecall &&
+        !step.target_lesson_id.empty()) {
+      if (const auto* sc = lesson_library_.find_lesson(step.target_lesson_id); sc != nullptr) {
+        const auto it = profile_.lesson_progress.find(sc->meta.id);
+        const core::LessonProgress prog =
+            (it != profile_.lesson_progress.end()) ? it->second : core::LessonProgress{};
+        const auto lvl = prog.memory_map_clean ? core::MemoryFadeLevel::BlankMemory
+                                               : core::MemoryFadeLevel::HarmonyMapOnly;
+        lesson_view_.launch_memory_recall(*sc, prog, lvl, step.linked_srs_card_id);
+        lesson_view_.set_studio_tools_open(false);
+        lesson_view_.set_breadcrumb_origin("Today \xC2\xB7 Step 4 of 4");
+        free_stage_ = core::AutopilotStage::Stage3Lessons;
+      } else {
+        ear_trainer_view_.set_key(key);
+        ear_trainer_view_.trigger_replay(now_ms, pending_playback_);
+        free_stage_ = core::AutopilotStage::Stage4BEarTrainer;
+      }
+    } else if (step.step4_rotation == core::Step4Rotation::MiniPerformance &&
+               !step.target_lesson_id.empty()) {
+      (void)select_active_lesson(step.target_lesson_id, now_ms, false);
+      lesson_view_.mutable_engine().set_phrase_index(std::nullopt);
+      lesson_view_.mutable_engine().set_hand_mode(core::LessonHandMode::HandsTogether);
+      lesson_view_.set_studio_tools_open(false);
+      lesson_view_.set_breadcrumb_origin("Today \xC2\xB7 Step 4 of 4");
+      free_stage_ = core::AutopilotStage::Stage3Lessons;
+    } else {
+      ear_trainer_view_.set_key(key);
+      ear_trainer_view_.trigger_replay(now_ms, pending_playback_);
+      free_stage_ = core::AutopilotStage::Stage4BEarTrainer;
+    }
+  }
+
+  today_session_.base_warmup_runs = warmup_view_.engine().completed_runs();
+  today_session_.base_flashcard_attempts = flashcard_view_.engine().session_attempts();
+  today_session_.base_etude_bars = etude_view_.engine().completed_bars();
+  today_session_.base_lesson_runs = lesson_view_.completed_runs();
+  today_session_.base_ear_solved = ear_trainer_view_.engine().melodies_solved();
+  app_mode_ = AppMode::FreePractice;
+}
+
+void AppController::update_today_goal_progress(double now_ms, std::int64_t today_epoch_day) {
+  (void)today_epoch_day;
+  if (!today_session_.active || app_mode_ != AppMode::FreePractice ||
+      today_session_.step_goal_reached) {
+    return;
+  }
+  const auto& step = today_session_.plan.steps[today_session_.current_step_index];
+
+  if (today_session_.current_step_index == 0U) {
+    if (step.step1_focus == core::Step1Focus::PinnedRefresher &&
+        free_stage_ == core::AutopilotStage::Stage3Lessons) {
+      if (lesson_view_.completed_runs() > today_session_.base_lesson_runs) {
+        today_session_.step_goal_reached = true;
+        today_session_.completed_steps[0] = true;
+        today_session_.evidence_summary = "Refresher cleared cleanly";
+        std::erase(profile_.onboarding.pinned_refresher_ids, step.target_lesson_id);
+        persist_profile_now();
+      }
+    } else if (warmup_view_.engine().completed_runs() > today_session_.base_warmup_runs) {
+      today_session_.step_goal_reached = true;
+      today_session_.completed_steps[0] = true;
+      today_session_.evidence_summary = std::format("{} warm-up complete", step.key_name);
+    }
+  } else if (today_session_.current_step_index == 1U) {
+    if (today_session_.step2_subphase == 0) {
+      const int done_fc = static_cast<int>(flashcard_view_.engine().session_attempts() -
+                                           today_session_.base_flashcard_attempts);
+      if (done_fc >= step.flashcard_goal) {
+        today_session_.step2_subphase = 1;
+        today_session_.base_etude_bars = etude_view_.engine().completed_bars();
+        free_stage_ = core::AutopilotStage::Stage2BEtudes;
+        show_hud_toast("Flashcards done! Now read fresh passages", now_ms);
+      }
+    } else {
+      const int done_bars =
+          static_cast<int>(etude_view_.engine().completed_bars() - today_session_.base_etude_bars);
+      if (done_bars >= step.etude_passage_goal * 4) {
+        today_session_.step_goal_reached = true;
+        today_session_.completed_steps[1] = true;
+        const double acc = flashcard_view_.engine().session_accuracy();
+        const double rt = flashcard_view_.engine().session_avg_reaction_ms();
+        today_session_.evidence_summary =
+            std::format("{} flashcards \xC2\xB7 {} passages \xC2\xB7 {:.0f}% accuracy",
+                        step.flashcard_goal, step.etude_passage_goal, acc * 100.0);
+        if (core::record_sight_reading_session(profile_, acc, rt)) {
+          today_session_.offer_reading_promotion = true;
+        }
+        persist_profile_now();
+      }
+    }
+  } else if (today_session_.current_step_index == 2U) {
+    const int done_runs =
+        static_cast<int>(lesson_view_.completed_runs() - today_session_.base_lesson_runs);
+    if (done_runs >= step.lesson_milestone_goal) {
+      today_session_.step_goal_reached = true;
+      today_session_.completed_steps[2] = true;
+      today_session_.evidence_summary =
+          std::format("{} guided {} completed", done_runs, done_runs == 1 ? "pass" : "passes");
+    }
+  } else if (today_session_.current_step_index == 3U) {
+    if (step.step4_rotation == core::Step4Rotation::EarAndHarmony) {
+      const int done_ear = static_cast<int>(ear_trainer_view_.engine().melodies_solved() -
+                                            today_session_.base_ear_solved);
+      if (done_ear >= step.lock_in_goal) {
+        today_session_.step_goal_reached = true;
+        today_session_.completed_steps[3] = true;
+        today_session_.evidence_summary =
+            std::format("{} ear prompts solved in {}", done_ear, step.key_name);
+        core::advance_step4_rotation(profile_);
+        persist_profile_now();
+      }
+    } else {
+      const int done_runs =
+          static_cast<int>(lesson_view_.completed_runs() - today_session_.base_lesson_runs);
+      if (done_runs >= step.lock_in_goal) {
+        today_session_.step_goal_reached = true;
+        today_session_.completed_steps[3] = true;
+        today_session_.evidence_summary = "Lock-it-in playthrough complete";
+        core::advance_step4_rotation(profile_);
+        persist_profile_now();
+      }
+    }
+  }
+}
+
+void AppController::finish_today_step_and_advance(bool skip, double now_ms,
+                                                  std::int64_t today_epoch_day) {
+  if (!today_session_.active) {
+    return;
+  }
+  if (!skip) {
+    today_session_.completed_steps[today_session_.current_step_index] = true;
+  }
+  if (today_session_.current_step_index + 1U < 4U) {
+    launch_today_step(today_session_.current_step_index + 1U, now_ms, today_epoch_day);
+  } else {
+    cleanup_stage_transitions(now_ms);
+    today_session_.active = false;
+    flush_free_practice_activity(today_epoch_day, true);
+    app_mode_ = AppMode::Home;
+    sidebar_collapsed_ = false;
+    show_hud_toast("Today's practice complete!", now_ms);
+  }
+}
+
 void AppController::enter_stage3_autopilot_block(std::int64_t today_epoch_day, double now_ms) {
   stage3_plan_ = core::plan_stage3_session(profile_.lesson_progress, profile_.active_lesson_id,
                                            today_epoch_day);

@@ -139,6 +139,8 @@ CliOptions parse_cli(int argc, char* argv[]) {
       opts.force_key_hints = true;
     } else if (arg == "--studio-tools") {
       opts.force_studio_tools = true;
+    } else if (arg == "--simulate-today-step-done") {
+      opts.simulate_today_step_done = true;
     } else if (arg == "--lesson-tab" && i + 1 < argc) {
       const std::string_view tab = argv[++i];
       if (tab == "learn") {

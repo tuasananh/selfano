@@ -284,6 +284,9 @@ void AppController::handle_shell_chrome_actions(const ui::ShellChromeActions& ac
     if (target != AppMode::Autopilot) {
       cleanup_stage_transitions(now_ms);
     }
+    if (target != AppMode::FreePractice) {
+      today_session_.active = false;
+    }
     app_mode_ = target;
     if (target == AppMode::CompanionTool) {
       last_skill_lab_was_companion_ = true;
@@ -358,10 +361,16 @@ void AppController::route_played_chord(const midi::PlayedChord& chord, double no
     warmup_view_.resume_transport();
     if (warmup_view_.on_played_chord(chord)) {
       audio_synth_.play_confirmation_chime();
-      flush_free_practice_activity(today_epoch_day, true);
-      if (warmup_view_.best_clean_bpm().has_value()) {
-        persist_profile_now();
+      if (const auto kidx = core::find_weekly_key_index(warmup_view_.key()); kidx.has_value()) {
+        if (core::register_mastered_key(profile_, *kidx)) {
+          show_hud_toast(std::format("Key Mastered: {} ({}/24)",
+                                     core::format_key_name(warmup_view_.key()),
+                                     profile_.journey.mastered_key_indices.size()),
+                         now_ms);
+        }
       }
+      flush_free_practice_activity(today_epoch_day, true);
+      persist_profile_now();
     }
     break;
   case core::AutopilotStage::Stage2AFlashcards:
@@ -902,6 +911,15 @@ bool AppController::init(const CliOptions& cli_opts) {
   if (cli_.initial_mode == AppMode::Autopilot) {
     start_autopilot_session(prev_now_ms_);
   }
+  if (cli_.simulate_today_step_done) {
+    launch_today_step(1U, prev_now_ms_, boot_epoch_day);
+    today_session_.step2_subphase = 1;
+    free_stage_ = core::AutopilotStage::Stage2BEtudes;
+    today_session_.completed_steps[0] = true;
+    today_session_.step_goal_reached = true;
+    today_session_.evidence_summary = "8 flashcards · 2 passages · 94% notes · avg 1.4s";
+    today_session_.offer_reading_promotion = true;
+  }
 
   initialized_ = true;
   return true;
@@ -1348,6 +1366,7 @@ void AppController::update_active_stage(double dt_ms, double now_ms, std::int64_
       flush_free_practice_activity(today_epoch_day, true);
     }
   }
+  update_today_goal_progress(now_ms, today_epoch_day);
 }
 
 void AppController::draw_stage_body(core::AutopilotStage stage, double now_ms,
@@ -1466,7 +1485,10 @@ void AppController::draw_stage_body(core::AutopilotStage stage, double now_ms,
     }
     if (lv_act.request_back_navigation) {
       cleanup_stage_transitions(now_ms);
-      if (lesson_view_.engine().score().meta.is_imported) {
+      if (today_session_.active) {
+        today_session_.active = false;
+        app_mode_ = AppMode::Home;
+      } else if (lesson_view_.engine().score().meta.is_imported) {
         studio_view_.set_sub_tab(ui::StudioSubTab::MyPieces);
         app_mode_ = AppMode::Studio;
       } else {
@@ -1610,43 +1632,30 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
       if (app_mode_ == AppMode::Home) {
         if (ImGui::BeginChild("##home_scroll", ImVec2(0.0f, 0.0f))) {
           sync_profile_from_views();
-          const auto home_actions = ui::draw_home_dashboard(profile_, flashcard_view_.engine(),
-                                                            today_epoch_day, &lesson_library_);
-          if (home_actions.weekly_key_changed) {
-            apply_weekly_key_to_views(now_ms);
-            persist_profile_now();
-          } else if (home_actions.profile_dirty) {
+          const auto home_actions =
+              ui::draw_home_dashboard(profile_, flashcard_view_.engine(), today_epoch_day,
+                                      &lesson_library_, today_session_.completed_steps);
+          if (home_actions.profile_dirty) {
             persist_profile_now();
           }
-          if (home_actions.resume_active_piece) {
-            resume_active_piece_from_bench(now_ms, false);
+          if (home_actions.start_today_plan) {
+            const auto plan = core::build_daily_plan(profile_, lesson_library_, today_epoch_day,
+                                                     today_session_.completed_steps);
+            const std::size_t idx = plan.all_completed ? 0U : plan.next_incomplete_index;
+            launch_today_step(idx, now_ms, today_epoch_day);
+          } else if (home_actions.launch_today_step.has_value()) {
+            launch_today_step(*home_actions.launch_today_step, now_ms, today_epoch_day);
           } else if (home_actions.quick_two_min_run) {
             resume_active_piece_from_bench(now_ms, true);
-          } else if (home_actions.piece_key_warmup) {
-            launch_piece_key_warmup(now_ms);
-          } else if (home_actions.request_import_score) {
-            request_musicxml_file_dialog();
           } else if (home_actions.open_my_pieces) {
             cleanup_stage_transitions(now_ms);
+            today_session_.active = false;
             studio_view_.set_sub_tab(ui::StudioSubTab::MyPieces);
             app_mode_ = AppMode::Studio;
-          } else if (home_actions.open_lesson_id.has_value()) {
+          } else if (home_actions.open_course) {
             cleanup_stage_transitions(now_ms);
-            if (select_active_lesson(*home_actions.open_lesson_id, now_ms, true)) {
-              free_stage_ = core::AutopilotStage::Stage3Lessons;
-              app_mode_ = AppMode::FreePractice;
-            }
-          } else if (home_actions.start_autopilot) {
-            start_autopilot_session(now_ms);
-          } else if (home_actions.open_trouble_spot_index.has_value()) {
-            launch_trouble_spot_drill(*home_actions.open_trouble_spot_index, now_ms);
-          } else if (home_actions.open_companion_tool) {
-            cleanup_stage_transitions(now_ms);
-            app_mode_ = AppMode::CompanionTool;
-          } else if (home_actions.open_free_stage.has_value()) {
-            cleanup_stage_transitions(now_ms);
-            free_stage_ = *home_actions.open_free_stage;
-            app_mode_ = AppMode::FreePractice;
+            today_session_.active = false;
+            app_mode_ = AppMode::Course;
           }
         }
         ImGui::EndChild();
@@ -1785,7 +1794,97 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
           app_mode_ = AppMode::FreePractice;
         }
       } else if (app_mode_ == AppMode::FreePractice) {
-        if (free_stage_ != core::AutopilotStage::Stage3Lessons) {
+        if (today_session_.active) {
+          const auto& cur_step = today_session_.plan.steps[today_session_.current_step_index];
+          std::string progress_detail;
+          if (today_session_.current_step_index == 0U) {
+            progress_detail = cur_step.step1_focus == core::Step1Focus::PinnedRefresher
+                                  ? std::string("Refresher")
+                                  : std::format("{} warm-up", cur_step.key_name);
+          } else if (today_session_.current_step_index == 1U) {
+            if (today_session_.step2_subphase == 0) {
+              const std::uint32_t done_fc = flashcard_view_.engine().session_attempts() -
+                                            today_session_.base_flashcard_attempts;
+              progress_detail =
+                  std::format("{}/{} flashcards",
+                              std::min<int>(static_cast<int>(done_fc), cur_step.flashcard_goal),
+                              cur_step.flashcard_goal);
+            } else {
+              const int done_passages = static_cast<int>(
+                  (etude_view_.engine().completed_bars() - today_session_.base_etude_bars) / 4U);
+              progress_detail = std::format("{}/{} passages",
+                                            std::min(done_passages, cur_step.etude_passage_goal),
+                                            cur_step.etude_passage_goal);
+            }
+          } else if (today_session_.current_step_index == 2U) {
+            const int done_runs =
+                static_cast<int>(lesson_view_.completed_runs() - today_session_.base_lesson_runs);
+            progress_detail =
+                std::format("{}/{} milestones", std::min(done_runs, cur_step.lesson_milestone_goal),
+                            cur_step.lesson_milestone_goal);
+          } else {
+            if (cur_step.step4_rotation == core::Step4Rotation::EarAndHarmony) {
+              const int done_ear = static_cast<int>(ear_trainer_view_.engine().melodies_solved() -
+                                                    today_session_.base_ear_solved);
+              progress_detail =
+                  std::format("{}/{} prompts", std::min(done_ear, cur_step.lock_in_goal),
+                              cur_step.lock_in_goal);
+            } else {
+              const int done_runs =
+                  static_cast<int>(lesson_view_.completed_runs() - today_session_.base_lesson_runs);
+              progress_detail =
+                  std::format("{}/{} passes", std::min(done_runs, cur_step.lock_in_goal),
+                              cur_step.lock_in_goal);
+            }
+          }
+
+          const std::string next_lbl =
+              (today_session_.current_step_index + 1U < 4U)
+                  ? today_session_.plan.steps[today_session_.current_step_index + 1U].title
+                  : std::string{};
+          const ui::TodayRunnerBarState tr_state{
+              .step_index = today_session_.current_step_index,
+              .step_title = cur_step.title,
+              .progress_detail = progress_detail,
+              .step_goal_reached = today_session_.step_goal_reached,
+              .evidence_summary = today_session_.evidence_summary,
+              .next_step_label = next_lbl,
+              .is_final_step = (today_session_.current_step_index == 3U),
+              .offer_reading_promotion = today_session_.offer_reading_promotion,
+              .next_reading_level = std::min(5, profile_.onboarding.reading_level + 1),
+          };
+          const auto tr_act = ui::draw_today_runner_bar(tr_state);
+          if (tr_act.return_to_today) {
+            cleanup_stage_transitions(now_ms);
+            today_session_.active = false;
+            app_mode_ = AppMode::Home;
+            sidebar_collapsed_ = false;
+          } else if (tr_act.skip_step) {
+            finish_today_step_and_advance(true, now_ms, today_epoch_day);
+          } else if (tr_act.advance_next_step) {
+            finish_today_step_and_advance(false, now_ms, today_epoch_day);
+          } else if (tr_act.repeat_one_more_round) {
+            today_session_.step_goal_reached = false;
+            today_session_.base_warmup_runs = warmup_view_.engine().completed_runs();
+            today_session_.base_etude_bars = etude_view_.engine().completed_bars();
+            today_session_.base_lesson_runs = lesson_view_.completed_runs();
+            today_session_.base_ear_solved = ear_trainer_view_.engine().melodies_solved();
+            show_hud_toast("One more round — take your time", now_ms);
+          } else if (tr_act.accept_reading_promotion) {
+            if (core::promote_reading_level(profile_)) {
+              today_session_.offer_reading_promotion = false;
+              persist_profile_now();
+              show_hud_toast(
+                  std::format("Reading Level {} unlocked!", profile_.onboarding.reading_level),
+                  now_ms);
+            }
+          } else if (tr_act.defer_reading_promotion) {
+            core::defer_reading_level_promotion(profile_);
+            today_session_.offer_reading_promotion = false;
+            persist_profile_now();
+            show_hud_toast("Staying at current Reading Level", now_ms);
+          }
+        } else if (free_stage_ != core::AutopilotStage::Stage3Lessons) {
           if (return_to_piece_title_.has_value()) {
             ui::begin_card("##return_piece_bar", {}, 6.0f, 10.0f, true, true);
             const std::string back_lbl =

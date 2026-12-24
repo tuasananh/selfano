@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/autopilot.hpp"
+#include "core/daily_plan.hpp"
 #include "core/lesson_engine.hpp"
 #include "core/lesson_library.hpp"
 #include "core/lesson_score.hpp"
@@ -31,6 +32,7 @@
 #include "ui/srs_view.hpp"
 #include "ui/staff_showcase.hpp"
 #include "ui/studio_view.hpp"
+#include "ui/today_runner_bar.hpp"
 #include "ui/virtual_piano.hpp"
 #include "ui/warmup_view.hpp"
 
@@ -61,6 +63,22 @@ struct SessionBaselines {
   std::uint32_t srs_reviews{0};
   std::uint32_t ear_solved{0};
   double flashcard_avg_rt_ms{0.0};
+};
+
+struct TodaySessionState {
+  bool active{false};
+  std::size_t current_step_index{0}; // 0..3
+  std::array<bool, 4> completed_steps{false, false, false, false};
+  core::DailyPlan plan{};
+  bool step_goal_reached{false};
+  std::string evidence_summary{};
+  bool offer_reading_promotion{false};
+  int step2_subphase{0}; // 0 = Flashcards, 1 = Etudes
+  std::uint32_t base_warmup_runs{0};
+  std::uint32_t base_flashcard_attempts{0};
+  std::uint32_t base_etude_bars{0};
+  std::uint32_t base_lesson_runs{0};
+  std::uint32_t base_ear_solved{0};
 };
 
 class AppController {
@@ -119,6 +137,9 @@ private:
   void flush_free_practice_activity(std::int64_t today_epoch_day, bool force_flush = false);
   void finalize_autopilot_recap(std::int64_t today_day);
   void start_autopilot_session(double now_ms);
+  void launch_today_step(std::size_t step_index, double now_ms, std::int64_t today_epoch_day);
+  void update_today_goal_progress(double now_ms, std::int64_t today_epoch_day);
+  void finish_today_step_and_advance(bool skip, double now_ms, std::int64_t today_epoch_day);
   void enter_stage3_autopilot_block(std::int64_t today_epoch_day, double now_ms);
   void promote_lesson_to_srs(std::string_view lesson_id, std::int64_t today_epoch_day,
                              double now_ms);
@@ -220,6 +241,7 @@ private:
   core::AutopilotStage free_stage_{core::AutopilotStage::Stage1WarmUp};
 
   core::AutopilotSession autopilot_{3.0};
+  TodaySessionState today_session_{};
   SessionBaselines session_baselines_{};
   SessionBaselines free_practice_baselines_{};
   double free_practice_elapsed_sec_{0.0};

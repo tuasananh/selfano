@@ -1592,31 +1592,44 @@ void LessonView::draw_result(const core::LessonLibrary& library,
     heading = "Lesson mastered! This piece is ready for review.";
     action_label = "Play again";
   } else if (clean) {
-    heading =
-        std::format("Passage complete · {:.0f}% accuracy", last_run_summary_->accuracy * 100.0);
+    const bool steady = last_run_summary_->practice_mode == core::LessonPracticeMode::SteadyPulse ||
+                        last_run_summary_->practice_mode == core::LessonPracticeMode::RubatoFollow;
+    heading = std::format("{:.0f}% notes \xC2\xB7 {}", last_run_summary_->accuracy * 100.0,
+                          steady ? "steady rhythm" : "clean pass");
     if (next.open_learn_brief) {
-      action_label = "Read the lesson brief";
+      action_label = "Next: Read lesson brief \xE2\x86\x92";
     } else if (next.target_config.phrase_index) {
       const auto hand = next.target_config.hand_mode;
-      heading += std::format("\nNext up · {} · {}",
-                             engine_.phrases()[*next.target_config.phrase_index].label,
-                             hand == core::LessonHandMode::RightHand  ? "Right hand"
-                             : hand == core::LessonHandMode::LeftHand ? "Left hand"
-                                                                      : "Both hands");
-      action_label = "Practice this phrase";
+      const char* hand_s = hand == core::LessonHandMode::RightHand  ? "Right hand"
+                           : hand == core::LessonHandMode::LeftHand ? "Left hand"
+                                                                    : "Both hands";
+      action_label = std::format("Next: {} ({}) \xE2\x86\x92",
+                                 engine_.phrases()[*next.target_config.phrase_index].label, hand_s);
     } else if (next.target_config.practice_mode == core::LessonPracticeMode::ChordSkeleton) {
-      action_label = "Practice the chord shapes";
+      action_label = "Next: Chord shapes \xE2\x86\x92";
     } else {
       action_label = std::format(
-          "Practice at {:.0f} BPM",
+          "Next: {:.0f} BPM \xE2\x86\x92",
           core::compute_ladder_bpm(score.meta.target_bpm, next.target_config.tempo_step));
     }
   } else if (spot) {
-    heading = "Give this passage another try at a slower tempo.";
-    action_label = std::format("Drill {} (Ramp Loop)",
-                               format_bar_range(spot->start_bar_number, spot->end_bar_number));
+    std::uint32_t missed_in_spot = 0U;
+    if (last_run_summary_.has_value()) {
+      for (const auto& bd : last_run_summary_->bar_diagnostics) {
+        if (bd.bar_index >= spot->start_bar_index && bd.bar_index <= spot->end_bar_index) {
+          missed_in_spot += bd.misses + bd.partial_hits;
+        }
+      }
+    }
+    const std::string bar_lbl = format_bar_range(spot->start_bar_number, spot->end_bar_number);
+    heading = missed_in_spot > 0U
+                  ? std::format("{} had {} missed {} \xE2\x80\x94 try looping it slower.", bar_lbl,
+                                missed_in_spot, missed_in_spot == 1U ? "note" : "notes")
+                  : std::format("{} felt uneven \xE2\x80\x94 try looping it slower.", bar_lbl);
+    action_label = std::format("Loop {} slower", bar_lbl);
   } else {
-    heading = "Take another pass through this passage.";
+    heading = std::format("{:.0f}% notes \xE2\x80\x94 take another calm pass.",
+                          last_run_summary_ ? last_run_summary_->accuracy * 100.0 : 0.0);
     action_label = "Try again";
   }
 
@@ -1747,12 +1760,31 @@ void LessonView::draw_result(const core::LessonLibrary& library,
   }
   const bool show_try_again = (action_label != "Try again" && action_label != "Play again");
   if (show_try_again) {
-    if (ImGui::GetItemRectMax().x + 8.0f * scale + 105.0f * scale <= row_right) {
+    const char* secondary_lbl = clean ? "Repeat once more##coach_retry" : "Try again##coach_retry";
+    if (ImGui::GetItemRectMax().x + 8.0f * scale + 148.0f * scale <= row_right) {
       ImGui::SameLine(0.0f, 8.0f * scale);
     }
-    if (pill_button("Try again##coach_retry", ButtonTone::Secondary, IconId::Refresh, 32.0f, 0.0f,
-                    true, "G7")) {
+    if (pill_button(secondary_lbl, ButtonTone::Secondary, IconId::Refresh, 32.0f, 0.0f, true,
+                    "G7")) {
       reset_phrase();
+      actions.stop_all_playback = true;
+    }
+  }
+  // Bidirectional Human Override: never trap a learner on a picky MIDI/rubato rep
+  if (!clean && !just_mastered_banner_) {
+    if (ImGui::GetItemRectMax().x + 8.0f * scale + 152.0f * scale <= row_right) {
+      ImGui::SameLine(0.0f, 8.0f * scale);
+    }
+    if (pill_button("Move on anyway \xE2\x86\x92##coach_override", ButtonTone::Secondary,
+                    IconId::ChevronRight, 32.0f, 0.0f, true)) {
+      auto next_cfg = next.target_config;
+      if (next_cfg == engine_.config() && !engine_.phrases().empty()) {
+        next_cfg.phrase_index =
+            core::step_phrase_index(engine_.config().phrase_index, engine_.phrases().size(), +1);
+      }
+      engine_.configure(next_cfg);
+      show_post_run_coach_ = false;
+      coach_focus_bar_.reset();
       actions.stop_all_playback = true;
     }
   }
