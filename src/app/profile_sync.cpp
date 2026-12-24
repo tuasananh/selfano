@@ -151,12 +151,13 @@ void AppController::sync_profile_from_views() {
   }
   profile_.preferences.ui_zoom = static_cast<double>(ui::ui_zoom());
   profile_.preferences.piano_remote_enabled = midi_bar_state_.piano_remote_enabled;
-  // Keep NextSessionBookmark synced once the learner enters practice or imports a piece
-  const bool has_lesson_activity =
-      (active_practice_stage() == core::AutopilotStage::Stage3Lessons) ||
-      !profile_.practice_history.empty() || !profile_.imported_lesson_ids.empty() ||
-      profile_.next_session_bookmark.has_value();
-  if (has_lesson_activity) {
+  // Only live-sync NextSessionBookmark while actively practicing in Stage3Lessons so custom
+  // bookmarks saved via SessionClosureModal or restored from profile.json on Bench Home are
+  // never clobbered.
+  const bool actively_in_lessons =
+      (active_practice_stage() == core::AutopilotStage::Stage3Lessons) &&
+      !session_closure_modal_.is_open();
+  if (actively_in_lessons) {
     if (const auto& sc = lesson_view_.engine().score(); !sc.meta.id.empty()) {
       const auto& cfg = lesson_view_.engine().config();
       const char* hand_lbl = cfg.hand_mode == core::LessonHandMode::LeftHand    ? "Left hand"
