@@ -151,6 +151,11 @@ CliOptions parse_cli(int argc, char* argv[]) {
           ++i;
         }
       }
+    } else if (arg == "--unit0" && i + 1 < argc) {
+      if (const auto u = parse_strict_int(argv[++i]); u.has_value() && *u >= 1 && *u <= 6) {
+        opts.unit0_lesson_override = *u;
+        opts.initial_mode = AppMode::Foundations;
+      }
     } else if (arg == "--lesson-tab" && i + 1 < argc) {
       const std::string_view tab = argv[++i];
       if (tab == "learn") {

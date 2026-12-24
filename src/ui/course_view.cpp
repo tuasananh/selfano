@@ -1,5 +1,6 @@
 #include "ui/course_view.hpp"
 
+#include "core/foundations_engine.hpp"
 #include "core/journey_summary.hpp"
 #include "core/key_signature.hpp"
 #include "core/lesson_engine.hpp"
@@ -348,6 +349,8 @@ CourseViewActions CourseView::draw(const core::LessonLibrary& library,
         }
       };
       draw_filter("All", -1, 44.0f);
+      ImGui::SameLine(0.0f, 6.0f * scale);
+      draw_filter("U0", 0, 42.0f);
       for (const auto& t : library.tiers()) {
         const std::string lbl = (t.tier == 0U) ? std::string("U0") : std::format("T{}", t.tier);
         const float pw = (t.tier >= 10U) ? 46.0f : 40.0f;
@@ -357,6 +360,91 @@ CourseViewActions CourseView::draw(const core::LessonLibrary& library,
         draw_filter(lbl, static_cast<int>(t.tier), pw);
       }
       ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
+
+      // Collapsible Unit 0 — Piano Foundations (0/6) at top of Roadmap
+      if (tier_filter_ == -1 || tier_filter_ == 0) {
+        const auto& u0_catalog = core::default_unit0_catalog();
+        std::size_t u0_done = 0U;
+        for (const auto& m : u0_catalog) {
+          if (const auto it = profile.lesson_progress.find(m.id);
+              it != profile.lesson_progress.end() &&
+              it->second.status == core::LessonMasteryStatus::Mastered) {
+            ++u0_done;
+          }
+        }
+        const bool u0_expanded = (tier_filter_ == 0) || expanded_tiers_.contains(0U);
+        begin_card("##cv_unit0", ImVec2(max_w, 0.0f), 14.0f, 12.0f, true,
+                   profile.onboarding.is_beginner_path ||
+                       !profile.onboarding.pinned_refresher_ids.empty());
+        if (icon_button("##cv_tog_u0", u0_expanded ? IconId::ChevronDown : IconId::ChevronRight,
+                        u0_expanded ? "Collapse Unit 0" : "Expand Unit 0", false, 26.0f,
+                        ButtonTone::Ghost)) {
+          if (expanded_tiers_.contains(0U)) {
+            expanded_tiers_.erase(0U);
+          } else {
+            expanded_tiers_.insert(0U);
+          }
+        }
+        ImGui::SameLine(0.0f, 8.0f * scale);
+        {
+          ScopedFont hf(TypeStyle::Headline);
+          ImGui::AlignTextToFramePadding();
+          ImGui::TextUnformatted("Unit 0 \xE2\x80\x94 Piano Foundations");
+        }
+        ImGui::SameLine(0.0f, 8.0f * scale);
+        status_pill(std::format("{} / 6", u0_done),
+                    u0_done == 6U ? StatusTone::Success : StatusTone::Neutral);
+        {
+          ScopedFont cf(TypeStyle::Caption);
+          ImGui::TextColored(
+              c.text_secondary,
+              "Day-1 posture, 3 landmarks, pulse, accidentals, finger legato & pedal");
+        }
+        if (u0_expanded) {
+          hairline_separator(8.0f);
+          for (std::size_t ui = 0; ui < u0_catalog.size(); ++ui) {
+            const auto& m = u0_catalog[ui];
+            const auto pit = profile.lesson_progress.find(m.id);
+            const bool mastered = (pit != profile.lesson_progress.end() &&
+                                   pit->second.status == core::LessonMasteryStatus::Mastered);
+            const bool pinned = std::ranges::find(profile.onboarding.pinned_refresher_ids, m.id) !=
+                                profile.onboarding.pinned_refresher_ids.end();
+            ImGui::PushID(m.id.c_str());
+            status_pill(mastered ? "Mastered" : (pinned ? "Pinned" : "New"),
+                        mastered ? StatusTone::Success
+                                 : (pinned ? StatusTone::Warning : StatusTone::Neutral),
+                        IconId::None, true);
+            ImGui::SameLine(0.0f, 10.0f * scale);
+            {
+              ScopedFont hf(TypeStyle::Headline);
+              ImGui::AlignTextToFramePadding();
+              ImGui::TextUnformatted(m.title.c_str());
+            }
+            const float btn_w = 88.0f * scale;
+            const float card_right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
+            if (ImGui::GetItemRectMax().x + 12.0f * scale + btn_w <= card_right) {
+              ImGui::SameLine(
+                  0.0f, std::max(8.0f * scale, card_right - ImGui::GetItemRectMax().x - btn_w));
+            }
+            const std::string btn = std::format("Open##cv_u0_{}", ui);
+            if (pill_button(btn.c_str(), pinned ? ButtonTone::Primary : ButtonTone::Secondary,
+                            IconId::ChevronRight, 28.0f, btn_w / scale, true)) {
+              actions.open_lesson_id = m.id;
+            }
+            {
+              ScopedFont sf(TypeStyle::Caption);
+              ImGui::TextColored(c.text_secondary, "%s  \xC2\xB7  ~%d min", m.subtitle.c_str(),
+                                 m.estimated_minutes);
+            }
+            if (ui + 1U < u0_catalog.size()) {
+              hairline_separator(6.0f);
+            }
+            ImGui::PopID();
+          }
+        }
+        end_card();
+        ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
+      }
 
       // Collapsible Tiers (Zero locked tiers; current tier expanded by default)
       for (const auto& tier : library.tiers()) {

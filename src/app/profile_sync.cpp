@@ -1,4 +1,5 @@
 #include "core/autopilot.hpp"
+#include "core/foundations_engine.hpp"
 #include "core/key_signature.hpp"
 #include "core/lesson_engine.hpp"
 #include "core/profile_store.hpp"
@@ -422,12 +423,17 @@ void AppController::launch_today_step(std::size_t step_index, double now_ms,
   const std::string key_name = core::format_key_name(key);
 
   if (clamped_idx == 0U) {
-    if (step.step1_focus == core::Step1Focus::PinnedRefresher &&
-        lesson_library_.find_lesson(step.target_lesson_id) != nullptr) {
-      (void)select_active_lesson(step.target_lesson_id, now_ms, false);
-      lesson_view_.set_studio_tools_open(false);
-      lesson_view_.set_breadcrumb_origin("Today \xC2\xB7 Step 1 of 4");
-      free_stage_ = core::AutopilotStage::Stage3Lessons;
+    if (step.step1_focus == core::Step1Focus::PinnedRefresher) {
+      if (const auto u0 = core::parse_foundation_lesson_id(step.target_lesson_id); u0.has_value()) {
+        launch_unit0_lesson(*u0, "Today \xC2\xB7 Step 1 of 4", now_ms);
+        return;
+      }
+      if (lesson_library_.find_lesson(step.target_lesson_id) != nullptr) {
+        (void)select_active_lesson(step.target_lesson_id, now_ms, false);
+        lesson_view_.set_studio_tools_open(false);
+        lesson_view_.set_breadcrumb_origin("Today \xC2\xB7 Step 1 of 4");
+        free_stage_ = core::AutopilotStage::Stage3Lessons;
+      }
     } else {
       double saved_bpm = core::kDefaultWarmUpBpm;
       if (const auto it = profile_.warmup_key_bpm.find(key_name);
@@ -494,6 +500,31 @@ void AppController::launch_today_step(std::size_t step_index, double now_ms,
   today_session_.base_lesson_runs = lesson_view_.completed_runs();
   today_session_.base_ear_solved = ear_trainer_view_.engine().melodies_solved();
   app_mode_ = AppMode::FreePractice;
+}
+
+void AppController::launch_unit0_lesson(core::FoundationLessonId id, std::string origin,
+                                        double now_ms) {
+  cleanup_stage_transitions(now_ms);
+  foundations_view_.load_lesson(id, std::move(origin));
+  app_mode_ = AppMode::Foundations;
+}
+
+void AppController::complete_unit0_lesson(core::FoundationLessonId id, std::int64_t today_epoch_day,
+                                          double now_ms) {
+  const std::string id_str(core::foundation_lesson_id_string(id));
+  auto& lp = profile_.lesson_progress[id_str];
+  lp.status = core::LessonMasteryStatus::Mastered;
+  lp.best_accuracy = 1.0;
+  lp.last_practiced_epoch_day = today_epoch_day;
+  std::erase(profile_.onboarding.pinned_refresher_ids, id_str);
+  if (today_session_.active && today_session_.current_step_index == 0U) {
+    today_session_.completed_steps[0] = true;
+    today_session_.step_goal_reached = true;
+    today_session_.evidence_summary =
+        std::format("Unit 0 refresher ({}) cleared", foundations_view_.engine().meta().title);
+  }
+  persist_profile_now();
+  show_hud_toast("Unit 0 Mini-Lesson Mastered!", now_ms);
 }
 
 void AppController::update_today_goal_progress(double now_ms, std::int64_t today_epoch_day) {

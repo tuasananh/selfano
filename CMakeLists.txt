@@ -264,6 +264,8 @@ add_library(piano_ui STATIC
   src/ui/studio_view.cpp
   src/ui/today_runner_bar.cpp
   src/ui/onboarding_view.cpp
+  src/ui/pedagogy_diagrams.cpp
+  src/ui/foundations_view.cpp
   src/ui/session_closure_modal.cpp
   src/ui/companion_view.cpp
   src/ui/srs_view.cpp

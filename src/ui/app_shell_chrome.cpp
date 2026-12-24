@@ -92,6 +92,7 @@ ShellChromeActions draw_sidebar(const SidebarViewState& state,
         state.due_lessons_count > 0 ? std::to_string(state.due_lessons_count) : std::string{};
     const bool in_course = !state.in_today_session &&
                            ((state.active_section == ShellSection::Course) ||
+                            (state.active_section == ShellSection::Foundations) ||
                             (state.active_section == ShellSection::FreePractice &&
                              state.active_free_stage == core::AutopilotStage::Stage3Lessons &&
                              !state.active_lesson_is_imported));

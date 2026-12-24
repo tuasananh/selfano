@@ -1,0 +1,680 @@
+#include "ui/pedagogy_diagrams.hpp"
+
+#include "ui/design_system.hpp"
+#include "ui/icons.hpp"
+
+#include "imgui.h"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <format>
+#include <numbers>
+#include <string>
+
+namespace selfano::ui {
+
+namespace {
+
+void draw_centered_text(ImDrawList* dl, ImFont* font, float px, ImVec2 center, ImU32 col,
+                        const char* text) {
+  const ImVec2 sz =
+      font != nullptr ? font->CalcTextSizeA(px, 1e6f, 0.0f, text) : ImGui::CalcTextSize(text);
+  const ImVec2 pos(std::round(center.x - sz.x * 0.5f), std::round(center.y - sz.y * 0.5f));
+  if (font != nullptr) {
+    dl->AddText(font, px, pos, col, text);
+  } else {
+    dl->AddText(pos, col, text);
+  }
+}
+
+void draw_panel_box(ImDrawList* dl, ImVec2 p0, ImVec2 p1, float radius) {
+  const auto& c = colors();
+  dl->AddRectFilled(p0, p1, to_u32(c.card_elevated_bg), radius);
+  dl->AddRect(p0, p1, to_u32(c.hairline_strong), radius, 0, 1.0f);
+}
+
+void draw_mini_keyboard(ImDrawList* dl, ImVec2 p0, float w, float h, int start_octave, int octaves,
+                        const std::array<bool, 128>* held_notes, core::MidiPitch highlight_midi,
+                        bool show_c_f_brackets, bool show_finger_numbers, float scale) {
+  const auto& c = colors();
+  ImFont* cap_f = font_for_style(TypeStyle::Caption);
+  const float cap_px = draw_font_size(10.5f);
+  const int num_white = octaves * 7;
+  const float kw = w / static_cast<float>(num_white);
+  const float kh = h;
+
+  static constexpr std::array<int, 7> kWhiteSemi{0, 2, 4, 5, 7, 9, 11};
+  static constexpr std::array<bool, 7> kHasBlackAfter{true, true, false, true, true, true, false};
+
+  // White keys
+  for (int i = 0; i < num_white; ++i) {
+    const int oct = start_octave + i / 7;
+    const int deg = i % 7;
+    const int midi = (oct + 1) * 12 + kWhiteSemi[static_cast<std::size_t>(deg)];
+    const bool is_held = held_notes != nullptr && midi >= 0 && midi < 128 &&
+                         (*held_notes)[static_cast<std::size_t>(midi)];
+    const bool is_hi = (highlight_midi > 0U && midi == static_cast<int>(highlight_midi));
+
+    const ImVec2 k0(p0.x + static_cast<float>(i) * kw, p0.y);
+    const ImVec2 k1(k0.x + kw - 1.0f, p0.y + kh);
+    const ImU32 fill = is_held ? to_u32(c.success)
+                       : is_hi ? to_u32(c.accent_soft)
+                               : IM_COL32(252, 252, 254, 255);
+    dl->AddRectFilled(k0, k1, fill, 3.0f * scale, ImDrawFlags_RoundCornersBottom);
+    dl->AddRect(k0, k1, IM_COL32(150, 155, 168, 190), 3.0f * scale, ImDrawFlags_RoundCornersBottom,
+                1.0f);
+
+    if (deg == 0 || deg == 3) {
+      const char* lbl = (deg == 0) ? (oct == 4 ? "C4" : "C") : "F";
+      const ImU32 tcol = (deg == 0) ? to_u32(c.accent) : IM_COL32(90, 95, 110, 255);
+      draw_centered_text(dl, cap_f, cap_px, ImVec2((k0.x + k1.x) * 0.5f, k1.y - 10.0f * scale),
+                         tcol, lbl);
+    }
+
+    if (show_finger_numbers) {
+      // Mirrored LH C3..G3 (5-4-3-2-1) and RH C4..G4 (1-2-3-4-5)
+      const char* fnum = nullptr;
+      if (oct == 3 && deg < 5) {
+        static constexpr std::array<const char*, 5> kLh{"5", "4", "3", "2", "1"};
+        fnum = kLh[static_cast<std::size_t>(deg)];
+      } else if (oct == 4 && deg < 5) {
+        static constexpr std::array<const char*, 5> kRh{"1", "2", "3", "4", "5"};
+        fnum = kRh[static_cast<std::size_t>(deg)];
+      }
+      if (fnum != nullptr) {
+        draw_centered_text(dl, cap_f, cap_px, ImVec2((k0.x + k1.x) * 0.5f, k1.y - 23.0f * scale),
+                           to_u32(c.success_text), fnum);
+      }
+    }
+  }
+
+  // Black keys
+  const float bw = kw * 0.62f;
+  const float bh = kh * 0.58f;
+  for (int i = 0; i < num_white; ++i) {
+    const int deg = i % 7;
+    if (!kHasBlackAfter[static_cast<std::size_t>(deg)]) {
+      continue;
+    }
+    const int oct = start_octave + i / 7;
+    const int midi = (oct + 1) * 12 + kWhiteSemi[static_cast<std::size_t>(deg)] + 1;
+    const bool is_held = held_notes != nullptr && midi >= 0 && midi < 128 &&
+                         (*held_notes)[static_cast<std::size_t>(midi)];
+    const bool is_hi = (highlight_midi > 0U && midi == static_cast<int>(highlight_midi));
+
+    const float cx = p0.x + static_cast<float>(i + 1) * kw;
+    const ImVec2 b0(cx - bw * 0.5f, p0.y);
+    const ImVec2 b1(cx + bw * 0.5f, p0.y + bh);
+    const ImU32 fill = is_held ? to_u32(c.success)
+                       : is_hi ? to_u32(c.accent)
+                               : IM_COL32(28, 30, 36, 255);
+    dl->AddRectFilled(b0, b1, fill, 2.5f * scale, ImDrawFlags_RoundCornersBottom);
+  }
+
+  // Group-of-2 (-> C) & Group-of-3 (-> F) visual brackets above keys
+  if (show_c_f_brackets && octaves >= 1) {
+    const float by = p0.y - 12.0f * scale;
+    for (int o = 0; o < octaves; ++o) {
+      const float ox = p0.x + static_cast<float>(o * 7) * kw;
+      // Group of 2 black keys sits over white keys 0..2
+      const float g2_x0 = ox + kw * 0.7f;
+      const float g2_x1 = ox + kw * 2.3f;
+      dl->AddLine(ImVec2(g2_x0, by), ImVec2(g2_x1, by), to_u32(c.accent), 2.0f * scale);
+      dl->AddLine(ImVec2(g2_x0, by), ImVec2(g2_x0, by + 5.0f * scale), to_u32(c.accent),
+                  1.8f * scale);
+      dl->AddLine(ImVec2(g2_x1, by), ImVec2(g2_x1, by + 5.0f * scale), to_u32(c.accent),
+                  1.8f * scale);
+      draw_centered_text(dl, cap_f, cap_px, ImVec2((g2_x0 + g2_x1) * 0.5f, by - 9.0f * scale),
+                         to_u32(c.accent), "2 -> C");
+
+      // Group of 3 black keys sits over white keys 3..6
+      const float g3_x0 = ox + kw * 3.7f;
+      const float g3_x1 = ox + kw * 6.3f;
+      dl->AddLine(ImVec2(g3_x0, by), ImVec2(g3_x1, by), to_u32(c.warning), 2.0f * scale);
+      dl->AddLine(ImVec2(g3_x0, by), ImVec2(g3_x0, by + 5.0f * scale), to_u32(c.warning),
+                  1.8f * scale);
+      dl->AddLine(ImVec2(g3_x1, by), ImVec2(g3_x1, by + 5.0f * scale), to_u32(c.warning),
+                  1.8f * scale);
+      draw_centered_text(dl, cap_f, cap_px, ImVec2((g3_x0 + g3_x1) * 0.5f, by - 9.0f * scale),
+                         to_u32(c.warning_text), "3 -> F");
+    }
+  }
+}
+
+} // namespace
+
+void draw_posture_and_keyboard_diagram(float width, const std::array<bool, 128>& held_notes) {
+  const auto& c = colors();
+  const float scale = ImGui::GetStyle().FontScaleDpi;
+  const float h = 166.0f * scale;
+  const ImVec2 p0 = ImGui::GetCursorScreenPos();
+  ImGui::Dummy(ImVec2(width, h));
+  ImDrawList* dl = ImGui::GetWindowDrawList();
+  ImFont* cap_f = font_for_style(TypeStyle::Caption);
+  const float cap_px = draw_font_size(11.0f);
+
+  const float gap = 10.0f * scale;
+  const float w_left = width * 0.27f;
+  const float w_mid = width * 0.25f;
+  const float w_right = width - w_left - w_mid - gap * 2.0f;
+  const float r = 10.0f * scale;
+
+  // Panel 1: Side-profile posture silhouette
+  {
+    const ImVec2 a0 = p0;
+    const ImVec2 a1(p0.x + w_left, p0.y + h);
+    draw_panel_box(dl, a0, a1, r);
+    draw_centered_text(dl, cap_f, cap_px, ImVec2((a0.x + a1.x) * 0.5f, a0.y + 14.0f * scale),
+                       to_u32(c.text_secondary), "BENCH & POSTURE");
+
+    const float floor_y = a1.y - 24.0f * scale;
+    const float bench_x = a0.x + w_left * 0.24f;
+    const float bench_y = floor_y - 38.0f * scale;
+    const float key_x = a0.x + w_left * 0.72f;
+    const float key_y = bench_y - 24.0f * scale;
+    const ImU32 ink = to_u32(c.text_primary);
+    const ImU32 acc = to_u32(c.accent);
+
+    // Floor & Piano keybed
+    dl->AddLine(ImVec2(a0.x + 12.0f * scale, floor_y), ImVec2(a1.x - 12.0f * scale, floor_y),
+                to_u32(c.hairline_strong), 1.5f * scale);
+    dl->AddRectFilled(ImVec2(key_x, key_y), ImVec2(a1.x - 14.0f * scale, key_y + 10.0f * scale),
+                      to_u32(c.control_active_bg), 3.0f * scale);
+    dl->AddLine(ImVec2(key_x + 4.0f * scale, key_y + 10.0f * scale),
+                ImVec2(key_x + 4.0f * scale, floor_y), to_u32(c.hairline_strong), 2.0f * scale);
+
+    // Bench
+    dl->AddRectFilled(ImVec2(bench_x - 18.0f * scale, bench_y),
+                      ImVec2(bench_x + 18.0f * scale, bench_y + 7.0f * scale),
+                      to_u32(c.text_tertiary), 2.5f * scale);
+    dl->AddLine(ImVec2(bench_x - 12.0f * scale, bench_y + 7.0f * scale),
+                ImVec2(bench_x - 12.0f * scale, floor_y), to_u32(c.text_tertiary), 2.0f * scale);
+    dl->AddLine(ImVec2(bench_x + 12.0f * scale, bench_y + 7.0f * scale),
+                ImVec2(bench_x + 12.0f * scale, floor_y), to_u32(c.text_tertiary), 2.0f * scale);
+
+    // Seated silhouette (front half of bench, tall spine, level forearm)
+    const ImVec2 hip(bench_x + 10.0f * scale, bench_y - 2.0f * scale);
+    const ImVec2 shoulder(hip.x - 2.0f * scale, hip.y - 42.0f * scale);
+    const ImVec2 head(shoulder.x + 2.0f * scale, shoulder.y - 14.0f * scale);
+    const ImVec2 elbow(shoulder.x + 16.0f * scale, key_y - 1.0f * scale);
+    const ImVec2 hand(key_x + 6.0f * scale, key_y + 1.0f * scale);
+    const ImVec2 knee(hip.x + 26.0f * scale, bench_y + 4.0f * scale);
+    const ImVec2 foot(knee.x + 4.0f * scale, floor_y - 2.0f * scale);
+
+    dl->AddCircleFilled(head, 8.0f * scale, acc, 20);
+    dl->AddLine(hip, shoulder, ink, 3.0f * scale);
+    dl->AddLine(shoulder, elbow, ink, 2.6f * scale);
+    dl->AddLine(elbow, hand, acc, 3.0f * scale); // Highlighted level forearm
+    dl->AddLine(hip, knee, ink, 2.8f * scale);
+    dl->AddLine(knee, foot, ink, 2.8f * scale);
+    dl->AddLine(foot, ImVec2(foot.x + 10.0f * scale, floor_y - 2.0f * scale), ink, 2.8f * scale);
+
+    draw_centered_text(dl, cap_f, cap_px, ImVec2((a0.x + a1.x) * 0.5f, a1.y - 11.0f * scale),
+                       to_u32(c.accent), "Front half · Level forearms");
+  }
+
+  // Panel 2: Curved hand arch ("Holding a Ball") vs collapsed wrist
+  {
+    const ImVec2 b0(p0.x + w_left + gap, p0.y);
+    const ImVec2 b1(b0.x + w_mid, p0.y + h);
+    draw_panel_box(dl, b0, b1, r);
+    draw_centered_text(dl, cap_f, cap_px, ImVec2((b0.x + b1.x) * 0.5f, b0.y + 14.0f * scale),
+                       to_u32(c.text_secondary), "CURVED HAND ARCH");
+
+    const float pad = 16.0f * scale;
+    const float mid_y = b0.y + h * 0.48f;
+    // Good curved arch (top)
+    const ImVec2 g0(b0.x + pad, mid_y - 8.0f * scale);
+    const ImVec2 g1(b0.x + w_mid * 0.42f, mid_y - 28.0f * scale);
+    const ImVec2 g2(b0.x + w_mid * 0.72f, mid_y - 24.0f * scale);
+    const ImVec2 g3(b1.x - pad, mid_y - 4.0f * scale);
+    dl->AddBezierCubic(g0, g1, g2, g3, to_u32(c.success), 3.0f * scale, 20);
+    dl->AddCircle(ImVec2(b0.x + w_mid * 0.54f, mid_y - 4.0f * scale), 12.0f * scale,
+                  with_alpha(c.success, 0.35f), 20, 1.5f * scale);
+    draw_centered_text(dl, cap_f, cap_px, ImVec2((b0.x + b1.x) * 0.5f, mid_y + 14.0f * scale),
+                       to_u32(c.success_text), "Natural dome (holding a ball)");
+
+    // Bad collapsed wrist (bottom)
+    const float bad_y = b1.y - 34.0f * scale;
+    const ImVec2 x0(b0.x + pad, bad_y + 8.0f * scale);
+    const ImVec2 x1(b0.x + w_mid * 0.45f, bad_y + 14.0f * scale);
+    const ImVec2 x2(b0.x + w_mid * 0.75f, bad_y - 2.0f * scale);
+    const ImVec2 x3(b1.x - pad, bad_y - 4.0f * scale);
+    dl->AddBezierCubic(x0, x1, x2, x3, to_u32(c.danger), 2.5f * scale, 16);
+    draw_centered_text(dl, cap_f, cap_px, ImVec2((b0.x + b1.x) * 0.5f, b1.y - 11.0f * scale),
+                       to_u32(c.danger_text), "Avoid collapsed wrist");
+  }
+
+  // Panel 3: 2-Octave Keyboard Map with 2/3 black key groups & mirrored fingers
+  {
+    const ImVec2 c0(p0.x + w_left + w_mid + gap * 2.0f, p0.y);
+    const ImVec2 c1(p0.x + width, p0.y + h);
+    draw_panel_box(dl, c0, c1, r);
+    draw_centered_text(dl, cap_f, cap_px, ImVec2((c0.x + c1.x) * 0.5f, c0.y + 14.0f * scale),
+                       to_u32(c.text_secondary), "BLACK-KEY GROUPS & FINGERS (C3 - B4)");
+
+    const float pad = 14.0f * scale;
+    const ImVec2 kb_p0(c0.x + pad, c0.y + 52.0f * scale);
+    draw_mini_keyboard(dl, kb_p0, w_right - pad * 2.0f, h - 66.0f * scale, 3, 2, &held_notes, 60,
+                       true, true, scale);
+  }
+}
+
+void draw_landmarks_bridge_diagram(float width, core::MidiPitch highlight_midi) {
+  const auto& c = colors();
+  const float scale = ImGui::GetStyle().FontScaleDpi;
+  const float h = 166.0f * scale;
+  const ImVec2 p0 = ImGui::GetCursorScreenPos();
+  ImGui::Dummy(ImVec2(width, h));
+  ImDrawList* dl = ImGui::GetWindowDrawList();
+  ImFont* cap_f = font_for_style(TypeStyle::Caption);
+  const float cap_px = draw_font_size(11.0f);
+
+  const float gap = 10.0f * scale;
+  const float w_left = width * 0.64f;
+  const float r = 10.0f * scale;
+
+  // Left: Grand Staff -> Keyboard Landmark Bridge (F3, C4, G4)
+  {
+    const ImVec2 a0 = p0;
+    const ImVec2 a1(p0.x + w_left, p0.y + h);
+    draw_panel_box(dl, a0, a1, r);
+    draw_centered_text(dl, cap_f, cap_px, ImVec2((a0.x + a1.x) * 0.5f, a0.y + 14.0f * scale),
+                       to_u32(c.text_secondary), "3 GRAND STAFF LANDMARKS -> KEYBOARD");
+
+    const float pad = 18.0f * scale;
+    const float kb_w = w_left - pad * 2.0f;
+    const float kb_y = a1.y - 68.0f * scale;
+    draw_mini_keyboard(dl, ImVec2(a0.x + pad, kb_y), kb_w, 54.0f * scale, 3, 2, nullptr,
+                       highlight_midi, false, false, scale);
+
+    // Draw 3 landmark badges above keyboard aligned directly over F3 (idx 3), C4 (idx 7), G4 (idx
+    // 11)
+    const float kw = kb_w / 14.0f;
+    struct LandmarkTag {
+      int white_idx;
+      const char* name;
+      const char* where;
+      ImVec4 col;
+    };
+    const std::array<LandmarkTag, 3> tags{{
+        {3, "Bass F3", "Line 4 (Bass)", c.indigo},
+        {7, "Middle C4", "Floating Ledger", c.accent},
+        {11, "Treble G4", "Line 2 (Treble)", c.success},
+    }};
+    for (const auto& t : tags) {
+      const float cx = a0.x + pad + (static_cast<float>(t.white_idx) + 0.5f) * kw;
+      const float by = a0.y + 34.0f * scale;
+      const ImVec2 b0(cx - 56.0f * scale, by);
+      const ImVec2 b1(cx + 56.0f * scale, by + 34.0f * scale);
+      dl->AddRectFilled(b0, b1, with_alpha(t.col, 0.16f), 8.0f * scale);
+      dl->AddRect(b0, b1, to_u32(t.col), 8.0f * scale, 0, 1.4f * scale);
+      draw_centered_text(dl, cap_f, cap_px, ImVec2(cx, by + 11.0f * scale), to_u32(t.col), t.name);
+      draw_centered_text(dl, cap_f, draw_font_size(9.5f), ImVec2(cx, by + 24.0f * scale),
+                         to_u32(c.text_secondary), t.where);
+      // Connecting bridge arrow down to exact key
+      dl->AddLine(ImVec2(cx, b1.y), ImVec2(cx, kb_y - 2.0f * scale), to_u32(t.col), 1.8f * scale);
+      dl->AddCircleFilled(ImVec2(cx, kb_y + 10.0f * scale), 4.0f * scale, to_u32(t.col), 12);
+    }
+  }
+
+  // Right: Step (line->space) vs Skip (line->line) geometry card
+  {
+    const ImVec2 b0(p0.x + w_left + gap, p0.y);
+    const ImVec2 b1(p0.x + width, p0.y + h);
+    draw_panel_box(dl, b0, b1, r);
+    draw_centered_text(dl, cap_f, cap_px, ImVec2((b0.x + b1.x) * 0.5f, b0.y + 14.0f * scale),
+                       to_u32(c.text_secondary), "STEP VS. SKIP");
+
+    const float sx0 = b0.x + 18.0f * scale;
+    const float sx1 = b1.x - 18.0f * scale;
+    const float sp = 11.0f * scale;
+    const float sy0 = b0.y + 44.0f * scale;
+    for (int l = 0; l < 5; ++l) {
+      const float y = sy0 + static_cast<float>(l) * sp;
+      dl->AddLine(ImVec2(sx0, y), ImVec2(sx1, y), to_u32(c.hairline_strong), 1.2f);
+    }
+
+    // Step: Line 3 -> Space 2
+    const float st_x = sx0 + (sx1 - sx0) * 0.25f;
+    dl->AddCircleFilled(ImVec2(st_x - 10.0f * scale, sy0 + 3.0f * sp), 4.5f * scale,
+                        to_u32(c.accent), 14);
+    dl->AddCircleFilled(ImVec2(st_x + 10.0f * scale, sy0 + 2.5f * sp), 4.5f * scale,
+                        to_u32(c.accent), 14);
+    draw_centered_text(dl, cap_f, cap_px, ImVec2(st_x, b1.y - 34.0f * scale), to_u32(c.accent),
+                       "STEP (2nd)");
+    draw_centered_text(dl, cap_f, draw_font_size(9.5f), ImVec2(st_x, b1.y - 18.0f * scale),
+                       to_u32(c.text_secondary), "Line -> Space");
+
+    // Skip: Line 3 -> Line 2
+    const float sk_x = sx0 + (sx1 - sx0) * 0.75f;
+    dl->AddCircleFilled(ImVec2(sk_x - 10.0f * scale, sy0 + 3.0f * sp), 4.5f * scale,
+                        to_u32(c.success), 14);
+    dl->AddCircleFilled(ImVec2(sk_x + 10.0f * scale, sy0 + 2.0f * sp), 4.5f * scale,
+                        to_u32(c.success), 14);
+    draw_centered_text(dl, cap_f, cap_px, ImVec2(sk_x, b1.y - 34.0f * scale),
+                       to_u32(c.success_text), "SKIP (3rd)");
+    draw_centered_text(dl, cap_f, draw_font_size(9.5f), ImVec2(sk_x, b1.y - 18.0f * scale),
+                       to_u32(c.text_secondary), "Line -> Line");
+  }
+}
+
+void draw_beat_blocks_diagram(float width, std::size_t active_step_idx, double pulse_phase_0_1) {
+  const auto& c = colors();
+  const float scale = ImGui::GetStyle().FontScaleDpi;
+  const float h = 152.0f * scale;
+  const ImVec2 p0 = ImGui::GetCursorScreenPos();
+  ImGui::Dummy(ImVec2(width, h));
+  ImDrawList* dl = ImGui::GetWindowDrawList();
+  ImFont* cap_f = font_for_style(TypeStyle::Caption);
+  const float cap_px = draw_font_size(11.0f);
+
+  draw_panel_box(dl, p0, ImVec2(p0.x + width, p0.y + h), 10.0f * scale);
+  draw_centered_text(dl, cap_f, cap_px, ImVec2(p0.x + width * 0.5f, p0.y + 14.0f * scale),
+                     to_u32(c.text_secondary),
+                     "PROPORTIONAL BEAT BLOCKS  (1  &  2  &  3  &  4  &)");
+
+  const float pad = 18.0f * scale;
+  const float inner_w = width - pad * 2.0f;
+  const float row_h = 20.0f * scale;
+  const float row_gap = 6.0f * scale;
+  const float start_y = p0.y + 30.0f * scale;
+
+  struct RowSpec {
+    int blocks;
+    const char* label;
+    ImVec4 col;
+  };
+  const std::array<RowSpec, 4> rows{{
+      {1, "Whole (4 beats)", c.indigo},
+      {2, "Half (2 beats)", c.accent},
+      {4, "Quarter (1 beat)", c.success},
+      {8, "Eighth (1/2 beat)", c.warning},
+  }};
+
+  const int active_row = (active_step_idx == 0U)                            ? 0
+                         : (active_step_idx <= 2U)                          ? 1
+                         : (active_step_idx == 5U || active_step_idx == 6U) ? 3
+                                                                            : 2;
+
+  for (int r = 0; r < 4; ++r) {
+    const float ry = start_y + static_cast<float>(r) * (row_h + row_gap);
+    const float bw = inner_w / static_cast<float>(rows[static_cast<std::size_t>(r)].blocks);
+    const bool is_cur_row = (r == active_row);
+    for (int b = 0; b < rows[static_cast<std::size_t>(r)].blocks; ++b) {
+      const ImVec2 b0(p0.x + pad + static_cast<float>(b) * bw + 2.0f * scale, ry);
+      const ImVec2 b1(p0.x + pad + static_cast<float>(b + 1) * bw - 2.0f * scale, ry + row_h);
+      const ImVec4 col = rows[static_cast<std::size_t>(r)].col;
+      dl->AddRectFilled(b0, b1, with_alpha(col, is_cur_row ? 0.28f : 0.12f), 5.0f * scale);
+      dl->AddRect(b0, b1, with_alpha(col, is_cur_row ? 0.95f : 0.45f), 5.0f * scale, 0,
+                  is_cur_row ? 1.6f * scale : 1.0f);
+      if (b == 0) {
+        draw_centered_text(dl, cap_f, draw_font_size(10.0f),
+                           ImVec2((b0.x + b1.x) * 0.5f, (b0.y + b1.y) * 0.5f),
+                           to_u32(c.text_primary), rows[static_cast<std::size_t>(r)].label);
+      }
+    }
+  }
+
+  // Pulsing beat ripple indicator along bottom
+  const float py = p0.y + h - 14.0f * scale;
+  const float px = p0.x + pad + inner_w * static_cast<float>(std::clamp(pulse_phase_0_1, 0.0, 1.0));
+  dl->AddLine(ImVec2(p0.x + pad, py), ImVec2(p0.x + pad + inner_w, py), to_u32(c.hairline_strong),
+              2.0f * scale);
+  dl->AddCircleFilled(ImVec2(px, py), 5.0f * scale, to_u32(c.accent), 14);
+}
+
+void draw_accidentals_spotlight_diagram(float width, core::MidiPitch highlight_midi) {
+  const auto& c = colors();
+  const float scale = ImGui::GetStyle().FontScaleDpi;
+  const float h = 154.0f * scale;
+  const ImVec2 p0 = ImGui::GetCursorScreenPos();
+  ImGui::Dummy(ImVec2(width, h));
+  ImDrawList* dl = ImGui::GetWindowDrawList();
+  ImFont* cap_f = font_for_style(TypeStyle::Caption);
+  const float cap_px = draw_font_size(11.0f);
+
+  draw_panel_box(dl, p0, ImVec2(p0.x + width, p0.y + h), 10.0f * scale);
+  draw_centered_text(
+      dl, cap_f, cap_px, ImVec2(p0.x + width * 0.5f, p0.y + 14.0f * scale),
+      to_u32(c.text_secondary),
+      "SHARP (# = +1 KEY RIGHT)  \xC2\xB7  FLAT (b = -1 KEY LEFT)  \xC2\xB7  G MAJOR = F#");
+
+  const float pad = 26.0f * scale;
+  const float kb_w = std::min(520.0f * scale, width - pad * 2.0f);
+  const float kb_x = p0.x + (width - kb_w) * 0.5f;
+  const float kb_y = p0.y + 52.0f * scale;
+  draw_mini_keyboard(dl, ImVec2(kb_x, kb_y), kb_w, h - 68.0f * scale, 4, 1, nullptr, highlight_midi,
+                     false, false, scale);
+
+  const float kw = kb_w / 7.0f;
+  // Arrow F -> F# (+1 right)
+  const float f_cx = kb_x + 3.5f * kw;
+  const float fs_cx = kb_x + 4.0f * kw;
+  dl->AddLine(ImVec2(f_cx, kb_y - 16.0f * scale), ImVec2(fs_cx, kb_y - 16.0f * scale),
+              to_u32(c.accent), 2.2f * scale);
+  draw_centered_text(dl, cap_f, cap_px, ImVec2((f_cx + fs_cx) * 0.5f, kb_y - 26.0f * scale),
+                     to_u32(c.accent), "F -> F# (+1)");
+
+  // Arrow B -> Bb (-1 left)
+  const float b_cx = kb_x + 6.5f * kw;
+  const float bb_cx = kb_x + 6.0f * kw;
+  dl->AddLine(ImVec2(b_cx, kb_y - 16.0f * scale), ImVec2(bb_cx, kb_y - 16.0f * scale),
+              to_u32(c.warning), 2.2f * scale);
+  draw_centered_text(dl, cap_f, cap_px, ImVec2((b_cx + bb_cx) * 0.5f, kb_y - 26.0f * scale),
+                     to_u32(c.warning_text), "B -> Bb (-1)");
+}
+
+void draw_touch_and_dynamics_diagram(float width, const core::FoundationsEngine& engine) {
+  const auto& c = colors();
+  const float scale = ImGui::GetStyle().FontScaleDpi;
+  const float h = 158.0f * scale;
+  const ImVec2 p0 = ImGui::GetCursorScreenPos();
+  ImGui::Dummy(ImVec2(width, h));
+  ImDrawList* dl = ImGui::GetWindowDrawList();
+  ImFont* cap_f = font_for_style(TypeStyle::Caption);
+  const float cap_px = draw_font_size(11.0f);
+
+  const float gap = 10.0f * scale;
+  const float w_left = width * 0.62f;
+  const float w_right = width - w_left - gap;
+  const float r = 10.0f * scale;
+
+  // Left: Live Piano-Roll Ribbon (Legato bricks vs Staccato dots)
+  {
+    const ImVec2 a0 = p0;
+    const ImVec2 a1(p0.x + w_left, p0.y + h);
+    draw_panel_box(dl, a0, a1, r);
+    draw_centered_text(dl, cap_f, cap_px, ImVec2((a0.x + a1.x) * 0.5f, a0.y + 14.0f * scale),
+                       to_u32(c.text_secondary),
+                       "LIVE TOUCH RIBBON  (LEGATO BRICKS VS. STACCATO DOTS)");
+
+    const float pad = 16.0f * scale;
+    const float lane_w = w_left - pad * 2.0f;
+    // Reference legend row
+    const float ref_y = a0.y + 34.0f * scale;
+    dl->AddRectFilled(ImVec2(a0.x + pad, ref_y),
+                      ImVec2(a0.x + pad + 42.0f * scale, ref_y + 12.0f * scale), to_u32(c.success),
+                      4.0f * scale);
+    dl->AddRectFilled(ImVec2(a0.x + pad + 44.0f * scale, ref_y),
+                      ImVec2(a0.x + pad + 86.0f * scale, ref_y + 12.0f * scale), to_u32(c.success),
+                      4.0f * scale);
+    dl->AddText(cap_f, cap_px, ImVec2(a0.x + pad + 94.0f * scale, ref_y), to_u32(c.success_text),
+                "Legato (connected, pedal off)");
+
+    const float st_x0 = a0.x + w_left * 0.58f;
+    dl->AddCircleFilled(ImVec2(st_x0, ref_y + 6.0f * scale), 5.0f * scale, to_u32(c.accent), 12);
+    dl->AddCircleFilled(ImVec2(st_x0 + 18.0f * scale, ref_y + 6.0f * scale), 5.0f * scale,
+                        to_u32(c.accent), 12);
+    dl->AddText(cap_f, cap_px, ImVec2(st_x0 + 28.0f * scale, ref_y), to_u32(c.accent),
+                "Staccato (crisp)");
+
+    // Live note stream lane
+    const float lane_y0 = a0.y + 60.0f * scale;
+    const float lane_y1 = a1.y - 24.0f * scale;
+    dl->AddRectFilled(ImVec2(a0.x + pad, lane_y0), ImVec2(a0.x + pad + lane_w, lane_y1),
+                      to_u32(c.control_bg), 6.0f * scale);
+
+    const auto& notes = engine.recent_touch_notes();
+    if (notes.empty()) {
+      draw_centered_text(
+          dl, cap_f, cap_px, ImVec2(a0.x + w_left * 0.5f, (lane_y0 + lane_y1) * 0.5f),
+          to_u32(c.text_tertiary), "Play C4 - D4 - E4 - F4 smoothly to see your touch ribbon");
+    } else {
+      const double t_end =
+          notes.back().release_ms > 0.0 ? notes.back().release_ms : (notes.back().onset_ms + 300.0);
+      const double t_start = std::max(0.0, t_end - 4200.0);
+      const double span = std::max(500.0, t_end - t_start);
+      for (const auto& nr : notes) {
+        if (nr.onset_ms < t_start) {
+          continue;
+        }
+        const float x0 = a0.x + pad + static_cast<float>((nr.onset_ms - t_start) / span) * lane_w;
+        const double rel = nr.release_ms > 0.0 ? nr.release_ms : (nr.onset_ms + 240.0);
+        const float x1 =
+            std::min(a0.x + pad + lane_w,
+                     std::max(x0 + 8.0f * scale,
+                              a0.x + pad + static_cast<float>((rel - t_start) / span) * lane_w));
+        const float pitch_norm =
+            std::clamp(static_cast<float>(static_cast<int>(nr.midi) - 58) / 14.0f, 0.1f, 0.9f);
+        const float cy = lane_y1 - pitch_norm * (lane_y1 - lane_y0);
+        const ImU32 col = (nr.legato_checked && nr.legato_ok)          ? to_u32(c.success)
+                          : (nr.staccato_checked && nr.staccato_ok)    ? to_u32(c.accent)
+                          : (nr.legato_checked || nr.staccato_checked) ? to_u32(c.warning)
+                                                                       : to_u32(c.accent);
+        dl->AddRectFilled(ImVec2(x0, cy - 6.0f * scale), ImVec2(x1, cy + 6.0f * scale), col,
+                          5.0f * scale);
+      }
+    }
+    const auto& m = engine.touch_metrics();
+    const std::string stats =
+        std::format("Legato clean: {}/{}  \xC2\xB7  Staccato clean: {}/{}", m.legato_clean,
+                    m.legato_transitions, m.staccato_clean, m.staccato_notes);
+    draw_centered_text(dl, cap_f, cap_px, ImVec2((a0.x + a1.x) * 0.5f, a1.y - 11.0f * scale),
+                       to_u32(c.text_secondary), stats.c_str());
+  }
+
+  // Right: Velocity Arc Meter (p velvet <62 vs f arm-weight >82)
+  {
+    const ImVec2 b0(p0.x + w_left + gap, p0.y);
+    const ImVec2 b1(p0.x + width, p0.y + h);
+    draw_panel_box(dl, b0, b1, r);
+    draw_centered_text(dl, cap_f, cap_px, ImVec2((b0.x + b1.x) * 0.5f, b0.y + 14.0f * scale),
+                       to_u32(c.text_secondary), "DYNAMICS METER (p VS. f)");
+
+    const ImVec2 center((b0.x + b1.x) * 0.5f, b1.y - 40.0f * scale);
+    const float rad = std::min(w_right * 0.36f, 64.0f * scale);
+    constexpr float kPi = std::numbers::pi_v<float>;
+
+    auto draw_arc_seg = [&](float t0, float t1, ImU32 col, float thickness) {
+      const int segs = 16;
+      for (int i = 0; i < segs; ++i) {
+        const float a = kPi + (t0 + (t1 - t0) * (static_cast<float>(i) / segs)) * kPi;
+        const float b = kPi + (t0 + (t1 - t0) * (static_cast<float>(i + 1) / segs)) * kPi;
+        dl->AddLine(ImVec2(center.x + std::cos(a) * rad, center.y + std::sin(a) * rad),
+                    ImVec2(center.x + std::cos(b) * rad, center.y + std::sin(b) * rad), col,
+                    thickness);
+      }
+    };
+
+    // p zone (0..62/127), mf neutral (62..82), f zone (82..127)
+    draw_arc_seg(0.0f, 62.0f / 127.0f, to_u32(c.accent), 8.0f * scale);
+    draw_arc_seg(62.0f / 127.0f, 82.0f / 127.0f, to_u32(c.hairline_strong), 6.0f * scale);
+    draw_arc_seg(82.0f / 127.0f, 1.0f, to_u32(c.warning), 8.0f * scale);
+
+    // Needle for live velocity
+    const std::uint8_t vel = engine.touch_metrics().last_velocity;
+    const float frac = static_cast<float>(vel) / 127.0f;
+    const float ang = kPi + frac * kPi;
+    dl->AddLine(center,
+                ImVec2(center.x + std::cos(ang) * (rad - 6.0f * scale),
+                       center.y + std::sin(ang) * (rad - 6.0f * scale)),
+                to_u32(c.text_primary), 2.8f * scale);
+    dl->AddCircleFilled(center, 5.0f * scale, to_u32(c.text_primary), 14);
+
+    draw_centered_text(dl, cap_f, cap_px, ImVec2(center.x - rad * 0.85f, center.y + 12.0f * scale),
+                       to_u32(c.accent), "p (<62)");
+    draw_centered_text(dl, cap_f, cap_px, ImVec2(center.x + rad * 0.85f, center.y + 12.0f * scale),
+                       to_u32(c.warning_text), "f (>82)");
+    const std::string vlbl = vel > 0U ? std::format("Vel {}", vel) : std::string("Play to meter");
+    draw_centered_text(dl, cap_f, cap_px, ImVec2(center.x, b1.y - 12.0f * scale),
+                       to_u32(c.text_primary), vlbl.c_str());
+  }
+}
+
+void draw_syncopated_pedal_wave_diagram(float width, const core::FoundationsEngine& engine) {
+  const auto& c = colors();
+  const float scale = ImGui::GetStyle().FontScaleDpi;
+  const float h = 152.0f * scale;
+  const ImVec2 p0 = ImGui::GetCursorScreenPos();
+  ImGui::Dummy(ImVec2(width, h));
+  ImDrawList* dl = ImGui::GetWindowDrawList();
+  ImFont* cap_f = font_for_style(TypeStyle::Caption);
+  const float cap_px = draw_font_size(11.0f);
+
+  draw_panel_box(dl, p0, ImVec2(p0.x + width, p0.y + h), 10.0f * scale);
+  draw_centered_text(dl, cap_f, cap_px, ImVec2(p0.x + width * 0.5f, p0.y + 14.0f * scale),
+                     to_u32(c.text_secondary),
+                     "SYNCOPATED PEDAL TIMING  (HANDS PLAY -> FOOT CATCHES -> LIFT ON NEXT CHORD)");
+
+  const float pad_l = 86.0f * scale;
+  const float pad_r = 20.0f * scale;
+  const float lane_w = std::max(120.0f * scale, width - pad_l - pad_r);
+  const float hands_y = p0.y + 42.0f * scale;
+  const float foot_y = p0.y + 92.0f * scale;
+
+  dl->AddText(cap_f, cap_px, ImVec2(p0.x + 16.0f * scale, hands_y + 4.0f * scale),
+              to_u32(c.text_secondary), "HANDS");
+  dl->AddText(cap_f, cap_px, ImVec2(p0.x + 16.0f * scale, foot_y + 6.0f * scale),
+              to_u32(c.text_secondary), "FOOT (CC 64)");
+
+  static constexpr std::array<const char*, 4> kChords{"I · C Major", "IV · F Major", "V · G Major",
+                                                      "I · C Major"};
+  const float seg = lane_w / 4.0f;
+  const std::size_t active = engine.active_step_index();
+
+  for (int i = 0; i < 4; ++i) {
+    const float x0 = p0.x + pad_l + static_cast<float>(i) * seg;
+    const float x1 = x0 + seg - 8.0f * scale;
+    const bool done = static_cast<std::size_t>(i) < active;
+    const bool cur = static_cast<std::size_t>(i) == active;
+    const ImVec4 col = done ? c.success : (cur ? c.accent : c.text_tertiary);
+
+    // Hands chord block
+    dl->AddRectFilled(ImVec2(x0, hands_y), ImVec2(x1, hands_y + 24.0f * scale),
+                      with_alpha(col, cur ? 0.28f : 0.14f), 6.0f * scale);
+    dl->AddRect(ImVec2(x0, hands_y), ImVec2(x1, hands_y + 24.0f * scale), to_u32(col), 6.0f * scale,
+                0, cur ? 1.8f * scale : 1.0f);
+    draw_centered_text(dl, cap_f, cap_px, ImVec2((x0 + x1) * 0.5f, hands_y + 12.0f * scale),
+                       to_u32(c.text_primary), kChords[static_cast<std::size_t>(i)]);
+
+    // Syncopated pedal wave: UP briefly at chord onset, then DOWN until next chord
+    const float up_y = foot_y + 4.0f * scale;
+    const float dn_y = foot_y + 24.0f * scale;
+    const float catch_x = x0 + seg * 0.16f;
+    const float lift_x = x1 + 4.0f * scale;
+    const ImU32 wcol = to_u32(done ? c.success : c.accent);
+
+    dl->AddLine(ImVec2(x0, up_y), ImVec2(catch_x, dn_y), wcol, 2.4f * scale);
+    dl->AddLine(ImVec2(catch_x, dn_y), ImVec2(lift_x - 6.0f * scale, dn_y), wcol, 2.4f * scale);
+    if (i < 3) {
+      dl->AddLine(ImVec2(lift_x - 6.0f * scale, dn_y), ImVec2(lift_x + 4.0f * scale, up_y), wcol,
+                  2.4f * scale);
+    }
+  }
+
+  // Live CC 64 indicator along bottom
+  const std::string ped_status =
+      engine.touch_metrics().pedal_skipped
+          ? std::string("Pedal skipped · Chord-only mode active")
+          : std::format("Live Sustain Pedal: {}  \xC2\xB7  Clean changes: {}",
+                        engine.damper_pedal_down() ? "DOWN (holding)" : "UP (clear)",
+                        engine.touch_metrics().pedal_changes_clean);
+  draw_centered_text(dl, cap_f, cap_px, ImVec2(p0.x + width * 0.5f, p0.y + h - 13.0f * scale),
+                     to_u32(engine.damper_pedal_down() ? c.success_text : c.text_secondary),
+                     ped_status.c_str());
+}
+
+} // namespace selfano::ui

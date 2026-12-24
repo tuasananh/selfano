@@ -325,6 +325,9 @@ std::size_t AppController::current_expected_cardinality() const noexcept {
   if (app_mode_ == AppMode::Onboarding) {
     return onboarding_view_.expected_chord_cardinality();
   }
+  if (app_mode_ == AppMode::Foundations) {
+    return foundations_view_.expected_chord_cardinality();
+  }
   if (app_mode_ == AppMode::DevTools) {
     return phase2_sandbox_.expected_chord_cardinality();
   }
@@ -356,6 +359,15 @@ void AppController::route_played_chord(const midi::PlayedChord& chord, double no
     onboarding_view_.on_played_chord(chord, now_ms, chime);
     if (chime) {
       audio_synth_.play_confirmation_chime();
+    }
+    return;
+  }
+  if (app_mode_ == AppMode::Foundations) {
+    bool chime = false;
+    foundations_view_.on_played_chord(chord, now_ms, chime);
+    if (chime) {
+      audio_synth_.play_confirmation_chime();
+      complete_unit0_lesson(foundations_view_.engine().lesson_id(), today_epoch_day, now_ms);
     }
     return;
   }
@@ -473,6 +485,8 @@ void AppController::process_note_events(const std::vector<midi::MidiNoteEvent>& 
     if (ev.is_damper_pedal()) {
       if (app_mode_ == AppMode::Onboarding) {
         onboarding_view_.on_sustain_pedal(ev.is_note_on);
+      } else if (app_mode_ == AppMode::Foundations) {
+        foundations_view_.on_damper_pedal(ev.is_note_on, now_ms);
       } else {
         lesson_view_.on_damper_pedal(ev.is_note_on, ev.from_hardware);
       }
@@ -492,7 +506,11 @@ void AppController::process_note_events(const std::vector<midi::MidiNoteEvent>& 
       continue;
     }
     if (!ev.is_note_on) {
-      lesson_view_.on_note_off(ev.note);
+      if (app_mode_ == AppMode::Foundations) {
+        foundations_view_.on_note_off(ev.note, now_ms);
+      } else {
+        lesson_view_.on_note_off(ev.note);
+      }
     }
 
     if (ev.is_note_on && ev.note < 128U) {
@@ -526,6 +544,14 @@ void AppController::process_note_events(const std::vector<midi::MidiNoteEvent>& 
       }
     }
 
+    if (app_mode_ == AppMode::Foundations && ev.is_note_on) {
+      bool chime = false;
+      foundations_view_.on_note_on(ev.note, ev.velocity, ev.from_hardware, now_ms, chime);
+      if (chime) {
+        audio_synth_.play_confirmation_chime();
+        complete_unit0_lesson(foundations_view_.engine().lesson_id(), today_epoch_day, now_ms);
+      }
+    }
     if (app_mode_ == AppMode::CompanionTool && ev.is_note_on) {
       bool chime = false;
       companion_view_.on_note_on(ev.note, now_ms, chime);
@@ -936,7 +962,11 @@ bool AppController::init(const CliOptions& cli_opts) {
     today_session_.offer_reading_promotion = true;
   }
 
-  if (cli_.force_onboarding) {
+  if (cli_.unit0_lesson_override.has_value()) {
+    const auto u_id =
+        static_cast<core::FoundationLessonId>(std::clamp(*cli_.unit0_lesson_override - 1, 0, 5));
+    launch_unit0_lesson(u_id, "Course", prev_now_ms_);
+  } else if (cli_.force_onboarding) {
     app_mode_ = AppMode::Onboarding;
     sidebar_collapsed_ = true;
     onboarding_view_.reset();
@@ -1701,7 +1731,8 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
       }
 
       const bool dock_visible = show_piano_dock_ && (active_practice_stage().has_value() ||
-                                                     app_mode_ == AppMode::CompanionTool);
+                                                     app_mode_ == AppMode::CompanionTool ||
+                                                     app_mode_ == AppMode::Foundations);
       const float piano_h = std::min(114.0f * scale, viewport->WorkSize.y * 0.24f);
       const float dock_reserve_h = dock_visible ? (piano_h + 36.0f * scale) : 0.0f;
 
@@ -1845,7 +1876,10 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
         }
         if (cv_act.open_lesson_id.has_value()) {
           cleanup_stage_transitions(now_ms);
-          if (select_active_lesson(*cv_act.open_lesson_id, now_ms, true)) {
+          if (const auto u0 = core::parse_foundation_lesson_id(*cv_act.open_lesson_id);
+              u0.has_value()) {
+            launch_unit0_lesson(*u0, "Course", now_ms);
+          } else if (select_active_lesson(*cv_act.open_lesson_id, now_ms, true)) {
             free_stage_ = core::AutopilotStage::Stage3Lessons;
             app_mode_ = AppMode::FreePractice;
           }
@@ -1871,6 +1905,35 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
           app_mode_ = AppMode::Onboarding;
           sidebar_collapsed_ = true;
         }
+      } else if (app_mode_ == AppMode::Foundations) {
+        if (ImGui::BeginChild("##foundations_body", ImVec2(0.0f, -dock_reserve_h))) {
+          const auto fv_act = foundations_view_.draw(fonts_.smufl_font, fonts_.ui_font,
+                                                     chord_grouper_.held_notes(), now_ms);
+          if (!fv_act.preview_playback.empty()) {
+            panic_and_schedule_playback(fv_act.preview_playback, now_ms);
+          }
+          if (fv_act.lesson_completed_and_continue) {
+            complete_unit0_lesson(foundations_view_.engine().lesson_id(), today_epoch_day, now_ms);
+            if (fv_act.select_next_unit0.has_value()) {
+              launch_unit0_lesson(*fv_act.select_next_unit0,
+                                  today_session_.active ? "Today \xC2\xB7 Step 1 of 4" : "Course",
+                                  now_ms);
+            } else if (today_session_.active) {
+              finish_today_step_and_advance(false, now_ms, today_epoch_day);
+            } else {
+              app_mode_ = AppMode::Course;
+            }
+          } else if (fv_act.back_requested) {
+            cleanup_stage_transitions(now_ms);
+            if (today_session_.active) {
+              today_session_.active = false;
+              app_mode_ = AppMode::Home;
+            } else {
+              app_mode_ = AppMode::Course;
+            }
+          }
+        }
+        ImGui::EndChild();
       } else if (app_mode_ == AppMode::Studio || app_mode_ == AppMode::MyPieces) {
         const auto st_act = studio_view_.draw(
             my_pieces_view_, lesson_library_, profile_, profile_.active_lesson_id, today_epoch_day,
@@ -2117,6 +2180,8 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
           case core::AutopilotStage::Stage4ASrs:
             break;
           }
+        } else if (app_mode_ == AppMode::Foundations) {
+          hi = foundations_view_.virtual_piano_highlights(chord_grouper_.held_notes());
         } else if (app_mode_ == AppMode::CompanionTool) {
           hi = companion_view_.virtual_piano_highlights(chord_grouper_.held_notes());
         }

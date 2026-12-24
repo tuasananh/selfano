@@ -23,6 +23,7 @@
 #include "ui/etude_view.hpp"
 #include "ui/flashcard_view.hpp"
 #include "ui/font_loader.hpp"
+#include "ui/foundations_view.hpp"
 #include "ui/lesson_view.hpp"
 #include "ui/midi_device_bar.hpp"
 #include "ui/midi_monitor_view.hpp"
@@ -139,6 +140,9 @@ private:
   void finalize_autopilot_recap(std::int64_t today_day);
   void start_autopilot_session(double now_ms);
   void launch_today_step(std::size_t step_index, double now_ms, std::int64_t today_epoch_day);
+  void launch_unit0_lesson(core::FoundationLessonId id, std::string origin, double now_ms);
+  void complete_unit0_lesson(core::FoundationLessonId id, std::int64_t today_epoch_day,
+                             double now_ms);
   void update_today_goal_progress(double now_ms, std::int64_t today_epoch_day);
   void finish_today_step_and_advance(bool skip, double now_ms, std::int64_t today_epoch_day);
   void enter_stage3_autopilot_block(std::int64_t today_epoch_day, double now_ms);
@@ -186,6 +190,7 @@ private:
   ui::StudioView studio_view_;
   ui::MyPiecesView my_pieces_view_;
   ui::OnboardingView onboarding_view_;
+  ui::FoundationsView foundations_view_;
   ui::SessionClosureModal session_closure_modal_;
   ui::CompanionView companion_view_;
   ui::SrsView srs_view_;
