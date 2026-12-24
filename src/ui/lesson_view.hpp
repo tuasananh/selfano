@@ -203,6 +203,9 @@ private:
   std::optional<std::pair<std::string, core::SrsRating>> pending_memory_srs_review_{};
   bool pending_open_settings_{false};
   std::optional<std::string> seam_next_lesson_id_{};
+  float midi_idle_sec_{10.0f};
+  float dock_alpha_{1.0f};
+  bool dock_hovered_{false};
 };
 
 } // namespace selfano::ui

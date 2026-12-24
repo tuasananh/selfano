@@ -255,6 +255,17 @@ ShellChromeActions draw_focus_mode_strip(bool show_piano_dock, midi::MidiEngine&
                   ButtonTone::Secondary)) {
     actions.toggle_piano_dock = true;
   }
+  const float row_right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
+  const float km_w = 114.0f * scale;
+  if (ImGui::GetItemRectMax().x + 12.0f * scale + km_w <= row_right) {
+    ImGui::SameLine(0.0f, std::max(8.0f * scale, row_right - ImGui::GetItemRectMax().x - km_w));
+  } else {
+    ImGui::SameLine(0.0f, 8.0f * scale);
+  }
+  if (pill_button("Key Map##ws_keymap", ButtonTone::Secondary, IconId::Sliders, 30.0f, 0.0f, true,
+                  "A#0")) {
+    actions.midi_popover_actions.open_key_map = true;
+  }
   ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
   return actions;
 }
