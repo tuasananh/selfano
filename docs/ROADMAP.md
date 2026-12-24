@@ -138,9 +138,9 @@ Phase 0 (Workflow/Repo)
     - [x] [Phase 34 — Tier 9: Chopin Technique Lab & Étude Excerpts (Henle 6–7)](./phases/phase-34-tier9-chopin-technique-lab-etudes.md)
     - [x] [Phase 35 — Tier 10A: Chopin *Ballade No. 1, Op. 23* — First Half (mm. 1–125)](./phases/phase-35-tier10a-ballade-no1-first-half.md)
     - [x] [Phase 36 — Tier 10B: Chopin *Ballade No. 1, Op. 23* — Second Half & Coda (mm. 126–264)](./phases/phase-36-tier10b-ballade-no1-second-half-and-coda.md)
-- **Phases 37–41 (Planned — Track E: Self-Directed Studio Bench Redesign, grounded in [`docs/ux-sdl-research.md`](./ux-sdl-research.md)):**
+- **Phases 37–41 (Complete — Track E: Self-Directed Studio Bench Redesign, grounded in [`docs/ux-sdl-research.md`](./ux-sdl-research.md)):**
   - [x] [Phase 37 — Emergency Friction Removal & Instant Musical Entry](./phases/phase-37-friction-removal-and-instant-entry.md)
   - [x] [Phase 38 — Repertoire-First "Studio Bench" Home & First-Class `My Pieces`](./phases/phase-38-studio-bench-home-and-my-pieces.md)
   - [x] [Phase 39 — Hands-On-Keys Direct Control Dock & `PianoRemote` v2](./phases/phase-39-hands-on-keys-dock-and-piano-remote-v2.md)
   - [x] [Phase 40 — Bar Mastery Heatmap, Focus Re-Engraving & Pull-Based Contextual Lenses](./phases/phase-40-bar-heatmap-focus-engraving-and-pull-lenses.md)
-  - [ ] [Phase 41 — Peak-End Session Closure, Weekly Rhythm & Lapse Recovery](./phases/phase-41-peak-end-closure-weekly-rhythm-and-recovery.md)
+  - [x] [Phase 41 — Peak-End Session Closure, Weekly Rhythm & Lapse Recovery](./phases/phase-41-peak-end-closure-weekly-rhythm-and-recovery.md)

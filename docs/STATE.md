@@ -3,8 +3,8 @@
 > Read this file first at the start of every session. Update it at the end of every phase or mid-phase handoff.
 
 - **Last Updated:** 2026-12-24
-- **Active Phase:** **Phase 41 — Peak-End Session Closure, Weekly Rhythm & Lapse Recovery** *(Track E: Self-Directed Studio Bench Redesign — Final Phase)*
-- **Last Completed Phase:** Phase 40 — Bar Mastery Heatmap, Focus Re-Engraving & Pull-Based Contextual Lenses *(Track E)*
+- **Active Phase:** **All Track E Phases Complete (Phases 37–41)** *(Self-Directed Studio Bench Redesign verified end-to-end)*
+- **Last Completed Phase:** Phase 41 — Peak-End Session Closure, Weekly Rhythm & Lapse Recovery *(Track E)*
 
 ---
 
@@ -299,12 +299,12 @@
 
 ## Next Concrete Action
 
-- **Phases 37–41 In Progress — Track E: Self-Directed Studio Bench Redesign** (Research & redesign spec: [`docs/ux-sdl-research.md`](./ux-sdl-research.md)):
+- **Phases 37–41 Complete — Track E: Self-Directed Studio Bench Redesign** (Research & redesign spec: [`docs/ux-sdl-research.md`](./ux-sdl-research.md)):
   - **Phase 37:** Emergency Friction Removal & Instant Musical Entry ([`docs/phases/phase-37-friction-removal-and-instant-entry.md`](./phases/phase-37-friction-removal-and-instant-entry.md)) (`[x] Complete` — `cmake --build --preset native-debug` 0 warnings, `ctest` 141/141 passed, `web-release` 0 warnings, core purity 0 matches, `clang-format` clean, headless `.mxl` / `t1_01` / `--profile` persistence & Light/Dark screenshots verified)
   - **Phase 38:** Repertoire-First "Studio Bench" Home & First-Class `My Pieces` ([`docs/phases/phase-38-studio-bench-home-and-my-pieces.md`](./phases/phase-38-studio-bench-home-and-my-pieces.md)) (`[x] Complete` — `cmake --build --preset native-debug` 0 warnings, `ctest` 144/144 passed, `web-release` 0 warnings, core purity 0 matches, `clang-format` clean, Light/Dark screenshots at `1360x860` & `980x710` verified, live Chromium CDP passed with 0 console/JS/HTTP errors + `IDBFS` reload persistence)
   - **Phase 39:** Hands-On-Keys Direct Control Dock & `PianoRemote` v2 ([`docs/phases/phase-39-hands-on-keys-dock-and-piano-remote-v2.md`](./phases/phase-39-hands-on-keys-dock-and-piano-remote-v2.md)) (`[x] Complete` — `cmake --build --preset native-debug` 0 warnings, `ctest` 146/146 passed, `web-release` 0 warnings, core purity 0 matches, `clang-format` clean, Light/Dark screenshots at `1360x860` & `980x710` verified)
   - **Phase 40:** Bar Mastery Heatmap, Focus Re-Engraving & Pull-Based Contextual Lenses ([`docs/phases/phase-40-bar-heatmap-focus-engraving-and-pull-lenses.md`](./phases/phase-40-bar-heatmap-focus-engraving-and-pull-lenses.md)) (`[x] Complete` — `cmake --build --preset native-debug` 0 warnings, `ctest` 152/152 passed, `web-release` 0 warnings, core purity 0 matches, `clang-format` clean, Light/Dark screenshots at `1360x860` & `980x710` verified, live Chromium CDP passed with 0 console/JS/HTTP errors + `IDBFS` `bar_mastery` reload persistence)
-  - **Phase 41:** Peak-End Session Closure, Weekly Rhythm & Lapse Recovery ([`docs/phases/phase-41-peak-end-closure-weekly-rhythm-and-recovery.md`](./phases/phase-41-peak-end-closure-weekly-rhythm-and-recovery.md)) (`[ ] In Progress` — **NEXT:** Peak-End Musical Gains Closure Card + optional 30s Encore, Zeigarnik Next-Session Bookmark, voluntary Practice Ritual, warm Fresh Start lapse recovery, 5-point Behavioral Ethics audit)
+  - **Phase 41:** Peak-End Session Closure, Weekly Rhythm & Lapse Recovery ([`docs/phases/phase-41-peak-end-closure-weekly-rhythm-and-recovery.md`](./phases/phase-41-peak-end-closure-weekly-rhythm-and-recovery.md)) (`[x] Complete` — `cmake --build --preset native-debug` 0 warnings, `ctest` 153/153 passed, `web-release` 0 warnings, core purity 0 matches, `clang-format` clean, 5-point Behavioral Ethics audit clean, Light/Dark screenshots at `1360x860` & `980x710` verified, live Chromium CDP passed with 0 console/JS/HTTP errors + `IDBFS` `NextSessionBookmark` & `PracticeRitual` reload persistence)
 
 - **Phases 21–36 Complete — Conservatory Mastery & Full *Ballade No. 1, Op. 23* Roadmap (4 Tracks):**
   - **Track A (Learning Speed Multipliers — Complete):**
@@ -345,5 +345,5 @@
 
 ## Active Handoff / Open Blockers
 
-- **Ready for Track E execution:** Start with [`docs/phases/phase-37-friction-removal-and-instant-entry.md`](./phases/phase-37-friction-removal-and-instant-entry.md) (no app code has been modified yet; Phases 37–41 are strictly sequential: `37 -> 38 -> 39 -> 40 -> 41`).
+- **Track E (Phases 37–41) Complete!** All 5 Self-Directed Studio Bench Redesign phases are verified across native Linux (`153/153` Catch2 tests, 0 warnings), Emscripten WebAssembly (`web-release`, 0 warnings), Light/Dark visual inspections at `1360x860` and `980x710`, and live headless Chromium CDP with `IDBFS` reload persistence.
 - Physical hardware spot-check reminder: Korg LP-380 5-pin DIN MIDI-to-USB hotplug & speaker monitoring check remains open whenever physical hardware is connected.
