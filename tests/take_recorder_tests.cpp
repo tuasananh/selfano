@@ -4,6 +4,7 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <filesystem>
+#include <span>
 
 using Catch::Approx;
 using namespace selfano::core;
@@ -131,4 +132,24 @@ TEST_CASE("LessonProgress persists take metadata and mastery self-check cleanly"
   REQUIRE(it->second.last_recorded_epoch_day == 20500);
   REQUIRE(it->second.recorded_bpm == Approx(88.5));
   REQUIRE(it->second.mastery_self_check_confirmed);
+}
+
+TEST_CASE("TakeRecorder preserves out-of-order earlier notes on trim and supports prebuilt replay",
+          "[take_recorder][phase46][regression]") {
+  TakeRecorder rec;
+  rec.start_recording("t1_01", 80.0, 1000.0);
+  rec.record_note_on(60, 80, 2000.0); // offset 1000
+  rec.record_note_on(64, 80, 1500.0); // out-of-order earlier offset 500
+  rec.record_note_off(64, 1800.0);    // offset 800
+  rec.record_note_off(60, 2500.0);    // offset 1500
+  const RecordedTake take = rec.stop_recording(2600.0, 20500, true);
+  const auto notes = build_playback_notes(take);
+  REQUIRE(notes.size() == 2U);
+  REQUIRE(notes[0].midi == 64);
+  REQUIRE(notes[0].start_ms == Approx(0.0));
+  REQUIRE(notes[1].midi == 60);
+  REQUIRE(notes[1].start_ms == Approx(500.0));
+
+  const auto active = active_replay_midi_notes(std::span<const LessonPlaybackNote>(notes), 600.0);
+  REQUIRE(active == std::vector<MidiPitch>{60});
 }

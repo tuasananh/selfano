@@ -53,3 +53,24 @@ TEST_CASE("HarmonyChallengeEngine grades Secondary Dominant V7/V -> V and Neapol
   // C in bass (Ab/C) passes!
   REQUIRE(eng.submit_chord(std::vector<MidiPitch>{48, 56, 63}).matched);
 }
+
+TEST_CASE("HarmonyChallengeEngine rejects foreign/extra pitch classes while allowing optional 5th",
+          "[harmony_challenge][phase47][regression]") {
+  HarmonyChallengeEngine eng;
+  eng.select_preset_by_id("harm_t1_primary");
+  // Chromatic cluster (all 12 pitch classes) must be rejected for C Major
+  std::vector<MidiPitch> cluster;
+  for (MidiPitch p = 60; p < 72; ++p) {
+    cluster.push_back(p);
+  }
+  const auto bad = eng.submit_chord(cluster);
+  REQUIRE_FALSE(bad.matched);
+  REQUIRE_FALSE(bad.feedback.empty());
+
+  // Advance cleanly to V7 (G7: G-B-F, optional D)
+  REQUIRE(eng.submit_chord(std::vector<MidiPitch>{60, 64, 67}).matched);
+  REQUIRE(eng.submit_chord(std::vector<MidiPitch>{60, 65, 69}).matched);
+  REQUIRE(eng.current_step().roman == "V7");
+  // Full G7 including optional D (62) passes
+  REQUIRE(eng.submit_chord(std::vector<MidiPitch>{55, 59, 62, 65}).matched);
+}

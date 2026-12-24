@@ -24,6 +24,12 @@ enum class Step1Focus : std::uint8_t {
   KeyWarmUp = 1,
 };
 
+enum class Step1MicroDrillKind : std::uint8_t {
+  None = 0,
+  RhythmTap = 1,
+  HarmonyLab = 2,
+};
+
 enum class Step4Rotation : std::uint8_t {
   MemoryRecall = 0,
   EarAndHarmony = 1,
@@ -39,6 +45,9 @@ struct DailyStep {
   bool completed{false};
 
   Step1Focus step1_focus{Step1Focus::KeyWarmUp};
+  Step1MicroDrillKind step1_micro_drill_kind{Step1MicroDrillKind::None};
+  std::string micro_drill_id{};
+  bool include_key_warmup_after_refresher{false};
   std::string target_lesson_id{};
   std::string due_technique_checkpoint_id{};
   std::size_t key_index{0};

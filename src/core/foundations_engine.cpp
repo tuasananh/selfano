@@ -196,6 +196,9 @@ load_unit0_catalog_file(const std::filesystem::path& path) {
   }
   std::ostringstream ss;
   ss << ifs.rdbuf();
+  if (ifs.bad()) {
+    return std::unexpected(std::format("Error reading {}", path.string()));
+  }
   return load_unit0_catalog_json(ss.str());
 }
 
@@ -219,12 +222,15 @@ void FoundationsEngine::reset() {
   feedback_ = steps_.empty() ? std::string{} : steps_.front().instruction;
   feedback_positive_ = true;
   prev_legato_midi_.reset();
+  pending_overlap_release_midi_.reset();
   prev_legato_release_ms_ = -1.0;
   prev_legato_still_held_ = false;
   pending_overlap_next_onset_ms_ = -1.0;
   rhythm_anchor_ms_ = -1.0;
   last_chord_onset_ms_ = -1.0;
   last_pedal_up_ms_ = -1.0;
+  pedal_was_down_before_chord_ = false;
+  chord_lift_clean_ = true;
   awaiting_syncopated_pedal_down_ = false;
 }
 
@@ -437,8 +443,8 @@ std::size_t FoundationsEngine::expected_chord_cardinality() const noexcept {
 
 void FoundationsEngine::evaluate_pending_legato_on_release(MidiPitch released_midi,
                                                            double release_ms) {
-  if (prev_legato_still_held_ && prev_legato_midi_.has_value() &&
-      *prev_legato_midi_ == released_midi && pending_overlap_next_onset_ms_ >= 0.0) {
+  if (prev_legato_still_held_ && pending_overlap_release_midi_.has_value() &&
+      *pending_overlap_release_midi_ == released_midi && pending_overlap_next_onset_ms_ >= 0.0) {
     const double overlap_ms = std::max(0.0, release_ms - pending_overlap_next_onset_ms_);
     ++metrics_.legato_transitions;
     const bool clean = !damper_down_ && overlap_ms <= 120.0;
@@ -449,6 +455,7 @@ void FoundationsEngine::evaluate_pending_legato_on_release(MidiPitch released_mi
       touch_notes_.back().legato_checked = true;
       touch_notes_.back().legato_ok = clean;
     }
+    pending_overlap_release_midi_.reset();
     prev_legato_still_held_ = false;
     pending_overlap_next_onset_ms_ = -1.0;
   }
@@ -530,6 +537,7 @@ bool FoundationsEngine::on_note_on(MidiPitch midi, std::uint8_t velocity, bool f
                  : std::format("Small gap ({:.0f} ms) — hold previous finger slightly longer",
                                gap_ms);
         } else {
+          pending_overlap_release_midi_ = *prev_legato_midi_;
           prev_legato_still_held_ = true;
           pending_overlap_next_onset_ms_ = now_ms;
           feedback_ = "Connected! Release the previous finger cleanly";
@@ -558,6 +566,9 @@ bool FoundationsEngine::on_note_on(MidiPitch midi, std::uint8_t velocity, bool f
       feedback_ = from_hardware ? std::format("Bold forte arm weight (vel {})!", velocity)
                                 : "Virtual keyboard noted — dynamics check passed";
     } else if (st.require_staccato) {
+      if (!touch_notes_.empty()) {
+        touch_notes_.back().is_staccato_target = true;
+      }
       feedback_ = "Bounce off lightly!";
     } else {
       feedback_ = "Clean!";
@@ -576,7 +587,7 @@ bool FoundationsEngine::on_note_on(MidiPitch midi, std::uint8_t velocity, bool f
 
 void FoundationsEngine::on_note_off(MidiPitch midi, double now_ms) {
   evaluate_pending_legato_on_release(midi, now_ms);
-  if (prev_legato_midi_.has_value() && *prev_legato_midi_ == midi && !prev_legato_still_held_) {
+  if (prev_legato_midi_.has_value() && *prev_legato_midi_ == midi) {
     prev_legato_release_ms_ = now_ms;
   }
 
@@ -585,8 +596,7 @@ void FoundationsEngine::on_note_off(MidiPitch midi, double now_ms) {
     if (it->midi == midi && it->release_ms <= 0.0) {
       it->release_ms = now_ms;
       const double dur_ms = std::max(0.0, now_ms - it->onset_ms);
-      if (lesson_id_ == FoundationLessonId::ToneAndTouch && step_idx_ > 0U &&
-          step_idx_ - 1U < steps_.size() && steps_[step_idx_ - 1U].require_staccato) {
+      if (lesson_id_ == FoundationLessonId::ToneAndTouch && it->is_staccato_target) {
         ++metrics_.staccato_notes;
         const bool crisp = dur_ms < 0.45 * beat_ms;
         it->staccato_checked = true;
@@ -631,11 +641,11 @@ bool FoundationsEngine::on_played_chord(std::span<const MidiPitch> notes,
   }
 
   if (st.require_syncopated_pedal && !metrics_.pedal_skipped) {
-    if (last_chord_onset_ms_ >= 0.0) {
-      // Check if previous pedal lifted cleanly within +-180 ms of this chord onset
-      if (last_pedal_up_ms_ >= 0.0 && std::abs(now_ms - last_pedal_up_ms_) <= 180.0) {
-        ++metrics_.pedal_changes_clean;
-      }
+    if (last_chord_onset_ms_ >= 0.0 && pedal_was_down_before_chord_) {
+      chord_lift_clean_ =
+          (last_pedal_up_ms_ >= 0.0 && std::abs(now_ms - last_pedal_up_ms_) <= 180.0);
+    } else {
+      chord_lift_clean_ = true;
     }
     last_chord_onset_ms_ = now_ms;
     awaiting_syncopated_pedal_down_ = true;
@@ -664,19 +674,20 @@ void FoundationsEngine::on_damper_pedal(bool down, double now_ms) {
   if (!down) {
     last_pedal_up_ms_ = now_ms;
     if (last_chord_onset_ms_ >= 0.0 && (now_ms - last_chord_onset_ms_) <= 180.0) {
-      ++metrics_.pedal_changes_clean;
+      chord_lift_clean_ = true;
     }
   } else if (awaiting_syncopated_pedal_down_ && last_chord_onset_ms_ >= 0.0) {
     const double delay_ms = now_ms - last_chord_onset_ms_;
     ++metrics_.pedal_changes_total;
-    if (delay_ms >= 20.0 && delay_ms <= 350.0) {
+    if (delay_ms >= 20.0 && delay_ms <= 350.0 && chord_lift_clean_) {
       ++metrics_.pedal_changes_clean;
       feedback_positive_ = true;
       feedback_ = std::format("Clean syncopated pedal (+{:.0f} ms after chord)!", delay_ms);
     } else {
       feedback_positive_ = false;
-      feedback_ = "Try pressing pedal slightly AFTER the chord sounds";
+      feedback_ = "Try lifting cleanly on the chord, then pressing pedal slightly AFTER";
     }
+    pedal_was_down_before_chord_ = true;
     awaiting_syncopated_pedal_down_ = false;
   }
 }

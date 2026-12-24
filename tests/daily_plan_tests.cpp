@@ -139,3 +139,54 @@ TEST_CASE("Reading Level promotion streak and 24-Key mastery tracking work deter
   REQUIRE_FALSE(register_mastered_key(profile, 99)); // out of range
   REQUIRE(profile.journey.mastered_key_indices == std::vector<int>{0, 2});
 }
+
+TEST_CASE("DailyPlan handles Unit 0 beginners, validates pinned refreshers, requires positive RT "
+          "for promotion, and wires Phase 47 micro-drills",
+          "[daily_plan][phase43][regression]") {
+  LessonLibrary library;
+  REQUIRE(library.load_built_in_from_directory(std::filesystem::path(SELFANO_SOURCE_ASSETS_DIR) /
+                                               "lessons"));
+  const std::int64_t today = 20860;
+
+  SECTION("Brand-new beginner active_lesson_id u0_01 schedules u0_01 in Step 1") {
+    UserProfile profile = make_default_profile(today);
+    profile.active_lesson_id = "u0_01";
+    profile.onboarding.is_beginner_path = true;
+    const auto plan = build_daily_plan(profile, library, today);
+    REQUIRE(plan.steps[0].step1_focus == Step1Focus::PinnedRefresher);
+    REQUIRE(plan.steps[0].target_lesson_id == "u0_01");
+  }
+
+  SECTION("Invalid pinned_refresher_ids are skipped safely") {
+    UserProfile profile = make_default_profile(today);
+    profile.active_lesson_id = "t1_01";
+    profile.onboarding.pinned_refresher_ids = {"", "invalid_id_xyz", "u0_04"};
+    const auto plan = build_daily_plan(profile, library, today);
+    REQUIRE(plan.steps[0].step1_focus == Step1Focus::PinnedRefresher);
+    REQUIRE(plan.steps[0].target_lesson_id == "u0_04");
+  }
+
+  SECTION("record_sight_reading_session requires positive measured avg_rt_ms <= 2000") {
+    UserProfile profile = make_default_profile(today);
+    REQUIRE_FALSE(record_sight_reading_session(profile, 0.95, 0.0));
+    REQUIRE(profile.journey.reading_streak_for_promotion == 0);
+  }
+
+  SECTION("45m budget with pinned refresher also schedules key warmup and Phase 47 micro-drill on "
+          "KeyWarmUp days") {
+    UserProfile profile = make_default_profile(today);
+    profile.preferences.daily_budget_minutes = 45;
+    profile.active_lesson_id = "t3_01";
+    profile.onboarding.pinned_refresher_ids = {"u0_05"};
+    const auto plan_ref = build_daily_plan(profile, library, today);
+    REQUIRE(plan_ref.steps[0].include_key_warmup_after_refresher);
+
+    profile.onboarding.pinned_refresher_ids.clear();
+    const auto plan_even = build_daily_plan(profile, library, today);
+    const auto plan_odd = build_daily_plan(profile, library, today + 1);
+    REQUIRE(plan_even.steps[0].step1_micro_drill_kind != Step1MicroDrillKind::None);
+    REQUIRE(plan_odd.steps[0].step1_micro_drill_kind != Step1MicroDrillKind::None);
+    REQUIRE(plan_even.steps[0].step1_micro_drill_kind != plan_odd.steps[0].step1_micro_drill_kind);
+    REQUIRE_FALSE(plan_even.steps[0].micro_drill_id.empty());
+  }
+}

@@ -58,6 +58,7 @@ struct TouchNoteRecord {
   bool legato_ok{false};
   bool staccato_checked{false};
   bool staccato_ok{false};
+  bool is_staccato_target{false};
 };
 
 struct PedalTracePoint {
@@ -142,6 +143,7 @@ private:
 
   // Legato / Staccato / Rhythm / Pedal timing state
   std::optional<MidiPitch> prev_legato_midi_{};
+  std::optional<MidiPitch> pending_overlap_release_midi_{};
   double prev_legato_release_ms_{-1.0};
   bool prev_legato_still_held_{false};
   double pending_overlap_next_onset_ms_{-1.0};
@@ -149,6 +151,8 @@ private:
   double rhythm_anchor_ms_{-1.0};
   double last_chord_onset_ms_{-1.0};
   double last_pedal_up_ms_{-1.0};
+  bool pedal_was_down_before_chord_{false};
+  bool chord_lift_clean_{true};
   bool awaiting_syncopated_pedal_down_{false};
 };
 

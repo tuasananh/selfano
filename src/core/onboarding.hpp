@@ -50,6 +50,7 @@ struct OnboardingChordPrompt {
   std::string symbol{};
   std::string hint{};
   std::vector<int> required_pcs{};
+  std::vector<int> optional_pcs{};
 };
 
 struct BasicsRefresherOption {

@@ -215,6 +215,15 @@ void RhythmTapEngine::stop() noexcept {
 void RhythmTapEngine::rebuild_targets() {
   targets_ = preset().pattern;
   tap_markers_.clear();
+  extra_tap_count_ = 0U;
+}
+
+void RhythmTapEngine::record_tap_marker(TapFeedbackMarker marker) {
+  constexpr std::size_t kMaxTapMarkers = 256U;
+  if (tap_markers_.size() >= kMaxTapMarkers) {
+    tap_markers_.erase(tap_markers_.begin());
+  }
+  tap_markers_.push_back(marker);
 }
 
 const RhythmTapPreset& RhythmTapEngine::preset() const noexcept {
@@ -236,6 +245,7 @@ RhythmTickResult RhythmTapEngine::update(double dt_ms) noexcept {
   }
 
   const double bms = beat_ms();
+  bool transitioned_from_count_in = false;
   if (state_ == RhythmPlaybackState::CountIn) {
     if (count_in_accum_ms_ == 0.0 && count_in_remaining_ == preset().beats_per_bar) {
       res.metronome_click = true;
@@ -252,19 +262,24 @@ RhythmTickResult RhythmTapEngine::update(double dt_ms) noexcept {
         res.metronome_click = true;
         res.metronome_accent = true;
         last_feedback_ = "Go! Tap on each beat marker";
+        transitioned_from_count_in = true;
         break;
       }
       res.metronome_click = true;
       res.metronome_accent = false;
     }
-    return res;
+    if (!transitioned_from_count_in) {
+      return res;
+    }
   }
 
   if (state_ != RhythmPlaybackState::Running) {
     return res;
   }
 
-  current_beat_ += dt_ms / bms;
+  if (!transitioned_from_count_in) {
+    current_beat_ += dt_ms / bms;
+  }
   const int cur_whole = static_cast<int>(std::floor(current_beat_));
   if (cur_whole > last_click_beat_ && cur_whole < static_cast<int>(total_beats())) {
     last_click_beat_ = cur_whole;
@@ -312,7 +327,7 @@ RhythmTapResult RhythmTapEngine::on_tap(MidiPitch midi) {
         t.error_ms = -remain_ms;
         t.grade =
             (remain_ms <= tolerance_ms() * 0.55) ? TapTimingGrade::OnBeat : TapTimingGrade::Early;
-        tap_markers_.push_back(TapFeedbackMarker{
+        record_tap_marker(TapFeedbackMarker{
             .beat_pos = -remain_ms / bms, .hand = lane, .grade = t.grade, .error_ms = t.error_ms});
         res.accepted = true;
         res.grade = t.grade;
@@ -322,6 +337,16 @@ RhythmTapResult RhythmTapEngine::on_tap(MidiPitch midi) {
         return res;
       }
     }
+    // Beat 0 was already tapped on this lane; record an extra tap with clear feedback.
+    res.accepted = false;
+    res.grade = TapTimingGrade::Extra;
+    res.feedback = "Extra tap before beat 1 — relax into the pulse";
+    ++extra_tap_count_;
+    record_tap_marker(TapFeedbackMarker{.beat_pos = -remain_ms / bms,
+                                        .hand = lane,
+                                        .grade = TapTimingGrade::Extra,
+                                        .error_ms = 0.0});
+    last_feedback_ = res.feedback;
     return res;
   }
 
@@ -367,7 +392,7 @@ RhythmTapResult RhythmTapEngine::on_tap(MidiPitch midi) {
     res.accepted = true;
     res.grade = t.grade;
     res.error_ms = best_signed_err;
-    tap_markers_.push_back(TapFeedbackMarker{
+    record_tap_marker(TapFeedbackMarker{
         .beat_pos = current_beat_, .hand = lane, .grade = t.grade, .error_ms = best_signed_err});
     last_feedback_ = res.feedback;
     return res;
@@ -376,7 +401,8 @@ RhythmTapResult RhythmTapEngine::on_tap(MidiPitch midi) {
   res.accepted = false;
   res.grade = TapTimingGrade::Extra;
   res.feedback = "Extra tap between beats — relax into the pulse";
-  tap_markers_.push_back(TapFeedbackMarker{
+  ++extra_tap_count_;
+  record_tap_marker(TapFeedbackMarker{
       .beat_pos = current_beat_, .hand = lane, .grade = TapTimingGrade::Extra, .error_ms = 0.0});
   last_feedback_ = res.feedback;
   return res;
@@ -403,10 +429,11 @@ std::size_t RhythmTapEngine::missed_count() const noexcept {
 }
 
 double RhythmTapEngine::accuracy() const noexcept {
-  if (targets_.empty()) {
+  const std::size_t denom = targets_.size() + extra_tap_count_;
+  if (denom == 0U) {
     return 1.0;
   }
-  return static_cast<double>(hit_count()) / static_cast<double>(targets_.size());
+  return static_cast<double>(hit_count()) / static_cast<double>(denom);
 }
 
 } // namespace selfano::core

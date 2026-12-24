@@ -151,3 +151,57 @@ TEST_CASE("FoundationsEngine u0_06 verifies I-IV-V-I chords and syncopated susta
     REQUIRE(eng.touch_metrics().pedal_skipped);
   }
 }
+
+TEST_CASE("FoundationsEngine regressions: overlapping finger legato, wrong-note staccato, and "
+          "double pedal-up bounds",
+          "[foundations][phase45][regression]") {
+  SECTION("u0_05 overlapping finger legato (50ms overlap) scores 3/3 clean transitions") {
+    FoundationsEngine eng;
+    eng.load_lesson(FoundationLessonId::ToneAndTouch, 60.0);
+    // C4 down 0, D4 down 500, C4 up 550, E4 down 1000, D4 up 1050, F4 down 1500, E4 up 1550, F4 up
+    // 2000
+    REQUIRE(eng.on_note_on(60, 76, true, 0.0));
+    REQUIRE(eng.on_note_on(62, 76, true, 500.0));
+    eng.on_note_off(60, 550.0);
+    REQUIRE(eng.on_note_on(64, 76, true, 1000.0));
+    eng.on_note_off(62, 1050.0);
+    REQUIRE(eng.on_note_on(65, 76, true, 1500.0));
+    eng.on_note_off(64, 1550.0);
+    eng.on_note_off(65, 2000.0);
+    REQUIRE(eng.touch_metrics().legato_transitions == 3);
+    REQUIRE(eng.touch_metrics().legato_clean == 3);
+  }
+
+  SECTION("u0_05 wrong-note release during staccato does not pollute staccato_notes") {
+    FoundationsEngine eng;
+    eng.load_lesson(FoundationLessonId::ToneAndTouch, 60.0);
+    // Complete 4 legato notes
+    double t = 0.0;
+    for (MidiPitch m : {MidiPitch{60}, MidiPitch{62}, MidiPitch{64}, MidiPitch{65}}) {
+      REQUIRE(eng.on_note_on(m, 76, true, t));
+      eng.on_note_off(m, t + 480.0);
+      t += 500.0;
+    }
+    // Play first staccato note G4 (67) cleanly
+    REQUIRE(eng.on_note_on(67, 76, true, t));
+    eng.on_note_off(67, t + 180.0);
+    t += 500.0;
+    REQUIRE(eng.touch_metrics().staccato_notes == 1);
+    // Press wrong note C4 (60) and release slowly -> must NOT increment staccato_notes
+    REQUIRE_FALSE(eng.on_note_on(60, 76, true, t));
+    eng.on_note_off(60, t + 600.0);
+    REQUIRE(eng.touch_metrics().staccato_notes == 1);
+  }
+
+  SECTION("u0_06 duplicate pedal-up never causes pedal_changes_clean > pedal_changes_total") {
+    FoundationsEngine eng;
+    eng.load_lesson(FoundationLessonId::ChordsAndPedal, 72.0);
+    const std::vector<MidiPitch> c_maj{60, 64, 67};
+    const std::vector<std::uint8_t> vels{84, 84, 84};
+    REQUIRE(eng.on_played_chord(c_maj, vels, true, 1000.0));
+    eng.on_damper_pedal(true, 1100.0);
+    eng.on_damper_pedal(false, 1120.0);
+    eng.on_damper_pedal(false, 1140.0);
+    REQUIRE(eng.touch_metrics().pedal_changes_clean <= eng.touch_metrics().pedal_changes_total);
+  }
+}

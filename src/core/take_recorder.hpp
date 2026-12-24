@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <expected>
 #include <filesystem>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -63,6 +64,10 @@ private:
 
 [[nodiscard]] std::vector<MidiPitch> active_replay_midi_notes(const RecordedTake& take,
                                                               double replay_elapsed_ms);
+
+[[nodiscard]] std::vector<MidiPitch>
+active_replay_midi_notes(std::span<const LessonPlaybackNote> prebuilt_notes,
+                         double replay_elapsed_ms);
 
 [[nodiscard]] std::string sanitize_take_filename(std::string_view lesson_id);
 

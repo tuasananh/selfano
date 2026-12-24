@@ -9,6 +9,7 @@
 #include "core/weekly_key.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
@@ -23,6 +24,7 @@
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <type_traits>
 #include <utility>
 
 namespace selfano::core {
@@ -30,6 +32,10 @@ namespace selfano::core {
 namespace {
 
 using json = nlohmann::json;
+
+[[nodiscard]] double safe_finite(double v, double fallback = 0.0) noexcept {
+  return std::isfinite(v) ? v : fallback;
+}
 
 template <typename T>
 [[nodiscard]] bool read_int_field(const json& obj, std::string_view key, T& out, std::string& err) {
@@ -40,6 +46,12 @@ template <typename T>
   if (!v.is_number_integer()) {
     err = std::format("Field '{}' must be an integer", key);
     return false;
+  }
+  if constexpr (std::is_unsigned_v<T>) {
+    if (!v.is_number_unsigned() && v.get<std::int64_t>() < 0) {
+      err = std::format("Field '{}' must be non-negative", key);
+      return false;
+    }
   }
   out = v.get<T>();
   return true;
@@ -446,14 +458,14 @@ std::string to_json_string(const UserProfile& profile) {
     fc_tel[shape_id] = {
         {"attempts", tel.attempts},
         {"correct", tel.correct},
-        {"ema_reaction_ms", tel.ema_reaction_ms},
+        {"ema_reaction_ms", safe_finite(tel.ema_reaction_ms)},
     };
   }
   j["flashcard_telemetry"] = std::move(fc_tel);
 
   json wu_bpm = json::object();
   for (const auto& [key_name, bpm] : profile.warmup_key_bpm) {
-    wu_bpm[key_name] = bpm;
+    wu_bpm[key_name] = safe_finite(bpm, 76.0);
   }
   j["warmup_key_bpm"] = std::move(wu_bpm);
 
@@ -495,19 +507,19 @@ std::string to_json_string(const UserProfile& profile) {
     for (const auto& bm : lp.bar_mastery) {
       bm_arr.push_back({
           {"level", static_cast<int>(bm.level)},
-          {"best_clean_bpm", bm.best_clean_bpm},
+          {"best_clean_bpm", safe_finite(bm.best_clean_bpm)},
       });
     }
     lp_obj[lid] = {
         {"status", static_cast<int>(lp.status)},
-        {"best_accuracy", lp.best_accuracy},
-        {"best_clean_bpm", lp.best_clean_bpm},
+        {"best_accuracy", safe_finite(lp.best_accuracy)},
+        {"best_clean_bpm", safe_finite(lp.best_clean_bpm)},
         {"ladder_60_clean", lp.ladder_60_clean},
         {"ladder_80_clean", lp.ladder_80_clean},
         {"ladder_100_clean", lp.ladder_100_clean},
         {"added_to_srs", lp.added_to_srs},
         {"review_interval_days", lp.review_interval_days},
-        {"review_ease_factor", lp.review_ease_factor},
+        {"review_ease_factor", safe_finite(lp.review_ease_factor, kDefaultEaseFactor)},
         {"review_repetitions", lp.review_repetitions},
         {"review_due_epoch_day", lp.review_due_epoch_day},
         {"last_practiced_epoch_day", lp.last_practiced_epoch_day},
@@ -519,7 +531,7 @@ std::string to_json_string(const UserProfile& profile) {
         {"memory_map_clean", lp.memory_map_clean},
         {"memory_blank_clean", lp.memory_blank_clean},
         {"last_recorded_epoch_day", lp.last_recorded_epoch_day},
-        {"recorded_bpm", lp.recorded_bpm},
+        {"recorded_bpm", safe_finite(lp.recorded_bpm)},
         {"mastery_self_check_confirmed", lp.mastery_self_check_confirmed},
         {"bar_mastery", std::move(bm_arr)},
     };
@@ -533,10 +545,10 @@ std::string to_json_string(const UserProfile& profile) {
         {"lesson_id", ts.lesson_id},
         {"start_bar_index", ts.start_bar_index},
         {"end_bar_index", ts.end_bar_index},
-        {"target_bpm", ts.target_bpm},
-        {"current_clean_bpm", ts.current_clean_bpm},
+        {"target_bpm", safe_finite(ts.target_bpm, 80.0)},
+        {"current_clean_bpm", safe_finite(ts.current_clean_bpm)},
         {"interval_days", ts.interval_days},
-        {"ease_factor", ts.ease_factor},
+        {"ease_factor", safe_finite(ts.ease_factor, kDefaultEaseFactor)},
         {"repetitions", ts.repetitions},
         {"due_epoch_day", ts.due_epoch_day},
     });
@@ -577,9 +589,9 @@ std::string to_json_string(const UserProfile& profile) {
         {"date_iso", h.date_iso},
         {"duration_sec", h.duration_sec},
         {"key_name", h.key_name},
-        {"flashcard_accuracy", h.flashcard_accuracy},
-        {"flashcard_avg_rt_ms", h.flashcard_avg_rt_ms},
-        {"etude_accuracy", h.etude_accuracy},
+        {"flashcard_accuracy", safe_finite(h.flashcard_accuracy)},
+        {"flashcard_avg_rt_ms", safe_finite(h.flashcard_avg_rt_ms)},
+        {"etude_accuracy", safe_finite(h.etude_accuracy)},
         {"lesson_runs_completed", h.lesson_runs_completed},
         {"lesson_revisions_completed", h.lesson_revisions_completed},
         {"active_lesson_title", h.active_lesson_title},
@@ -642,8 +654,8 @@ std::expected<UserProfile, std::string> from_json_string(std::string_view json_t
     return std::unexpected(std::format("Unsupported schema_version: {}", p.schema_version));
   }
   if (p.schema_version < kProfileSchemaVersion) {
-    // Older v1 files fall back cleanly to a fresh v2 profile with zero crashes.
-    return UserProfile{};
+    // Older v1 files fall back cleanly to a fresh seeded v2 profile with zero crashes.
+    return make_default_profile(0);
   }
 
   if (root.contains("onboarding")) {

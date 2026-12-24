@@ -19,6 +19,7 @@ struct HarmonyPromptStep {
   std::string chord_name{};
   std::string plain_hint{};
   std::vector<int> required_pitch_classes{};
+  std::vector<int> optional_pitch_classes{};
   std::optional<int> required_bass_pc{};
   std::vector<MidiPitch> example_voicing{};
 

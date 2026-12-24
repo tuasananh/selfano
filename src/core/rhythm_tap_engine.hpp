@@ -111,6 +111,7 @@ public:
 
 private:
   void rebuild_targets();
+  void record_tap_marker(TapFeedbackMarker marker);
   [[nodiscard]] double beat_ms() const noexcept { return 60000.0 / bpm_; }
 
   std::size_t preset_index_{0};
@@ -120,6 +121,7 @@ private:
   double count_in_accum_ms_{0.0};
   double current_beat_{0.0};
   int last_click_beat_{-1};
+  std::size_t extra_tap_count_{0};
   std::vector<RhythmTargetEvent> targets_{};
   std::vector<TapFeedbackMarker> tap_markers_{};
   std::string last_feedback_{"Press Start and tap any key on the pulse"};

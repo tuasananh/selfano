@@ -111,3 +111,45 @@ TEST_CASE("TechniqueCheckpoints triggers once per tier milestone and persists cl
           std::vector<std::string>{"tech_thumb_under"});
   REQUIRE(next_due_technique_checkpoint(*parsed, 1) == nullptr);
 }
+
+TEST_CASE("RhythmTapEngine regressions: extra taps reduce accuracy, count-in double-tap gives "
+          "feedback, huge dt completes immediately",
+          "[rhythm_tap][phase47][regression]") {
+  SECTION("Spamming extra taps reduces accuracy below 1.0") {
+    RhythmTapEngine eng;
+    eng.select_preset_by_id("rhy_t1_basics");
+    eng.set_bpm(60.0);
+    eng.start();
+    (void)eng.update(4000.0); // finish count-in
+    REQUIRE(eng.on_tap(60).accepted);
+    (void)eng.update(350.0);
+    for (int i = 0; i < 10; ++i) {
+      REQUIRE_FALSE(eng.on_tap(60).accepted);
+    }
+    REQUIRE(eng.accuracy() < 0.5);
+  }
+
+  SECTION("Double-tap during CountIn final tolerance window records Extra with feedback") {
+    RhythmTapEngine eng;
+    eng.select_preset_by_id("rhy_t8_poly_3_2");
+    eng.set_bpm(60.0); // 1000 ms/beat, count-in 2000 ms
+    eng.start();
+    (void)eng.update(1920.0); // 80 ms before beat 0 (within tolerance)
+    const auto first = eng.on_tap(48);
+    REQUIRE(first.accepted);
+    const auto second = eng.on_tap(48);
+    REQUIRE_FALSE(second.accepted);
+    REQUIRE(second.grade == TapTimingGrade::Extra);
+    REQUIRE_FALSE(second.feedback.empty());
+  }
+
+  SECTION("Huge dt_ms jumping past CountIn and entire pass transitions to Completed immediately") {
+    RhythmTapEngine eng;
+    eng.select_preset_by_id("rhy_t1_basics");
+    eng.set_bpm(60.0);
+    eng.start();
+    const auto res = eng.update(30000.0);
+    REQUIRE(res.just_completed);
+    REQUIRE(eng.state() == RhythmPlaybackState::Completed);
+  }
+}

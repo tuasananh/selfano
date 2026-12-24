@@ -8,6 +8,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <cstdint>
 #include <filesystem>
+#include <limits>
 #include <string>
 #include <system_error>
 #include <vector>
@@ -583,4 +584,34 @@ TEST_CASE("Phase 41: PracticeRitual, FreshStart detector, and SessionGainsSummar
   REQUIRE(gains.encore_phrase_index == 0U); // cleanest phrase played today
   REQUIRE(gains.suggested_next_bookmark.lesson_id == "t6_04");
   REQUIRE(gains.suggested_next_bookmark.phrase_index == 1U); // stages next phrase B!
+}
+
+TEST_CASE("ProfileStore regressions: reject negative uints, sanitize NaN, preserve v1 starter "
+          "decks",
+          "[profile_store][regression]") {
+  SECTION("Negative JSON integers for unsigned fields are rejected instead of wrapping") {
+    REQUIRE_FALSE(
+        from_json_string(R"({"schema_version":2,"journey":{"step4_rotation_counter":-1}})")
+            .has_value());
+    REQUIRE_FALSE(
+        from_json_string(R"({"schema_version":2,"weekly_key":{"key_index":-1}})").has_value());
+  }
+
+  SECTION("NaN fields serialize as finite numbers and round-trip cleanly") {
+    UserProfile p = make_default_profile(20860);
+    p.lesson_progress["t1_01"].best_accuracy = std::numeric_limits<double>::quiet_NaN();
+    const std::string text = to_json_string(p);
+    const auto loaded = from_json_string(text);
+    REQUIRE(loaded.has_value());
+    REQUIRE(loaded->lesson_progress.at("t1_01").best_accuracy == 0.0);
+  }
+
+  SECTION("v1 profile fallback seeds starter repertoire_phrases and srs_cards") {
+    const auto v1 = from_json_string(R"({"schema_version":1,"active_lesson_id":"t3_04"})");
+    REQUIRE(v1.has_value());
+    REQUIRE(v1->schema_version == kProfileSchemaVersion);
+    REQUIRE_FALSE(v1->onboarding.completed);
+    REQUIRE_FALSE(v1->repertoire_phrases.empty());
+    REQUIRE_FALSE(v1->srs_cards.empty());
+  }
 }

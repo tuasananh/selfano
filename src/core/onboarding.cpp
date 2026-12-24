@@ -1,6 +1,7 @@
 #include "core/onboarding.hpp"
 
 #include "core/daily_plan.hpp"
+#include "core/foundations_engine.hpp"
 
 #include <algorithm>
 #include <array>
@@ -27,7 +28,11 @@ namespace {
 }
 
 [[nodiscard]] bool matches_pitch_class_chord(std::span<const MidiPitch> played,
-                                             const std::vector<int>& required_pcs) {
+                                             const std::vector<int>& required_pcs,
+                                             const std::vector<int>& optional_pcs) {
+  if (required_pcs.empty() || played.empty()) {
+    return false;
+  }
   std::set<int> pcs;
   for (const MidiPitch m : played) {
     pcs.insert(static_cast<int>(m) % 12);
@@ -37,7 +42,14 @@ namespace {
       return false;
     }
   }
-  return !required_pcs.empty();
+  for (const int p : pcs) {
+    const bool in_req = std::ranges::find(required_pcs, p) != required_pcs.end();
+    const bool in_opt = std::ranges::find(optional_pcs, p) != optional_pcs.end();
+    if (!in_req && !in_opt) {
+      return false;
+    }
+  }
+  return true;
 }
 
 } // namespace
@@ -88,15 +100,20 @@ OnboardingEngine::OnboardingEngine() {
           .label = "A2 + E4 + A4", .expected_midi = {45, 64, 69}, .bass_clef = false},
   };
 
-  // Check 3: Basic Chords (G7 requires root+3rd+7th: G, B, F so 3-note shell voicings pass!)
+  // Check 3: Basic Chords (G7 requires root+3rd+7th: G, B, F with optional 5th D)
   chord_prompts_ = {
-      OnboardingChordPrompt{
-          .symbol = "C", .hint = "C Major (C - E - G, any inversion)", .required_pcs = {0, 4, 7}},
-      OnboardingChordPrompt{
-          .symbol = "Am", .hint = "A Minor (A - C - E, any inversion)", .required_pcs = {9, 0, 4}},
+      OnboardingChordPrompt{.symbol = "C",
+                            .hint = "C Major (C - E - G, any inversion)",
+                            .required_pcs = {0, 4, 7},
+                            .optional_pcs = {}},
+      OnboardingChordPrompt{.symbol = "Am",
+                            .hint = "A Minor (A - C - E, any inversion)",
+                            .required_pcs = {9, 0, 4},
+                            .optional_pcs = {}},
       OnboardingChordPrompt{.symbol = "G7",
                             .hint = "G Dominant 7th (G - B - F, D optional)",
-                            .required_pcs = {7, 11, 5}},
+                            .required_pcs = {7, 11, 5},
+                            .optional_pcs = {2}},
   };
 
   refresher_options_ = {{
@@ -137,7 +154,15 @@ void OnboardingEngine::jump_to_screen(OnboardingScreen screen, double now_ms) {
     path_ = OnboardingPath::PlayedBefore;
     checkin_stage_ = CheckInStage::ReadingSpeed;
     reading_idx_ = 0U;
+    reading_hits_ = 0;
+    reading_rts_ms_.clear();
     prompt_start_ms_ = now_ms;
+    snippet_idx_ = 0;
+    snippet_step_idx_ = 0U;
+    snippet_hits_ = 0;
+    snippet_misses_ = 0;
+    chord_idx_ = 0U;
+    chord_hits_ = 0;
   }
   rebuild_snapshot_text();
 }
@@ -320,7 +345,8 @@ bool OnboardingEngine::submit_chord_notes(std::span<const MidiPitch> notes) {
       chord_idx_ >= chord_prompts_.size()) {
     return false;
   }
-  const bool matched = matches_pitch_class_chord(notes, chord_prompts_[chord_idx_].required_pcs);
+  const bool matched = matches_pitch_class_chord(notes, chord_prompts_[chord_idx_].required_pcs,
+                                                 chord_prompts_[chord_idx_].optional_pcs);
   if (matched) {
     ++chord_hits_;
   }
@@ -400,7 +426,9 @@ void OnboardingEngine::apply_to_profile(UserProfile& profile, const LessonLibrar
       flashcard_level_for_reading_level(profile.onboarding.reading_level);
 
   std::string target_id = snapshot_.starting_lesson_id;
-  if (library != nullptr) {
+  const bool is_unit0_target =
+      (snapshot_.course_tier == 0) || parse_foundation_lesson_id(target_id).has_value();
+  if (library != nullptr && !is_unit0_target) {
     if (library->find_lesson(target_id) == nullptr) {
       const auto tier_lessons =
           library->lessons_in_tier(static_cast<std::uint8_t>(snapshot_.course_tier));

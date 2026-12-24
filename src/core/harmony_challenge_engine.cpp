@@ -36,6 +36,7 @@ std::vector<HarmonyChallengePreset> build_harmony_presets() {
                .chord_name = "G7",
                .plain_hint = "Play G, B, and F (D optional) — hear B and F pull back to C and E!",
                .required_pitch_classes = {7, 11, 5},
+               .optional_pitch_classes = {2},
                .required_bass_pc = std::nullopt,
                .example_voicing = {55, 59, 65, 67}},
               {.roman = "I",
@@ -78,6 +79,7 @@ std::vector<HarmonyChallengePreset> build_harmony_presets() {
                .chord_name = "G7",
                .plain_hint = "Hold G in the bass and resolve upper voices to B and F.",
                .required_pitch_classes = {7, 11, 5},
+               .optional_pitch_classes = {2},
                .required_bass_pc = 7,
                .example_voicing = {55, 59, 65, 67}},
               {.roman = "I",
@@ -108,6 +110,7 @@ std::vector<HarmonyChallengePreset> build_harmony_presets() {
                .chord_name = "D7",
                .plain_hint = "Play D, F#, and C (A optional) — hear F# pull brightly up to G!",
                .required_pitch_classes = {2, 6, 0},
+               .optional_pitch_classes = {9},
                .required_bass_pc = std::nullopt,
                .example_voicing = {50, 60, 66, 69}},
               {.roman = "V",
@@ -150,6 +153,7 @@ std::vector<HarmonyChallengePreset> build_harmony_presets() {
                .chord_name = "D7",
                .plain_hint = "Drop Ab straight to F# for D7 (D-F#-C, A optional).",
                .required_pitch_classes = {2, 6, 0},
+               .optional_pitch_classes = {9},
                .required_bass_pc = std::nullopt,
                .example_voicing = {50, 54, 60, 62}},
               {.roman = "i",
@@ -257,6 +261,20 @@ HarmonyEvalResult HarmonyChallengeEngine::submit_chord(std::span<const MidiPitch
                     step.roman, step.chord_name);
     last_feedback_ = res.feedback;
     return res;
+  }
+
+  for (const int pc : played_pcs) {
+    const bool in_req =
+        std::ranges::find(step.required_pitch_classes, pc) != step.required_pitch_classes.end();
+    const bool in_opt =
+        std::ranges::find(step.optional_pitch_classes, pc) != step.optional_pitch_classes.end();
+    if (!in_req && !in_opt) {
+      res.matched = false;
+      res.feedback = std::format("Extra note {} outside {} ({}) — try clean chord tones.",
+                                 pitch_class_label(pc, preset().key), step.roman, step.chord_name);
+      last_feedback_ = res.feedback;
+      return res;
+    }
   }
 
   if (step.required_bass_pc.has_value()) {

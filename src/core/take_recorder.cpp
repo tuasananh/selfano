@@ -102,6 +102,12 @@ RecordedTake TakeRecorder::stop_recording(double now_ms, std::int64_t epoch_day,
   }
   recording_ = false;
 
+  // Ensure chronological order before closing hanging notes or trimming leading silence.
+  std::stable_sort(events_.begin(), events_.end(),
+                   [](const RecordedMidiEvent& a, const RecordedMidiEvent& b) {
+                     return a.offset_ms < b.offset_ms;
+                   });
+
   double end_offset = std::max(0.0, (std::isfinite(now_ms) ? now_ms : start_ms_) - start_ms_);
   for (const auto& ev : events_) {
     end_offset = std::max(end_offset, ev.offset_ms);
@@ -288,21 +294,32 @@ std::vector<LessonPlaybackNote> build_playback_notes(const RecordedTake& take) {
   return out;
 }
 
-std::vector<MidiPitch> active_replay_midi_notes(const RecordedTake& take,
+std::vector<MidiPitch> active_replay_midi_notes(std::span<const LessonPlaybackNote> prebuilt_notes,
                                                 double replay_elapsed_ms) {
   std::vector<MidiPitch> active;
-  if (!std::isfinite(replay_elapsed_ms) || replay_elapsed_ms < 0.0 || take.events.empty()) {
+  if (!std::isfinite(replay_elapsed_ms) || replay_elapsed_ms < 0.0 || prebuilt_notes.empty()) {
     return active;
   }
-  const auto notes = build_playback_notes(take);
-  for (const auto& n : notes) {
-    if (replay_elapsed_ms >= n.start_ms && replay_elapsed_ms < n.start_ms + n.duration_ms) {
+  for (const auto& n : prebuilt_notes) {
+    if (n.start_ms > replay_elapsed_ms) {
+      break;
+    }
+    if (replay_elapsed_ms < n.start_ms + n.duration_ms) {
       active.push_back(n.midi);
     }
   }
   std::sort(active.begin(), active.end());
   active.erase(std::unique(active.begin(), active.end()), active.end());
   return active;
+}
+
+std::vector<MidiPitch> active_replay_midi_notes(const RecordedTake& take,
+                                                double replay_elapsed_ms) {
+  if (!std::isfinite(replay_elapsed_ms) || replay_elapsed_ms < 0.0 || take.events.empty()) {
+    return {};
+  }
+  const auto notes = build_playback_notes(take);
+  return active_replay_midi_notes(std::span<const LessonPlaybackNote>(notes), replay_elapsed_ms);
 }
 
 std::string sanitize_take_filename(std::string_view lesson_id) {

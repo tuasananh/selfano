@@ -1,8 +1,11 @@
 #include "core/daily_plan.hpp"
 
+#include "core/foundations_engine.hpp"
+#include "core/harmony_challenge_engine.hpp"
 #include "core/journey_summary.hpp"
 #include "core/key_signature.hpp"
 #include "core/lesson_engine.hpp"
+#include "core/rhythm_tap_engine.hpp"
 #include "core/technique_checkpoints.hpp"
 #include "core/weekly_key.hpp"
 
@@ -131,17 +134,74 @@ DailyPlan build_daily_plan(const UserProfile& profile, const LessonLibrary& libr
       due_cp != nullptr) {
     s1.due_technique_checkpoint_id = due_cp->id_str;
   }
-  if (!profile.onboarding.pinned_refresher_ids.empty()) {
+  std::string valid_refresher_id;
+  for (const auto& pid : profile.onboarding.pinned_refresher_ids) {
+    if (parse_foundation_lesson_id(pid).has_value()) {
+      valid_refresher_id = pid;
+      break;
+    }
+  }
+  bool from_brand_new_unit0 = false;
+  if (valid_refresher_id.empty() &&
+      parse_foundation_lesson_id(profile.active_lesson_id).has_value()) {
+    const auto& cat = default_unit0_catalog();
+    const auto active_u0 = *parse_foundation_lesson_id(profile.active_lesson_id);
+    const std::size_t start_idx = static_cast<std::size_t>(active_u0);
+    for (std::size_t i = start_idx; i < cat.size(); ++i) {
+      const auto it = profile.lesson_progress.find(cat[i].id);
+      if (it == profile.lesson_progress.end() ||
+          it->second.status != LessonMasteryStatus::Mastered) {
+        valid_refresher_id = cat[i].id;
+        from_brand_new_unit0 = true;
+        break;
+      }
+    }
+  }
+
+  if (!valid_refresher_id.empty()) {
     s1.step1_focus = Step1Focus::PinnedRefresher;
-    s1.target_lesson_id = profile.onboarding.pinned_refresher_ids.front();
-    s1.title = "Arrive & Unlock: Foundations Refresher";
-    s1.subtitle = friendly_refresher_title(s1.target_lesson_id, library);
-    s1.rationale = "Pinned from your basics check";
+    s1.target_lesson_id = valid_refresher_id;
+    s1.include_key_warmup_after_refresher = is_45;
+    s1.title = from_brand_new_unit0 ? "Arrive & Unlock: Unit 0 Foundations"
+                                    : "Arrive & Unlock: Foundations Refresher";
+    s1.subtitle =
+        is_45 ? std::format("{} + {} key circuit",
+                            friendly_refresher_title(s1.target_lesson_id, library), key_name)
+              : friendly_refresher_title(s1.target_lesson_id, library);
+    s1.rationale =
+        from_brand_new_unit0 ? "Your next Unit 0 foundation step" : "Pinned from your basics check";
   } else {
     s1.step1_focus = Step1Focus::KeyWarmUp;
+    const std::uint8_t tier_u8 =
+        static_cast<std::uint8_t>(std::clamp(static_cast<int>(journey.current_course_tier), 1, 10));
+    if (!is_15) {
+      const bool use_rhythm = ((today_epoch_day % 2) == 0);
+      if (use_rhythm) {
+        const auto& presets = rhythm_tap_presets();
+        if (!presets.empty()) {
+          const std::size_t idx = recommended_rhythm_preset_for_tier(tier_u8);
+          s1.step1_micro_drill_kind = Step1MicroDrillKind::RhythmTap;
+          s1.micro_drill_id = presets[idx].id;
+        }
+      } else {
+        const auto& presets = harmony_challenge_presets();
+        if (!presets.empty()) {
+          const std::size_t idx = recommended_harmony_preset_for_tier(tier_u8);
+          s1.step1_micro_drill_kind = Step1MicroDrillKind::HarmonyLab;
+          s1.micro_drill_id = presets[idx].id;
+        }
+      }
+    }
     s1.title = std::format("Arrive & Unlock: {} Warm-Up", key_name);
-    s1.subtitle = is_15 ? "1-octave scale + voice-led cadence"
-                        : "Full key circuit (scale, arpeggio, inversions, cadence)";
+    if (is_15) {
+      s1.subtitle = "1-octave scale + voice-led cadence";
+    } else if (s1.step1_micro_drill_kind == Step1MicroDrillKind::RhythmTap) {
+      s1.subtitle = "Full key circuit + 2-bar Rhythm Tap warm-up";
+    } else if (s1.step1_micro_drill_kind == Step1MicroDrillKind::HarmonyLab) {
+      s1.subtitle = "Full key circuit + quick Harmony Lab cadence";
+    } else {
+      s1.subtitle = "Full key circuit (scale, arpeggio, inversions, cadence)";
+    }
     s1.rationale = (active_course != nullptr) ? "Matches today's lesson key"
                                               : "Next key in your 24-key journey";
   }
@@ -272,7 +332,7 @@ bool record_sight_reading_session(UserProfile& profile, double accuracy,
     profile.journey.reading_streak_for_promotion = 0;
     return false;
   }
-  const bool fast_enough = (avg_rt_ms <= 0.0 || avg_rt_ms <= 2000.0);
+  const bool fast_enough = (avg_rt_ms > 0.0 && avg_rt_ms <= 2000.0);
   if (accuracy >= 0.85 && fast_enough) {
     ++profile.journey.reading_streak_for_promotion;
     return profile.journey.reading_streak_for_promotion >= 3;

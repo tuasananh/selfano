@@ -3,6 +3,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 #include <cstddef>
+#include <filesystem>
 #include <vector>
 
 using namespace selfano::core;
@@ -132,5 +133,49 @@ TEST_CASE("OnboardingEngine 2-Minute Bench Check-In grades Reading RT, Snippets,
     eng.skip_chord_prompt();
     REQUIRE(eng.snapshot().harmony_level == 1);
     REQUIRE(eng.checkin_stage() == CheckInStage::BasicsChecklist);
+  }
+}
+
+TEST_CASE("OnboardingEngine preserves Unit 0 with LessonLibrary, rejects chromatic clusters, and "
+          "resets jump_to_screen stats",
+          "[onboarding][phase44][regression]") {
+  SECTION("Brand New apply_to_profile preserves u0_01 even when LessonLibrary is supplied") {
+    LessonLibrary library;
+    REQUIRE(library.load_built_in_from_directory(std::filesystem::path(SELFANO_SOURCE_ASSETS_DIR) /
+                                                 "lessons"));
+    OnboardingEngine eng;
+    eng.choose_brand_new();
+    UserProfile profile = make_default_profile(20870);
+    eng.apply_to_profile(profile, &library);
+    REQUIRE(profile.active_lesson_id == "u0_01");
+  }
+
+  SECTION("Chord check rejects chromatic cluster / foreign pitch classes") {
+    OnboardingEngine eng;
+    double t = 1000.0;
+    eng.choose_played_before(t);
+    for (std::size_t i = 0; i < 8U; ++i) {
+      eng.skip_reading_prompt(t += 500.0);
+    }
+    eng.mark_snippet_feels_hard();
+    REQUIRE(eng.checkin_stage() == CheckInStage::BasicChords);
+    // Chromatic cluster containing C-E-G plus C# and D must NOT pass C Major
+    REQUIRE_FALSE(eng.submit_chord_notes(std::vector<MidiPitch>{60, 61, 62, 64, 67}));
+    // Am with extra F# must NOT pass
+    REQUIRE_FALSE(eng.submit_chord_notes(std::vector<MidiPitch>{57, 60, 64, 66}));
+    // G7 with optional D (50) SHOULD pass
+    REQUIRE(eng.submit_chord_notes(std::vector<MidiPitch>{50, 53, 55, 59}));
+  }
+
+  SECTION("jump_to_screen(BenchCheckIn) clears prior reading hits and RTs") {
+    OnboardingEngine eng;
+    eng.choose_played_before(1000.0);
+    const auto expected = eng.current_reading_prompt().expected_midi;
+    REQUIRE(eng.submit_reading_notes(expected, 1500.0));
+    eng.jump_to_screen(OnboardingScreen::BenchCheckIn, 2000.0);
+    for (std::size_t i = 0; i < 8U; ++i) {
+      eng.skip_reading_prompt(2500.0 + static_cast<double>(i) * 500.0);
+    }
+    REQUIRE(eng.snapshot().reading_accuracy == 0.0);
   }
 }
