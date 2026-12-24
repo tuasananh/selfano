@@ -46,11 +46,17 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Install Clang, clang-tidy, and build dependencies
+      - name: Install Clang 23, clang-tidy-23, and build dependencies
         run: |
+          sudo install -d -m 0755 /etc/apt/keyrings
+          curl -fsSL https://apt.llvm.org/llvm-snapshot.gpg.key | sudo tee /etc/apt/keyrings/llvm.asc > /dev/null
+          echo "deb [signed-by=/etc/apt/keyrings/llvm.asc] https://apt.llvm.org/noble/ llvm-toolchain-noble-23 main" | \
+            sudo tee /etc/apt/sources.list.d/llvm-23.list > /dev/null
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            clang clang-tidy cmake ninja-build pkg-config libasound2-dev
+            clang-23 clang-tidy-23 cmake ninja-build pkg-config libasound2-dev
+          clang-23 --version
+          clang-tidy-23 --version
 
       - name: Cache FetchContent dependencies
         uses: actions/cache@v6
@@ -58,16 +64,19 @@ jobs:
           path: .fetchcontent
           key: fetchcontent-${{ runner.os }}-${{ runner.arch }}-clang-tidy-${{ hashFiles('CMakeLists.txt') }}
 
-      - name: Configure compile_commands.json (Clang)
+      - name: Configure compile_commands.json (Clang 23)
         run: |
           cmake --preset native-debug \
             -DFETCHCONTENT_BASE_DIR="$GITHUB_WORKSPACE/.fetchcontent" \
-            -DCMAKE_C_COMPILER=clang \
-            -DCMAKE_CXX_COMPILER=clang++
+            -DSDL_UNIX_CONSOLE_BUILD=ON \
+            -DCMAKE_C_COMPILER=clang-23 \
+            -DCMAKE_CXX_COMPILER=clang++-23
 
       - name: Run misc-include-cleaner across src/ and tests/
         run: |
-          run-clang-tidy -p build/native-debug \
+          /usr/lib/llvm-23/bin/run-clang-tidy \
+            -clang-tidy-binary /usr/bin/clang-tidy-23 \
+            -p build/native-debug \
             -checks='-*,misc-include-cleaner' \
             -warnings-as-errors='misc-include-cleaner' \
             -quiet -j "$(nproc)" \
