@@ -14,14 +14,19 @@ Source of truth:
 1. **Always orient from state first:** Read `docs/STATE.md` and the active phase packet in `docs/phases/` before planning or editing code.
 2. **Use the curated skills in `.agents/skills/`:**
    - `spec-phase-workflow` when starting, advancing, or handing off a phase.
+   - `git-slice-commits` during multi-slice work and `/goal` runs to create frequent, green micro-commits (per verified vertical slice) for rich context and safe rollback.
    - `cpp23-tdd` whenever implementing or modifying `piano_core` or testable `piano_midi` logic.
    - `systematic-debugging` whenever a build, test, MIDI/threading, rendering, or Emscripten bug occurs.
    - `verification-and-review` before claiming any task or phase complete.
    - `music-notation-imgui` when working on staff geometry, SMuFL glyphs, key signatures, or notehead layout.
    - `apple-hig-imgui` when working on UI styling, typography, color tokens, custom widgets, layout, or `web/shell.html`.
    - `midi-emscripten-interop` when working on `libremidi`, SPSC queues, `SDL_AudioStream`, WebMIDI, or `IDBFS`.
+   - `self-directed-learning-ux` when researching, auditing, or designing piano learning flows, motivation loops, onboarding, or practice progression.
+   - `behavioral-design` when diagnosing drop-off, friction, habit loops, or designing ethical nudges and interventions.
+   - `ux-flow-audit` when auditing end-to-end user journeys and usability smells across screens.
+   - `better-interface`, `better-layout`, `better-ui`, and `better-writing` when reviewing or redesigning UI hierarchy, grouping, surface polish, and interface copy.
 3. **Update `docs/STATE.md` at phase completion** (or before a handoff) with exact verification evidence and the next concrete step.
-4. **Atomic commits:** Keep git history clean with focused commits per vertical slice/phase.
+4. **Frequent green micro-commits:** Follow `git-slice-commits` — commit at every verified, warning-free, `ctest`-passing vertical slice (typically 3–6+ focused commits per phase) rather than hoarding one massive phase-end diff. Never commit broken builds or push to remote unprompted.
 
 ---
 
