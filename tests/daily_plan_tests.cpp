@@ -1,0 +1,141 @@
+#include "core/daily_plan.hpp"
+#include "core/lesson_engine.hpp"
+#include "core/lesson_library.hpp"
+#include "core/profile_store.hpp"
+
+#include <catch2/catch_test_macros.hpp>
+#include <cstdint>
+#include <filesystem>
+
+using namespace selfano::core;
+
+TEST_CASE("DailyPlan scales concrete goals across 15m, 30m, and 45m budgets",
+          "[daily_plan][phase43]") {
+  LessonLibrary library;
+  REQUIRE(library.load_built_in_from_directory(std::filesystem::path(SELFANO_SOURCE_ASSETS_DIR) /
+                                               "lessons"));
+
+  const std::int64_t today = 20860;
+  UserProfile profile = make_default_profile(today);
+  profile.active_lesson_id = "t3_01"; // Minuet in G Major
+  profile.onboarding.reading_level = 1;
+
+  SECTION("15m quick day sets compact goals and 1-octave warm-up") {
+    profile.preferences.daily_budget_minutes = 15;
+    const auto plan = build_daily_plan(profile, library, today);
+    REQUIRE(plan.budget_minutes == 15);
+    REQUIRE(plan.steps[0].step1_focus == Step1Focus::KeyWarmUp);
+    REQUIRE(plan.steps[0].key_name == "G Major");
+    REQUIRE(plan.steps[0].quick_one_octave_warmup);
+    REQUIRE(plan.steps[1].reading_level == 1);
+    REQUIRE(plan.steps[1].flashcard_goal == 4);
+    REQUIRE(plan.steps[1].etude_passage_goal == 1);
+    REQUIRE(plan.steps[2].target_lesson_id == "t3_01");
+    REQUIRE(plan.steps[2].lesson_milestone_goal == 1);
+    // Day 1 with 0 mastered pieces falls back to Ear & Harmony gracefully
+    REQUIRE(plan.steps[3].step4_rotation == Step4Rotation::EarAndHarmony);
+    REQUIRE(plan.steps[3].lock_in_goal == 2);
+  }
+
+  SECTION("30m recommended budget sets full circuit, 8+2 reading, and 2 milestones") {
+    profile.preferences.daily_budget_minutes = 30;
+    const auto plan = build_daily_plan(profile, library, today);
+    REQUIRE(plan.budget_minutes == 30);
+    REQUIRE_FALSE(plan.steps[0].quick_one_octave_warmup);
+    REQUIRE(plan.steps[1].flashcard_goal == 8);
+    REQUIRE(plan.steps[1].etude_passage_goal == 2);
+    REQUIRE(plan.steps[2].lesson_milestone_goal == 2);
+    REQUIRE(plan.steps[3].lock_in_goal == 3);
+  }
+
+  SECTION("45m deep focus budget scales goals cleanly") {
+    profile.preferences.daily_budget_minutes = 45;
+    const auto plan = build_daily_plan(profile, library, today);
+    REQUIRE(plan.budget_minutes == 45);
+    REQUIRE(plan.steps[1].flashcard_goal == 10);
+    REQUIRE(plan.steps[1].etude_passage_goal == 3);
+    REQUIRE(plan.steps[2].lesson_milestone_goal == 3);
+    REQUIRE(plan.steps[3].lock_in_goal == 4);
+  }
+}
+
+TEST_CASE("DailyPlan decouples Reading Level from Course Tier, prioritizes pinned refreshers, "
+          "folds due trouble spots, and rotates Step 4",
+          "[daily_plan][phase43]") {
+  LessonLibrary library;
+  REQUIRE(library.load_built_in_from_directory(std::filesystem::path(SELFANO_SOURCE_ASSETS_DIR) /
+                                               "lessons"));
+
+  const std::int64_t today = 20860;
+  UserProfile profile = make_default_profile(today);
+  profile.active_lesson_id = "t5_01";   // Tier 5 Chopin Prelude
+  profile.onboarding.reading_level = 2; // Independent Reading Level 2!
+  profile.onboarding.pinned_refresher_ids = {"u0_03", "u0_05"};
+
+  // Add due trouble spot for t5_01
+  enqueue_or_update_trouble_spot(profile.trouble_spot_queue, "t5_01", 2, 3, 80.0, 56.0, today - 1);
+
+  // Add a mastered piece so MemoryRecall and MiniPerformance rotations are active
+  profile.lesson_progress["t1_01"] = LessonProgress{
+      .status = LessonMasteryStatus::Mastered,
+      .best_accuracy = 0.96,
+      .best_clean_bpm = 84.0,
+      .review_due_epoch_day = today - 2,
+      .last_practiced_epoch_day = today - 8,
+  };
+
+  profile.journey.step4_rotation_counter = 0; // MemoryRecall
+  const auto p0 = build_daily_plan(profile, library, today, {true, false, false, false});
+  REQUIRE(p0.steps[0].step1_focus == Step1Focus::PinnedRefresher);
+  REQUIRE(p0.steps[0].target_lesson_id == "u0_03");
+  REQUIRE(p0.steps[0].completed);
+  REQUIRE(p0.next_incomplete_index == 1U);
+  REQUIRE(p0.steps[1].reading_level == 2);
+  REQUIRE(p0.steps[2].has_due_trouble_spot);
+  REQUIRE(p0.steps[2].trouble_spot_index == 0U);
+  REQUIRE(p0.steps[3].step4_rotation == Step4Rotation::MemoryRecall);
+  REQUIRE(p0.steps[3].target_lesson_id == "t1_01");
+
+  advance_step4_rotation(profile); // 1 -> EarAndHarmony
+  const auto p1 = build_daily_plan(profile, library, today);
+  REQUIRE(p1.steps[3].step4_rotation == Step4Rotation::EarAndHarmony);
+
+  advance_step4_rotation(profile); // 2 -> MiniPerformance
+  const auto p2 = build_daily_plan(profile, library, today);
+  REQUIRE(p2.steps[3].step4_rotation == Step4Rotation::MiniPerformance);
+  REQUIRE(p2.steps[3].target_lesson_id == "t1_01");
+}
+
+TEST_CASE("Reading Level promotion streak and 24-Key mastery tracking work deterministically",
+          "[daily_plan][phase43]") {
+  UserProfile profile = make_default_profile(20860);
+  REQUIRE(profile.onboarding.reading_level == 1);
+
+  // 2 clean fast sessions -> not ready yet
+  REQUIRE_FALSE(record_sight_reading_session(profile, 0.90, 1400.0));
+  REQUIRE_FALSE(record_sight_reading_session(profile, 0.88, 1500.0));
+  REQUIRE(profile.journey.reading_streak_for_promotion == 2);
+
+  // Slow session breaks streak
+  REQUIRE_FALSE(record_sight_reading_session(profile, 0.90, 2600.0));
+  REQUIRE(profile.journey.reading_streak_for_promotion == 0);
+
+  // 3 consecutive clean fast sessions -> suggests promotion
+  REQUIRE_FALSE(record_sight_reading_session(profile, 0.92, 1300.0));
+  REQUIRE_FALSE(record_sight_reading_session(profile, 0.95, 1200.0));
+  REQUIRE(record_sight_reading_session(profile, 0.88, 1600.0));
+
+  // User accepts promotion
+  REQUIRE(promote_reading_level(profile));
+  REQUIRE(profile.onboarding.reading_level == 2);
+  REQUIRE(profile.journey.reading_streak_for_promotion == 0);
+  REQUIRE(etude_level_for_reading_level(2) == EtudeDifficultyLevel::Level2EighthsAndWaltz);
+  REQUIRE(flashcard_level_for_reading_level(4) == FlashcardLevel::Romantic);
+
+  // 24-key mastery deduplicates and sorts cleanly
+  REQUIRE(register_mastered_key(profile, 2));
+  REQUIRE(register_mastered_key(profile, 0));
+  REQUIRE_FALSE(register_mastered_key(profile, 2));  // duplicate
+  REQUIRE_FALSE(register_mastered_key(profile, 99)); // out of range
+  REQUIRE(profile.journey.mastered_key_indices == std::vector<int>{0, 2});
+}

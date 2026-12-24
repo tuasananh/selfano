@@ -1,0 +1,91 @@
+#pragma once
+
+#include "core/etude_engine.hpp"
+#include "core/flashcard_engine.hpp"
+#include "core/lesson_library.hpp"
+#include "core/profile_store.hpp"
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <string>
+
+namespace selfano::core {
+
+enum class DailyStepKind : std::uint8_t {
+  ArriveAndUnlock = 0,
+  SightReadingGym = 1,
+  CourseLesson = 2,
+  LockItIn = 3,
+};
+
+enum class Step1Focus : std::uint8_t {
+  PinnedRefresher = 0,
+  KeyWarmUp = 1,
+};
+
+enum class Step4Rotation : std::uint8_t {
+  MemoryRecall = 0,
+  EarAndHarmony = 1,
+  MiniPerformance = 2,
+};
+
+struct DailyStep {
+  DailyStepKind kind{DailyStepKind::ArriveAndUnlock};
+  std::string title{};
+  std::string subtitle{};
+  std::string rationale{};
+  int estimated_minutes{5};
+  bool completed{false};
+
+  Step1Focus step1_focus{Step1Focus::KeyWarmUp};
+  std::string target_lesson_id{};
+  std::size_t key_index{0};
+  std::string key_name{};
+  bool quick_one_octave_warmup{false};
+
+  int reading_level{1};
+  int flashcard_goal{8};
+  int etude_passage_goal{2};
+
+  int lesson_milestone_goal{2};
+  bool has_due_trouble_spot{false};
+  std::size_t trouble_spot_index{0};
+
+  Step4Rotation step4_rotation{Step4Rotation::EarAndHarmony};
+  int lock_in_goal{3};
+  std::string linked_srs_card_id{};
+
+  bool operator==(const DailyStep&) const = default;
+};
+
+struct DailyPlan {
+  int budget_minutes{30};
+  std::array<DailyStep, 4> steps{};
+  std::size_t next_incomplete_index{0};
+  bool all_completed{false};
+
+  bool operator==(const DailyPlan&) const = default;
+};
+
+[[nodiscard]] int normalize_daily_budget_minutes(int minutes) noexcept;
+
+[[nodiscard]] DailyPlan build_daily_plan(const UserProfile& profile, const LessonLibrary& library,
+                                         std::int64_t today_epoch_day,
+                                         std::array<bool, 4> completed_steps = {false, false, false,
+                                                                                false});
+
+[[nodiscard]] bool register_mastered_key(UserProfile& profile, std::size_t key_index);
+
+// Returns true when 3 consecutive clean fast sessions have been reached and reading_level < 5.
+[[nodiscard]] bool record_sight_reading_session(UserProfile& profile, double accuracy,
+                                                double avg_rt_ms) noexcept;
+
+[[nodiscard]] bool promote_reading_level(UserProfile& profile) noexcept;
+void defer_reading_level_promotion(UserProfile& profile) noexcept;
+void advance_step4_rotation(UserProfile& profile) noexcept;
+
+[[nodiscard]] EtudeDifficultyLevel etude_level_for_reading_level(int reading_level) noexcept;
+[[nodiscard]] FlashcardLevel flashcard_level_for_reading_level(int reading_level) noexcept;
+
+} // namespace selfano::core
