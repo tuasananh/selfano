@@ -1375,6 +1375,14 @@ void AppController::draw_stage_body(core::AutopilotStage stage, double now_ms,
     if (lv_act.launch_trouble_spot_index.has_value()) {
       launch_trouble_spot_drill(*lv_act.launch_trouble_spot_index, now_ms);
     }
+    if (lv_act.pull_piece_warmup) {
+      launch_piece_key_warmup(now_ms);
+    } else if (lv_act.pull_piece_flashcards.has_value()) {
+      launch_piece_flashcards(lv_act.pull_piece_flashcards->first,
+                              lv_act.pull_piece_flashcards->second, now_ms);
+    } else if (lv_act.pull_piece_etude) {
+      launch_piece_etude(now_ms);
+    }
     if (!lv_act.hud_toast.empty()) {
       show_hud_toast(lv_act.hud_toast, now_ms);
     }
@@ -1630,6 +1638,30 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
         }
       } else if (app_mode_ == AppMode::FreePractice) {
         if (free_stage_ != core::AutopilotStage::Stage3Lessons) {
+          if (return_to_piece_title_.has_value()) {
+            ui::begin_card("##return_piece_bar", {}, 6.0f, 10.0f, true, true);
+            const std::string back_lbl =
+                std::format("\xE2\x86\x90 Back to {}##back_to_piece", *return_to_piece_title_);
+            if (ui::pill_button(back_lbl.c_str(), ui::ButtonTone::Primary, ui::IconId::None, 28.0f,
+                                0.0f, true)) {
+              cleanup_stage_transitions(now_ms);
+              if (flashcard_view_.engine().has_custom_deck()) {
+                flashcard_view_.mutable_engine().clear_custom_deck(now_ms);
+              }
+              return_to_piece_title_.reset();
+              free_stage_ = core::AutopilotStage::Stage3Lessons;
+            }
+            ImGui::SameLine(0.0f, 10.0f * scale);
+            {
+              ui::ScopedFont sf(ui::TypeStyle::Caption);
+              ImGui::AlignTextToFramePadding();
+              ImGui::TextColored(
+                  ui::colors().text_secondary,
+                  "Pull lens active \xC2\xB7 returns to your exact bar, hand & tempo");
+            }
+            ui::end_card();
+            ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
+          }
           const auto sl_act =
               ui::draw_skill_lab_bar(to_shell_section(app_mode_), free_stage_,
                                      srs_view_.deck().due_cards(today_epoch_day).size());

@@ -120,6 +120,8 @@ void LessonView::load_lesson(const core::LessonScore& score, const core::LessonP
   seam_next_lesson_id_.reset();
   focus_loop_engraving_ = false;
   heatmap_dragging_ = false;
+  wait_stall_sec_ = 0.0f;
+  last_stall_target_idx_ = 0U;
   active_tab_ = step.open_learn_brief ? LessonViewTab::Learn : LessonViewTab::Practice;
   engine_.load_score(score, step.target_config);
 }
@@ -496,6 +498,7 @@ bool LessonView::on_played_chord(const midi::PlayedChord& chord, core::UserProfi
     return false;
   }
   midi_idle_sec_ = 0.0f;
+  wait_stall_sec_ = 0.0f;
   if (show_post_run_coach_) {
     show_post_run_coach_ = false;
     coach_focus_bar_.reset();
@@ -519,6 +522,18 @@ void LessonView::update(double dt_ms, double now_ms, core::UserProfile& profile,
                         std::vector<midi::ScheduledMidiNote>& out_streamed_playback,
                         double* out_tempo_ramp_delta) {
   midi_idle_sec_ = std::min(10.0f, midi_idle_sec_ + static_cast<float>(dt_ms / 1000.0));
+  if (active_tab_ == LessonViewTab::Practice && !show_post_run_coach_ &&
+      engine_.config().practice_mode == core::LessonPracticeMode::WaitForNote &&
+      engine_.active_target_index() < engine_.targets().size()) {
+    if (engine_.active_target_index() != last_stall_target_idx_) {
+      last_stall_target_idx_ = engine_.active_target_index();
+      wait_stall_sec_ = 0.0f;
+    } else {
+      wait_stall_sec_ = std::min(10.0f, wait_stall_sec_ + static_cast<float>(dt_ms / 1000.0));
+    }
+  } else {
+    wait_stall_sec_ = 0.0f;
+  }
   const auto tick = engine_.update(dt_ms);
   if (metronome_enabled_ && tick.metronome_click) {
     out_click = true;
@@ -613,6 +628,7 @@ void LessonView::reset_phrase() noexcept {
   show_post_run_coach_ = false;
   coach_focus_bar_.reset();
   last_loop_accuracy_.reset();
+  wait_stall_sec_ = 0.0f;
   engine_.stop();
 }
 
@@ -1691,6 +1707,12 @@ void LessonView::draw_staff_systems(ImFont* smufl_font, ImFont* ui_font,
     if (ti == engine_.active_target_index() &&
         engine_.config().practice_mode != core::LessonPracticeMode::SteadyPulse) {
       vst.is_active_cursor = true;
+      // Delayed visual pitch hint (no crutch): show after > 1.5s stall in Wait mode
+      if (engine_.config().practice_mode == core::LessonPracticeMode::WaitForNote &&
+          wait_stall_sec_ > 1.5f && t.status == core::LessonTargetStatus::Pending &&
+          vst.played_label.empty() && !t.expected_midi.empty()) {
+        vst.played_label = core::format_midi_list(t.expected_midi, meta.key, "+");
+      }
     }
     fb_map[{t.bar_index, t.tick_in_bar}] = std::move(vst);
   }
@@ -2140,6 +2162,133 @@ void LessonView::draw_bar_heatmap_strip(const core::LessonProgress& prog,
   }
 }
 
+void LessonView::draw_pull_lenses_strip(const core::UserProfile& profile,
+                                        LessonViewActions& actions) {
+  const auto& meta = engine_.score().meta;
+  const auto& measures = engine_.score().measures;
+  if (measures.empty()) {
+    return;
+  }
+
+  const float scale = ImGui::GetStyle().FontScaleDpi;
+  const auto& c = colors();
+  const std::string key_name = core::format_key_name(meta.key);
+
+  // Gather saved trouble spots for this active piece
+  std::vector<const core::TroubleSpotCard*> piece_spots;
+  for (const auto& card : profile.trouble_spot_queue) {
+    if (card.lesson_id == meta.id) {
+      piece_spots.push_back(&card);
+    }
+  }
+
+  const std::size_t flash_start = engine_.config().custom_bar_range.has_value()
+                                      ? engine_.config().custom_bar_range->first
+                                      : (!piece_spots.empty() ? piece_spots.front()->start_bar_index
+                                                              : engine_.slice_start_bar());
+  const std::size_t flash_end =
+      engine_.config().custom_bar_range.has_value()
+          ? engine_.config().custom_bar_range->second
+          : (!piece_spots.empty() ? piece_spots.front()->end_bar_index : engine_.slice_end_bar());
+
+  ImGui::PushStyleVar(ImGuiStyleVar_Alpha, ImGui::GetStyle().Alpha * dock_alpha_);
+  begin_card("##lv_pull_lenses", {}, 6.0f, 10.0f, true);
+
+  {
+    ScopedFont cf(TypeStyle::Caption);
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextColored(c.text_tertiary, "LENSES");
+  }
+
+  const float content_right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
+  auto place_pill = [&](float est_w) {
+    if (ImGui::GetItemRectMax().x + 8.0f * scale + est_w <= content_right) {
+      ImGui::SameLine(0.0f, 8.0f * scale);
+    }
+  };
+
+  // 1. 90s {Key} Warm-Up
+  const std::string wu_lbl = std::format("90s {} Warm-Up##pl_wu", key_name);
+  place_pill(148.0f * scale);
+  if (pill_button(wu_lbl.c_str(), ButtonTone::Secondary, IconId::Flame, 26.0f, 0.0f, true)) {
+    actions.pull_piece_warmup = true;
+  }
+  if (ImGui::IsItemHovered()) {
+    ImGui::SetTooltip("1-octave scale, arpeggio & cadence in %s without changing your Weekly Key",
+                      key_name.c_str());
+  }
+
+  // 2. Drill Missed Shapes (30s)
+  const bool highlight_shapes =
+      !piece_spots.empty() || engine_.config().custom_bar_range.has_value();
+  place_pill(165.0f * scale);
+  if (pill_button("Drill Missed Shapes (30s)##pl_fc",
+                  highlight_shapes ? ButtonTone::SoftAccent : ButtonTone::Secondary, IconId::Bolt,
+                  26.0f, 0.0f, true)) {
+    actions.pull_piece_flashcards = std::pair{flash_start, flash_end};
+  }
+  if (ImGui::IsItemHovered()) {
+    ImGui::SetTooltip("Seed a 30-second reading drill from Bars %zu\xE2\x80\x93%zu of this piece",
+                      flash_start + 1U, flash_end + 1U);
+  }
+
+  // 3. Sight-Read in {Key}
+  const std::string sr_lbl = std::format("Sight-Read in {}##pl_et", key_name);
+  place_pill(142.0f * scale);
+  if (pill_button(sr_lbl.c_str(), ButtonTone::Secondary, IconId::MusicNote, 26.0f, 0.0f, true)) {
+    actions.pull_piece_etude = true;
+  }
+  if (ImGui::IsItemHovered()) {
+    ImGui::SetTooltip("8-bar sight-reading etude matching %s and %d/%d meter", key_name.c_str(),
+                      meta.time_signature.numerator, meta.time_signature.denominator);
+  }
+
+  // 4. Ear / Audiation (Veiled recall toggle)
+  const bool ear_recall_on =
+      (engine_.config().memory_fade == core::MemoryFadeLevel::HarmonyMapOnly);
+  place_pill(122.0f * scale);
+  if (pill_button(ear_recall_on ? "Show Score##pl_ear" : "Ear / Audiation##pl_ear",
+                  ear_recall_on ? ButtonTone::SoftAccent : ButtonTone::Secondary,
+                  IconId::Headphones, 26.0f, 0.0f, true)) {
+    if (ear_recall_on) {
+      engine_.set_memory_fade(core::MemoryFadeLevel::FullScore);
+    } else {
+      engine_.set_memory_fade(core::MemoryFadeLevel::HarmonyMapOnly);
+      actions.trigger_demo_playback = true;
+    }
+  }
+  if (ImGui::IsItemHovered()) {
+    ImGui::SetTooltip("Hear the phrase and play back with veiled staff notes");
+  }
+
+  // 5. Alternate 2 Focus Spots (when >= 2 saved trouble spots exist for this piece)
+  if (piece_spots.size() >= 2U) {
+    const bool interleaving = engine_.config().interleave_bar_ranges.has_value();
+    place_pill(165.0f * scale);
+    if (pill_button(interleaving ? "Stop A/B Alternate##pl_ab" : "Alternate 2 Focus Spots##pl_ab",
+                    interleaving ? ButtonTone::SoftAccent : ButtonTone::Secondary, IconId::Repeat,
+                    26.0f, 0.0f, true)) {
+      if (interleaving) {
+        engine_.set_interleave_bar_ranges(std::nullopt);
+      } else {
+        engine_.set_interleave_bar_ranges(std::pair{
+            std::pair{piece_spots[0]->start_bar_index, piece_spots[0]->end_bar_index},
+            std::pair{piece_spots[1]->start_bar_index, piece_spots[1]->end_bar_index},
+        });
+        show_post_run_coach_ = false;
+        coach_focus_bar_.reset();
+        actions.stop_all_playback = true;
+      }
+    }
+    if (ImGui::IsItemHovered()) {
+      ImGui::SetTooltip("Alternate between 2 trouble spots every 2 clean looped passes");
+    }
+  }
+
+  end_card();
+  ImGui::PopStyleVar();
+}
+
 void LessonView::draw_harmony_popover(LessonViewActions& actions) {
   if (!active_harmony_explanation_.has_value()) {
     return;
@@ -2309,6 +2458,8 @@ LessonViewActions LessonView::draw(ImFont* smufl_font, ImFont* ui_font,
     draw_staff_systems(smufl_font, ui_font, hitboxes);
     ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
     draw_bar_heatmap_strip(prog, actions);
+    ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
+    draw_pull_lenses_strip(profile, actions);
     if (show_harmony_ && !hitboxes.empty()) {
       ScopedFont cf(TypeStyle::Caption);
       ImGui::TextColored(colors().text_tertiary,

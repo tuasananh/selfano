@@ -44,6 +44,7 @@ public:
   virtual_piano_highlights(const std::array<bool, 128>& held_notes) const;
 
   [[nodiscard]] const core::EtudeEngine& engine() const noexcept { return engine_; }
+  [[nodiscard]] core::EtudeEngine& mutable_engine() noexcept { return engine_; }
   [[nodiscard]] bool metronome_enabled() const noexcept { return metronome_enabled_; }
   void set_metronome_enabled(bool enabled) noexcept { metronome_enabled_ = enabled; }
 

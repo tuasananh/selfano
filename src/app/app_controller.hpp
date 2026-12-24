@@ -122,6 +122,8 @@ private:
   void launch_trouble_spot_drill(std::size_t queue_index, double now_ms);
   void resume_active_piece_from_bench(double now_ms, bool two_min_quick_run = false);
   void launch_piece_key_warmup(double now_ms);
+  void launch_piece_flashcards(std::size_t start_bar, std::size_t end_bar, double now_ms);
+  void launch_piece_etude(double now_ms);
 
   // Lesson selection & MusicXML/.mxl import (lesson_import_controller.cpp)
   bool select_active_lesson(std::string_view lesson_id, double now_ms, bool persist = true);
@@ -172,6 +174,7 @@ private:
   std::mutex import_dialog_mutex_;
   std::vector<std::string> pending_import_paths_;
   std::string pending_import_error_;
+  std::optional<std::string> return_to_piece_title_{};
 
   double prev_now_ms_{0.0};
 

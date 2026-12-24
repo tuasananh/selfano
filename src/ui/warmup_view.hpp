@@ -55,6 +55,7 @@ public:
   virtual_piano_highlights(const std::array<bool, 128>& held_notes) const;
 
   [[nodiscard]] const core::WarmUpEngine& engine() const noexcept { return engine_; }
+  [[nodiscard]] core::WarmUpEngine& mutable_engine() noexcept { return engine_; }
   void set_light_paper_theme(bool light) noexcept { light_paper_theme_ = light; }
   [[nodiscard]] bool light_paper_theme() const noexcept { return light_paper_theme_; }
   void set_show_fingerings(bool show) noexcept { show_fingerings_ = show; }

@@ -541,19 +541,53 @@ void AppController::resume_active_piece_from_bench(double now_ms, bool two_min_q
 void AppController::launch_piece_key_warmup(double now_ms) {
   cleanup_stage_transitions(now_ms);
   const auto& sc = lesson_view_.engine().score();
-  const core::KeySignature k =
-      !sc.meta.id.empty() ? sc.meta.key : core::weekly_key_at(profile_.weekly_key.key_index);
-  const std::string key_name = core::format_key_name(k);
-  double saved_bpm = core::kDefaultWarmUpBpm;
-  if (const auto it = profile_.warmup_key_bpm.find(key_name); it != profile_.warmup_key_bpm.end()) {
-    saved_bpm = it->second;
+  if (!sc.meta.id.empty()) {
+    warmup_view_.mutable_engine().configure_for_piece(sc);
+    return_to_piece_title_ = sc.meta.title;
+  } else {
+    const core::KeySignature k = core::weekly_key_at(profile_.weekly_key.key_index);
+    const std::string key_name = core::format_key_name(k);
+    double saved_bpm = core::kDefaultWarmUpBpm;
+    if (const auto it = profile_.warmup_key_bpm.find(key_name);
+        it != profile_.warmup_key_bpm.end()) {
+      saved_bpm = it->second;
+    }
+    warmup_view_.set_weekly_key(k, profile_.preferences.minor_scale_mode, saved_bpm);
   }
-  warmup_view_.set_weekly_key(k, profile_.preferences.minor_scale_mode, saved_bpm);
+  const std::string key_name = core::format_key_name(warmup_view_.key());
   free_stage_ = core::AutopilotStage::Stage1WarmUp;
   last_skill_lab_stage_ = core::AutopilotStage::Stage1WarmUp;
   last_skill_lab_was_companion_ = false;
   app_mode_ = AppMode::FreePractice;
   show_hud_toast("90s Warm-Up: " + key_name, now_ms);
+}
+
+void AppController::launch_piece_flashcards(std::size_t start_bar, std::size_t end_bar,
+                                            double now_ms) {
+  cleanup_stage_transitions(now_ms);
+  const auto& sc = lesson_view_.engine().score();
+  const std::size_t count =
+      flashcard_view_.mutable_engine().seed_from_score_bars(sc, start_bar, end_bar, now_ms);
+  return_to_piece_title_ = sc.meta.title;
+  free_stage_ = core::AutopilotStage::Stage2AFlashcards;
+  last_skill_lab_stage_ = core::AutopilotStage::Stage2AFlashcards;
+  last_skill_lab_was_companion_ = false;
+  app_mode_ = AppMode::FreePractice;
+  show_hud_toast(std::format("Drilling {} Shapes (Bars {}\xE2\x80\x93{})", count, start_bar + 1U,
+                             end_bar + 1U),
+                 now_ms);
+}
+
+void AppController::launch_piece_etude(double now_ms) {
+  cleanup_stage_transitions(now_ms);
+  const auto& sc = lesson_view_.engine().score();
+  etude_view_.mutable_engine().configure_for_piece(sc);
+  return_to_piece_title_ = sc.meta.title;
+  free_stage_ = core::AutopilotStage::Stage2BEtudes;
+  last_skill_lab_stage_ = core::AutopilotStage::Stage2BEtudes;
+  last_skill_lab_was_companion_ = false;
+  app_mode_ = AppMode::FreePractice;
+  show_hud_toast("Sight-Reading in " + core::format_key_name(sc.meta.key), now_ms);
 }
 
 } // namespace selfano::app

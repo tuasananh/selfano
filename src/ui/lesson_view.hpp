@@ -54,6 +54,9 @@ struct LessonViewActions {
   std::string hud_toast{};
   std::optional<std::pair<std::string, core::SrsRating>> completed_memory_srs_review{};
   std::optional<std::pair<std::string, std::string>> launch_seam_practice{};
+  bool pull_piece_warmup{false};
+  std::optional<std::pair<std::size_t, std::size_t>> pull_piece_flashcards{};
+  bool pull_piece_etude{false};
 };
 
 class LessonView {
@@ -185,6 +188,7 @@ private:
                           std::vector<StaffHarmonicHitbox>& out_hitboxes) const;
   void draw_focus_breadcrumb(LessonViewActions& actions);
   void draw_bar_heatmap_strip(const core::LessonProgress& prog, LessonViewActions& actions);
+  void draw_pull_lenses_strip(const core::UserProfile& profile, LessonViewActions& actions);
   void draw_harmony_popover(LessonViewActions& actions);
 
   core::LessonEngine engine_{};
@@ -219,6 +223,8 @@ private:
   bool heatmap_dragging_{false};
   std::size_t heatmap_drag_start_bar_{0};
   std::size_t heatmap_drag_cur_bar_{0};
+  float wait_stall_sec_{0.0f};
+  std::size_t last_stall_target_idx_{0};
 };
 
 } // namespace selfano::ui
