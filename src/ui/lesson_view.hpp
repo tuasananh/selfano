@@ -109,6 +109,13 @@ public:
   [[nodiscard]] core::LessonHandMode cycle_hand();
   [[nodiscard]] bool toggle_loop();
   [[nodiscard]] bool toggle_accomp();
+  [[nodiscard]] bool toggle_focus_loop_engraving() noexcept {
+    focus_loop_engraving_ = !focus_loop_engraving_;
+    return focus_loop_engraving_;
+  }
+  void set_focus_loop_engraving(bool enabled) noexcept { focus_loop_engraving_ = enabled; }
+  [[nodiscard]] bool focus_loop_engraving() const noexcept { return focus_loop_engraving_; }
+  void set_loop_marker(bool is_start);
   [[nodiscard]] core::LessonPracticeMode cycle_mode();
   [[nodiscard]] double adjust_bpm(double delta);
   [[nodiscard]] bool accept_coach_primary_action(const core::LessonLibrary& library,
@@ -176,6 +183,8 @@ private:
                               LessonViewActions& actions) const;
   void draw_staff_systems(ImFont* smufl_font, ImFont* ui_font,
                           std::vector<StaffHarmonicHitbox>& out_hitboxes) const;
+  void draw_focus_breadcrumb(LessonViewActions& actions);
+  void draw_bar_heatmap_strip(const core::LessonProgress& prog, LessonViewActions& actions);
   void draw_harmony_popover(LessonViewActions& actions);
 
   core::LessonEngine engine_{};
@@ -206,6 +215,10 @@ private:
   float midi_idle_sec_{10.0f};
   float dock_alpha_{1.0f};
   bool dock_hovered_{false};
+  bool focus_loop_engraving_{false};
+  bool heatmap_dragging_{false};
+  std::size_t heatmap_drag_start_bar_{0};
+  std::size_t heatmap_drag_cur_bar_{0};
 };
 
 } // namespace selfano::ui

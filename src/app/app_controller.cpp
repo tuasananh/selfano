@@ -729,6 +729,29 @@ bool AppController::init(const CliOptions& cli_opts) {
     lesson_view_.mutable_engine().set_custom_bar_range(cli_.bar_range_override);
     lesson_view_.mutable_engine().set_loop_phrase(true);
   }
+  if (cli_.focus_loop) {
+    lesson_view_.set_active_tab(ui::LessonViewTab::Practice);
+    lesson_view_.set_focus_loop_engraving(true);
+  }
+  if (cli_.seed_bar_mastery) {
+    const std::string lid = lesson_view_.engine().score().meta.id;
+    const std::size_t n = lesson_view_.engine().score().measures.size();
+    auto& lp = profile_.lesson_progress[lid];
+    lp.bar_mastery.resize(n);
+    for (std::size_t i = 0; i < n; ++i) {
+      if (i < n / 4U) {
+        lp.bar_mastery[i] = {core::BarMasteryLevel::FluentAtTempo,
+                             lesson_view_.engine().score().meta.target_bpm};
+      } else if (i < n / 2U) {
+        lp.bar_mastery[i] = {core::BarMasteryLevel::SlowClean,
+                             lesson_view_.engine().score().meta.target_bpm * 0.78};
+      } else if (i < (n * 3U) / 4U) {
+        lp.bar_mastery[i] = {core::BarMasteryLevel::WaitClean, 0.0};
+      } else {
+        lp.bar_mastery[i] = {core::BarMasteryLevel::Unplayed, 0.0};
+      }
+    }
+  }
   if (cli_.auto_ramp) {
     lesson_view_.set_active_tab(ui::LessonViewTab::Practice);
     lesson_view_.mutable_engine().set_practice_mode(core::LessonPracticeMode::SteadyPulse);
@@ -1084,6 +1107,18 @@ void AppController::poll_sdl_events(double now_ms) {
             } else if (allow_letter_hotkey && event.key.key == SDLK_D) {
               handled_lesson_shortcut = true;
               trigger_replay_for_active_view(now_ms);
+            } else if (allow_letter_hotkey && event.key.key == SDLK_F) {
+              handled_lesson_shortcut = true;
+              const bool focused = lesson_view_.toggle_focus_loop_engraving();
+              show_hud_toast(focused ? "Focus Engraving On" : "Focus Engraving Off", now_ms);
+            } else if (event.key.key == SDLK_LEFTBRACKET) {
+              handled_lesson_shortcut = true;
+              lesson_view_.set_loop_marker(true);
+              show_hud_toast("Loop Start Set", now_ms);
+            } else if (event.key.key == SDLK_RIGHTBRACKET) {
+              handled_lesson_shortcut = true;
+              lesson_view_.set_loop_marker(false);
+              show_hud_toast("Loop End Set", now_ms);
             }
           }
 

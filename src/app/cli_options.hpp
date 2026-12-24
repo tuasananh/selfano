@@ -61,6 +61,8 @@ struct CliOptions {
   bool open_curriculum{false};
   bool open_lesson_settings{false};
   bool auto_ramp{false};
+  bool focus_loop{false};
+  bool seed_bar_mastery{false};
   bool seed_trouble_spot{false};
   std::string weekly_key_override{};
   std::optional<core::WarmUpCircuitPreset> warmup_circuit_override;
