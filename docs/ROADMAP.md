@@ -59,9 +59,16 @@ Live session state: [`docs/STATE.md`](./STATE.md)
 | **Phase 36** | Tier 10B: Chopin *Ballade No. 1, Op. 23* — Second Half & Coda (mm. 126–264) *(Track D)* | [phase-36-tier10b-ballade-no1-second-half-and-coda.md](./phases/phase-36-tier10b-ballade-no1-second-half-and-coda.md) | `[x] Complete` |
 | **Phase 37** | Emergency Friction Removal & Instant Musical Entry *(Track E)* | [phase-37-friction-removal-and-instant-entry.md](./phases/phase-37-friction-removal-and-instant-entry.md) | `[x] Complete` |
 | **Phase 38** | Repertoire-First "Studio Bench" Home & First-Class `My Pieces` *(Track E)* | [phase-38-studio-bench-home-and-my-pieces.md](./phases/phase-38-studio-bench-home-and-my-pieces.md) | `[x] Complete` |
-| **Phase 39** | Hands-On-Keys Direct Control Dock & `PianoRemote` v2 *(Track E)* | [phase-39-hands-on-keys-dock-and-piano-remote-v2.md](./phases/phase-39-hands-on-keys-dock-and-piano-remote-v2.md) | `[ ] Planned` |
-| **Phase 40** | Bar Mastery Heatmap, Focus Re-Engraving & Pull-Based Lenses *(Track E)* | [phase-40-bar-heatmap-focus-engraving-and-pull-lenses.md](./phases/phase-40-bar-heatmap-focus-engraving-and-pull-lenses.md) | `[ ] Planned` |
-| **Phase 41** | Peak-End Session Closure, Weekly Rhythm & Lapse Recovery *(Track E)* | [phase-41-peak-end-closure-weekly-rhythm-and-recovery.md](./phases/phase-41-peak-end-closure-weekly-rhythm-and-recovery.md) | `[ ] Planned` |
+| **Phase 39** | Hands-On-Keys Direct Control Dock & `PianoRemote` v2 *(Track E)* | [phase-39-hands-on-keys-dock-and-piano-remote-v2.md](./phases/phase-39-hands-on-keys-dock-and-piano-remote-v2.md) | `[x] Complete` |
+| **Phase 40** | Bar Mastery Heatmap, Focus Re-Engraving & Pull-Based Lenses *(Track E)* | [phase-40-bar-heatmap-focus-engraving-and-pull-lenses.md](./phases/phase-40-bar-heatmap-focus-engraving-and-pull-lenses.md) | `[x] Complete` |
+| **Phase 41** | Peak-End Session Closure, Weekly Rhythm & Lapse Recovery *(Track E)* | [phase-41-peak-end-closure-weekly-rhythm-and-recovery.md](./phases/phase-41-peak-end-closure-weekly-rhythm-and-recovery.md) | `[x] Complete` |
+| **Phase 42** | 3-Tab Shell (`Today`, `Course`, `Studio`), Journey Dashboard & Calm `Guided Mode` *(Track F)* | [phase-42-three-tab-shell-and-guided-mode.md](./phases/phase-42-three-tab-shell-and-guided-mode.md) | `[ ] Planned` |
+| **Phase 43** | Goal-Based 4-Step `Today` Daily Planner & Transparent Confirm/Override *(Track F)* | [phase-43-goal-based-today-planner.md](./phases/phase-43-goal-based-today-planner.md) | `[ ] Planned` |
+| **Phase 44** | 4-Screen Interactive Onboarding & 2-Minute Bench Check-In *(Track F)* | [phase-44-interactive-onboarding-and-checkin.md](./phases/phase-44-interactive-onboarding-and-checkin.md) | `[ ] Planned` |
+| **Phase 45** | Unit 0: Piano Foundations (6 Interactive Mini-Lessons) & Finger Touch Grading *(Track F)* | [phase-45-unit0-piano-foundations.md](./phases/phase-45-unit0-piano-foundations.md) | `[ ] Planned` |
+| **Phase 46** | Record & Listen Back ("Musicianship Mirror") & Mastery Self-Check *(Track F)* | [phase-46-record-and-listen-back.md](./phases/phase-46-record-and-listen-back.md) | `[ ] Planned` |
+| **Phase 47** | Interactive Rhythm Tap, Play-the-Chord Theory & Technique Checkpoints *(Track F)* | [phase-47-rhythm-harmony-and-technique-checkpoints.md](./phases/phase-47-rhythm-harmony-and-technique-checkpoints.md) | `[ ] Planned` |
+| **Phase 48** | Standard MIDI File (`.mid`) Importer & Score-Finding Guide *(Track F)* | [phase-48-midi-file-importer-and-score-guide.md](./phases/phase-48-midi-file-importer-and-score-guide.md) | `[ ] Planned` |
 
 ---
 
@@ -94,6 +101,7 @@ Phase 0 (Workflow/Repo)
                                                                                       ├─> Track C (Drills & Coaching): Phase 28 (Advanced Warm-Ups) -> Phase 29 (MIDI Evenness & Dynamics) & Phase 30 (Tiered Sight-Reading) -> Phase 31 (Harmonic Ear & Adaptive Autopilot)
                                                                                       └─> Track D (Road to Op. 23 Mastery; after Track B + P22/P29): Phase 32 (Tier 7) -> Phase 33 (Tier 8) -> Phase 34 (Tier 9 Études) -> Phase 35 (Op. 23 mm. 1-125) -> Phase 36 (Op. 23 mm. 126-264)
                                                                                             └─> Track E (Self-Directed Studio Bench UX Redesign): Phase 37 (Friction Removal & Instant Entry) -> Phase 38 (Studio Bench Home & My Pieces) -> Phase 39 (Direct Dock & PianoRemote v2) -> Phase 40 (Bar Heatmap, Focus Re-Engraving & Pull Lenses) -> Phase 41 (Peak-End Closure, Weekly Rhythm & Lapse Recovery)
+                                                                                                  └─> Track F (Guided Piano Journey, Onboarding & Complete Learning Ecosystem): Phase 42 (3-Tab Shell & Guided Mode) -> Phase 43 (Goal-Based Today Planner & Confirm/Override) -> Phase 44 (Onboarding & 2-Min Check-In) -> Phase 45 (Unit 0 Foundations & Touch Grading) -> Phase 46 (Record & Listen Back) -> Phase 47 (Rhythm Tap, Harmony Prompts & Technique Checkpoints) -> Phase 48 (.mid Importer & Score Guide)
 ```
 
 ---
@@ -144,3 +152,11 @@ Phase 0 (Workflow/Repo)
   - [x] [Phase 39 — Hands-On-Keys Direct Control Dock & `PianoRemote` v2](./phases/phase-39-hands-on-keys-dock-and-piano-remote-v2.md)
   - [x] [Phase 40 — Bar Mastery Heatmap, Focus Re-Engraving & Pull-Based Contextual Lenses](./phases/phase-40-bar-heatmap-focus-engraving-and-pull-lenses.md)
   - [x] [Phase 41 — Peak-End Session Closure, Weekly Rhythm & Lapse Recovery](./phases/phase-41-peak-end-closure-weekly-rhythm-and-recovery.md)
+- **Phases 42–48 (Planned — Track F: Guided Piano Journey, Onboarding & Complete Learning Ecosystem, grounded in [`docs/ux-guided-journey-spec.md`](./ux-guided-journey-spec.md)):**
+  - [ ] [Phase 42 — 3-Tab Shell (`Today`, `Course`, `Studio`), Journey Dashboard & Calm `Guided Mode`](./phases/phase-42-three-tab-shell-and-guided-mode.md)
+  - [ ] [Phase 43 — Goal-Based 4-Step `Today` Daily Planner & Transparent Confirm/Override](./phases/phase-43-goal-based-today-planner.md)
+  - [ ] [Phase 44 — 4-Screen Interactive Onboarding & 2-Minute Bench Check-In](./phases/phase-44-interactive-onboarding-and-checkin.md)
+  - [ ] [Phase 45 — Unit 0: Piano Foundations (6 Interactive Mini-Lessons) & Finger Touch Grading](./phases/phase-45-unit0-piano-foundations.md)
+  - [ ] [Phase 46 — Record & Listen Back ("Musicianship Mirror") & Mastery Self-Check](./phases/phase-46-record-and-listen-back.md)
+  - [ ] [Phase 47 — Interactive Rhythm Tap, Play-the-Chord Theory & Technique Checkpoints](./phases/phase-47-rhythm-harmony-and-technique-checkpoints.md)
+  - [ ] [Phase 48 — Standard MIDI File (`.mid`) Importer & Score-Finding Guide](./phases/phase-48-midi-file-importer-and-score-guide.md)

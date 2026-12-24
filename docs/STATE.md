@@ -3,7 +3,7 @@
 > Read this file first at the start of every session. Update it at the end of every phase or mid-phase handoff.
 
 - **Last Updated:** 2026-12-24
-- **Active Phase:** **All Track E Phases Complete (Phases 37–41)** *(Self-Directed Studio Bench Redesign verified end-to-end)*
+- **Active Phase:** **Track F Spec Finalized (Phases 42–48)** *(Ready to start Phase 42 — 3-Tab Shell & Guided Mode)*
 - **Last Completed Phase:** Phase 41 — Peak-End Session Closure, Weekly Rhythm & Lapse Recovery *(Track E)*
 
 ---
@@ -298,6 +298,16 @@
 ---
 
 ## Next Concrete Action
+
+- **Track F Spec Baseline Ready for Refinement (Phases 42–48 — Guided Piano Journey, Onboarding & Complete Learning Ecosystem):**
+  - Master Baseline Spec: [`docs/ux-guided-journey-spec.md`](./ux-guided-journey-spec.md)
+  - **Phase 42:** 3-Tab Shell (`Today`, `Course`, `Studio`), Journey Dashboard & Calm `Guided Mode` ([`docs/phases/phase-42-three-tab-shell-and-guided-mode.md`](./phases/phase-42-three-tab-shell-and-guided-mode.md)) (`[ ] Planned`)
+  - **Phase 43:** Goal-Based 4-Step `Today` Daily Planner & Transparent Confirm/Override ([`docs/phases/phase-43-goal-based-today-planner.md`](./phases/phase-43-goal-based-today-planner.md)) (`[ ] Planned`)
+  - **Phase 44:** 4-Screen Interactive Onboarding & 2-Minute Bench Check-In ([`docs/phases/phase-44-interactive-onboarding-and-checkin.md`](./phases/phase-44-interactive-onboarding-and-checkin.md)) (`[ ] Planned`)
+  - **Phase 45:** Unit 0: Piano Foundations (6 Interactive Mini-Lessons) & Finger Touch Grading ([`docs/phases/phase-45-unit0-piano-foundations.md`](./phases/phase-45-unit0-piano-foundations.md)) (`[ ] Planned`)
+  - **Phase 46:** Record & Listen Back ("The Musicianship Mirror") & Mastery Self-Check ([`docs/phases/phase-46-record-and-listen-back.md`](./phases/phase-46-record-and-listen-back.md)) (`[ ] Planned`)
+  - **Phase 47:** Interactive Rhythm Tap, Play-the-Chord Theory & Technique Checkpoints ([`docs/phases/phase-47-rhythm-harmony-and-technique-checkpoints.md`](./phases/phase-47-rhythm-harmony-and-technique-checkpoints.md)) (`[ ] Planned`)
+  - **Phase 48:** Standard MIDI File (`.mid`) Importer & Score-Finding Guide ([`docs/phases/phase-48-midi-file-importer-and-score-guide.md`](./phases/phase-48-midi-file-importer-and-score-guide.md)) (`[ ] Planned`)
 
 - **Phases 37–41 Complete — Track E: Self-Directed Studio Bench Redesign** (Research & redesign spec: [`docs/ux-sdl-research.md`](./ux-sdl-research.md)):
   - **Phase 37:** Emergency Friction Removal & Instant Musical Entry ([`docs/phases/phase-37-friction-removal-and-instant-entry.md`](./phases/phase-37-friction-removal-and-instant-entry.md)) (`[x] Complete` — `cmake --build --preset native-debug` 0 warnings, `ctest` 141/141 passed, `web-release` 0 warnings, core purity 0 matches, `clang-format` clean, headless `.mxl` / `t1_01` / `--profile` persistence & Light/Dark screenshots verified)
