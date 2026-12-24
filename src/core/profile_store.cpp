@@ -518,6 +518,9 @@ std::string to_json_string(const UserProfile& profile) {
         {"phrase_both_mask", lp.phrase_both_mask},
         {"memory_map_clean", lp.memory_map_clean},
         {"memory_blank_clean", lp.memory_blank_clean},
+        {"last_recorded_epoch_day", lp.last_recorded_epoch_day},
+        {"recorded_bpm", lp.recorded_bpm},
+        {"mastery_self_check_confirmed", lp.mastery_self_check_confirmed},
         {"bar_mastery", std::move(bm_arr)},
     };
   }
@@ -864,9 +867,14 @@ std::expected<UserProfile, std::string> from_json_string(std::string_view json_t
           !read_int_field(val, "phrase_lh_mask", lp.phrase_lh_mask, err) ||
           !read_int_field(val, "phrase_both_mask", lp.phrase_both_mask, err) ||
           !read_bool_field(val, "memory_map_clean", lp.memory_map_clean, err) ||
-          !read_bool_field(val, "memory_blank_clean", lp.memory_blank_clean, err)) {
+          !read_bool_field(val, "memory_blank_clean", lp.memory_blank_clean, err) ||
+          !read_int_field(val, "last_recorded_epoch_day", lp.last_recorded_epoch_day, err) ||
+          !read_double_field(val, "recorded_bpm", lp.recorded_bpm, err) ||
+          !read_bool_field(val, "mastery_self_check_confirmed", lp.mastery_self_check_confirmed,
+                           err)) {
         return std::unexpected(err);
       }
+      lp.recorded_bpm = std::clamp(lp.recorded_bpm, 0.0, 260.0);
       st_int = std::clamp(st_int, 0, 3);
       lp.status = static_cast<LessonMasteryStatus>(st_int);
       lp.review_ease_factor = std::clamp(lp.review_ease_factor, kMinEaseFactor, kMaxEaseFactor);

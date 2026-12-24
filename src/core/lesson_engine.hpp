@@ -100,6 +100,9 @@ struct LessonProgress {
   std::uint32_t phrase_both_mask{0U};
   bool memory_map_clean{false};
   bool memory_blank_clean{false};
+  std::int64_t last_recorded_epoch_day{0};
+  double recorded_bpm{0.0};
+  bool mastery_self_check_confirmed{false};
   std::vector<BarMasteryRecord> bar_mastery{};
 
   bool operator==(const LessonProgress&) const = default;
