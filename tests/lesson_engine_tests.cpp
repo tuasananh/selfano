@@ -597,19 +597,27 @@ TEST_CASE("LessonProgress records per-phrase masks and suggest_next_practice_ste
   s.meta.theory.concept_title = "Two-Bar Cadence Concept";
   LessonProgress prog{};
 
-  // 1. Brief unread -> Read Brief & Listen
+  // 1. Unread curriculum piece opens directly into playable WaitForNote RH melody (never Brief or
+  // ChordSkeleton)
   auto step = suggest_next_practice_step(s, prog);
-  REQUIRE(step.open_learn_brief);
-  REQUIRE(step.milestone_index == 0);
-
-  // 2. Brief read -> Chord Skeleton Map
-  prog.brief_read = true;
-  step = suggest_next_practice_step(s, prog);
   REQUIRE_FALSE(step.open_learn_brief);
-  REQUIRE(step.milestone_index == 1);
-  REQUIRE(step.target_config.practice_mode == LessonPracticeMode::ChordSkeleton);
+  REQUIRE(step.milestone_index == 2);
+  REQUIRE(step.target_config.practice_mode == LessonPracticeMode::WaitForNote);
+  REQUIRE(step.target_config.phrase_index == 0U);
+  REQUIRE(step.target_config.hand_mode == LessonHandMode::RightHand);
+  REQUIRE(step.target_config.play_other_hand_accomp);
 
-  // Clear Chord Skeleton -> Phrase A (RH)
+  // Imported score with parseable harmony also opens straight into WaitForNote RH melody
+  LessonScore imported = make_sample_lesson();
+  imported.meta.is_imported = true;
+  const auto imp_step = suggest_next_practice_step(imported, LessonProgress{});
+  REQUIRE_FALSE(imp_step.open_learn_brief);
+  REQUIRE(imp_step.target_config.practice_mode == LessonPracticeMode::WaitForNote);
+  REQUIRE(imp_step.target_config.hand_mode == LessonHandMode::RightHand);
+  REQUIRE(imp_step.target_config.phrase_index == 0U);
+  REQUIRE(imp_step.target_config.play_other_hand_accomp);
+
+  // Optional ChordSkeleton run still records skeleton_clean cleanly
   (void)apply_run_to_progress(prog,
                               LessonRunSummary{.lesson_id = "sample_01",
                                                .practice_mode = LessonPracticeMode::ChordSkeleton,
@@ -1135,13 +1143,13 @@ TEST_CASE(
   REQUIRE(virt.musicality.sustain_hold_rate >= 0.75);
 }
 
-TEST_CASE("summarize_lesson_progress tracks brief, skeleton, phrases, ladder, and mastery",
+TEST_CASE("summarize_lesson_progress tracks optional brief/skeleton and melody-first milestones",
           "[lesson_engine]") {
   auto score = make_sample_lesson();
   score.meta.theory.concept_title = "Sample Concept";
 
   LessonProgress prog{};
-  // 1. New (unread brief)
+  // 1. New (unread brief & unplayed skeleton do NOT block phrase milestone)
   {
     const auto s = summarize_lesson_progress(score, prog);
     CHECK_FALSE(s.brief_done);
@@ -1150,28 +1158,20 @@ TEST_CASE("summarize_lesson_progress tracks brief, skeleton, phrases, ladder, an
     CHECK(s.phrases_cleared == 0U);
     CHECK(s.phrases_total == 2U);
     CHECK(s.ladder_cleared == 0U);
-    CHECK(s.milestone_index == 0U);
-    CHECK(s.milestone_label == "Step 1/4 · Brief");
+    CHECK(s.milestone_index == 2U);
+    CHECK(s.milestone_label == "Phrases 0/2");
   }
 
-  // 2. Brief read -> ChordSkeleton pending
+  // 2. Reading brief & clearing skeleton remain tracked as optional achievements
   prog.brief_read = true;
-  {
-    const auto s = summarize_lesson_progress(score, prog);
-    CHECK(s.brief_done);
-    CHECK_FALSE(s.skeleton_done);
-    CHECK(s.milestone_index == 1U);
-    CHECK(s.milestone_label == "Step 2/4 · Chord shapes");
-  }
-
-  // 3. Skeleton clean -> Phrases 0/2 -> 1/2 -> 2/2
   prog.skeleton_clean = true;
   {
     const auto s = summarize_lesson_progress(score, prog);
+    CHECK(s.brief_done);
     CHECK(s.skeleton_done);
     CHECK(s.phrases_cleared == 0U);
     CHECK(s.milestone_index == 2U);
-    CHECK(s.milestone_label == "Step 3/4 · Phrases 0/2");
+    CHECK(s.milestone_label == "Phrases 0/2");
   }
 
   prog.phrase_both_mask = 1U; // Phrase 0 cleared
@@ -1179,7 +1179,7 @@ TEST_CASE("summarize_lesson_progress tracks brief, skeleton, phrases, ladder, an
     const auto s = summarize_lesson_progress(score, prog);
     CHECK(s.phrases_cleared == 1U);
     CHECK(s.milestone_index == 2U);
-    CHECK(s.milestone_label == "Step 3/4 · Phrases 1/2");
+    CHECK(s.milestone_label == "Phrases 1/2");
   }
 
   // Solo-hand phrase check: make Phrase 1 treble-only and clear via RH bit
@@ -1190,17 +1190,17 @@ TEST_CASE("summarize_lesson_progress tracks brief, skeleton, phrases, ladder, an
     CHECK(s.phrases_cleared == 2U);
     CHECK(s.ladder_cleared == 0U);
     CHECK(s.milestone_index == 3U);
-    CHECK(s.milestone_label == "Step 4/4 · Tempo 0/3");
+    CHECK(s.milestone_label == "Tempo 0/3");
   }
 
   // 4. Tempo ladder 60% -> 80% -> 100% / Mastered
   prog.ladder_60_clean = true;
   CHECK(summarize_lesson_progress(score, prog).ladder_cleared == 1U);
-  CHECK(summarize_lesson_progress(score, prog).milestone_label == "Step 4/4 · Tempo 1/3");
+  CHECK(summarize_lesson_progress(score, prog).milestone_label == "Tempo 1/3");
 
   prog.ladder_80_clean = true;
   CHECK(summarize_lesson_progress(score, prog).ladder_cleared == 2U);
-  CHECK(summarize_lesson_progress(score, prog).milestone_label == "Step 4/4 · Tempo 2/3");
+  CHECK(summarize_lesson_progress(score, prog).milestone_label == "Tempo 2/3");
 
   prog.ladder_100_clean = true;
   prog.status = LessonMasteryStatus::Mastered;
@@ -1211,7 +1211,7 @@ TEST_CASE("summarize_lesson_progress tracks brief, skeleton, phrases, ladder, an
     CHECK(s.milestone_label == "Mastered");
   }
 
-  // 5. Imported score without harmony skips brief and skeleton cleanly
+  // 5. Imported score without harmony also starts cleanly on Phrases
   LessonScore imported = make_sample_lesson();
   imported.meta.is_imported = true;
   imported.meta.theory.concept_title.clear();

@@ -268,30 +268,18 @@ GuidedPracticeStep suggest_next_practice_step(const LessonScore& score,
     return step;
   }
 
-  if (!prog.brief_read && !score.meta.is_imported && !score.meta.theory.concept_title.empty()) {
-    step.milestone_index = 0;
-    step.open_learn_brief = true;
-    step.label = "Read Brief & Listen";
-    step.rationale =
-        "Start with the 1-minute Lesson Brief and Hear & Compare examples before playing.";
-    step.target_config.practice_mode = LessonPracticeMode::ChordSkeleton;
-    step.target_config.hand_mode = LessonHandMode::HandsTogether;
-    step.target_config.tempo_step = TempoLadderStep::Slow60;
-    return step;
-  }
-
-  const bool has_harmony = score_has_parseable_harmony(score);
-  if (!prog.skeleton_clean && has_harmony) {
-    step.milestone_index = 1;
-    step.label = "Chord Skeleton Map";
-    step.rationale = "Map every chord shape and smooth hand frame across the full piece (>=85%).";
-    step.target_config.practice_mode = LessonPracticeMode::ChordSkeleton;
-    step.target_config.hand_mode = LessonHandMode::HandsTogether;
-    step.target_config.tempo_step = TempoLadderStep::Slow60;
-    return step;
-  }
-
   const auto phrases = effective_phrases(score);
+  if (phrases.empty()) {
+    step.milestone_index = 2;
+    step.label = "Play Melody (Wait)";
+    step.rationale = "Explore the piece at your own pace in Wait mode.";
+    step.target_config.practice_mode = LessonPracticeMode::WaitForNote;
+    step.target_config.hand_mode = LessonHandMode::HandsTogether;
+    step.target_config.tempo_step = TempoLadderStep::Slow60;
+    step.target_config.play_other_hand_accomp = true;
+    return step;
+  }
+
   const std::size_t phrase_count = std::min<std::size_t>(phrases.size(), 32U);
   for (std::size_t i = 0; i < phrase_count; ++i) {
     const auto [has_treble, has_bass] = phrase_hand_presence(score, phrases[i]);
@@ -302,7 +290,8 @@ GuidedPracticeStep suggest_next_practice_step(const LessonScore& score,
     if (has_treble && (prog.phrase_rh_mask & bit) == 0U && (prog.phrase_both_mask & bit) == 0U) {
       step.milestone_index = 2;
       step.label = std::format("Phrase {} (RH)", letter);
-      step.rationale = std::format("Isolate the Right Hand in {} (>=90% clean).", phrases[i].label);
+      step.rationale =
+          std::format("Play the Right Hand melody in {} (>=90% clean).", phrases[i].label);
       step.target_config.practice_mode = LessonPracticeMode::WaitForNote;
       step.target_config.hand_mode = LessonHandMode::RightHand;
       step.target_config.tempo_step = TempoLadderStep::Slow60;
@@ -339,7 +328,7 @@ GuidedPracticeStep suggest_next_practice_step(const LessonScore& score,
   const double bpm60 = compute_ladder_bpm(target_bpm, TempoLadderStep::Slow60);
   step.milestone_index = 3;
   step.label = std::format("Full Piece at 60% ({:.0f} BPM)", bpm60);
-  step.rationale = "All phrases cleared! Put the Full Piece together in Steady Pulse at 60% tempo.";
+  step.rationale = "All phrases cleared! Put the Full Piece together in Steady at 60% tempo.";
   step.target_config.practice_mode = LessonPracticeMode::SteadyPulse;
   step.target_config.hand_mode = LessonHandMode::HandsTogether;
   step.target_config.tempo_step = TempoLadderStep::Slow60;
@@ -405,18 +394,18 @@ LessonProgressSummary summarize_lesson_progress(const LessonScore& score,
     summary.milestone_label = "Mastered";
     break;
   case 0U:
-    summary.milestone_label = "Step 1/4 \xC2\xB7 Brief";
+    summary.milestone_label = "Study Brief";
     break;
   case 1U:
-    summary.milestone_label = "Step 2/4 \xC2\xB7 Chord shapes";
+    summary.milestone_label = "Chord Map";
     break;
   case 2U:
-    summary.milestone_label = std::format("Step 3/4 \xC2\xB7 Phrases {}/{}",
-                                          summary.phrases_cleared, summary.phrases_total);
+    summary.milestone_label =
+        std::format("Phrases {}/{}", summary.phrases_cleared, summary.phrases_total);
     break;
   case 3U:
   default:
-    summary.milestone_label = std::format("Step 4/4 \xC2\xB7 Tempo {}/3", summary.ladder_cleared);
+    summary.milestone_label = std::format("Tempo {}/3", summary.ladder_cleared);
     break;
   }
   return summary;

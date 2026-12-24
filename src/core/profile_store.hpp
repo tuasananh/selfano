@@ -37,7 +37,8 @@ struct UserPreferences {
   bool dark_ui_theme{false};
   double ui_zoom{1.0};
   bool piano_remote_enabled{true};
-  bool sync_weekly_key_to_lesson{true};
+  bool sync_weekly_key_to_lesson{false};
+  int weekly_goal_days{4};
   bool lesson_show_fingerings{true};
   bool lesson_show_harmony{true};
   WarmUpCircuitPreset warmup_circuit{WarmUpCircuitPreset::Foundation};
@@ -64,8 +65,19 @@ struct PracticeHistoryEntry {
   std::uint32_t companion_reps{0};
   std::uint32_t srs_cards_reviewed{0};
   std::uint32_t ear_melodies_solved{0};
+  std::string session_kind{"guided"};
+  std::string active_lesson_id{};
 
   bool operator==(const PracticeHistoryEntry&) const = default;
+};
+
+struct WeeklyRhythmSummary {
+  int days_practiced_this_week{0};
+  int weekly_goal_days{4};
+  int total_sessions{0};
+  int days_since_last_session{-1};
+
+  bool operator==(const WeeklyRhythmSummary&) const = default;
 };
 
 struct UserProfile {
@@ -90,6 +102,10 @@ struct UserProfile {
 [[nodiscard]] std::string format_epoch_day_iso(std::int64_t epoch_day);
 [[nodiscard]] int compute_practice_streak_days(std::span<const PracticeHistoryEntry> history,
                                                std::int64_t today_epoch_day) noexcept;
+[[nodiscard]] WeeklyRhythmSummary
+compute_weekly_rhythm(std::span<const PracticeHistoryEntry> history, std::int64_t today_epoch_day,
+                      int weekly_goal_days = 4) noexcept;
+void record_practice_activity(UserProfile& profile, const PracticeHistoryEntry& entry);
 
 [[nodiscard]] std::string to_json_string(const UserProfile& profile);
 [[nodiscard]] std::expected<UserProfile, std::string> from_json_string(std::string_view json_text);

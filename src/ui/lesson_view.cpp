@@ -230,7 +230,6 @@ void LessonView::start_practicing(core::UserProfile& profile, LessonViewActions&
     if (!progress.brief_read) {
       progress.brief_read = true;
       actions.profile_dirty = true;
-      engine_.configure(core::suggest_next_practice_step(score, progress).target_config);
     }
   }
   actions.stop_all_playback = true;

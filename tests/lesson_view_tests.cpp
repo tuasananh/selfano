@@ -15,26 +15,35 @@ TEST_CASE("Lessons prepare the exercise from progress and only score practice in
   auto& progress = profile.lesson_progress[score->meta.id];
   ui::LessonView view;
 
-  SECTION("First visit and a return from the brief") {
+  SECTION(
+      "First visit opens directly in Practice melody and optional brief return preserves config") {
     view.load_lesson(*score, progress);
-    REQUIRE(view.active_tab() == ui::LessonViewTab::Learn);
+    REQUIRE(view.active_tab() == ui::LessonViewTab::Practice);
+    CHECK(view.engine().config() ==
+          core::suggest_next_practice_step(*score, progress).target_config);
+    CHECK(view.engine().config().practice_mode == core::LessonPracticeMode::WaitForNote);
+    CHECK(view.engine().config().hand_mode == core::LessonHandMode::RightHand);
     REQUIRE_FALSE(view.engine().targets().empty());
+
+    // Visiting Study Brief explicitly stops scoring until returning to Practice
+    view.set_active_tab(ui::LessonViewTab::Learn);
+    REQUIRE(view.active_tab() == ui::LessonViewTab::Learn);
     midi::PlayedChord chord{};
     chord.notes = view.engine().targets().front().expected_midi;
     bool chime = false, mastered = false;
     CHECK_FALSE(view.on_played_chord(chord, profile, 1, chime, mastered));
     CHECK(view.engine().active_target_index() == 0);
+
     ui::LessonViewActions actions;
     view.start_practicing(profile, actions);
     CHECK(progress.brief_read);
     CHECK(actions.profile_dirty);
     CHECK(actions.stop_all_playback);
     CHECK(view.active_tab() == ui::LessonViewTab::Practice);
-    CHECK(view.engine().config() ==
-          core::suggest_next_practice_step(*score, progress).target_config);
     REQUIRE_FALSE(view.engine().targets().empty());
     chord.notes = view.engine().targets().front().expected_midi;
     CHECK(view.on_played_chord(chord, profile, 1, chime, mastered));
+
     std::vector<midi::ScheduledMidiNote> demo;
     bool stopped = false;
     view.toggle_demo(0, demo, stopped);
@@ -86,8 +95,9 @@ TEST_CASE("Lessons prepare the exercise from progress and only score practice in
 
     view.load_lesson(*nxt, profile.lesson_progress[*nxt_id]);
     CHECK(view.engine().score().meta.id == "t1_02");
-    CHECK(view.active_tab() == ui::LessonViewTab::Learn);
+    CHECK(view.active_tab() == ui::LessonViewTab::Practice);
 
+    view.set_active_tab(ui::LessonViewTab::Learn);
     ui::LessonViewActions actions{};
     view.start_practicing(profile, actions);
     CHECK(view.active_tab() == ui::LessonViewTab::Practice);
@@ -98,7 +108,7 @@ TEST_CASE("Lessons prepare the exercise from progress and only score practice in
     CHECK(*prev_id == "t1_01");
     view.load_lesson(*score, profile.lesson_progress["t1_01"]);
     CHECK(view.engine().score().meta.id == "t1_01");
-    CHECK(view.active_tab() == ui::LessonViewTab::Learn);
+    CHECK(view.active_tab() == ui::LessonViewTab::Practice);
 
     view.set_active_tab(ui::LessonViewTab::Practice);
     CHECK(view.active_tab() == ui::LessonViewTab::Practice);
@@ -110,10 +120,13 @@ TEST_CASE("Lessons prepare the exercise from progress and only score practice in
     progress.brief_read = true;
     view.load_lesson(*score, progress);
     REQUIRE(view.active_tab() == ui::LessonViewTab::Practice);
-    REQUIRE(view.engine().config().practice_mode == core::LessonPracticeMode::ChordSkeleton);
+    REQUIRE(view.engine().config().practice_mode == core::LessonPracticeMode::WaitForNote);
     REQUIRE_FALSE(view.engine().targets().empty());
 
-    // Complete ChordSkeleton run cleanly -> coach appears
+    // Optional ChordSkeleton (Chord Map) mode still runs & records coach cleanly when chosen
+    view.mutable_engine().set_practice_mode(core::LessonPracticeMode::ChordSkeleton);
+    view.mutable_engine().set_hand_mode(core::LessonHandMode::HandsTogether);
+    view.mutable_engine().set_phrase_index(std::nullopt);
     bool chime = false;
     bool mastered = false;
     const std::size_t sk_count = view.engine().targets().size();

@@ -190,7 +190,8 @@ TEST_CASE("UserProfile JSON round-trip, missing fields, empty arrays, and malfor
     REQUIRE_FALSE(res->preferences.dark_ui_theme);
     REQUIRE(res->preferences.ui_zoom == 1.0);
     REQUIRE(res->preferences.piano_remote_enabled);
-    REQUIRE(res->preferences.sync_weekly_key_to_lesson);
+    REQUIRE_FALSE(res->preferences.sync_weekly_key_to_lesson);
+    REQUIRE(res->preferences.weekly_goal_days == 4);
     REQUIRE(res->preferences.lesson_show_fingerings);
     REQUIRE(res->preferences.lesson_show_harmony);
     REQUIRE(res->preferences.warmup_circuit == WarmUpCircuitPreset::Foundation);
@@ -269,4 +270,106 @@ TEST_CASE("UserProfile round-trips Phase 31 ear drill_mode and autopilot_duratio
   REQUIRE(legacy_parsed.has_value());
   REQUIRE(legacy_parsed->ear_progress.drill_mode == EarDrillMode::Melody);
   REQUIRE(legacy_parsed->preferences.autopilot_duration == AutopilotDurationPreset::Standard30);
+}
+
+TEST_CASE("Phase 37: record_practice_activity, compute_weekly_rhythm, and v1 round-trip",
+          "[profile_store][phase37]") {
+  // 2026-11-23 is Monday (epoch_day = 20780)
+  const std::int64_t mon = 20780;
+  const std::int64_t wed = mon + 2;
+  const std::int64_t fri = mon + 4;
+  const std::int64_t sun = mon + 6;
+
+  UserProfile profile = make_default_profile(mon);
+  REQUIRE_FALSE(profile.preferences.sync_weekly_key_to_lesson);
+  REQUIRE(profile.preferences.weekly_goal_days == 4);
+
+  // Empty history -> 0 days, -1 days_since_last_session
+  const auto empty_rhythm = compute_weekly_rhythm(profile.practice_history, wed, 4);
+  REQUIRE(empty_rhythm.days_practiced_this_week == 0);
+  REQUIRE(empty_rhythm.weekly_goal_days == 4);
+  REQUIRE(empty_rhythm.total_sessions == 0);
+  REQUIRE(empty_rhythm.days_since_last_session == -1);
+
+  // Same-day free practice entries merge cleanly without spamming rows
+  record_practice_activity(profile, PracticeHistoryEntry{
+                                        .epoch_day = mon,
+                                        .duration_sec = 180,
+                                        .key_name = "C# Minor",
+                                        .lesson_runs_completed = 2,
+                                        .active_lesson_title = "Waltz Op. 64 No. 2",
+                                        .session_kind = "my_pieces",
+                                        .active_lesson_id = "imp_waltz",
+                                    });
+  record_practice_activity(profile, PracticeHistoryEntry{
+                                        .epoch_day = mon,
+                                        .duration_sec = 240,
+                                        .key_name = "C# Minor",
+                                        .lesson_runs_completed = 3,
+                                        .active_lesson_title = "Waltz Op. 64 No. 2",
+                                        .session_kind = "my_pieces",
+                                        .active_lesson_id = "imp_waltz",
+                                    });
+  REQUIRE(profile.practice_history.size() == 1U);
+  REQUIRE(profile.practice_history[0].duration_sec == 420);
+  REQUIRE(profile.practice_history[0].lesson_runs_completed == 5U);
+  REQUIRE(profile.practice_history[0].date_iso == format_epoch_day_iso(mon));
+  REQUIRE(profile.practice_history[0].session_kind == "my_pieces");
+  REQUIRE(profile.practice_history[0].active_lesson_id == "imp_waltz");
+
+  // Guided session on the same day appends distinctly
+  record_practice_activity(profile, PracticeHistoryEntry{
+                                        .epoch_day = mon,
+                                        .duration_sec = 900,
+                                        .key_name = "C Major",
+                                        .session_kind = "guided",
+                                    });
+  REQUIRE(profile.practice_history.size() == 2U);
+
+  // Mid-week progress: Mon + Wed -> 2 of 4 days
+  record_practice_activity(profile, PracticeHistoryEntry{
+                                        .epoch_day = wed,
+                                        .duration_sec = 300,
+                                        .session_kind = "curriculum",
+                                        .active_lesson_id = "t1_01",
+                                    });
+  const auto mid_rhythm = compute_weekly_rhythm(profile.practice_history, wed, 4);
+  REQUIRE(mid_rhythm.days_practiced_this_week == 2);
+  REQUIRE(mid_rhythm.total_sessions == 3);
+  REQUIRE(mid_rhythm.days_since_last_session == 0);
+
+  // Goal met: Fri + Sun -> 4 of 4 days
+  record_practice_activity(profile, PracticeHistoryEntry{
+                                        .epoch_day = fri,
+                                        .duration_sec = 200,
+                                        .session_kind = "free",
+                                    });
+  record_practice_activity(profile, PracticeHistoryEntry{
+                                        .epoch_day = sun,
+                                        .duration_sec = 200,
+                                        .session_kind = "free",
+                                    });
+  const auto goal_rhythm = compute_weekly_rhythm(profile.practice_history, sun, 4);
+  REQUIRE(goal_rhythm.days_practiced_this_week == 4);
+  REQUIRE(goal_rhythm.days_since_last_session == 0);
+
+  // Lapse of 5 days into next week -> 0 days this week, days_since_last_session == 5
+  const auto lapse_rhythm = compute_weekly_rhythm(profile.practice_history, sun + 5, 4);
+  REQUIRE(lapse_rhythm.days_practiced_this_week == 0);
+  REQUIRE(lapse_rhythm.days_since_last_session == 5);
+
+  // JSON round-trip preserves new fields & clamps weekly_goal_days
+  profile.preferences.weekly_goal_days = 5;
+  profile.preferences.sync_weekly_key_to_lesson = true;
+  const std::string saved = to_json_string(profile);
+  const auto loaded = from_json_string(saved);
+  REQUIRE(loaded.has_value());
+  REQUIRE(*loaded == profile);
+  REQUIRE(loaded->preferences.weekly_goal_days == 5);
+  REQUIRE(loaded->preferences.sync_weekly_key_to_lesson);
+
+  const auto clamped =
+      from_json_string(R"({"schema_version":1,"preferences":{"weekly_goal_days":99}})");
+  REQUIRE(clamped.has_value());
+  REQUIRE(clamped->preferences.weekly_goal_days == 7);
 }

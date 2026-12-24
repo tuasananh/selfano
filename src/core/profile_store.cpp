@@ -187,6 +187,94 @@ int compute_practice_streak_days(std::span<const PracticeHistoryEntry> history,
   return streak;
 }
 
+WeeklyRhythmSummary compute_weekly_rhythm(std::span<const PracticeHistoryEntry> history,
+                                          std::int64_t today_epoch_day,
+                                          int weekly_goal_days) noexcept {
+  WeeklyRhythmSummary out{};
+  out.weekly_goal_days = std::clamp(weekly_goal_days, 1, 7);
+  if (history.empty()) {
+    return out;
+  }
+
+  // Unix epoch_day 0 (1970-01-01) was Thursday (Monday=0 .. Sunday=6 -> 3).
+  const int dow = static_cast<int>((((today_epoch_day + 3) % 7) + 7) % 7);
+  const std::int64_t week_start = today_epoch_day - dow;
+
+  std::set<std::int64_t> week_days;
+  std::int64_t latest_day = -1;
+  bool has_latest = false;
+
+  for (const auto& entry : history) {
+    if (entry.epoch_day > today_epoch_day) {
+      continue;
+    }
+    ++out.total_sessions;
+    if (!has_latest || entry.epoch_day > latest_day) {
+      latest_day = entry.epoch_day;
+      has_latest = true;
+    }
+    if (entry.epoch_day >= week_start) {
+      week_days.insert(entry.epoch_day);
+    }
+  }
+
+  out.days_practiced_this_week = static_cast<int>(week_days.size());
+  if (has_latest) {
+    out.days_since_last_session = static_cast<int>(today_epoch_day - latest_day);
+  }
+  return out;
+}
+
+void record_practice_activity(UserProfile& profile, const PracticeHistoryEntry& entry) {
+  PracticeHistoryEntry normalized = entry;
+  if (normalized.date_iso.empty() && normalized.epoch_day > 0) {
+    normalized.date_iso = format_epoch_day_iso(normalized.epoch_day);
+  }
+  if (normalized.session_kind.empty()) {
+    normalized.session_kind = "free";
+  }
+  if (normalized.duration_sec < 0) {
+    normalized.duration_sec = 0;
+  }
+
+  if (normalized.session_kind != "guided") {
+    for (auto it = profile.practice_history.rbegin(); it != profile.practice_history.rend(); ++it) {
+      if (it->epoch_day == normalized.epoch_day && it->session_kind != "guided") {
+        it->duration_sec += normalized.duration_sec;
+        it->lesson_runs_completed += normalized.lesson_runs_completed;
+        it->lesson_revisions_completed += normalized.lesson_revisions_completed;
+        it->companion_reps += normalized.companion_reps;
+        it->srs_cards_reviewed += normalized.srs_cards_reviewed;
+        it->ear_melodies_solved += normalized.ear_melodies_solved;
+        if (!normalized.key_name.empty()) {
+          it->key_name = normalized.key_name;
+        }
+        if (!normalized.active_lesson_title.empty()) {
+          it->active_lesson_title = normalized.active_lesson_title;
+        }
+        if (!normalized.active_lesson_id.empty()) {
+          it->active_lesson_id = normalized.active_lesson_id;
+        }
+        if (normalized.session_kind != "free") {
+          it->session_kind = normalized.session_kind;
+        }
+        if (normalized.flashcard_accuracy > 0.0) {
+          it->flashcard_accuracy = normalized.flashcard_accuracy;
+        }
+        if (normalized.flashcard_avg_rt_ms > 0.0) {
+          it->flashcard_avg_rt_ms = normalized.flashcard_avg_rt_ms;
+        }
+        if (normalized.etude_accuracy > 0.0) {
+          it->etude_accuracy = normalized.etude_accuracy;
+        }
+        return;
+      }
+    }
+  }
+
+  profile.practice_history.push_back(std::move(normalized));
+}
+
 std::string to_json_string(const UserProfile& profile) {
   json j;
   j["schema_version"] = profile.schema_version;
@@ -308,6 +396,8 @@ std::string to_json_string(const UserProfile& profile) {
         {"companion_reps", h.companion_reps},
         {"srs_cards_reviewed", h.srs_cards_reviewed},
         {"ear_melodies_solved", h.ear_melodies_solved},
+        {"session_kind", h.session_kind},
+        {"active_lesson_id", h.active_lesson_id},
     });
   }
   j["practice_history"] = std::move(hist_arr);
@@ -327,6 +417,7 @@ std::string to_json_string(const UserProfile& profile) {
       {"ui_zoom", profile.preferences.ui_zoom},
       {"piano_remote_enabled", profile.preferences.piano_remote_enabled},
       {"sync_weekly_key_to_lesson", profile.preferences.sync_weekly_key_to_lesson},
+      {"weekly_goal_days", profile.preferences.weekly_goal_days},
       {"lesson_show_fingerings", profile.preferences.lesson_show_fingerings},
       {"lesson_show_harmony", profile.preferences.lesson_show_harmony},
       {"warmup_circuit", static_cast<int>(profile.preferences.warmup_circuit)},
@@ -585,7 +676,9 @@ std::expected<UserProfile, std::string> from_json_string(std::string_view json_t
           !read_string_field(item, "active_lesson_title", h.active_lesson_title, err) ||
           !read_int_field(item, "companion_reps", h.companion_reps, err) ||
           !read_int_field(item, "srs_cards_reviewed", h.srs_cards_reviewed, err) ||
-          !read_int_field(item, "ear_melodies_solved", h.ear_melodies_solved, err)) {
+          !read_int_field(item, "ear_melodies_solved", h.ear_melodies_solved, err) ||
+          !read_string_field(item, "session_kind", h.session_kind, err) ||
+          !read_string_field(item, "active_lesson_id", h.active_lesson_id, err)) {
         return std::unexpected(err);
       }
       p.practice_history.push_back(std::move(h));
@@ -620,6 +713,7 @@ std::expected<UserProfile, std::string> from_json_string(std::string_view json_t
         !read_bool_field(pref, "piano_remote_enabled", p.preferences.piano_remote_enabled, err) ||
         !read_bool_field(pref, "sync_weekly_key_to_lesson", p.preferences.sync_weekly_key_to_lesson,
                          err) ||
+        !read_int_field(pref, "weekly_goal_days", p.preferences.weekly_goal_days, err) ||
         !read_bool_field(pref, "lesson_show_fingerings", p.preferences.lesson_show_fingerings,
                          err) ||
         !read_bool_field(pref, "lesson_show_harmony", p.preferences.lesson_show_harmony, err) ||
@@ -636,6 +730,7 @@ std::expected<UserProfile, std::string> from_json_string(std::string_view json_t
     p.preferences.chord_window_ms = std::clamp(p.preferences.chord_window_ms, 80.0, 120.0);
     p.preferences.companion_dwell_ms = std::clamp(p.preferences.companion_dwell_ms, 0.0, 3000.0);
     p.preferences.ui_zoom = std::clamp(p.preferences.ui_zoom, 0.75, 1.75);
+    p.preferences.weekly_goal_days = std::clamp(p.preferences.weekly_goal_days, 1, 7);
     p.preferences.hand_mode = static_cast<EtudeHandMode>(std::clamp(hm_int, 0, 2));
     p.preferences.minor_scale_mode = static_cast<MinorScaleMode>(std::clamp(mm_int, 0, 1));
     p.preferences.warmup_circuit = static_cast<WarmUpCircuitPreset>(std::clamp(wc_int, 0, 1));
