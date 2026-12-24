@@ -27,6 +27,7 @@
 #include "ui/midi_device_bar.hpp"
 #include "ui/midi_monitor_view.hpp"
 #include "ui/my_pieces_view.hpp"
+#include "ui/onboarding_view.hpp"
 #include "ui/phase2_sandbox.hpp"
 #include "ui/session_closure_modal.hpp"
 #include "ui/srs_view.hpp"
@@ -184,6 +185,7 @@ private:
   ui::CourseView course_view_;
   ui::StudioView studio_view_;
   ui::MyPiecesView my_pieces_view_;
+  ui::OnboardingView onboarding_view_;
   ui::SessionClosureModal session_closure_modal_;
   ui::CompanionView companion_view_;
   ui::SrsView srs_view_;

@@ -322,6 +322,9 @@ void AppController::handle_shell_chrome_actions(const ui::ShellChromeActions& ac
 }
 
 std::size_t AppController::current_expected_cardinality() const noexcept {
+  if (app_mode_ == AppMode::Onboarding) {
+    return onboarding_view_.expected_chord_cardinality();
+  }
   if (app_mode_ == AppMode::DevTools) {
     return phase2_sandbox_.expected_chord_cardinality();
   }
@@ -348,6 +351,14 @@ std::size_t AppController::current_expected_cardinality() const noexcept {
 
 void AppController::route_played_chord(const midi::PlayedChord& chord, double now_ms,
                                        std::int64_t today_epoch_day) {
+  if (app_mode_ == AppMode::Onboarding) {
+    bool chime = false;
+    onboarding_view_.on_played_chord(chord, now_ms, chime);
+    if (chime) {
+      audio_synth_.play_confirmation_chime();
+    }
+    return;
+  }
   if (app_mode_ == AppMode::DevTools) {
     phase2_sandbox_.on_played_chord(chord, now_ms);
     return;
@@ -460,7 +471,11 @@ void AppController::process_note_events(const std::vector<midi::MidiNoteEvent>& 
     }
 
     if (ev.is_damper_pedal()) {
-      lesson_view_.on_damper_pedal(ev.is_note_on, ev.from_hardware);
+      if (app_mode_ == AppMode::Onboarding) {
+        onboarding_view_.on_sustain_pedal(ev.is_note_on);
+      } else {
+        lesson_view_.on_damper_pedal(ev.is_note_on, ev.from_hardware);
+      }
       continue;
     }
 
@@ -921,6 +936,21 @@ bool AppController::init(const CliOptions& cli_opts) {
     today_session_.offer_reading_promotion = true;
   }
 
+  if (cli_.force_onboarding) {
+    app_mode_ = AppMode::Onboarding;
+    sidebar_collapsed_ = true;
+    onboarding_view_.reset();
+    onboarding_view_.jump_to_screen(
+        static_cast<core::OnboardingScreen>(cli_.onboarding_screen_override), prev_now_ms_);
+  } else if (!profile_.onboarding.completed && !cli_.explicit_tab_requested &&
+             cli_.lesson_id_override.empty() && cli_.import_lesson_path.empty() &&
+             !cli_.simulate_today_step_done && !cli_.simulate_closure &&
+             !cli_.simulate_coach.has_value() && !cli_.open_keymap) {
+    app_mode_ = AppMode::Onboarding;
+    sidebar_collapsed_ = true;
+    onboarding_view_.reset();
+  }
+
   initialized_ = true;
   return true;
 }
@@ -947,6 +977,11 @@ void AppController::handle_web_viewport_and_idbfs(double now_ms, std::int64_t to
         (void)lesson_library_.load_imported_lessons_from_directory(imported_lessons_dir_,
                                                                    profile_.imported_lesson_ids);
         apply_profile_to_views(now_ms);
+        if (profile_.onboarding.completed && app_mode_ == AppMode::Onboarding &&
+            !cli_.force_onboarding) {
+          app_mode_ = AppMode::Home;
+          sidebar_collapsed_ = false;
+        }
         try_open_preferred_midi_ports();
         last_saved_json_ = core::to_json_string(profile_);
       } else {
@@ -1064,7 +1099,44 @@ void AppController::poll_sdl_events(double now_ms) {
 
           if (event.key.key == SDLK_SPACE) {
             handled_lesson_shortcut = true;
-            if (app_mode_ == AppMode::Home) {
+            if (app_mode_ == AppMode::Onboarding) {
+              const auto ob_act = onboarding_view_.draw(
+                  fonts_.smufl_font, fonts_.ui_font, midi_engine_, chord_grouper_.held_notes(),
+                  midi_bar_state_.piano_mode, now_ms, virtual_events_);
+              if (ob_act.play_test_chord) {
+                const std::array<midi::ScheduledMidiNote, 4> test_notes{{
+                    {.note = 60,
+                     .velocity = 92,
+                     .start_ms = now_ms + 0.0,
+                     .duration_ms = 650.0,
+                     .channel = 0},
+                    {.note = 64,
+                     .velocity = 92,
+                     .start_ms = now_ms + 70.0,
+                     .duration_ms = 580.0,
+                     .channel = 0},
+                    {.note = 67,
+                     .velocity = 92,
+                     .start_ms = now_ms + 140.0,
+                     .duration_ms = 510.0,
+                     .channel = 0},
+                    {.note = 72,
+                     .velocity = 96,
+                     .start_ms = now_ms + 210.0,
+                     .duration_ms = 440.0,
+                     .channel = 0},
+                }};
+                panic_and_schedule_playback(test_notes, now_ms);
+              }
+              if (ob_act.completed_and_apply) {
+                onboarding_view_.engine().apply_to_profile(profile_, &lesson_library_);
+                apply_profile_to_views(now_ms);
+                persist_profile_now();
+                app_mode_ = AppMode::Home;
+                sidebar_collapsed_ = false;
+                show_hud_toast("Welcome to Selfano! Your Day 1 plan is ready.", now_ms);
+              }
+            } else if (app_mode_ == AppMode::Home) {
               resume_active_piece_from_bench(now_ms, false);
             } else if (active_practice_stage() == core::AutopilotStage::Stage2BEtudes) {
               bool click = false;
@@ -1581,9 +1653,11 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
   ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 0.0f));
 
   if (ImGui::Begin("SelfanoRoot", nullptr, kRootFlags)) {
-    const float sidebar_w =
-        sidebar_collapsed_ ? 0.0f : std::min(232.0f * scale, viewport->WorkSize.x * 0.34f);
-    if (!sidebar_collapsed_) {
+    const bool hide_sidebar_for_onboarding = (app_mode_ == AppMode::Onboarding);
+    const float sidebar_w = (sidebar_collapsed_ || hide_sidebar_for_onboarding)
+                                ? 0.0f
+                                : std::min(232.0f * scale, viewport->WorkSize.x * 0.34f);
+    if (!sidebar_collapsed_ && !hide_sidebar_for_onboarding) {
       std::size_t due_lessons = 0;
       for (const auto& [lid, lp] : profile_.lesson_progress) {
         (void)lid;
@@ -1618,7 +1692,8 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
     if (ImGui::BeginChild("##selfano_workspace", ImVec2(0.0f, 0.0f),
                           ImGuiChildFlags_AlwaysUseWindowPadding,
                           ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)) {
-      if (sidebar_collapsed_ && app_mode_ != AppMode::Autopilot) {
+      if (sidebar_collapsed_ && app_mode_ != AppMode::Autopilot &&
+          app_mode_ != AppMode::Onboarding) {
         const auto focus_act =
             ui::draw_focus_mode_strip(show_piano_dock_, midi_engine_, audio_synth_, chord_grouper_,
                                       midi_bar_state_, qwerty_mapper_.base_octave(), now_ms);
@@ -1630,7 +1705,44 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
       const float piano_h = std::min(114.0f * scale, viewport->WorkSize.y * 0.24f);
       const float dock_reserve_h = dock_visible ? (piano_h + 36.0f * scale) : 0.0f;
 
-      if (app_mode_ == AppMode::Home) {
+      if (app_mode_ == AppMode::Onboarding) {
+        const auto ob_act = onboarding_view_.draw(
+            fonts_.smufl_font, fonts_.ui_font, midi_engine_, chord_grouper_.held_notes(),
+            midi_bar_state_.piano_mode, now_ms, virtual_events_);
+        if (ob_act.play_test_chord) {
+          const std::array<midi::ScheduledMidiNote, 4> test_notes{{
+              {.note = 60,
+               .velocity = 92,
+               .start_ms = now_ms + 0.0,
+               .duration_ms = 650.0,
+               .channel = 0},
+              {.note = 64,
+               .velocity = 92,
+               .start_ms = now_ms + 70.0,
+               .duration_ms = 580.0,
+               .channel = 0},
+              {.note = 67,
+               .velocity = 92,
+               .start_ms = now_ms + 140.0,
+               .duration_ms = 510.0,
+               .channel = 0},
+              {.note = 72,
+               .velocity = 96,
+               .start_ms = now_ms + 210.0,
+               .duration_ms = 440.0,
+               .channel = 0},
+          }};
+          panic_and_schedule_playback(test_notes, now_ms);
+        }
+        if (ob_act.completed_and_apply) {
+          onboarding_view_.engine().apply_to_profile(profile_, &lesson_library_);
+          apply_profile_to_views(now_ms);
+          persist_profile_now();
+          app_mode_ = AppMode::Home;
+          sidebar_collapsed_ = false;
+          show_hud_toast("Welcome to Selfano! Your Day 1 plan is ready.", now_ms);
+        }
+      } else if (app_mode_ == AppMode::Home) {
         if (ImGui::BeginChild("##home_scroll", ImVec2(0.0f, 0.0f))) {
           sync_profile_from_views();
           const auto home_actions =
@@ -1753,7 +1865,11 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
             show_hud_toast("Concert Recall: " + sc->meta.title, now_ms);
           }
         } else if (cv_act.rerun_checkin_requested) {
-          show_hud_toast("Bench Check-In launches in Onboarding", now_ms);
+          cleanup_stage_transitions(now_ms);
+          onboarding_view_.reset();
+          onboarding_view_.jump_to_screen(core::OnboardingScreen::StartingPoint, now_ms);
+          app_mode_ = AppMode::Onboarding;
+          sidebar_collapsed_ = true;
         }
       } else if (app_mode_ == AppMode::Studio || app_mode_ == AppMode::MyPieces) {
         const auto st_act = studio_view_.draw(

@@ -118,6 +118,7 @@ CliOptions parse_cli(int argc, char* argv[]) {
     } else if (arg == "--import-lesson" && i + 1 < argc) {
       opts.import_lesson_path = argv[++i];
     } else if (arg == "--tab" && i + 1 < argc) {
+      opts.explicit_tab_requested = true;
       parse_tab_arg(argv[++i], opts);
     } else if (arg == "--theme" && i + 1 < argc) {
       const std::string_view t = argv[++i];
@@ -141,6 +142,15 @@ CliOptions parse_cli(int argc, char* argv[]) {
       opts.force_studio_tools = true;
     } else if (arg == "--simulate-today-step-done") {
       opts.simulate_today_step_done = true;
+    } else if (arg == "--onboarding") {
+      opts.force_onboarding = true;
+      opts.initial_mode = AppMode::Onboarding;
+      if (i + 1 < argc) {
+        if (const auto s = parse_strict_int(argv[i + 1]); s.has_value() && *s >= 1 && *s <= 4) {
+          opts.onboarding_screen_override = *s - 1;
+          ++i;
+        }
+      }
     } else if (arg == "--lesson-tab" && i + 1 < argc) {
       const std::string_view tab = argv[++i];
       if (tab == "learn") {

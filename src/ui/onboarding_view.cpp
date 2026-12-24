@@ -1,0 +1,637 @@
+#include "ui/onboarding_view.hpp"
+
+#include "core/key_signature.hpp"
+#include "core/pitch.hpp"
+#include "core/staff_layout.hpp"
+
+#include "ui/design_system.hpp"
+#include "ui/icons.hpp"
+#include "ui/staff_renderer.hpp"
+#include "ui/widgets.hpp"
+
+#include "imgui.h"
+
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <format>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace selfano::ui {
+
+void OnboardingView::reset() {
+  engine_.reset();
+  last_feedback_.clear();
+  last_feedback_ok_ = true;
+}
+
+void OnboardingView::jump_to_screen(core::OnboardingScreen screen, double now_ms) {
+  engine_.jump_to_screen(screen, now_ms);
+  last_feedback_.clear();
+}
+
+void OnboardingView::on_midi_note(core::MidiPitch midi, bool from_hardware) noexcept {
+  engine_.on_midi_note(midi, from_hardware);
+}
+
+void OnboardingView::on_sustain_pedal(bool down) noexcept {
+  engine_.on_sustain_pedal(down);
+}
+
+void OnboardingView::on_played_chord(const midi::PlayedChord& chord, double now_ms,
+                                     bool& out_chime) {
+  if (chord.notes.empty()) {
+    return;
+  }
+  if (engine_.screen() == core::OnboardingScreen::MeetYourPiano) {
+    engine_.on_midi_note(chord.notes.front(), chord.from_hardware);
+    return;
+  }
+  if (engine_.screen() != core::OnboardingScreen::BenchCheckIn) {
+    return;
+  }
+
+  switch (engine_.checkin_stage()) {
+  case core::CheckInStage::ReadingSpeed: {
+    const bool ok = engine_.submit_reading_notes(chord.notes, now_ms);
+    last_feedback_ok_ = ok;
+    last_feedback_ = ok ? "Nice!" : "Not quite — moving to next prompt";
+    if (ok) {
+      out_chime = true;
+    }
+    break;
+  }
+  case core::CheckInStage::PlayingFeel: {
+    const bool ok = engine_.submit_snippet_notes(chord.notes);
+    last_feedback_ok_ = ok;
+    last_feedback_ = ok ? "Clean!" : "Try that step again, or click 'Feels hard'";
+    if (ok && engine_.snippet_step_index() == 0U) {
+      out_chime = true;
+    }
+    break;
+  }
+  case core::CheckInStage::BasicChords: {
+    const bool ok = engine_.submit_chord_notes(chord.notes);
+    last_feedback_ok_ = ok;
+    last_feedback_ = ok ? "Chord matched!" : "No worries — moving on";
+    if (ok) {
+      out_chime = true;
+    }
+    break;
+  }
+  case core::CheckInStage::BasicsChecklist:
+    break;
+  }
+}
+
+void OnboardingView::draw_reading_staff(ImFont* smufl_font, ImFont* ui_font) const {
+  const auto& prompt = engine_.current_reading_prompt();
+  const core::KeySignature c_maj = core::make_key_signature(0, core::Mode::Major).value();
+
+  StaffMeasure measure{};
+  measure.beats_per_measure = 4.0f;
+  StaffChord chord{};
+  chord.beat_offset = 1.0f;
+  chord.duration = NoteDuration::Whole;
+  chord.is_active_cursor = true;
+
+  for (const core::MidiPitch m : prompt.expected_midi) {
+    if (const auto sp = core::spell_midi_in_key(m, c_maj); sp.has_value()) {
+      chord.notes.push_back(StaffNote{
+          .note = *sp,
+          .clef = prompt.bass_clef ? core::Clef::Bass : core::Clef::Treble,
+          .feedback = NoteFeedback::Neutral,
+      });
+    }
+  }
+  measure.chords.push_back(std::move(chord));
+
+  StaffRenderOptions opts{};
+  opts.key = c_maj;
+  opts.staff_space = 14.0f;
+  opts.light_paper_theme = true;
+  opts.show_time_signature_4_4 = false;
+  const std::array<StaffMeasure, 1> arr{measure};
+  draw_staff_canvas("##ob_reading_staff", smufl_font, ui_font, ImGui::GetContentRegionAvail().x,
+                    arr, opts);
+}
+
+void OnboardingView::draw_snippet_staff(ImFont* smufl_font, ImFont* ui_font) const {
+  const auto& snip = engine_.current_snippet();
+  const std::size_t active_idx = engine_.snippet_step_index();
+  const core::KeySignature c_maj = core::make_key_signature(0, core::Mode::Major).value();
+
+  std::vector<StaffMeasure> measures;
+  const std::size_t n_bars = std::max<std::size_t>(1U, (snip.size() + 3U) / 4U);
+  measures.resize(n_bars);
+  for (std::size_t b = 0; b < n_bars; ++b) {
+    measures[b].beats_per_measure = 4.0f;
+  }
+
+  for (std::size_t i = 0; i < snip.size(); ++i) {
+    const std::size_t b = i / 4U;
+    const float beat = static_cast<float>(i % 4U);
+    const NoteFeedback fb = (i < active_idx) ? NoteFeedback::Correct : NoteFeedback::Neutral;
+    const bool is_cur = (i == active_idx);
+
+    StaffChord chord{};
+    chord.beat_offset = beat;
+    chord.duration = NoteDuration::Quarter;
+    chord.is_active_cursor = is_cur;
+
+    for (const core::MidiPitch m : snip[i].expected_midi) {
+      if (const auto sp = core::spell_midi_in_key(m, c_maj); sp.has_value()) {
+        const core::Clef cl =
+            (m < 60U || snip[i].bass_clef) ? core::Clef::Bass : core::Clef::Treble;
+        chord.notes.push_back(StaffNote{.note = *sp, .clef = cl, .feedback = fb});
+      }
+    }
+    measures[b].chords.push_back(std::move(chord));
+  }
+
+  StaffRenderOptions opts{};
+  opts.key = c_maj;
+  opts.staff_space = 13.5f;
+  opts.light_paper_theme = true;
+  opts.show_time_signature_4_4 = true;
+  opts.system_start_bar_number = 1U;
+  draw_staff_canvas("##ob_snippet_staff", smufl_font, ui_font, ImGui::GetContentRegionAvail().x,
+                    measures, opts);
+}
+
+OnboardingViewActions OnboardingView::draw(ImFont* smufl_font, ImFont* ui_font,
+                                           const midi::MidiEngine& midi_engine,
+                                           const std::array<bool, 128>& held_notes,
+                                           VirtualPianoMode piano_mode, double now_ms,
+                                           std::vector<midi::MidiNoteEvent>& out_virtual_events) {
+  OnboardingViewActions actions{};
+  const auto& c = colors();
+  const float scale = ImGui::GetStyle().FontScaleDpi;
+
+  if (ImGui::BeginChild("##onboarding_scroll", ImVec2(0.0f, 0.0f))) {
+    const float avail_w = ImGui::GetContentRegionAvail().x;
+    const float max_w = std::min(880.0f * scale, std::max(360.0f * scale, avail_w - 8.0f * scale));
+    const float left_pad = std::max(0.0f, (avail_w - max_w) * 0.5f);
+
+    ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
+    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + left_pad);
+    ImGui::BeginGroup();
+    ImGui::PushItemWidth(max_w);
+
+    // Top Brand + 4-Step Progress Indicator
+    {
+      ScopedFont tf(TypeStyle::Title2);
+      ImGui::AlignTextToFramePadding();
+      ImGui::TextColored(c.accent, "Selfano");
+    }
+    ImGui::SameLine(0.0f, 16.0f * scale);
+    static constexpr std::array<const char*, 4> kStepNames{"1. Piano", "2. Start", "3. Check-In",
+                                                           "4. Your Plan"};
+    const int cur_s = static_cast<int>(engine_.screen());
+    for (int i = 0; i < 4; ++i) {
+      if (i > 0) {
+        ImGui::SameLine(0.0f, 6.0f * scale);
+      }
+      const StatusTone tone = (i < cur_s)    ? StatusTone::Success
+                              : (i == cur_s) ? StatusTone::Accent
+                                             : StatusTone::Neutral;
+      status_pill(kStepNames[static_cast<std::size_t>(i)], tone,
+                  (i < cur_s) ? IconId::Check : IconId::None, true);
+    }
+
+    ImGui::Dummy(ImVec2(0.0f, 14.0f * scale));
+
+    switch (engine_.screen()) {
+    case core::OnboardingScreen::MeetYourPiano: {
+      begin_card("##ob_s1_card", ImVec2(max_w, 0.0f), 22.0f, 16.0f, true, true);
+      section_kicker("STEP 1 OF 4  \xC2\xB7  HARDWARE CHECK");
+      ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
+      {
+        ScopedFont lt(TypeStyle::LargeTitle);
+        ImGui::TextUnformatted("Meet Your Piano");
+      }
+      {
+        ScopedFont bf(TypeStyle::Body);
+        ImGui::PushStyleColor(ImGuiCol_Text, c.text_secondary);
+        ImGui::TextWrapped("Press any key on your MIDI keyboard to see it light up, and play a "
+                           "quick test chord to check your sound.");
+        ImGui::PopStyleColor();
+      }
+
+      ImGui::Dummy(ImVec2(0.0f, 12.0f * scale));
+
+      // Status Pills Row
+      const auto& hs = engine_.handshake();
+      const bool hw_in = midi_engine.is_input_open();
+      status_pill(hw_in ? std::format("MIDI IN: {}", midi_engine.active_input_name())
+                        : std::string("Virtual Piano & QWERTY"),
+                  hw_in ? StatusTone::Success : StatusTone::Accent, IconId::MidiPlug, true);
+      ImGui::SameLine(0.0f, 8.0f * scale);
+      status_pill(hs.midi_key_seen ? "Key Press Verified" : "Play any key to test",
+                  hs.midi_key_seen ? StatusTone::Success : StatusTone::Neutral,
+                  hs.midi_key_seen ? IconId::Check : IconId::Piano, true);
+      ImGui::SameLine(0.0f, 8.0f * scale);
+      status_pill(hs.pedal_seen ? "Sustain Pedal Ready" : "Pedal: Optional (tap CC 64)",
+                  hs.pedal_seen ? StatusTone::Success : StatusTone::Neutral,
+                  hs.pedal_seen ? IconId::Check : IconId::None, true);
+
+      ImGui::Dummy(ImVec2(0.0f, 12.0f * scale));
+
+      // Test Chord Row
+      if (pill_button("Play Test Chord (C Major)##ob_test_chord", ButtonTone::SoftAccent,
+                      IconId::VolumeOn, 34.0f, 0.0f, true)) {
+        actions.play_test_chord = true;
+        engine_.confirm_audio_heard();
+      }
+      ImGui::SameLine(0.0f, 10.0f * scale);
+      {
+        ScopedFont sf(TypeStyle::Subheadline);
+        ImGui::AlignTextToFramePadding();
+        const std::string out_lbl =
+            midi_engine.is_output_open()
+                ? std::format("Routing to {}", midi_engine.active_output_name())
+                : std::string("Using built-in software piano synth");
+        ImGui::TextColored(hs.audio_confirmed ? c.success_text : c.text_secondary, "%s%s",
+                           out_lbl.c_str(), hs.audio_confirmed ? " \xC2\xB7 Confirmed" : "");
+      }
+
+      ImGui::Dummy(ImVec2(0.0f, 14.0f * scale));
+
+      // Live Interactive Keyboard Strip
+      VirtualPianoHighlights hi{};
+      hi.held = held_notes;
+      hi.target[60] = !hs.midi_key_seen; // Gently highlight Middle C4 until pressed
+      piano_.draw("##ob_handshake_piano", piano_mode, hi, now_ms, out_virtual_events,
+                  106.0f * scale);
+
+      ImGui::Dummy(ImVec2(0.0f, 16.0f * scale));
+
+      if (pill_button("Continue \xE2\x86\x92##ob_s1_next", ButtonTone::Primary,
+                      IconId::ChevronRight, 38.0f, 0.0f, true)) {
+        engine_.advance_from_handshake();
+      }
+      ImGui::SameLine(0.0f, 12.0f * scale);
+      if (pill_button("No MIDI piano right now \xE2\x80\x94 use Virtual Piano / QWERTY##ob_virt",
+                      ButtonTone::Ghost, IconId::None, 38.0f, 0.0f, true)) {
+        engine_.choose_virtual_fallback();
+      }
+      end_card();
+      break;
+    }
+
+    case core::OnboardingScreen::StartingPoint: {
+      begin_card("##ob_s2_wrap", ImVec2(max_w, 0.0f), 22.0f, 16.0f, true, true);
+      section_kicker("STEP 2 OF 4  \xC2\xB7  CHOOSE YOUR PATH");
+      ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
+      {
+        ScopedFont lt(TypeStyle::LargeTitle);
+        ImGui::TextUnformatted("Where are you starting from?");
+      }
+      {
+        ScopedFont bf(TypeStyle::Body);
+        ImGui::PushStyleColor(ImGuiCol_Text, c.text_secondary);
+        ImGui::TextWrapped("Selfano adapts both your Sight-Reading Level and your Course Tier "
+                           "independently, and you can adjust either anytime.");
+        ImGui::PopStyleColor();
+      }
+
+      ImGui::Dummy(ImVec2(0.0f, 14.0f * scale));
+
+      const bool stack = (max_w < 640.0f * scale);
+      auto draw_card_a = [&]() {
+        begin_card("##ob_path_new", ImVec2(0.0f, 0.0f), 18.0f, 14.0f, true, true);
+        status_pill("Unit 0 Foundations", StatusTone::Success, IconId::Sparkles, true);
+        ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
+        {
+          ScopedFont tf(TypeStyle::Title2);
+          ImGui::TextWrapped("I'm brand new to piano");
+        }
+        ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
+        {
+          ScopedFont sf(TypeStyle::Subheadline);
+          ImGui::PushStyleColor(ImGuiCol_Text, c.text_secondary);
+          ImGui::TextWrapped("Start with gentle visual mini-lessons on posture, Middle C, the 3 "
+                             "staff landmarks, pulse, and your first chords.");
+          ImGui::PopStyleColor();
+        }
+        ImGui::Dummy(ImVec2(0.0f, 14.0f * scale));
+        if (pill_button("Start at Unit 0 \xE2\x86\x92##ob_btn_new", ButtonTone::Primary,
+                        IconId::Play, 36.0f, 0.0f, true)) {
+          engine_.choose_brand_new();
+        }
+        end_card();
+      };
+
+      auto draw_card_b = [&]() {
+        begin_card("##ob_path_exp", ImVec2(0.0f, 0.0f), 18.0f, 14.0f, true, true);
+        status_pill("2-Minute Bench Check-In", StatusTone::Accent, IconId::Piano, true);
+        ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
+        {
+          ScopedFont tf(TypeStyle::Title2);
+          ImGui::TextWrapped("I've played before");
+        }
+        ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
+        {
+          ScopedFont sf(TypeStyle::Subheadline);
+          ImGui::PushStyleColor(ImGuiCol_Text, c.text_secondary);
+          ImGui::TextWrapped("Self-taught, Synthesia, or returning? Play a quick, low-pressure "
+                             "check-in to match your reading and playing without skipping basics.");
+          ImGui::PopStyleColor();
+        }
+        ImGui::Dummy(ImVec2(0.0f, 14.0f * scale));
+        if (pill_button("Start 2-Min Check-In \xE2\x86\x92##ob_btn_exp", ButtonTone::Primary,
+                        IconId::ChevronRight, 36.0f, 0.0f, true)) {
+          engine_.choose_played_before(now_ms);
+        }
+        end_card();
+      };
+
+      if (stack) {
+        draw_card_a();
+        ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
+        draw_card_b();
+      } else {
+        ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2(8.0f * scale, 0.0f));
+        if (ImGui::BeginTable("##ob_path_tbl", 2,
+                              ImGuiTableFlags_SizingStretchSame | ImGuiTableFlags_NoPadOuterX)) {
+          ImGui::TableNextRow();
+          ImGui::TableSetColumnIndex(0);
+          draw_card_a();
+          ImGui::TableSetColumnIndex(1);
+          draw_card_b();
+          ImGui::EndTable();
+        }
+        ImGui::PopStyleVar();
+      }
+
+      ImGui::Dummy(ImVec2(0.0f, 14.0f * scale));
+      if (pill_button("Skip check-in & let me pick my own level##ob_skip_pick", ButtonTone::Ghost,
+                      IconId::None, 30.0f, 0.0f, true)) {
+        engine_.choose_manual_skip();
+      }
+      end_card();
+      break;
+    }
+
+    case core::OnboardingScreen::BenchCheckIn: {
+      const auto stage = engine_.checkin_stage();
+      const int stage_num = static_cast<int>(stage) + 1;
+      begin_card("##ob_s3_card", ImVec2(max_w, 0.0f), 20.0f, 16.0f, true, true);
+      section_kicker(
+          std::format("2-MINUTE BENCH CHECK-IN  \xC2\xB7  PART {} OF 4", stage_num).c_str());
+
+      const float card_right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
+      const float skip_all_w = 132.0f * scale;
+      if (ImGui::GetItemRectMax().x + 12.0f * scale + skip_all_w <= card_right) {
+        ImGui::SameLine(
+            0.0f, std::max(8.0f * scale, card_right - ImGui::GetItemRectMax().x - skip_all_w));
+      }
+      if (pill_button("Skip Check-In##ob_skip_all", ButtonTone::Ghost, IconId::None, 24.0f,
+                      skip_all_w / scale, true)) {
+        engine_.skip_whole_checkin();
+      }
+
+      ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
+
+      if (stage == core::CheckInStage::ReadingSpeed) {
+        {
+          ScopedFont tf(TypeStyle::Title);
+          ImGui::Text("Check 1: Sight-Reading Speed (%zu of %zu)",
+                      engine_.reading_prompt_index() + 1U, engine_.reading_prompt_count());
+        }
+        {
+          ScopedFont sf(TypeStyle::Subheadline);
+          ImGui::TextColored(c.text_secondary,
+                             "Play the shown note, interval, or triad on your keyboard. No rush.");
+        }
+        ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
+        draw_reading_staff(smufl_font, ui_font);
+        ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
+
+        VirtualPianoHighlights hi{};
+        hi.held = held_notes;
+        piano_.draw("##ob_read_piano", piano_mode, hi, now_ms, out_virtual_events, 92.0f * scale);
+
+        ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
+        if (pill_button("Not sure \xE2\x80\x94 skip this note##ob_skip_r", ButtonTone::Secondary,
+                        IconId::ChevronRight, 30.0f, 0.0f, true)) {
+          engine_.skip_reading_prompt(now_ms);
+        }
+      } else if (stage == core::CheckInStage::PlayingFeel) {
+        const bool is_b = (engine_.active_snippet_index() == 1);
+        {
+          ScopedFont tf(TypeStyle::Title);
+          ImGui::Text("Check 2: Playing Feel (%s)",
+                      is_b ? "Snippet B · Hands Independent" : "Snippet A · Simple Accompaniment");
+        }
+        {
+          ScopedFont sf(TypeStyle::Subheadline);
+          ImGui::TextColored(c.text_secondary,
+                             "Wait mode — take your time. If this feels tricky, click 'Feels hard' "
+                             "anytime.");
+        }
+        ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
+        draw_snippet_staff(smufl_font, ui_font);
+        ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
+
+        VirtualPianoHighlights hi{};
+        hi.held = held_notes;
+        const auto& snip = engine_.current_snippet();
+        if (engine_.snippet_step_index() < snip.size()) {
+          for (const auto m : snip[engine_.snippet_step_index()].expected_midi) {
+            if (m < 128U) {
+              hi.target[m] = true;
+            }
+          }
+        }
+        piano_.draw("##ob_snip_piano", piano_mode, hi, now_ms, out_virtual_events, 92.0f * scale);
+
+        ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
+        if (pill_button("Feels challenging \xE2\x80\x94 place me comfortably##ob_hard",
+                        ButtonTone::Secondary, IconId::None, 30.0f, 0.0f, true)) {
+          engine_.mark_snippet_feels_hard();
+        }
+      } else if (stage == core::CheckInStage::BasicChords) {
+        const auto& cp = engine_.current_chord_prompt();
+        {
+          ScopedFont tf(TypeStyle::Title);
+          ImGui::Text("Check 3: Basic Chords (%zu of %zu)", engine_.chord_prompt_index() + 1U,
+                      engine_.chord_prompt_count());
+        }
+        {
+          ScopedFont sf(TypeStyle::Subheadline);
+          ImGui::TextColored(c.text_secondary, "Play this chord in any octave or inversion.");
+        }
+        ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
+        begin_card("##ob_chord_box", ImVec2(0.0f, 0.0f), 18.0f, 14.0f, true, false);
+        {
+          ScopedFont hn(TypeStyle::HeroNumber);
+          ImGui::TextColored(c.accent, "%s", cp.symbol.c_str());
+        }
+        {
+          ScopedFont sf(TypeStyle::Subheadline);
+          ImGui::TextColored(c.text_secondary, "%s", cp.hint.c_str());
+        }
+        end_card();
+        ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
+
+        VirtualPianoHighlights hi{};
+        hi.held = held_notes;
+        piano_.draw("##ob_chord_piano", piano_mode, hi, now_ms, out_virtual_events, 92.0f * scale);
+
+        ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
+        if (pill_button("Skip this chord##ob_skip_c", ButtonTone::Secondary, IconId::ChevronRight,
+                        30.0f, 0.0f, true)) {
+          engine_.skip_chord_prompt();
+        }
+      } else {
+        {
+          ScopedFont tf(TypeStyle::Title);
+          ImGui::TextUnformatted("Check 4: Did I miss any basics?");
+        }
+        {
+          ScopedFont sf(TypeStyle::Subheadline);
+          ImGui::TextColored(c.text_secondary,
+                             "Check any topic you'd like a quick 3-minute refresher on in Today.");
+        }
+        ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
+        const auto& opts = engine_.refresher_options();
+        const auto& sel = engine_.selected_refreshers();
+        for (std::size_t i = 0; i < opts.size(); ++i) {
+          bool checked = sel[i];
+          const std::string sw_id = std::format("##ob_ref_{}", i);
+          if (settings_toggle_row(opts[i].label.c_str(), sw_id.c_str(), &checked)) {
+            engine_.toggle_refresher(i);
+          }
+        }
+        ImGui::Dummy(ImVec2(0.0f, 14.0f * scale));
+        if (pill_button("See My Starting Plan \xE2\x86\x92##ob_finish_chk", ButtonTone::Primary,
+                        IconId::ChevronRight, 38.0f, 0.0f, true)) {
+          engine_.finish_checklist();
+        }
+      }
+
+      if (!last_feedback_.empty() && stage != core::CheckInStage::BasicsChecklist) {
+        ImGui::SameLine(0.0f, 12.0f * scale);
+        status_pill(last_feedback_, last_feedback_ok_ ? StatusTone::Success : StatusTone::Warning,
+                    IconId::None, true);
+      }
+      end_card();
+      break;
+    }
+
+    case core::OnboardingScreen::PlanReady: {
+      const auto& snap = engine_.snapshot();
+      begin_card("##ob_s4_card", ImVec2(max_w, 0.0f), 22.0f, 16.0f, true, true);
+      section_kicker("STEP 4 OF 4  \xC2\xB7  YOUR STARTING PLAN");
+      ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
+      {
+        ScopedFont lt(TypeStyle::LargeTitle);
+        ImGui::TextUnformatted("You're all set");
+      }
+      {
+        ScopedFont bf(TypeStyle::Body);
+        ImGui::PushStyleColor(ImGuiCol_Text, c.text_secondary);
+        ImGui::TextWrapped("%s", snap.rationale.c_str());
+        ImGui::PopStyleColor();
+      }
+
+      ImGui::Dummy(ImVec2(0.0f, 14.0f * scale));
+
+      // Daily Budget Picker
+      section_kicker("DAILY PRACTICE BUDGET");
+      ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
+      static constexpr std::array<std::string_view, 3> kBudgets{
+          "15 min · Quick", "30 min · Recommended", "45 min · Deep Focus"};
+      int b_idx = (snap.daily_budget_minutes == 15) ? 0 : (snap.daily_budget_minutes == 45 ? 2 : 1);
+      const float seg_w = std::min(520.0f, (max_w - 44.0f * scale) / scale);
+      if (segmented_control("##ob_budget_seg", &b_idx, kBudgets, seg_w, 34.0f)) {
+        engine_.set_daily_budget(b_idx == 0 ? 15 : (b_idx == 2 ? 45 : 30));
+      }
+
+      ImGui::Dummy(ImVec2(0.0f, 16.0f * scale));
+
+      // Transparent Editable Levels (Easier / Harder nudges)
+      section_kicker("ADJUST STARTING LEVELS ANYTIME");
+      ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
+
+      begin_card("##ob_levels_box", ImVec2(0.0f, 0.0f), 14.0f, 12.0f, true, false);
+      {
+        const float box_right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
+        const float nudge_w = 176.0f * scale;
+
+        // Reading Level Row
+        {
+          ScopedFont hf(TypeStyle::Headline);
+          ImGui::AlignTextToFramePadding();
+          ImGui::Text("Sight-Reading: Level %d", snap.reading_level);
+        }
+        if (ImGui::GetItemRectMax().x + 12.0f * scale + nudge_w <= box_right) {
+          ImGui::SameLine(0.0f,
+                          std::max(8.0f * scale, box_right - ImGui::GetItemRectMax().x - nudge_w));
+        }
+        ImGui::BeginDisabled(snap.reading_level <= 1);
+        if (pill_button("Easier##ob_r_dec", ButtonTone::Secondary, IconId::None, 28.0f, 82.0f,
+                        true)) {
+          engine_.nudge_reading_level(-1);
+        }
+        ImGui::EndDisabled();
+        ImGui::SameLine(0.0f, 8.0f * scale);
+        ImGui::BeginDisabled(snap.reading_level >= 5);
+        if (pill_button("Harder##ob_r_inc", ButtonTone::Secondary, IconId::None, 28.0f, 82.0f,
+                        true)) {
+          engine_.nudge_reading_level(+1);
+        }
+        ImGui::EndDisabled();
+
+        hairline_separator(8.0f);
+
+        // Course Tier Row
+        const std::string tier_lbl = (snap.course_tier == 0)
+                                         ? std::string("Course Start: Unit 0 (Foundations)")
+                                         : std::format("Course Start: Tier {}", snap.course_tier);
+        {
+          ScopedFont hf(TypeStyle::Headline);
+          ImGui::AlignTextToFramePadding();
+          ImGui::TextUnformatted(tier_lbl.c_str());
+        }
+        if (ImGui::GetItemRectMax().x + 12.0f * scale + nudge_w <= box_right) {
+          ImGui::SameLine(0.0f,
+                          std::max(8.0f * scale, box_right - ImGui::GetItemRectMax().x - nudge_w));
+        }
+        ImGui::BeginDisabled(snap.course_tier <= 0);
+        if (pill_button("Easier##ob_t_dec", ButtonTone::Secondary, IconId::None, 28.0f, 82.0f,
+                        true)) {
+          engine_.nudge_course_tier(-1);
+        }
+        ImGui::EndDisabled();
+        ImGui::SameLine(0.0f, 8.0f * scale);
+        ImGui::BeginDisabled(snap.course_tier >= 10);
+        if (pill_button("Harder##ob_t_inc", ButtonTone::Secondary, IconId::None, 28.0f, 82.0f,
+                        true)) {
+          engine_.nudge_course_tier(+1);
+        }
+        ImGui::EndDisabled();
+      }
+      end_card();
+
+      ImGui::Dummy(ImVec2(0.0f, 18.0f * scale));
+      if (pill_button("Start Day 1 \xE2\x86\x92##ob_start_day1", ButtonTone::Primary, IconId::Play,
+                      42.0f, 0.0f, true)) {
+        actions.completed_and_apply = true;
+      }
+      end_card();
+      break;
+    }
+    }
+
+    ImGui::PopItemWidth();
+    ImGui::EndGroup();
+  }
+  ImGui::EndChild();
+  return actions;
+}
+
+} // namespace selfano::ui

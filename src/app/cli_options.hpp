@@ -29,6 +29,7 @@ enum class AppMode : std::uint8_t {
   MyPieces = 6,
   Course = 7,
   Studio = 8,
+  Onboarding = 9,
 };
 
 enum class SmokeCoachMode : std::uint8_t { Clean = 0, Imperfect = 1, Virtual = 2 };
@@ -47,6 +48,9 @@ struct CliOptions {
   bool initial_course_concert_list{false};
   bool force_studio_tools{false};
   bool simulate_today_step_done{false};
+  bool explicit_tab_requested{false};
+  bool force_onboarding{false};
+  int onboarding_screen_override{0}; // 0..3
   std::optional<ui::ShowcasePreset> showcase_preset;
   std::optional<ui::AppTheme> theme_override;
   bool open_keymap{false};
