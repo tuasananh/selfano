@@ -771,7 +771,11 @@ bool AppController::init(const CliOptions& cli_opts) {
   show_piano_remote_overlay_ = cli_.open_keymap;
 
   if (!cli_.import_lesson_path.empty()) {
-    handle_imported_file_path(std::filesystem::path(cli_.import_lesson_path), prev_now_ms_, true);
+    handle_imported_file_path(std::filesystem::path(cli_.import_lesson_path), prev_now_ms_,
+                              !cli_.preview_import_modal);
+  }
+  if (cli_.open_score_guide) {
+    my_pieces_view_.set_score_guide_expanded(true);
   }
   if (!cli_.lesson_id_override.empty()) {
     (void)select_active_lesson(cli_.lesson_id_override, prev_now_ms_, false);
@@ -1406,7 +1410,7 @@ void AppController::poll_sdl_events(double now_ms) {
       drag_drop_hover_ = false;
     } else if (event.type == SDL_EVENT_DROP_FILE) {
       drag_drop_hover_ = false;
-      if (event.drop.data != nullptr && has_musicxml_extension(event.drop.data)) {
+      if (event.drop.data != nullptr && has_supported_import_extension(event.drop.data)) {
         std::scoped_lock lock(import_dialog_mutex_);
         pending_import_paths_.emplace_back(event.drop.data);
       }

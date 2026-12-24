@@ -114,7 +114,7 @@ EM_JS(void, selfano_web_open_file_picker, (), {
     input = document.createElement("input");
     input.id = "selfano-musicxml-picker";
     input.type = "file";
-    input.accept = ".musicxml,.xml,.mxl";
+    input.accept = ".musicxml,.xml,.mxl,.mid,.midi";
     input.style.display = "none";
     document.body.appendChild(input);
     input.addEventListener("change", function(evt) {

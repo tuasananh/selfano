@@ -830,6 +830,13 @@ void LessonView::open_import_preview(core::MusicXmlImportResult result) {
   import_modal_.open_preview(std::move(result));
 }
 
+void LessonView::open_midi_import_preview(core::MusicXmlImportResult result,
+                                          std::vector<std::uint8_t> raw_midi,
+                                          std::string source_filename) {
+  import_modal_.open_midi_preview(std::move(result), std::move(raw_midi),
+                                  std::move(source_filename));
+}
+
 void LessonView::open_edit_imported_lesson(const core::LessonScore& score) {
   import_modal_.open_edit(score);
 }

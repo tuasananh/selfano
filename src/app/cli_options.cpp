@@ -175,6 +175,10 @@ CliOptions parse_cli(int argc, char* argv[]) {
     } else if (arg == "--technique-checkpoint" && i + 1 < argc) {
       opts.technique_checkpoint_override = argv[++i];
       opts.explicit_tab_requested = true;
+    } else if (arg == "--preview-import") {
+      opts.preview_import_modal = true;
+    } else if (arg == "--open-score-guide") {
+      opts.open_score_guide = true;
     } else if (arg == "--lesson-tab" && i + 1 < argc) {
       const std::string_view tab = argv[++i];
       if (tab == "learn") {

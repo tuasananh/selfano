@@ -43,11 +43,55 @@ void ImportLessonModal::populate_draft(core::LessonScore score, bool is_editing,
 }
 
 void ImportLessonModal::open_preview(core::MusicXmlImportResult result) {
+  is_midi_import_ = false;
+  raw_midi_bytes_.clear();
+  midi_source_filename_.clear();
+  populate_draft(std::move(result.score), false, std::move(result.warnings));
+}
+
+void ImportLessonModal::open_midi_preview(core::MusicXmlImportResult result,
+                                          std::vector<std::uint8_t> raw_midi,
+                                          std::string source_filename) {
+  is_midi_import_ = true;
+  raw_midi_bytes_ = std::move(raw_midi);
+  midi_source_filename_ = std::move(source_filename);
+  midi_split_point_ = 60;
+  midi_quantize_idx_ = 2;
   populate_draft(std::move(result.score), false, std::move(result.warnings));
 }
 
 void ImportLessonModal::open_edit(const core::LessonScore& score) {
+  is_midi_import_ = false;
+  raw_midi_bytes_.clear();
+  midi_source_filename_.clear();
   populate_draft(score, true, {});
+}
+
+void ImportLessonModal::reimport_midi_with_options() {
+  if (!is_midi_import_ || raw_midi_bytes_.empty()) {
+    return;
+  }
+  const std::string keep_title = title_buf_.data();
+  const std::string keep_comp = composer_buf_.data();
+  core::MidiImportOptions opts{};
+  opts.fallback_title = keep_title.empty() ? std::string("Imported MIDI") : keep_title;
+  opts.split_point = static_cast<core::MidiPitch>(std::clamp(midi_split_point_, 55, 67));
+  opts.quantize_grid = static_cast<core::MidiQuantizeGrid>(std::clamp(midi_quantize_idx_, 0, 2));
+  // If user explicitly adjusts the split point away from C4, apply hysteresis split across tracks.
+  opts.preserve_two_track_split = (midi_split_point_ == 60);
+  auto res = core::import_midi_bytes(raw_midi_bytes_, std::move(opts));
+  if (!res.has_value()) {
+    error_ = res.error();
+    return;
+  }
+  res->score.meta.source_filename = midi_source_filename_;
+  if (!keep_title.empty()) {
+    res->score.meta.title = keep_title;
+  }
+  if (!keep_comp.empty()) {
+    res->score.meta.composer_source = keep_comp;
+  }
+  populate_draft(std::move(res->score), false, std::move(res->warnings));
 }
 
 std::optional<core::LessonScore> ImportLessonModal::draw() {
@@ -62,7 +106,9 @@ std::optional<core::LessonScore> ImportLessonModal::draw() {
 
   {
     ScopedFont tf(TypeStyle::Title);
-    ImGui::TextUnformatted(is_editing_ ? "Edit My Pieces Score" : "Import MusicXML Score");
+    ImGui::TextUnformatted(is_editing_       ? "Edit My Pieces Score"
+                           : is_midi_import_ ? "Import Standard MIDI (.mid) Score"
+                                             : "Import MusicXML Score");
   }
   ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
   status_pill(core::format_key_name(draft_.meta.key), StatusTone::Accent);
@@ -86,6 +132,29 @@ std::optional<core::LessonScore> ImportLessonModal::draw() {
     ImGui::InputText("Composer / Source##imp_comp", composer_buf_.data(), composer_buf_.size());
     ImGui::SetNextItemWidth(220.0f * scale);
     ImGui::SliderFloat("Target BPM##imp_bpm", &bpm_buf_, 36.0f, 220.0f, "%.0f BPM");
+
+    if (is_midi_import_ && !raw_midi_bytes_.empty()) {
+      ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
+      begin_card("##imp_midi_opts", ImVec2(0.0f, 0.0f), 12.0f, 10.0f, true, false);
+      section_kicker("MIDI HAND SPLIT & QUANTIZATION");
+      ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
+      static constexpr std::array<const char*, 13> kSplitNames{
+          "G3",  "G#3", "A3", "Bb3", "B3", "C4 (Default)", "C#4", "D4",
+          "Eb4", "E4",  "F4", "F#4", "G4"};
+      const int idx = std::clamp(midi_split_point_ - 55, 0, 12);
+      ImGui::SetNextItemWidth(210.0f * scale);
+      if (ImGui::SliderInt("Hand Split Point##imp_split", &midi_split_point_, 55, 67,
+                           kSplitNames[static_cast<std::size_t>(idx)])) {
+        reimport_midi_with_options();
+      }
+      ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
+      static constexpr std::array<std::string_view, 3> kGridLabels{"1/8 Notes", "1/16 Notes",
+                                                                   "1/16 + Triplets"};
+      if (segmented_control("##imp_midi_grid", &midi_quantize_idx_, kGridLabels, 336.0f, 28.0f)) {
+        reimport_midi_with_options();
+      }
+      end_card();
+    }
 
     // Auto-partitioned Phrase Map & Reach Piece coaching cue
     const auto reach = core::analyze_reach_piece(draft_);

@@ -195,6 +195,8 @@ public:
   void open_my_books_tab() noexcept { curriculum_modal_.open_my_books(); }
   void request_open_settings_popover() noexcept { pending_open_settings_ = true; }
   void open_import_preview(core::MusicXmlImportResult result);
+  void open_midi_import_preview(core::MusicXmlImportResult result,
+                                std::vector<std::uint8_t> raw_midi, std::string source_filename);
   void open_edit_imported_lesson(const core::LessonScore& score);
   void set_import_error(std::string message);
   [[nodiscard]] std::string& mutable_import_error() noexcept {

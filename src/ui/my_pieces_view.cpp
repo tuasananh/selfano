@@ -52,13 +52,13 @@ MyPiecesActions MyPiecesView::draw(const core::LessonLibrary& library,
         ScopedFont lt(TypeStyle::LargeTitle);
         ImGui::TextUnformatted("My Pieces");
       }
-      const char* import_top_label = "Import Score (.mxl / .musicxml)";
+      const char* import_top_label = "Import Score (.mxl / .mid)";
       const float import_btn_w = ImGui::CalcTextSize(import_top_label).x + 48.0f * scale;
       if (ImGui::GetItemRectMax().x + 12.0f * scale + import_btn_w <= col_right_screen) {
         ImGui::SameLine(0.0f, std::max(12.0f * scale, col_right_screen - ImGui::GetItemRectMax().x -
                                                           import_btn_w));
       }
-      if (pill_button("Import Score (.mxl / .musicxml)##mp_import_top", ButtonTone::Primary,
+      if (pill_button("Import Score (.mxl / .mid)##mp_import_top", ButtonTone::Primary,
                       IconId::Plus, 36.0f, import_btn_w / scale, true)) {
         actions.request_import_dialog = true;
       }
@@ -67,14 +67,15 @@ MyPiecesActions MyPiecesView::draw(const core::LessonLibrary& library,
     {
       ScopedFont sub(TypeStyle::Body);
       ImGui::PushStyleColor(ImGuiCol_Text, c.text_secondary);
-      ImGui::TextWrapped("Bring any sheet music in .mxl or .musicxml format \xE2\x80\x94 opens "
-                         "straight to playable melody with automatic phrase slicing.");
+      ImGui::TextWrapped("Bring any piano sheet music in .mxl, .musicxml, or Standard MIDI (.mid) "
+                         "format \xE2\x80\x94 opens straight to playable phrases with auto hand "
+                         "splitting and chord detection.");
       ImGui::PopStyleColor();
     }
 
     ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
 
-    // Inline Drag-and-Drop Banner
+    // Inline Drag-and-Drop Banner + Expandable Score-Finding Guide button
     begin_card("##mp_drop_hint", ImVec2(max_w, 0.0f), 14.0f, 12.0f, true, false);
     {
       status_pill("Drag & Drop", StatusTone::Accent, IconId::Plus);
@@ -82,8 +83,54 @@ MyPiecesActions MyPiecesView::draw(const core::LessonLibrary& library,
       {
         ScopedFont sf(TypeStyle::Subheadline);
         ImGui::AlignTextToFramePadding();
-        ImGui::TextColored(c.text_secondary, "Drop a .mxl or .musicxml file anywhere onto Selfano "
-                                             "to preview and play it right away.");
+        ImGui::TextColored(c.text_secondary,
+                           "Drop a .mxl, .musicxml, or .mid file anywhere onto Selfano to preview "
+                           "and play it right away.");
+      }
+      const float guide_w = 216.0f * scale;
+      const float card_right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
+      if (ImGui::GetItemRectMax().x + 10.0f * scale + guide_w <= card_right) {
+        ImGui::SameLine(0.0f,
+                        std::max(8.0f * scale, card_right - ImGui::GetItemRectMax().x - guide_w));
+      } else {
+        ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
+      }
+      if (pill_button(score_guide_expanded_ ? "Hide score guide##mp_sg_tog"
+                                            : "Where to find scores?##mp_sg_tog",
+                      score_guide_expanded_ ? ButtonTone::SoftAccent : ButtonTone::Secondary,
+                      IconId::Eye, 26.0f, 0.0f, true)) {
+        score_guide_expanded_ = !score_guide_expanded_;
+      }
+
+      if (score_guide_expanded_) {
+        hairline_separator(10.0f);
+        section_kicker("WHERE TO FIND PIANO SCORES (.MXL / .MUSICXML / .MID)");
+        ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
+        auto guide_row = [&](const char* heading, const char* body) {
+          {
+            ScopedFont hf(TypeStyle::Headline);
+            ImGui::TextColored(c.text_primary, "%s", heading);
+          }
+          {
+            ScopedFont bf(TypeStyle::Subheadline);
+            ImGui::PushStyleColor(ImGuiCol_Text, c.text_secondary);
+            ImGui::TextWrapped("%s", body);
+            ImGui::PopStyleColor();
+          }
+          ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
+        };
+        guide_row("1. Public-Domain Classical (.mxl / .musicxml)",
+                  "OpenScore Piano Corpus & IMSLP host clean public-domain editions of Bach, "
+                  "Mozart, Beethoven, Chopin, and Debussy. MusicXML preserves exact voices, "
+                  "fingerings, and dynamics.");
+        guide_row("2. Anime, Game & Film Arrangements (.mid / .mxl)",
+                  "MuseScore community scores export cleanly to .mxl or .mid; BitMidi and "
+                  "VGMusic offer thousands of solo piano MIDI arrangements ready to drop in.");
+        guide_row(
+            "3. Quick Tip for Standard MIDI (.mid)",
+            "Two-track solo piano MIDIs preserve LH/RH staves automatically. For single-track "
+            "MIDIs, tune the Hand Split Point (G3\xE2\x80\x93G4) and Quantize Grid live in "
+            "the import preview before saving.");
       }
     }
     end_card();
@@ -115,9 +162,10 @@ MyPiecesActions MyPiecesView::draw(const core::LessonLibrary& library,
         ScopedFont bf(TypeStyle::Body);
         ImGui::PushStyleColor(ImGuiCol_Text, c.text_secondary);
         ImGui::TextWrapped(
-            "Import a Chopin waltz, anime arrangement, or method-book piece in .mxl or .musicxml "
-            "format. Selfano automatically slices long scores into 4\xE2\x80\x93"
-            "8 bar phrases, detects chords, and opens directly on Phrase 1 right-hand melody.");
+            "Import a Chopin waltz, anime arrangement, or method-book piece in .mxl, .musicxml, "
+            "or .mid format. Selfano automatically splits hands, slices long scores into "
+            "4\xE2\x80\x93"
+            "8 bar phrases, detects chords, and opens directly on Phrase 1.");
         ImGui::PopStyleColor();
       }
       ImGui::Dummy(ImVec2(0.0f, 12.0f * scale));

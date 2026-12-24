@@ -270,6 +270,7 @@ void append_rests(std::vector<LessonEvent>& out, int start_tick, int total_ticks
         .duration = rv,
         .is_rest = true,
         .voice = 0U,
+        .notes = {},
     });
     cursor += rv.ticks();
     consumed += rv.ticks();
@@ -282,6 +283,7 @@ void append_rests(std::vector<LessonEvent>& out, int start_tick, int total_ticks
         .duration = RhythmicValue{NoteBaseDuration::Eighth, false, 0},
         .is_rest = true,
         .voice = 0U,
+        .notes = {},
         .tuplet = TupletRatio{3, 2, 0},
         .tick_duration_override = rem,
     });
@@ -409,6 +411,7 @@ void build_staff_events_for_measure(const std::vector<RawMidiNote>& staff_notes,
           .duration = RhythmicValue{NoteBaseDuration::Eighth, false, 0},
           .is_rest = true,
           .voice = 0U,
+          .notes = {},
           .tuplet = TupletRatio{3, 2, next_tuplet_group++},
           .tick_duration_override = rem,
       });
@@ -549,7 +552,8 @@ import_midi_bytes(std::span<const std::uint8_t> bytes, MidiImportOptions options
           const int denom = 1 << dpow;
           meter_events.push_back(RawMeterEvent{
               .tick = scale_t(abs_tick),
-              .meter = TimeSignature{num, denom},
+              .meter =
+                  TimeSignature{static_cast<std::uint8_t>(num), static_cast<std::uint8_t>(denom)},
           });
         } else if (meta_type == 0x59U && mlen == 2U) {
           const auto sf = static_cast<int>(static_cast<std::int8_t>(bytes[mstart]));

@@ -107,4 +107,24 @@ bool has_musicxml_extension(std::string_view filename) noexcept {
   return ends_ci(".musicxml") || ends_ci(".xml") || ends_ci(".mxl");
 }
 
+bool has_midi_extension(std::string_view filename) noexcept {
+  auto ends_ci = [&](std::string_view ext) noexcept {
+    if (filename.size() < ext.size()) {
+      return false;
+    }
+    const auto tail = filename.substr(filename.size() - ext.size());
+    for (std::size_t i = 0; i < ext.size(); ++i) {
+      if (std::tolower(static_cast<unsigned char>(tail[i])) != ext[i]) {
+        return false;
+      }
+    }
+    return true;
+  };
+  return ends_ci(".mid") || ends_ci(".midi");
+}
+
+bool has_supported_import_extension(std::string_view filename) noexcept {
+  return has_musicxml_extension(filename) || has_midi_extension(filename);
+}
+
 } // namespace selfano::app

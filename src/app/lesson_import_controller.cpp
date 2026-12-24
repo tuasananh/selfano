@@ -1,5 +1,6 @@
 #include "core/autopilot.hpp"
 #include "core/lesson_score.hpp"
+#include "core/midi_file_importer.hpp"
 #include "core/musicxml_importer.hpp"
 
 #include "app/app_controller.hpp"
@@ -9,6 +10,7 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <fstream>
 #include <mutex>
 #include <string>
 #include <string_view>
@@ -93,7 +95,7 @@ void AppController::request_musicxml_file_dialog() {
   web_open_file_picker();
 #else
   static const SDL_DialogFileFilter kFilters[] = {
-      {.name = "MusicXML Scores", .pattern = "musicxml;xml;mxl"},
+      {.name = "Scores & MIDI (.mxl, .musicxml, .mid)", .pattern = "musicxml;xml;mxl;mid;midi"},
       {.name = "All Files", .pattern = "*"},
   };
   SDL_ShowOpenFileDialog(on_open_file_dialog, this, window_, kFilters, 2, nullptr, false);
@@ -102,6 +104,50 @@ void AppController::request_musicxml_file_dialog() {
 
 void AppController::handle_imported_file_path(const std::filesystem::path& path, double now_ms,
                                               bool auto_save_immediate) {
+  if (has_midi_extension(path.filename().string())) {
+    std::ifstream in(path, std::ios::binary | std::ios::ate);
+    if (!in.is_open()) {
+      lesson_view_.set_import_error("Unable to open MIDI file: " + path.string());
+      app_mode_ = AppMode::FreePractice;
+      free_stage_ = core::AutopilotStage::Stage3Lessons;
+      return;
+    }
+    const auto sz = in.tellg();
+    if (sz <= 0 || static_cast<std::size_t>(sz) > core::kMaxMidiFileBytes) {
+      lesson_view_.set_import_error("MIDI file is empty or exceeds 8 MiB limit.");
+      app_mode_ = AppMode::FreePractice;
+      free_stage_ = core::AutopilotStage::Stage3Lessons;
+      return;
+    }
+    in.seekg(0, std::ios::beg);
+    std::vector<std::uint8_t> raw_bytes(static_cast<std::size_t>(sz));
+    if (!in.read(reinterpret_cast<char*>(raw_bytes.data()), sz)) {
+      lesson_view_.set_import_error("Failed reading MIDI file: " + path.string());
+      app_mode_ = AppMode::FreePractice;
+      free_stage_ = core::AutopilotStage::Stage3Lessons;
+      return;
+    }
+    core::MidiImportOptions opts{};
+    if (path.has_stem()) {
+      opts.fallback_title = path.stem().string();
+    }
+    auto res = core::import_midi_bytes(raw_bytes, std::move(opts));
+    app_mode_ = AppMode::FreePractice;
+    free_stage_ = core::AutopilotStage::Stage3Lessons;
+    if (!res.has_value()) {
+      lesson_view_.set_import_error(res.error());
+      return;
+    }
+    res->score.meta.source_filename = path.filename().string();
+    if (auto_save_immediate) {
+      save_and_activate_imported_lesson(res->score, now_ms);
+    } else {
+      lesson_view_.open_midi_import_preview(std::move(*res), std::move(raw_bytes),
+                                            path.filename().string());
+    }
+    return;
+  }
+
   const auto res = core::import_musicxml_file(path);
   if (!res.has_value()) {
     lesson_view_.set_import_error(res.error());
@@ -134,8 +180,25 @@ void AppController::drain_pending_imports(double now_ms) {
   }
 
   for (const auto& item : drain_web_imported_files()) {
-    core::MusicXmlImportOptions opts{};
     const std::filesystem::path fp(item.filename);
+    if (core::is_midi_file_bytes(item.bytes) || has_midi_extension(item.filename)) {
+      core::MidiImportOptions mopts{};
+      if (fp.has_stem()) {
+        mopts.fallback_title = fp.stem().string();
+      }
+      auto res = core::import_midi_bytes(item.bytes, std::move(mopts));
+      if (!res.has_value()) {
+        lesson_view_.set_import_error(res.error());
+      } else {
+        res->score.meta.source_filename = fp.filename().string();
+        lesson_view_.open_midi_import_preview(std::move(*res), item.bytes, fp.filename().string());
+      }
+      app_mode_ = AppMode::FreePractice;
+      free_stage_ = core::AutopilotStage::Stage3Lessons;
+      continue;
+    }
+
+    core::MusicXmlImportOptions opts{};
     if (fp.has_stem()) {
       opts.fallback_title = fp.stem().string();
     }

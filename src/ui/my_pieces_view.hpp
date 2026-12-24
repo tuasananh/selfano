@@ -21,6 +21,8 @@ struct MyPiecesActions {
 
 class MyPiecesView {
 public:
+  void set_score_guide_expanded(bool expanded) noexcept { score_guide_expanded_ = expanded; }
+
   [[nodiscard]] MyPiecesActions
   draw(const core::LessonLibrary& library, const core::UserProfile& profile,
        std::string_view active_lesson_id, std::int64_t today_epoch_day, std::string& import_error,
@@ -28,6 +30,7 @@ public:
 
 private:
   std::optional<std::string> pending_delete_id_{};
+  bool score_guide_expanded_{false};
 };
 
 } // namespace selfano::ui

@@ -16,5 +16,7 @@ resolve_imported_lessons_dir(const std::filesystem::path& profile_path);
 [[nodiscard]] std::filesystem::path resolve_takes_dir(const std::filesystem::path& profile_path);
 [[nodiscard]] std::filesystem::path resolve_takes_dir(const std::filesystem::path& profile_path);
 [[nodiscard]] bool has_musicxml_extension(std::string_view filename) noexcept;
+[[nodiscard]] bool has_midi_extension(std::string_view filename) noexcept;
+[[nodiscard]] bool has_supported_import_extension(std::string_view filename) noexcept;
 
 } // namespace selfano::app

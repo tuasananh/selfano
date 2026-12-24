@@ -58,14 +58,14 @@ StudioViewActions StudioView::draw(MyPiecesView& my_pieces_view, const core::Les
       sub_tab_ = static_cast<StudioSubTab>(tab_idx);
     }
 
-    const char* import_lbl = "Import .mxl / .musicxml";
+    const char* import_lbl = "Import .mxl / .mid";
     const float import_w = ImGui::CalcTextSize(import_lbl).x + 48.0f * scale;
     if (ImGui::GetItemRectMax().x + 12.0f * scale + import_w <= col_right) {
       ImGui::SameLine(0.0f,
                       std::max(12.0f * scale, col_right - ImGui::GetItemRectMax().x - import_w));
     }
-    if (pill_button("Import .mxl / .musicxml##studio_import", ButtonTone::Primary, IconId::Plus,
-                    32.0f, import_w / scale, true)) {
+    if (pill_button("Import .mxl / .mid##studio_import", ButtonTone::Primary, IconId::Plus, 32.0f,
+                    import_w / scale, true)) {
       actions.my_pieces.request_import_dialog = true;
     }
 

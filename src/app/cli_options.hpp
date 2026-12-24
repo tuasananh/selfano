@@ -60,6 +60,8 @@ struct CliOptions {
   std::string rhythm_preset_override{};
   std::string harmony_preset_override{};
   std::string technique_checkpoint_override{};
+  bool preview_import_modal{false};
+  bool open_score_guide{false};
   std::optional<ui::ShowcasePreset> showcase_preset;
   std::optional<ui::AppTheme> theme_override;
   bool open_keymap{false};
