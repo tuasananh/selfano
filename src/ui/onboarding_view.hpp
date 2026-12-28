@@ -33,6 +33,7 @@ public:
 
   void reset();
   void jump_to_screen(core::OnboardingScreen screen, double now_ms = 0.0);
+  void set_light_paper_theme(bool light) noexcept { light_paper_theme_ = light; }
 
   void on_midi_note(core::MidiPitch midi, bool from_hardware) noexcept;
   void on_sustain_pedal(bool down) noexcept;
@@ -58,6 +59,7 @@ private:
   VirtualPiano piano_{};
   std::string last_feedback_{};
   bool last_feedback_ok_{true};
+  bool light_paper_theme_{true};
 };
 
 } // namespace selfano::ui

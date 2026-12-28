@@ -33,15 +33,15 @@ void draw_device_picker_label(const char* label, float scale) {
 void draw_midi_devices(midi::MidiEngine& midi_engine, midi::AudioSynth& synth,
                        midi::PolyphonicChordGrouper& grouper, MidiDeviceBarState& state,
                        float panel_w, float scale) {
-  constexpr float rescan_width = 96.0f;
+  const float rescan_w =
+      measure_pill_button("Rescan##midi_refresh", ButtonTone::Ghost, IconId::Refresh);
   {
     ScopedFont title(TypeStyle::Headline);
     ImGui::AlignTextToFramePadding();
     ImGui::TextUnformatted("Devices");
   }
-  ImGui::SameLine(panel_w - rescan_width * scale);
-  if (pill_button("Rescan##midi_refresh", ButtonTone::Ghost, IconId::Refresh, 26.0f,
-                  rescan_width)) {
+  (void)place_right_aligned_or_wrap(rescan_w, 8.0f);
+  if (pill_button("Rescan##midi_refresh", ButtonTone::Ghost, IconId::Refresh, 26.0f)) {
     midi_engine.refresh_ports();
     bool auto_connected = false;
     if (!midi_engine.is_input_open()) {
@@ -235,7 +235,12 @@ MidiDeviceBarActions draw_midi_audio_popover(const char* popup_id, midi::MidiEng
     }
 
     const float footer_w = ImGui::GetContentRegionAvail().x;
-    const bool stack_actions = footer_w < (show_piano_key_hints() ? 336.0f : 280.0f) * scale;
+    const float test_btn_w =
+        measure_pill_button("Test Chord##midi_test", ButtonTone::Secondary, IconId::VolumeOn);
+    const float panic_btn_w =
+        measure_pill_button("All Notes Off##midi_panic", ButtonTone::DestructiveGhost, IconId::Stop,
+                            0.0f, false, "A#7");
+    const bool stack_actions = (test_btn_w + gap + panic_btn_w) > footer_w;
     const float footer_height = (stack_actions ? 72.0f : 32.0f) * scale;
     const float body_max = std::max(1.0f, available_height - ImGui::GetCursorPosY() - padding -
                                               footer_height - 2.0f * gap - 1.0f);
@@ -271,10 +276,13 @@ MidiDeviceBarActions draw_midi_audio_popover(const char* popup_id, midi::MidiEng
       }
       {
         ScopedFont sub(TypeStyle::Subheadline);
-        ImGui::TextColored(c.text_secondary, "QWERTY · C%d · Z/X to shift", qwerty_base_octave);
-        if (body_w >= 272.0f * scale) {
-          ImGui::SameLine(0.0f, 12.0f * scale);
-        }
+        const std::string qwerty_txt =
+            std::format("QWERTY \xC2\xB7 C{} \xC2\xB7 Z/X to shift", qwerty_base_octave);
+        ImGui::TextColored(c.text_secondary, "%s", qwerty_txt.c_str());
+        const float link_w =
+            ImGui::CalcTextSize("Key Map").x +
+            (show_piano_key_hints() ? (4.0f * scale + measure_piano_key_hint_badge("A#0")) : 0.0f);
+        (void)same_line_or_wrap(link_w, 12.0f);
         ImGui::PushStyleColor(ImGuiCol_TextLink, link_color);
         if (ImGui::TextLink("Key Map")) {
           actions.open_key_map = true;
@@ -302,13 +310,15 @@ MidiDeviceBarActions draw_midi_audio_popover(const char* popup_id, midi::MidiEng
       }
       if (advanced_open) {
         ScopedFont sub(TypeStyle::Subheadline);
-        const bool inline_slider = body_w >= 280.0f * scale;
+        const char* cw_label = "Chord grouping window";
+        const float lbl_w = ImGui::CalcTextSize(cw_label).x;
+        const bool inline_slider = (lbl_w + 110.0f * scale) <= body_w;
         if (inline_slider) {
           ImGui::AlignTextToFramePadding();
         }
-        ImGui::TextUnformatted("Chord grouping window");
+        ImGui::TextUnformatted(cw_label);
         if (inline_slider) {
-          ImGui::SameLine(body_w * 0.54f);
+          ImGui::SameLine(0.0f, 12.0f * scale);
         }
         ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x);
         ImGui::PushStyleColor(ImGuiCol_SliderGrab, c.hairline_strong);

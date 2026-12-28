@@ -27,20 +27,26 @@ bool draw_piano_remote_overlay(bool& is_open, bool& piano_remote_enabled,
   const auto& c = colors();
   const float scale = ImGui::GetStyle().FontScaleDpi;
   {
+    const float row_y = ImGui::GetCursorPosY();
+    const float hdr_h = 30.0f * scale;
     // Header
     {
       ScopedFont tf(TypeStyle::Title);
-      ImGui::AlignTextToFramePadding();
+      const float th = ImGui::GetTextLineHeight();
+      ImGui::SetCursorPosY(row_y + std::max(0.0f, (hdr_h - th) * 0.5f));
       ImGui::TextUnformatted("Hands-Free Piano Remote");
     }
     ImGui::SameLine(0.0f, 12.0f * scale);
+    ImGui::SetCursorPosY(row_y + std::max(0.0f, (hdr_h - status_pill_height()) * 0.5f));
     status_pill(piano_remote_enabled ? "Active" : "Paused",
                 piano_remote_enabled ? StatusTone::Success : StatusTone::Neutral, IconId::None,
                 true);
 
-    const float close_w = (show_piano_key_hints() ? 116.0f : 84.0f) * scale;
-    const float avail_end = ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x;
-    ImGui::SameLine(std::max(ImGui::GetCursorPosX() + 12.0f * scale, avail_end - close_w));
+    const float close_w = measure_pill_button("Done##pr_close", ButtonTone::Primary, IconId::Check,
+                                              76.0f, true, "A#0");
+    if (place_right_aligned_or_wrap(close_w, 12.0f)) {
+      ImGui::SetCursorPosY(row_y);
+    }
     if (pill_button("Done##pr_close", ButtonTone::Primary, IconId::Check, 30.0f, 76.0f, true,
                     "A#0")) {
       is_open = false;
@@ -49,9 +55,9 @@ bool draw_piano_remote_overlay(bool& is_open, bool& piano_remote_enabled,
     ImGui::Spacing();
     {
       ScopedFont sub(TypeStyle::Subheadline);
-      ImGui::TextColored(c.text_secondary,
-                         "Control Selfano directly from the outer keys of your 88-key piano. "
-                         "Press A#0 anytime to toggle this guide.");
+      text_wrapped_colored(c.text_secondary,
+                           "Control Selfano directly from the outer keys of your 88-key piano. "
+                           "Press A#0 anytime to toggle this guide.");
     }
     ImGui::Spacing();
     if (settings_toggle_row("Enable Piano Remote (auto-paused in MIDI Monitor)", "##pr_en_sw",
@@ -74,8 +80,13 @@ bool draw_piano_remote_overlay(bool& is_open, bool& piano_remote_enabled,
 
     // 2-Column Binding Table: Left Zone (A0-B0) + Pedals | Right Octave (C7-C8)
     auto draw_binding_row = [&](const core::PianoRemoteBinding& b) {
-      const ImU32 badge_bg = b.is_black_key ? IM_COL32(32, 34, 42, 255) : to_u32(c.control_bg);
-      const ImU32 badge_fg = b.is_black_key ? IM_COL32(245, 245, 247, 255) : to_u32(c.text_primary);
+      const ImU32 black_bg =
+          is_dark_theme() ? IM_COL32(20, 21, 26, 255) : IM_COL32(32, 34, 42, 255);
+      const ImU32 black_fg = IM_COL32(245, 245, 247, 255);
+      const ImU32 white_bg = is_dark_theme() ? IM_COL32(226, 228, 234, 255) : to_u32(c.control_bg);
+      const ImU32 white_fg = is_dark_theme() ? IM_COL32(24, 24, 28, 255) : to_u32(c.text_primary);
+      const ImU32 badge_bg = b.is_black_key ? black_bg : white_bg;
+      const ImU32 badge_fg = b.is_black_key ? black_fg : white_fg;
       const float kw = 46.0f * scale;
       const float kh = 24.0f * scale;
       const ImVec2 pos = ImGui::GetCursorScreenPos();
@@ -92,16 +103,19 @@ bool draw_piano_remote_overlay(bool& is_open, bool& piano_remote_enabled,
                     b.key_name.data(), b.key_name.data() + b.key_name.size());
       }
       ImGui::SameLine(0.0f, 10.0f * scale);
+      const float wrap_x = ImGui::GetCursorPosX() +
+                           std::max(80.0f * scale, ImGui::GetContentRegionAvail().x - 4.0f * scale);
       ImGui::BeginGroup();
+      ImGui::PushTextWrapPos(wrap_x);
       {
         ScopedFont hf(TypeStyle::Subheadline);
-        ImGui::Text("%.*s", static_cast<int>(b.title.size()), b.title.data());
+        ImGui::TextWrapped("%.*s", static_cast<int>(b.title.size()), b.title.data());
       }
       {
         ScopedFont cf(TypeStyle::Caption);
-        ImGui::TextColored(c.text_secondary, "%.*s", static_cast<int>(b.detail.size()),
-                           b.detail.data());
+        text_wrapped_colored(c.text_secondary, b.detail);
       }
+      ImGui::PopTextWrapPos();
       ImGui::EndGroup();
       ImGui::Dummy(ImVec2(0.0f, 2.0f * scale));
     };
@@ -130,9 +144,10 @@ bool draw_piano_remote_overlay(bool& is_open, bool& piano_remote_enabled,
         ImGui::Spacing();
         {
           ScopedFont cf(TypeStyle::Caption);
-          ImGui::TextWrapped(
-              "%s", "Stays 100% expressive (una corda) while playing. Double-tap Soft Pedal while "
-                    "stopped or paused to replay the current passage.");
+          text_wrapped_colored(
+              c.text_secondary,
+              "Stays 100% expressive (una corda) while playing. Double-tap Soft Pedal while "
+              "stopped or paused to replay the current passage.");
         }
 
         ImGui::TableSetColumnIndex(1);

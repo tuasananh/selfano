@@ -152,11 +152,15 @@ HomeDashboardActions draw_home_dashboard(core::UserProfile& profile,
 
   // 1. Calm Header: Today + [15m | 30m | 45m] + Weekly Rhythm pill
   {
+    const float hdr_y = ImGui::GetCursorPosY();
+    float title_h = 30.0f * scale;
     {
       ScopedFont lt(TypeStyle::LargeTitle);
-      ImGui::AlignTextToFramePadding();
+      title_h = ImGui::GetTextLineHeight();
       ImGui::TextUnformatted("Today");
     }
+    const float ctrl_h = 30.0f * scale;
+    const float ctrl_y = hdr_y + std::max(0.0f, (title_h - ctrl_h) * 0.5f);
 
     static constexpr std::array<std::string_view, 3> kBudgets{"15m", "30m", "45m"};
     int budget_idx = (plan.budget_minutes == 15) ? 0 : (plan.budget_minutes == 45 ? 2 : 1);
@@ -165,6 +169,7 @@ HomeDashboardActions draw_home_dashboard(core::UserProfile& profile,
 
     if (ImGui::GetItemRectMax().x + 16.0f * scale + seg_w * scale <= col_right) {
       ImGui::SameLine(0.0f, 16.0f * scale);
+      ImGui::SetCursorPosY(ctrl_y);
     }
     if (segmented_control("##today_budget_seg", &budget_idx, kBudgets, seg_w, 30.0f)) {
       profile.preferences.daily_budget_minutes =
@@ -175,10 +180,12 @@ HomeDashboardActions draw_home_dashboard(core::UserProfile& profile,
     if (ImGui::GetItemRectMax().x + 12.0f * scale + rhythm_w <= col_right) {
       ImGui::SameLine(0.0f,
                       std::max(12.0f * scale, col_right - ImGui::GetItemRectMax().x - rhythm_w));
+      ImGui::SetCursorPosY(ctrl_y);
     }
     if (draw_weekly_rhythm_pill(rhythm, profile.preferences.weekly_goal_days)) {
       actions.profile_dirty = true;
     }
+    ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY(), hdr_y + std::max(title_h, ctrl_h)));
   }
 
   ImGui::Dummy(ImVec2(0.0f, 12.0f * scale));
@@ -186,17 +193,39 @@ HomeDashboardActions draw_home_dashboard(core::UserProfile& profile,
   // Optional Fresh Start welcome banner (warm, zero guilt)
   if (core::is_fresh_start_return(profile, today_epoch_day)) {
     begin_card("##today_fresh_start", ImVec2(max_w, 0.0f), 14.0f, 12.0f, true, false);
+    const float fs_y = ImGui::GetCursorPosY();
+    const float fs_btn_h = 28.0f * scale;
+    const float fs_btn_w = measure_pill_button("2-Min Quick Run##today_q2m", ButtonTone::SoftAccent,
+                                               IconId::Play, 0.0f, true, "F7");
+    const float card_right = content_right_x();
+
+    ImGui::SetCursorPosY(fs_y + std::max(0.0f, (fs_btn_h - status_pill_height()) * 0.5f));
     status_pill("Fresh Start", StatusTone::Accent, IconId::Sparkles, true);
-    ImGui::SameLine(0.0f, 10.0f * scale);
+    const float msg_x_end_max = card_right - fs_btn_w - 14.0f * scale;
+    const char* msg = "Welcome back to the bench. Start gentle with a 2-minute run.";
+    float msg_w = 0.0f;
     {
       ScopedFont sf(TypeStyle::Subheadline);
-      ImGui::AlignTextToFramePadding();
-      ImGui::TextColored(c.text_secondary,
-                         "Welcome back to the bench. Start gentle with a 2-minute run.");
+      msg_w = ImGui::CalcTextSize(msg).x;
     }
-    ImGui::SameLine(0.0f, 10.0f * scale);
-    if (pill_button("2-Min Quick Run##today_q2m", ButtonTone::SoftAccent, IconId::Play, 26.0f, 0.0f,
-                    false, "F7")) {
+    const bool single_row = (previous_item_right_x() + 10.0f * scale + msg_w <= msg_x_end_max);
+    if (single_row) {
+      ImGui::SameLine(0.0f, 10.0f * scale);
+      ScopedFont sf(TypeStyle::Subheadline);
+      ImGui::SetCursorPosY(fs_y + std::max(0.0f, (fs_btn_h - ImGui::GetTextLineHeight()) * 0.5f));
+      ImGui::TextColored(c.text_secondary, "%s", msg);
+      (void)place_right_aligned_or_wrap(fs_btn_w, 12.0f);
+      ImGui::SetCursorPosY(fs_y);
+    } else {
+      ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
+      {
+        ScopedFont sf(TypeStyle::Subheadline);
+        text_wrapped_colored(c.text_secondary, msg);
+      }
+      ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
+    }
+    if (pill_button("2-Min Quick Run##today_q2m", ButtonTone::SoftAccent, IconId::Play, 28.0f, 0.0f,
+                    true, "F7")) {
       actions.quick_two_min_run = true;
     }
     end_card();
@@ -240,11 +269,16 @@ HomeDashboardActions draw_home_dashboard(core::UserProfile& profile,
     ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
 
     const float card_right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
+    const float uniform_btn_w = std::max(
+        {measure_pill_button("Start##m", ButtonTone::SoftAccent, IconId::None, 76.0f, true),
+         measure_pill_button("Jump##m", ButtonTone::Secondary, IconId::None, 76.0f, true),
+         measure_pill_button("Replay##m", ButtonTone::Secondary, IconId::None, 76.0f, true)});
     for (std::size_t i = 0; i < plan.steps.size(); ++i) {
       const auto& st = plan.steps[i];
       const bool is_next = (!plan.all_completed && i == plan.next_incomplete_index);
 
       ImGui::PushID(static_cast<int>(i));
+      const float step_row_y = ImGui::GetCursorPosY();
 
       // Step Circle (1..4 or emerald checkmark)
       const float circle_d = 28.0f * scale;
@@ -273,7 +307,7 @@ HomeDashboardActions draw_home_dashboard(core::UserProfile& profile,
       }
 
       ImGui::SameLine(0.0f, 12.0f * scale);
-      const float btn_w = (st.completed ? 74.0f : (is_next ? 88.0f : 74.0f)) * scale;
+      const float btn_w = uniform_btn_w;
       const float text_max_w = std::max(140.0f * scale, card_right - ImGui::GetCursorScreenPos().x -
                                                             btn_w - 16.0f * scale);
 
@@ -291,10 +325,13 @@ HomeDashboardActions draw_home_dashboard(core::UserProfile& profile,
       }
       ImGui::PopTextWrapPos();
       ImGui::EndGroup();
+      const float group_h = ImGui::GetItemRectSize().y;
+      const float btn_h = 28.0f * scale;
 
       if (ImGui::GetItemRectMax().x + 12.0f * scale + btn_w <= card_right) {
         ImGui::SameLine(0.0f,
                         std::max(8.0f * scale, card_right - ImGui::GetItemRectMax().x - btn_w));
+        ImGui::SetCursorPosY(step_row_y + std::max(0.0f, (group_h - btn_h) * 0.5f));
       }
       const std::string row_btn = st.completed ? std::format("Replay##tstep_{}", i)
                                                : (is_next ? std::format("Start##tstep_{}", i)
@@ -303,6 +340,7 @@ HomeDashboardActions draw_home_dashboard(core::UserProfile& profile,
                       IconId::None, 28.0f, btn_w / scale, true)) {
         actions.launch_today_step = i;
       }
+      ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY(), step_row_y + std::max(group_h, btn_h)));
 
       if (i + 1U < plan.steps.size()) {
         hairline_separator(10.0f);

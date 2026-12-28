@@ -95,24 +95,15 @@ SessionClosureActions SessionClosureModal::draw() {
 
   const float scale = ImGui::GetStyle().FontScaleDpi;
   const auto& c = colors();
-  const ImGuiViewport* vp = ImGui::GetMainViewport();
-
-  ImGui::OpenPopup("##session_closure_modal");
-  const float modal_w = std::min(560.0f * scale, vp->WorkSize.x - 32.0f * scale);
-  ImGui::SetNextWindowPos(
-      ImVec2(vp->WorkPos.x + vp->WorkSize.x * 0.5f, vp->WorkPos.y + vp->WorkSize.y * 0.5f),
-      ImGuiCond_Always, ImVec2(0.5f, 0.5f));
-  ImGui::SetNextWindowSizeConstraints(ImVec2(modal_w, 0.0f),
-                                      ImVec2(modal_w, vp->WorkSize.y - 32.0f * scale));
-
-  ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(24.0f * scale, 20.0f * scale));
-  ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 16.0f * scale);
-  ImGui::PushStyleColor(ImGuiCol_PopupBg, c.card_elevated_bg);
-  ImGui::PushStyleColor(ImGuiCol_Border, c.hairline_strong);
-
-  constexpr ImGuiWindowFlags kFlags = ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove |
-                                      ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoTitleBar;
-  if (ImGui::BeginPopupModal("##session_closure_modal", &open_, kFlags)) {
+  const bool show_encore =
+      gains_.encore_phrase_index.has_value() && !encore_already_done_ && !encore_skipped_;
+  const float est_h = 252.0f + (show_encore ? 116.0f : 0.0f) +
+                      (!gains_.musicality_highlight.empty() ? 32.0f : 0.0f) +
+                      (!gains_.bars_after.empty() ? 58.0f : 0.0f);
+  if (!begin_modal_sheet("##closure_dim_bg", "##session_closure_modal", open_, 560.0f, est_h)) {
+    return actions;
+  }
+  {
     // Header
     {
       ScopedFont tf(TypeStyle::Title2);
@@ -132,7 +123,7 @@ SessionClosureActions SessionClosureModal::draw() {
     ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
 
     // 1. Optional 30-second Musical Encore Banner (zero guilt if skipped)
-    if (gains_.encore_phrase_index.has_value() && !encore_already_done_ && !encore_skipped_) {
+    if (show_encore) {
       begin_card("##closure_encore", {}, 10.0f, 12.0f, true, true);
       section_kicker("OPTIONAL 30-SECOND ENCORE");
       {
@@ -148,7 +139,6 @@ SessionClosureActions SessionClosureModal::draw() {
                       0.0f, true, "E7")) {
         actions.play_encore_phrase = *gains_.encore_phrase_index;
         open_ = false;
-        ImGui::CloseCurrentPopup();
       }
       ImGui::SameLine(0.0f, 8.0f * scale);
       if (pill_button("Skip##cl_encore_skip", ButtonTone::Ghost, IconId::None, 28.0f, 0.0f, true,
@@ -207,7 +197,12 @@ SessionClosureActions SessionClosureModal::draw() {
       section_kicker("BAR MASTERY CHANGE (BEFORE \xE2\x86\x92 AFTER)");
 
       const std::size_t n = gains_.bars_after.size();
-      const float lbl_w = 48.0f * scale;
+      float lbl_w = 48.0f * scale;
+      {
+        ScopedFont cf(TypeStyle::Caption);
+        lbl_w = std::max(ImGui::CalcTextSize("Before").x, ImGui::CalcTextSize("After").x) +
+                10.0f * scale;
+      }
       const float strip_w = std::max(140.0f * scale, avail_w - lbl_w - 6.0f * scale);
       const float row_h = 10.0f * scale;
       const float tile_gap = (n <= 40U) ? (2.0f * scale) : 1.0f;
@@ -251,8 +246,13 @@ SessionClosureActions SessionClosureModal::draw() {
     ImGui::Dummy(ImVec2(0.0f, 12.0f * scale));
     section_kicker("TOMORROW'S FIRST BAR");
     ImGui::SetNextItemWidth(avail_w);
+    ImGui::PushStyleColor(ImGuiCol_FrameBg, c.card_bg);
+    ImGui::PushStyleColor(ImGuiCol_Border, c.hairline_strong);
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 1.0f);
     ImGui::InputText("##cl_next_bm", bookmark_note_buf_.data(), bookmark_note_buf_.size());
     const bool input_active = ImGui::IsItemActive();
+    ImGui::PopStyleVar();
+    ImGui::PopStyleColor(2);
 
     ImGui::Dummy(ImVec2(0.0f, 14.0f * scale));
     const bool enter_finish = !input_active && (ImGui::IsKeyPressed(ImGuiKey_Enter) ||
@@ -267,7 +267,6 @@ SessionClosureActions SessionClosureModal::draw() {
       actions.confirmed_bookmark = gains_.suggested_next_bookmark;
       actions.confirmed_bookmark.summary_label = std::string(bookmark_note_buf_.data());
       open_ = false;
-      ImGui::CloseCurrentPopup();
     }
     ImGui::SameLine(0.0f, 10.0f * scale);
     if (pill_button("One More Loop##cl_more", ButtonTone::Secondary, IconId::Repeat, 34.0f, 0.0f,
@@ -275,14 +274,9 @@ SessionClosureActions SessionClosureModal::draw() {
         key_loop) {
       actions.one_more_loop = true;
       open_ = false;
-      ImGui::CloseCurrentPopup();
     }
-
-    ImGui::EndPopup();
   }
-
-  ImGui::PopStyleColor(2);
-  ImGui::PopStyleVar(2);
+  end_modal_sheet(open_);
   return actions;
 }
 

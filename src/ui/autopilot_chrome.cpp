@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cfloat>
 #include <cmath>
 #include <cstddef>
 #include <format>
@@ -90,13 +91,24 @@ AutopilotBarActions draw_autopilot_bar(const core::AutopilotSession& autopilot,
 
   // Right-aligned timers + transport controls
   const std::string block_time = std::format("{:02d}:{:02d}", blk_rem / 60, blk_rem % 60);
-  const std::string total_time = std::format("{:02d}:{:02d} left", tot_rem / 60, tot_rem % 60);
+  const std::string total_paren = std::format("({:02d}:{:02d} left)", tot_rem / 60, tot_rem % 60);
 
-  const float controls_w = (show_piano_key_hints() ? 360.0f : 270.0f) * scale;
-  const float avail_end = ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x;
-  if (avail_end > controls_w + 180.0f * scale) {
-    ImGui::SameLine(std::max(ImGui::GetCursorPosX() + 12.0f * scale, avail_end - controls_w));
+  float bt_w = 0.0f;
+  {
+    ScopedFont t_font(TypeStyle::Headline);
+    bt_w = ImGui::CalcTextSize(block_time.c_str()).x;
   }
+  float tp_w = 0.0f;
+  {
+    ScopedFont sub(TypeStyle::Caption);
+    tp_w = ImGui::CalcTextSize(total_paren.c_str()).x;
+  }
+  const float controls_w =
+      bt_w + 6.0f * scale + tp_w + 10.0f * scale + measure_icon_button(30.0f, "F7") + 6.0f * scale +
+      measure_icon_button(30.0f, "G7") + 6.0f * scale + measure_icon_button(30.0f, "D7") +
+      6.0f * scale +
+      measure_pill_button("End##ap_end", ButtonTone::Destructive, IconId::None, 48.0f);
+  (void)place_right_aligned_or_wrap(controls_w, 12.0f);
 
   {
     ScopedFont t_font(TypeStyle::Headline);
@@ -107,7 +119,7 @@ AutopilotBarActions draw_autopilot_bar(const core::AutopilotSession& autopilot,
   {
     ScopedFont sub(TypeStyle::Caption);
     ImGui::AlignTextToFramePadding();
-    ImGui::TextColored(c.text_tertiary, "(%s)", total_time.c_str());
+    ImGui::TextColored(c.text_tertiary, "%s", total_paren.c_str());
   }
   ImGui::SameLine(0.0f, 10.0f * scale);
 
@@ -167,13 +179,16 @@ AutopilotBarActions draw_autopilot_bar(const core::AutopilotSession& autopilot,
                         seg_h * 0.5f);
     }
 
-    if (cap_font != nullptr && seg_w >= 46.0f * scale) {
+    if (cap_font != nullptr) {
       const char* name = short_block_name(b.stage);
-      const ImU32 lbl_col =
-          (i == active_idx) ? to_u32(c.accent)
-                            : ((i < active_idx) ? to_u32(c.success_text) : to_u32(c.text_tertiary));
-      dl->AddText(cap_font, cap_px, ImVec2(std::round(cur_x), std::round(bar_pos.y + seg_h + 3.0f)),
-                  lbl_col, name);
+      const float name_w = cap_font->CalcTextSizeA(cap_px, FLT_MAX, 0.0f, name).x;
+      if (name_w + 4.0f * scale <= seg_w) {
+        const ImU32 lbl_col = (i == active_idx) ? to_u32(c.accent_text)
+                                                : ((i < active_idx) ? to_u32(c.success_text)
+                                                                    : to_u32(c.text_tertiary));
+        dl->AddText(cap_font, cap_px,
+                    ImVec2(std::round(cur_x), std::round(bar_pos.y + seg_h + 3.0f)), lbl_col, name);
+      }
     }
 
     cur_x += seg_w + gap;
@@ -229,9 +244,10 @@ bool draw_autopilot_transition(const core::AutopilotSession& autopilot) {
   }
 
   ImGui::Dummy(ImVec2(0.0f, 14.0f * scale));
-  const float btn_w = show_piano_key_hints() ? 204.0f : 180.0f;
-  ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, (inner_w - btn_w * scale) * 0.5f));
-  if (pill_button("Continue Now##ap_cont", ButtonTone::Primary, IconId::Play, 38.0f, btn_w, true,
+  const float btn_w = measure_pill_button("Continue Now##ap_cont", ButtonTone::Primary,
+                                          IconId::Play, 180.0f, true, "C8");
+  ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, (inner_w - btn_w) * 0.5f));
+  if (pill_button("Continue Now##ap_cont", ButtonTone::Primary, IconId::Play, 38.0f, 180.0f, true,
                   "C8")) {
     continue_now = true;
   }

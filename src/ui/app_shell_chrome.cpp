@@ -60,8 +60,10 @@ ShellChromeActions draw_sidebar(const SidebarViewState& state,
     const bool on_lessons = (state.active_section == ShellSection::FreePractice &&
                              state.active_free_stage == core::AutopilotStage::Stage3Lessons);
     const char* collapse_hint = on_lessons ? "" : "G#7";
-    const float collapse_w = (show_piano_key_hints() && collapse_hint[0] != '\0') ? 66.0f : 30.0f;
-    ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - collapse_w * scale);
+    const float collapse_w = measure_icon_button(28.0f, collapse_hint);
+    ImGui::SameLine();
+    ImGui::SetCursorPosX(
+        std::max(previous_item_right_x() + 6.0f * scale, content_right_x() - collapse_w));
     ImGui::SetCursorPosY(ImGui::GetCursorPosY() - 3.0f * scale);
     if (icon_button("##sb_collapse", IconId::SidebarToggle, "Hide Sidebar (Focus Mode)", false,
                     28.0f, ButtonTone::Ghost, collapse_hint)) {
@@ -253,13 +255,9 @@ ShellChromeActions draw_focus_mode_strip(bool show_piano_dock, midi::MidiEngine&
                   ButtonTone::Secondary)) {
     actions.toggle_piano_dock = true;
   }
-  const float row_right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
-  const float km_w = 114.0f * scale;
-  if (ImGui::GetItemRectMax().x + 12.0f * scale + km_w <= row_right) {
-    ImGui::SameLine(0.0f, std::max(8.0f * scale, row_right - ImGui::GetItemRectMax().x - km_w));
-  } else {
-    ImGui::SameLine(0.0f, 8.0f * scale);
-  }
+  const float km_w = measure_pill_button("Key Map##ws_keymap", ButtonTone::Secondary,
+                                         IconId::Sliders, 0.0f, true, "A#0");
+  (void)place_right_aligned_or_wrap(km_w, 12.0f);
   if (pill_button("Key Map##ws_keymap", ButtonTone::Secondary, IconId::Sliders, 30.0f, 0.0f, true,
                   "A#0")) {
     actions.midi_popover_actions.open_key_map = true;
@@ -278,8 +276,23 @@ void draw_drop_overlay() {
   const ImVec2 vmax(vmin.x + viewport->WorkSize.x, vmin.y + viewport->WorkSize.y);
   fdl->AddRectFilled(vmin, vmax, with_alpha(c.canvas_bg, 0.72f));
 
-  const float card_w = std::min(480.0f * scale, viewport->WorkSize.x - 48.0f * scale);
-  const float card_h = 156.0f * scale;
+  ImFont* tf = font_for_style(TypeStyle::Title2);
+  ImFont* sf = font_for_style(TypeStyle::Subheadline);
+  const float t_px = draw_font_size(type_base_size(TypeStyle::Title2));
+  const float s_px = draw_font_size(type_base_size(TypeStyle::Subheadline));
+  const char* title = "Drop .mxl, .musicxml, or .mid to add to My Pieces";
+  const char* sub = "Automatically splits hands, slices phrases, and detects chords";
+
+  const float max_card_w = std::max(240.0f * scale, viewport->WorkSize.x - 48.0f * scale);
+  const float title_w =
+      (tf != nullptr) ? tf->CalcTextSizeA(t_px, FLT_MAX, 0.0f, title).x : 420.0f * scale;
+  const float card_w = std::min(max_card_w, std::max(480.0f * scale, title_w + 48.0f * scale));
+  const float wrap_w = std::max(180.0f * scale, card_w - 32.0f * scale);
+  const ImVec2 tsz =
+      (tf != nullptr) ? tf->CalcTextSizeA(t_px, FLT_MAX, wrap_w, title) : ImVec2(0.0f, t_px);
+  const ImVec2 ssz =
+      (sf != nullptr) ? sf->CalcTextSizeA(s_px, FLT_MAX, wrap_w, sub) : ImVec2(0.0f, s_px);
+  const float card_h = std::max(156.0f * scale, 88.0f * scale + tsz.y + ssz.y + 30.0f * scale);
   const ImVec2 cmin(vmin.x + (viewport->WorkSize.x - card_w) * 0.5f,
                     vmin.y + (viewport->WorkSize.y - card_h) * 0.5f);
   const ImVec2 cmax(cmin.x + card_w, cmin.y + card_h);
@@ -288,28 +301,20 @@ void draw_drop_overlay() {
   fdl->AddRectFilled(cmin, cmax, to_u32(c.card_elevated_bg), r);
   fdl->AddRect(cmin, cmax, to_u32(c.accent), r, 0, 2.0f * scale);
 
-  const ImVec2 icon_center(cmin.x + card_w * 0.5f, cmin.y + 46.0f * scale);
+  const ImVec2 icon_center(cmin.x + card_w * 0.5f, cmin.y + 44.0f * scale);
   draw_icon(fdl, IconId::MusicNote, icon_center, 28.0f * scale, to_u32(c.accent), 2.0f);
 
-  ImFont* tf = font_for_style(TypeStyle::Title2);
-  ImFont* sf = font_for_style(TypeStyle::Subheadline);
-  const float t_px = draw_font_size(type_base_size(TypeStyle::Title2));
-  const float s_px = draw_font_size(type_base_size(TypeStyle::Subheadline));
-  const char* title = "Drop .mxl, .musicxml, or .mid to add to My Pieces";
-  const char* sub = "Automatically splits hands, slices phrases, and detects chords";
   if (tf != nullptr) {
-    const ImVec2 tsz = tf->CalcTextSizeA(t_px, FLT_MAX, 0.0f, title);
-    fdl->AddText(
-        tf, t_px,
-        ImVec2(std::round(cmin.x + (card_w - tsz.x) * 0.5f), std::round(cmin.y + 78.0f * scale)),
-        to_u32(c.text_primary), title);
+    fdl->AddText(tf, t_px,
+                 ImVec2(std::round(cmin.x + (card_w - std::min(tsz.x, wrap_w)) * 0.5f),
+                        std::round(cmin.y + 74.0f * scale)),
+                 to_u32(c.text_primary), title, nullptr, wrap_w);
   }
   if (sf != nullptr) {
-    const ImVec2 ssz = sf->CalcTextSizeA(s_px, FLT_MAX, 0.0f, sub);
-    fdl->AddText(
-        sf, s_px,
-        ImVec2(std::round(cmin.x + (card_w - ssz.x) * 0.5f), std::round(cmin.y + 108.0f * scale)),
-        to_u32(c.text_secondary), sub);
+    fdl->AddText(sf, s_px,
+                 ImVec2(std::round(cmin.x + (card_w - std::min(ssz.x, wrap_w)) * 0.5f),
+                        std::round(cmin.y + 82.0f * scale + tsz.y)),
+                 to_u32(c.text_secondary), sub, nullptr, wrap_w);
   }
 }
 
@@ -357,11 +362,20 @@ ShellChromeActions draw_skill_lab_bar(ShellSection active_section,
 
   const std::string review_lbl =
       due_srs_count > 0U ? std::format("Review ({})", due_srs_count) : std::string("Review");
-  const std::array<std::string_view, 8> kTabs{
+  const std::string review_short =
+      due_srs_count > 0U ? std::format("SRS ({})", due_srs_count) : std::string("SRS");
+  const std::array<std::string_view, 8> kFullTabs{
       "Warm-Up", "Rhythm", "Harmony", "Sight-Read", "Flashcards", "Ear", "Companion", review_lbl,
   };
-  const float seg_w = std::min(760.0f, std::max(280.0f, ImGui::GetContentRegionAvail().x / scale));
-  if (segmented_control("##skill_lab_seg", &idx, kTabs, seg_w, 30.0f)) {
+  const std::array<std::string_view, 8> kCompactTabs{
+      "Warm-Up", "Rhythm", "Harmony", "Etudes", "Cards", "Ear", "Chords", review_short,
+  };
+  const float avail_seg_px = ImGui::GetContentRegionAvail().x;
+  const float full_w = measure_segmented_control(kFullTabs);
+  const bool use_compact = avail_seg_px < full_w;
+  const auto& active_tabs = use_compact ? kCompactTabs : kFullTabs;
+  const float seg_w = std::min(760.0f, std::max(280.0f, avail_seg_px / scale));
+  if (segmented_control("##skill_lab_seg", &idx, active_tabs, seg_w, 30.0f)) {
     switch (idx) {
     case 0:
       actions.switch_free_stage = core::AutopilotStage::Stage1WarmUp;

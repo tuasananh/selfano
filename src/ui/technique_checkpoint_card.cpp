@@ -40,7 +40,7 @@ draw_technique_checkpoint_card(const core::TechniqueCheckpoint& checkpoint, floa
   }
   {
     ScopedFont sf(TypeStyle::Subheadline);
-    ImGui::TextColored(c.text_secondary, "%s", checkpoint.subtitle.c_str());
+    text_wrapped_colored(c.text_secondary, checkpoint.subtitle);
   }
 
   ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
@@ -59,7 +59,7 @@ draw_technique_checkpoint_card(const core::TechniqueCheckpoint& checkpoint, floa
 
   if (!checkpoint.bench_micro_drill.empty()) {
     ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
-    begin_card("##tech_cp_micro", ImVec2(0.0f, 0.0f), 10.0f, 8.0f, true);
+    begin_card("##tech_cp_micro", ImVec2(0.0f, 0.0f), 10.0f, 8.0f, true, false);
     section_kicker("30-SECOND BENCH FEEL");
     {
       ScopedFont bf(TypeStyle::Subheadline);
