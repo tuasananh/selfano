@@ -64,13 +64,13 @@ void draw_pedal_meter(const char* name, const char* short_name, const char* cc_t
   const float scale = ImGui::GetStyle().FontScaleDpi;
   const bool down = (val >= 64U);
   const std::string val_str =
-      std::format("{}  {:3}", down ? "DOWN" : "UP  ", static_cast<unsigned>(val));
+      std::format("{} {}", down ? "DOWN" : "UP", static_cast<unsigned>(val));
 
   float badge_w = 0.0f;
   float cc_w = 0.0f;
   {
     ScopedFont cap(TypeStyle::Caption);
-    badge_w = ImGui::CalcTextSize("DOWN  127").x + 2.0f * scale;
+    badge_w = ImGui::CalcTextSize(val_str.c_str()).x;
     cc_w = ImGui::CalcTextSize(std::format("({})", cc_tag).c_str()).x;
   }
   float full_name_w = 0.0f;
@@ -338,13 +338,21 @@ MidiMonitorActions MidiMonitorView::draw(midi::MidiEngine& midi_engine, midi::Au
     }
 
     {
-      ScopedFont tf(TypeStyle::Title);
-      ImGui::Text("%zu", active_notes.size());
+      const float cnt_y = ImGui::GetCursorPosY();
+      float cnt_h = 0.0f;
+      {
+        ScopedFont tf(TypeStyle::Title);
+        cnt_h = ImGui::GetTextLineHeight();
+        ImGui::Text("%zu", active_notes.size());
+      }
       ImGui::SameLine(0.0f, 8.0f * scale);
-      ScopedFont sub(TypeStyle::Subheadline);
-      ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 4.0f * scale);
-      ImGui::TextColored(c.text_secondary, "keys held  \xC2\xB7  Ch %u",
-                         static_cast<unsigned>(last_channel_) + 1U);
+      {
+        ScopedFont sub(TypeStyle::Subheadline);
+        ImGui::SetCursorPosY(cnt_y +
+                             std::max(0.0f, cnt_h - ImGui::GetTextLineHeight() - 2.0f * scale));
+        ImGui::TextColored(c.text_secondary, "keys held  \xC2\xB7  Ch %u",
+                           static_cast<unsigned>(last_channel_) + 1U);
+      }
     }
 
     ImGui::Spacing();

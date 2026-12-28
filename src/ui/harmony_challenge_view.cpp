@@ -49,42 +49,64 @@ HarmonyChallengeView::virtual_piano_highlights(const std::array<bool, 128>& held
   return hi;
 }
 
-HarmonyChallengeViewActions HarmonyChallengeView::draw(ImFont* smufl_font, ImFont* ui_font) {
+HarmonyChallengeViewActions HarmonyChallengeView::draw(ImFont* smufl_font, ImFont* ui_font,
+                                                       bool show_back_button) {
   HarmonyChallengeViewActions actions{};
   const auto& c = colors();
   const float scale = ImGui::GetStyle().FontScaleDpi;
 
   if (ImGui::BeginChild("##harmony_challenge_scroll", ImVec2(0.0f, 0.0f))) {
     const float avail_w = std::max(80.0f, ImGui::GetContentRegionAvail().x - 6.0f * scale);
-    const float max_w = std::min(1020.0f * scale, avail_w);
-    const float pad_x = std::max(0.0f, (avail_w - max_w) * 0.5f);
-    if (pad_x > 1.0f) {
-      ImGui::SetCursorPosX(ImGui::GetCursorPosX() + pad_x);
-    }
+    const float max_w = avail_w;
 
     ImGui::BeginGroup();
     ImGui::PushItemWidth(max_w);
 
+    // Unified 32px Stage Header with right-aligned Hear Example + Restart actions
     const float hdr_y = ImGui::GetCursorPosY();
-    const float hdr_h = 28.0f * scale;
-    const std::string back_lbl = std::format("\xE2\x86\x90 {}##hc_back", breadcrumb_origin_);
-    if (pill_button(back_lbl.c_str(), ButtonTone::Ghost, IconId::None, 28.0f, 0.0f, true, "A0")) {
-      actions.back_requested = true;
+    const float hdr_h = 32.0f * scale;
+    if (show_back_button) {
+      const std::string back_lbl = std::format("{}##hc_back", breadcrumb_origin_);
+      if (pill_button(back_lbl.c_str(), ButtonTone::Ghost, IconId::ChevronLeft, 30.0f, 0.0f,
+                      true)) {
+        actions.back_requested = true;
+      }
+      ImGui::SameLine(0.0f, 10.0f * scale);
     }
-    ImGui::SameLine(0.0f, 10.0f * scale);
     {
       ScopedFont tf(TypeStyle::Title);
-      ImGui::SetCursorPosY(hdr_y + std::max(0.0f, (hdr_h - ImGui::GetTextLineHeight()) * 0.5f));
+      ImGui::SetCursorPosY(row_center_y(hdr_y, hdr_h, ImGui::GetTextLineHeight()));
       ImGui::TextUnformatted("Harmony Lab");
     }
     ImGui::SameLine(0.0f, 10.0f * scale);
-    ImGui::SetCursorPosY(hdr_y + std::max(0.0f, (hdr_h - status_pill_height()) * 0.5f));
+    ImGui::SetCursorPosY(row_center_y(hdr_y, hdr_h, status_pill_height()));
     status_pill(core::format_key_name(engine_.preset().key), StatusTone::Accent);
-    ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY(), hdr_y + hdr_h));
 
-    ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
+    const float hear_w = measure_pill_button("Hear Example##hc_hear", ButtonTone::SoftAccent,
+                                             IconId::VolumeOn, 0.0f, true, "E7");
+    const float rst_w = measure_pill_button("Restart##hc_reset", ButtonTone::Secondary,
+                                            IconId::Refresh, 0.0f, true, "G7");
+    const float right_act_w = hear_w + 8.0f * scale + rst_w;
+    if (place_right_aligned_or_wrap(right_act_w, 12.0f)) {
+      ImGui::SetCursorPosY(hdr_y);
+    }
+    const float act_y = ImGui::GetCursorPosY();
+    if (pill_button("Hear Example##hc_hear", ButtonTone::SoftAccent, IconId::VolumeOn, 32.0f, 0.0f,
+                    true, "E7")) {
+      actions.preview_playback = engine_.build_example_playback();
+    }
+    if (same_line_or_wrap(rst_w, 8.0f)) {
+      ImGui::SetCursorPosY(act_y);
+    }
+    if (pill_button("Restart##hc_reset", ButtonTone::Secondary, IconId::Refresh, 32.0f, 0.0f, true,
+                    "G7")) {
+      engine_.reset();
+    }
+    ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY(), act_y + hdr_h));
 
-    // Preset selector pills (exact width measurement so active Primary pills never overflow max_w)
+    vspace(8.0f);
+
+    // Preset selector pills
     const auto& presets = core::harmony_challenge_presets();
     const float col_right = ImGui::GetCursorScreenPos().x + max_w;
     for (std::size_t i = 0U; i < presets.size(); ++i) {
@@ -101,7 +123,7 @@ HarmonyChallengeViewActions HarmonyChallengeView::draw(ImFont* smufl_font, ImFon
       }
     }
 
-    ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
+    vspace(10.0f);
 
     // Progression card
     begin_card("##hc_main_card", ImVec2(max_w, 0.0f), 18.0f, 16.0f, true, true);
@@ -114,7 +136,7 @@ HarmonyChallengeViewActions HarmonyChallengeView::draw(ImFont* smufl_font, ImFon
       text_wrapped_colored(c.text_secondary, engine_.preset().subtitle);
     }
 
-    ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
+    vspace(8.0f);
 
     // Step progression pills (I -> V7/V -> V -> I) with wrap guard and centered arrows
     const auto& steps = engine_.preset().steps;
@@ -134,7 +156,7 @@ HarmonyChallengeViewActions HarmonyChallengeView::draw(ImFont* smufl_font, ImFon
         const float pair_w = 6.0f * scale + arrow_w + 6.0f * scale + step_w;
         if (previous_item_right_x() + pair_w <= content_right_x() + 0.5f) {
           ImGui::SameLine(0.0f, 6.0f * scale);
-          ImGui::SetCursorPosY(step_row_y + std::max(0.0f, (pill_h - arrow_h) * 0.5f));
+          ImGui::SetCursorPosY(row_center_y(step_row_y, pill_h, arrow_h));
           ImGui::TextColored(c.text_tertiary, "\xE2\x86\x92");
           ImGui::SameLine(0.0f, 6.0f * scale);
           ImGui::SetCursorPosY(step_row_y);
@@ -145,30 +167,17 @@ HarmonyChallengeViewActions HarmonyChallengeView::draw(ImFont* smufl_font, ImFon
       status_pill(step_lbl, tone, done ? IconId::Check : IconId::None, true);
     }
 
-    ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
+    vspace(8.0f);
 
-    // Action row: Hear Example + Reset
-    if (pill_button("Hear Example & Resolution##hc_hear", ButtonTone::SoftAccent, IconId::VolumeOn,
-                    30.0f, 0.0f, true, "E7")) {
-      actions.preview_playback = engine_.build_example_playback();
-    }
-    const float rst_w = measure_pill_button("Restart Progression##hc_reset", ButtonTone::Secondary,
-                                            IconId::Refresh, 0.0f, true, "G7");
-    (void)same_line_or_wrap(rst_w, 8.0f);
-    if (pill_button("Restart Progression##hc_reset", ButtonTone::Secondary, IconId::Refresh, 30.0f,
-                    0.0f, true, "G7")) {
-      engine_.reset();
-    }
-
-    ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
-
-    // Current prompt hint & live feedback above the staff so it is always above the fold
+    // Current prompt hint & live feedback (skip duplicate line when feedback repeats prompt)
     const auto& cur_step = engine_.current_step();
     {
       ScopedFont hf(TypeStyle::Headline);
       ImGui::TextWrapped("%s", cur_step.plain_hint.c_str());
     }
-    {
+    if (engine_.is_complete() ||
+        (!engine_.last_feedback().empty() &&
+         engine_.last_feedback().find(cur_step.chord_name) == std::string::npos)) {
       ScopedFont sf(TypeStyle::Subheadline);
       text_wrapped_colored(engine_.is_complete() ? c.success_text : c.text_secondary,
                            engine_.last_feedback());

@@ -2362,10 +2362,15 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
       } else if (app_mode_ == AppMode::RhythmTap) {
         if (today_session_.active) {
           draw_today_runner_bar_section(now_ms, today_epoch_day);
+        } else {
+          const auto sl_act =
+              ui::draw_skill_lab_bar(to_shell_section(app_mode_), free_stage_,
+                                     srs_view_.deck().due_cards(today_epoch_day).size());
+          handle_shell_chrome_actions(sl_act, now_ms);
         }
         if (ImGui::BeginChild("##rhythm_tap_body", ImVec2(0.0f, -dock_reserve_h))) {
           if (!draw_due_technique_checkpoint(now_ms)) {
-            const auto rt_act = rhythm_tap_view_.draw();
+            const auto rt_act = rhythm_tap_view_.draw(false);
             if (rt_act.back_requested) {
               cleanup_stage_transitions(now_ms);
               if (today_session_.active) {
@@ -2382,10 +2387,16 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
       } else if (app_mode_ == AppMode::HarmonyLab) {
         if (today_session_.active) {
           draw_today_runner_bar_section(now_ms, today_epoch_day);
+        } else {
+          const auto sl_act =
+              ui::draw_skill_lab_bar(to_shell_section(app_mode_), free_stage_,
+                                     srs_view_.deck().due_cards(today_epoch_day).size());
+          handle_shell_chrome_actions(sl_act, now_ms);
         }
         if (ImGui::BeginChild("##harmony_lab_body", ImVec2(0.0f, -dock_reserve_h))) {
           if (!draw_due_technique_checkpoint(now_ms)) {
-            const auto hc_act = harmony_challenge_view_.draw(fonts_.smufl_font, fonts_.ui_font);
+            const auto hc_act =
+                harmony_challenge_view_.draw(fonts_.smufl_font, fonts_.ui_font, false);
             if (!hc_act.preview_playback.empty()) {
               std::vector<midi::ScheduledMidiNote> batch;
               batch.reserve(hc_act.preview_playback.size());
@@ -2550,14 +2561,18 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
         }
         ImGui::EndChild();
       } else {
+        const float dev_y = ImGui::GetCursorPosY();
+        const float dev_h = 30.0f * scale;
         {
           ui::ScopedFont tf(ui::TypeStyle::Title);
-          ImGui::AlignTextToFramePadding();
+          ImGui::SetCursorPosY(ui::row_center_y(dev_y, dev_h, ImGui::GetTextLineHeight()));
           ImGui::TextUnformatted("Developer Tools");
         }
         ImGui::SameLine(0.0f, 16.0f * scale);
+        ImGui::SetCursorPosY(dev_y);
         static constexpr std::array<std::string_view, 2> kDevTabs{"MIDI Sandbox", "Staff Showcase"};
         ui::segmented_control("##dev_seg", &dev_subtab_, kDevTabs, 270.0f, 30.0f);
+        ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY(), dev_y + dev_h));
         ui::hairline_separator(8.0f);
 
         if (ImGui::BeginChild("##dev_body", ImVec2(0.0f, 0.0f))) {

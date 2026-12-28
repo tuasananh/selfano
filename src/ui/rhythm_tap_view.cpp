@@ -168,51 +168,56 @@ void RhythmTapView::draw_beat_lane(float width) const {
   }
 }
 
-RhythmTapViewActions RhythmTapView::draw() {
+RhythmTapViewActions RhythmTapView::draw(bool show_back_button) {
   RhythmTapViewActions actions{};
   const auto& c = colors();
   const float scale = ImGui::GetStyle().FontScaleDpi;
 
   if (ImGui::BeginChild("##rhythm_tap_scroll", ImVec2(0.0f, 0.0f))) {
     const float avail_w = std::max(80.0f, ImGui::GetContentRegionAvail().x - 6.0f * scale);
-    const float max_w = std::min(1020.0f * scale, avail_w);
-    const float pad_x = std::max(0.0f, (avail_w - max_w) * 0.5f);
-    if (pad_x > 1.0f) {
-      ImGui::SetCursorPosX(ImGui::GetCursorPosX() + pad_x);
-    }
+    const float max_w = avail_w;
 
     ImGui::BeginGroup();
     ImGui::PushItemWidth(max_w);
 
-    // Header breadcrumb
+    // Unified 32px Stage Header
     const float hdr_y = ImGui::GetCursorPosY();
-    const float hdr_h = 28.0f * scale;
-    const std::string back_lbl = std::format("\xE2\x86\x90 {}##rt_back", breadcrumb_origin_);
-    if (pill_button(back_lbl.c_str(), ButtonTone::Ghost, IconId::None, 28.0f, 0.0f, true, "A0")) {
-      engine_.stop();
-      actions.back_requested = true;
+    const float hdr_h = 32.0f * scale;
+    if (show_back_button) {
+      const std::string back_lbl = std::format("{}##rt_back", breadcrumb_origin_);
+      if (pill_button(back_lbl.c_str(), ButtonTone::Ghost, IconId::ChevronLeft, 30.0f, 0.0f,
+                      true)) {
+        engine_.stop();
+        actions.back_requested = true;
+      }
+      ImGui::SameLine(0.0f, 10.0f * scale);
     }
-    ImGui::SameLine(0.0f, 10.0f * scale);
     {
       ScopedFont tf(TypeStyle::Title);
-      ImGui::SetCursorPosY(hdr_y + std::max(0.0f, (hdr_h - ImGui::GetTextLineHeight()) * 0.5f));
+      ImGui::SetCursorPosY(row_center_y(hdr_y, hdr_h, ImGui::GetTextLineHeight()));
       ImGui::TextUnformatted("Rhythm Tap");
     }
     ImGui::SameLine(0.0f, 10.0f * scale);
-    ImGui::SetCursorPosY(hdr_y + std::max(0.0f, (hdr_h - status_pill_height()) * 0.5f));
+    ImGui::SetCursorPosY(row_center_y(hdr_y, hdr_h, status_pill_height()));
     status_pill(std::format("{}/{}  \xC2\xB7  {:.0f} BPM", engine_.preset().beats_per_bar,
                             engine_.preset().beat_unit, engine_.bpm()),
                 StatusTone::Accent);
     ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY(), hdr_y + hdr_h));
 
-    ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
+    vspace(8.0f);
 
-    // Preset pills (exact width measurement)
+    // Concise Preset pills so all 5 fit cleanly on one balanced row
     const auto& presets = core::rhythm_tap_presets();
     const float col_right = ImGui::GetCursorScreenPos().x + max_w;
     for (std::size_t i = 0U; i < presets.size(); ++i) {
       const auto& p = presets[i];
-      const std::string lbl = std::format("T{} {}##rt_pre_{}", p.min_tier, p.title, i);
+      std::string short_title = p.title;
+      if (short_title.size() > 22U) {
+        if (const std::size_t sp = short_title.find(' ', 14U); sp != std::string::npos) {
+          short_title = short_title.substr(0U, sp);
+        }
+      }
+      const std::string lbl = std::format("T{} {}##rt_pre_{}", p.min_tier, short_title, i);
       const ButtonTone tone =
           (i == engine_.preset_index()) ? ButtonTone::Primary : ButtonTone::Secondary;
       const float btn_w = measure_pill_button(lbl.c_str(), tone, IconId::None, 0.0f, true);
@@ -221,6 +226,9 @@ RhythmTapViewActions RhythmTapView::draw() {
       }
       if (pill_button(lbl.c_str(), tone, IconId::None, 28.0f, 0.0f, true)) {
         engine_.select_preset(i);
+      }
+      if (short_title != p.title && ImGui::IsItemHovered()) {
+        ImGui::SetTooltip("T%u %s", p.min_tier, p.title.c_str());
       }
     }
 

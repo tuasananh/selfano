@@ -270,9 +270,10 @@ SrsViewActions SrsView::draw(std::int64_t today_epoch_day,
   section_kicker("DECK LIBRARY");
   {
     ScopedFont cap(TypeStyle::Caption);
-    const float sw = ImGui::CalcTextSize(status_banner_.c_str()).x;
-    if (same_line_or_wrap(sw, 12.0f)) {
-      ImGui::TextColored(c.text_secondary, "%s", status_banner_.c_str());
+    const std::string sep_status = std::format("\xC2\xB7  {}", status_banner_);
+    const float sw = ImGui::CalcTextSize(sep_status.c_str()).x;
+    if (same_line_or_wrap(sw, 8.0f)) {
+      ImGui::TextColored(c.text_secondary, "%s", sep_status.c_str());
     } else {
       text_wrapped_colored(c.text_secondary, status_banner_);
     }
@@ -311,13 +312,20 @@ SrsViewActions SrsView::draw(std::int64_t today_epoch_day,
     }
 
     for (const auto& card : snapshot) {
-      ImGui::TableNextRow(0, 36.0f * scale);
+      constexpr float kRowH = 36.0f;
+      const float row_h = kRowH * scale;
+      const float cell_pad_y = ImGui::GetStyle().CellPadding.y;
+      const float inner_h = std::max(26.0f * scale, row_h - cell_pad_y * 2.0f);
+      const float pill_off_y = std::max(0.0f, (inner_h - status_pill_height()) * 0.5f);
+      const float btn_off_y = std::max(0.0f, (inner_h - 26.0f * scale) * 0.5f);
+      ImGui::TableNextRow(0, row_h);
       ImGui::PushID(card.id.c_str());
 
       ImGui::TableSetColumnIndex(0);
-      ImGui::AlignTextToFramePadding();
       {
         ScopedFont hf(TypeStyle::Headline);
+        ImGui::SetCursorPosY(ImGui::GetCursorPosY() +
+                             std::max(0.0f, (inner_h - ImGui::GetTextLineHeight()) * 0.5f));
         const std::string full_name =
             std::format("{} \xC2\xB7 {}", card.piece_name, card.section_name);
         const float col_avail = ImGui::GetContentRegionAvail().x;
@@ -336,7 +344,8 @@ SrsViewActions SrsView::draw(std::int64_t today_epoch_day,
       }
 
       ImGui::TableSetColumnIndex(1);
-      ImGui::AlignTextToFramePadding();
+      ImGui::SetCursorPosY(ImGui::GetCursorPosY() +
+                           std::max(0.0f, (inner_h - ImGui::GetTextLineHeight()) * 0.5f));
       {
         const std::string roadmap_disp = card.chord_roadmap_hint.empty()
                                              ? std::string("\xE2\x80\x94")
@@ -357,10 +366,12 @@ SrsViewActions SrsView::draw(std::int64_t today_epoch_day,
       }
 
       ImGui::TableSetColumnIndex(2);
-      ImGui::AlignTextToFramePadding();
+      ImGui::SetCursorPosY(ImGui::GetCursorPosY() +
+                           std::max(0.0f, (inner_h - ImGui::GetTextLineHeight()) * 0.5f));
       ImGui::TextColored(c.text_secondary, "%dd (%.2f)", card.interval_days, card.ease_factor);
 
       ImGui::TableSetColumnIndex(3);
+      ImGui::SetCursorPosY(ImGui::GetCursorPosY() + pill_off_y);
       if (card.due_epoch_day <= today_epoch_day) {
         status_pill("Due Today", StatusTone::Warning);
       } else {
@@ -369,6 +380,7 @@ SrsViewActions SrsView::draw(std::int64_t today_epoch_day,
       }
 
       ImGui::TableSetColumnIndex(4);
+      ImGui::SetCursorPosY(ImGui::GetCursorPosY() + btn_off_y);
       if (const std::string row_linked = resolve_linked_lesson_id(card, lesson_library);
           !row_linked.empty()) {
         if (pill_button("MIDI##row_midi", ButtonTone::Primary, IconId::Play, 26.0f, 0.0f, true)) {

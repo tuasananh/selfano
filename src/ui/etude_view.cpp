@@ -412,7 +412,7 @@ void EtudeView::draw(ImFont* smufl_font, ImFont* ui_font, bool& out_click, bool&
     ImGui::SetCursorPosY(act_y);
   }
   if (icon_button("##et_stop", IconId::Stop, "Stop Playback", false, 32.0f, ButtonTone::Secondary,
-                  "G7")) {
+                  "G7", true)) {
     engine_.stop();
   }
   if (right_inline) {
@@ -422,7 +422,7 @@ void EtudeView::draw(ImFont* smufl_font, ImFont* ui_font, bool& out_click, bool&
     ImGui::SetCursorPosY(act_y);
   }
   if (icon_button("##et_regen", IconId::Refresh, "Generate New Passage", false, 32.0f,
-                  ButtonTone::Secondary, "A7")) {
+                  ButtonTone::Secondary, "A7", true)) {
     engine_.regenerate(cfg.seed + 1U);
     cfg = engine_.config();
   }

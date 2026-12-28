@@ -294,17 +294,29 @@ void FlashcardView::draw(ImFont* smufl_font, ImFont* ui_font, double now_ms,
   const float rt_row_y = ImGui::GetCursorPosY();
   status_pill(status_banner_, fb_tone, IconId::None, true);
 
-  const std::string rt_str = std::format("{:.0f} ms", live_elapsed_ms);
+  const bool show_live_rt = (engine_.session_attempts() > 0U || engine_.is_card_solved());
+  const std::string rt_str =
+      show_live_rt ? std::format("{:.0f} ms", live_elapsed_ms) : std::string("Ready");
   if (same_line_or_wrap(measure_status_pill(rt_str, IconId::Bolt), 10.0f)) {
     ImGui::SetCursorPosY(rt_row_y);
   }
-  status_pill(rt_str, live_elapsed_ms <= 1500.0 ? StatusTone::Success : StatusTone::Warning,
+  status_pill(rt_str,
+              !show_live_rt
+                  ? StatusTone::Neutral
+                  : (live_elapsed_ms <= 1500.0 ? StatusTone::Success : StatusTone::Warning),
               IconId::Bolt);
 
+  // Never spoil the flashcard answer name before the user solves the card!
+  const std::string avg_txt = (engine_.session_attempts() > 0U)
+                                  ? std::format("{:.0f} ms", engine_.session_avg_reaction_ms())
+                                  : std::string("\xE2\x80\x94");
   const std::string stats_line =
-      std::format("{}  \xC2\xB7  Session: {}/{} ({:.0f}%)  \xC2\xB7  Avg {:.0f} ms",
-                  prompt.display_name, engine_.session_correct(), engine_.session_attempts(),
-                  engine_.session_accuracy() * 100.0, engine_.session_avg_reaction_ms());
+      engine_.is_card_solved()
+          ? std::format("{}  \xC2\xB7  Session: {}/{} ({:.0f}%)  \xC2\xB7  Avg {}",
+                        prompt.display_name, engine_.session_correct(), engine_.session_attempts(),
+                        engine_.session_accuracy() * 100.0, avg_txt)
+          : std::format("Session: {}/{} ({:.0f}%)  \xC2\xB7  Avg {}", engine_.session_correct(),
+                        engine_.session_attempts(), engine_.session_accuracy() * 100.0, avg_txt);
   {
     ScopedFont sub(TypeStyle::Subheadline);
     const float stats_w = ImGui::CalcTextSize(stats_line.c_str()).x;
@@ -384,12 +396,18 @@ void FlashcardView::draw(ImFont* smufl_font, ImFont* ui_font, double now_ms,
     }
 
     for (const auto& item : engine_.weakest_shapes(4)) {
-      ImGui::TableNextRow(0, 28.0f * scale);
+      ImGui::TableNextRow(0, 30.0f * scale);
+      const float line_h = ImGui::GetTextLineHeight();
+      const float row_h = 30.0f * scale;
+      const float pad_y = std::max(0.0f, (row_h - line_h) * 0.5f - ImGui::GetStyle().CellPadding.y);
       ImGui::TableSetColumnIndex(0);
+      ImGui::SetCursorPosY(ImGui::GetCursorPosY() + pad_y);
       ImGui::TextUnformatted(item.display_name.c_str());
       ImGui::TableSetColumnIndex(1);
+      ImGui::SetCursorPosY(ImGui::GetCursorPosY() + pad_y);
       ImGui::TextColored(c.text_secondary, "%u", item.telemetry.attempts);
       ImGui::TableSetColumnIndex(2);
+      ImGui::SetCursorPosY(ImGui::GetCursorPosY() + pad_y);
       if (item.telemetry.attempts == 0) {
         ImGui::TextColored(c.text_tertiary, "Unseen");
       } else {
@@ -397,6 +415,7 @@ void FlashcardView::draw(ImFont* smufl_font, ImFont* ui_font, double now_ms,
         ImGui::TextColored(acc_pct < 85.0 ? c.danger_text : c.success_text, "%.0f%%", acc_pct);
       }
       ImGui::TableSetColumnIndex(3);
+      ImGui::SetCursorPosY(ImGui::GetCursorPosY() + pad_y);
       if (item.telemetry.attempts == 0 || item.telemetry.ema_reaction_ms <= 0.0) {
         ImGui::TextColored(c.text_tertiary, "\xE2\x80\x94");
       } else {

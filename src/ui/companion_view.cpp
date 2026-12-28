@@ -505,11 +505,8 @@ void CompanionView::draw(ImFont* ui_font, double now_ms, bool& /*out_chime*/) {
     dl->AddRectFilled(c0, c1, bg, card_rad);
     if (is_done) {
       dl->AddRectFilled(c0, c1, with_alpha(c.success, is_dark_theme() ? 0.14f : 0.08f), card_rad);
-    }
-    if (is_active) {
-      // Subtle top accent bar
-      dl->AddRectFilled(ImVec2(c0.x + 18.0f * scale, c0.y + 1.0f),
-                        ImVec2(c1.x - 18.0f * scale, c0.y + 4.5f * scale), to_u32(c.accent), 2.5f);
+    } else if (is_active) {
+      dl->AddRectFilled(c0, c1, with_alpha(c.accent, is_dark_theme() ? 0.06f : 0.03f), card_rad);
     }
     dl->AddRect(c0, c1, border, card_rad, 0, border_w);
 
@@ -579,7 +576,8 @@ void CompanionView::draw(ImFont* ui_font, double now_ms, bool& /*out_chime*/) {
         px += pw + pill_gap;
       }
 
-      // Active dwell progress capsule along card bottom
+      // Active chord coverage + dwell progress capsule along card bottom (never 100% full at 0
+      // hits)
       if (is_active) {
         const float bar_pad = 16.0f * scale;
         const float bar_y0 = c1.y - 18.0f * scale;
@@ -587,10 +585,24 @@ void CompanionView::draw(ImFont* ui_font, double now_ms, bool& /*out_chime*/) {
         const float track_w = std::max(10.0f, card_w - 2.0f * bar_pad);
         dl->AddRectFilled(ImVec2(c0.x + bar_pad, bar_y0), ImVec2(c1.x - bar_pad, bar_y1),
                           to_u32(c.control_bg), 3.0f);
-        if (dwell > 0.005) {
+        std::size_t hit_count = 0U;
+        for (const int pc : chord_pcs) {
+          if ((matched_pc & static_cast<std::uint16_t>(1U << static_cast<unsigned>(pc))) != 0U) {
+            ++hit_count;
+          }
+        }
+        const float coverage = chord_pcs.empty() ? 0.0f
+                                                 : static_cast<float>(hit_count) /
+                                                       static_cast<float>(chord_pcs.size());
+        const float fill_frac =
+            (hit_count == 0U)
+                ? 0.0f
+                : (hit_count == chord_pcs.size() ? static_cast<float>(std::clamp(dwell, 0.25, 1.0))
+                                                 : coverage * 0.75f);
+        if (fill_frac > 0.005f) {
           dl->AddRectFilled(ImVec2(c0.x + bar_pad, bar_y0),
-                            ImVec2(c0.x + bar_pad + track_w * static_cast<float>(dwell), bar_y1),
-                            to_u32(c.accent), 3.0f);
+                            ImVec2(c0.x + bar_pad + track_w * fill_frac, bar_y1),
+                            to_u32(hit_count == chord_pcs.size() ? c.success : c.accent), 3.0f);
         }
       }
     }

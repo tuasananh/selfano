@@ -166,10 +166,15 @@ void Phase2Sandbox::draw(ImFont* smufl_font, ImFont* ui_font,
     select_prompt(prompt_index_ + 1);
   }
 
-  // Control strip
+  // Control strip (unified 30px vertical center line across combo, pills, and switches)
   const float scale = ImGui::GetStyle().FontScaleDpi;
   const float avail_w = ImGui::GetContentRegionAvail().x;
   const float combo_w = std::min(300.0f * scale, std::max(180.0f * scale, avail_w * 0.44f));
+  const float ctrl_h = 30.0f * scale;
+  const float sw_h = 22.0f * scale;
+  float row_y = ImGui::GetCursorPosY();
+  const float combo_h = ImGui::GetFrameHeight();
+  ImGui::SetCursorPosY(row_center_y(row_y, ctrl_h, combo_h));
   ImGui::SetNextItemWidth(combo_w);
   if (ImGui::BeginCombo("##prompt_sel", prompts_[prompt_index_].title.c_str())) {
     for (std::size_t i = 0; i < prompts_.size(); ++i) {
@@ -180,19 +185,33 @@ void Phase2Sandbox::draw(ImFont* smufl_font, ImFont* ui_font,
     ImGui::EndCombo();
   }
 
-  (void)same_line_or_wrap(
-      measure_pill_button("Prev##sb_prev", ButtonTone::Secondary, IconId::None, 0.0f, true), 8.0f);
+  if (same_line_or_wrap(
+          measure_pill_button("Prev##sb_prev", ButtonTone::Secondary, IconId::None, 0.0f, true),
+          8.0f)) {
+    ImGui::SetCursorPosY(row_y);
+  } else {
+    row_y = ImGui::GetCursorPosY();
+  }
   if (pill_button("Prev##sb_prev", ButtonTone::Secondary, IconId::None, 30.0f, 0.0f, true)) {
     select_prompt(prompt_index_ == 0 ? prompts_.size() - 1 : prompt_index_ - 1);
   }
-  (void)same_line_or_wrap(
-      measure_pill_button("Next##sb_next", ButtonTone::Secondary, IconId::None, 0.0f, true), 6.0f);
+  if (same_line_or_wrap(
+          measure_pill_button("Next##sb_next", ButtonTone::Secondary, IconId::None, 0.0f, true),
+          6.0f)) {
+    ImGui::SetCursorPosY(row_y);
+  } else {
+    row_y = ImGui::GetCursorPosY();
+  }
   if (pill_button("Next##sb_next", ButtonTone::Secondary, IconId::None, 30.0f, 0.0f, true)) {
     select_prompt(prompt_index_ + 1);
   }
-  (void)same_line_or_wrap(measure_pill_button("Hear Target##sb_hear", ButtonTone::SoftAccent,
-                                              IconId::VolumeOn, 0.0f, true),
-                          6.0f);
+  if (same_line_or_wrap(measure_pill_button("Hear Target##sb_hear", ButtonTone::SoftAccent,
+                                            IconId::VolumeOn, 0.0f, true),
+                        6.0f)) {
+    ImGui::SetCursorPosY(row_y);
+  } else {
+    row_y = ImGui::GetCursorPosY();
+  }
   if (pill_button("Hear Target##sb_hear", ButtonTone::SoftAccent, IconId::VolumeOn, 30.0f, 0.0f,
                   true)) {
     const auto preview = build_prompt_preview(now_ms);
@@ -200,17 +219,28 @@ void Phase2Sandbox::draw(ImFont* smufl_font, ImFont* ui_font,
   }
   const float sw_w = 40.0f * scale;
   const float auto_group_w = ImGui::CalcTextSize("Auto-Advance").x + 6.0f * scale + sw_w;
-  (void)same_line_or_wrap(auto_group_w, 10.0f);
-  ImGui::AlignTextToFramePadding();
+  if (same_line_or_wrap(auto_group_w, 12.0f)) {
+    ImGui::SetCursorPosY(row_center_y(row_y, ctrl_h, ImGui::GetTextLineHeight()));
+  } else {
+    row_y = ImGui::GetCursorPosY();
+    ImGui::SetCursorPosY(row_center_y(row_y, ctrl_h, ImGui::GetTextLineHeight()));
+  }
   ImGui::TextColored(colors().text_secondary, "Auto-Advance");
   ImGui::SameLine(0.0f, 6.0f * scale);
+  ImGui::SetCursorPosY(row_center_y(row_y, ctrl_h, sw_h));
   toggle_switch("##sb_auto", &auto_advance_);
   const float paper_group_w = ImGui::CalcTextSize("Paper Staff").x + 6.0f * scale + sw_w;
-  (void)same_line_or_wrap(paper_group_w, 10.0f);
-  ImGui::AlignTextToFramePadding();
+  if (same_line_or_wrap(paper_group_w, 12.0f)) {
+    ImGui::SetCursorPosY(row_center_y(row_y, ctrl_h, ImGui::GetTextLineHeight()));
+  } else {
+    row_y = ImGui::GetCursorPosY();
+    ImGui::SetCursorPosY(row_center_y(row_y, ctrl_h, ImGui::GetTextLineHeight()));
+  }
   ImGui::TextColored(colors().text_secondary, "Paper Staff");
   ImGui::SameLine(0.0f, 6.0f * scale);
+  ImGui::SetCursorPosY(row_center_y(row_y, ctrl_h, sw_h));
   toggle_switch("##sb_paper", &light_paper_theme_);
+  ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY(), row_y + ctrl_h));
 
   // Bind active prompt AFTER selection controls so switching never lags by 1 frame.
   const auto& prompt = prompts_[prompt_index_];

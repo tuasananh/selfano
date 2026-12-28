@@ -432,13 +432,23 @@ void EarTrainerView::draw(ImFont* smufl_font, ImFont* ui_font, double now_ms,
                    std::min(300.0f * scale, 18.0f * opts.staff_space), 440.0f * scale);
     const ImVec2 p0 = ImGui::GetCursorScreenPos();
     const ImVec2 p1(p0.x + canvas_w, p0.y + listen_h);
-    ImGui::InvisibleButton("##ear_hidden_staff", ImVec2(canvas_w, listen_h));
+    const bool replay_card_clicked =
+        ImGui::InvisibleButton("##ear_hidden_staff", ImVec2(canvas_w, listen_h));
+    const bool replay_card_hovered = ImGui::IsItemHovered();
+    if (replay_card_hovered) {
+      ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+    }
+    if (replay_card_clicked) {
+      trigger_replay(now_ms, out_playback);
+    }
     draw_card_shadow(dl, p0, p1, 16.0f * scale, 1.0f);
     dl->AddRectFilled(p0, p1, to_u32(c.card_bg), 16.0f * scale);
-    dl->AddRect(p0, p1, to_u32(c.hairline), 16.0f * scale, 0, 1.0f);
+    dl->AddRect(p0, p1, to_u32(replay_card_hovered ? c.accent : c.hairline), 16.0f * scale, 0,
+                replay_card_hovered ? 1.5f : 1.0f);
 
     const ImVec2 mid(p0.x + canvas_w * 0.5f, p0.y + listen_h * 0.43f);
-    dl->AddCircleFilled(mid, 34.0f * scale, to_u32(c.accent_soft), 36);
+    dl->AddCircleFilled(mid, 36.0f * scale,
+                        with_alpha(c.accent, replay_card_hovered ? 0.24f : 0.14f), 36);
     draw_icon(dl, IconId::Headphones, mid, 30.0f * scale, to_u32(c.accent), 2.0f);
 
     // Subtle decorative soundwave bars flanking the icon

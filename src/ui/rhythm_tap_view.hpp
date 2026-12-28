@@ -34,7 +34,7 @@ public:
   [[nodiscard]] VirtualPianoHighlights
   virtual_piano_highlights(const std::array<bool, 128>& held_notes) const;
 
-  [[nodiscard]] RhythmTapViewActions draw();
+  [[nodiscard]] RhythmTapViewActions draw(bool show_back_button = false);
 
   [[nodiscard]] const core::RhythmTapEngine& engine() const noexcept { return engine_; }
   [[nodiscard]] core::RhythmTapEngine& mutable_engine() noexcept { return engine_; }
