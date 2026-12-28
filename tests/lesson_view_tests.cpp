@@ -300,4 +300,12 @@ TEST_CASE("Lessons prepare the exercise from progress and only score practice in
     view.launch_memory_recall(*score, progress, core::MemoryFadeLevel::HarmonyMapOnly);
     CHECK_FALSE(view.is_mastery_self_check_pending());
   }
+
+  SECTION("Practice Controls open state toggles cleanly") {
+    view.load_lesson(*score, progress);
+    view.set_studio_tools_open(true);
+    CHECK(view.studio_tools_open());
+    view.set_studio_tools_open(false);
+    CHECK_FALSE(view.studio_tools_open());
+  }
 }

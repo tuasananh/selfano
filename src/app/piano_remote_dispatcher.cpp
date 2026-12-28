@@ -674,8 +674,7 @@ void AppController::execute_piano_remote_action(core::PianoRemoteAction action, 
                                                today_session_.completed_steps,
                                                foundations_view_.engine().catalog());
       if (core::is_fresh_start_return(profile_, today_epoch_day)) {
-        launch_today_step(0U, now_ms, today_epoch_day);
-        show_hud_toast("2-Min Quick Run Started", now_ms);
+        resume_active_piece_from_bench(now_ms, true);
       } else {
         launch_today_step(plan.all_completed ? 0U : plan.next_incomplete_index, now_ms,
                           today_epoch_day);

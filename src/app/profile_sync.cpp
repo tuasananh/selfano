@@ -898,7 +898,7 @@ void AppController::promote_lesson_to_srs(std::string_view lesson_id, std::int64
   }
   profile_.lesson_progress[score->meta.id].added_to_srs = true;
   persist_profile_now();
-  show_hud_toast("Added to Retention Deck", now_ms);
+  show_hud_toast("Added to Memory Review", now_ms);
 }
 
 void AppController::launch_trouble_spot_drill(std::size_t queue_index, double now_ms) {

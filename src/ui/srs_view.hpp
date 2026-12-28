@@ -38,6 +38,7 @@ private:
   core::SrsDeck deck_;
   bool peek_chord_hint_{false};
   std::string editing_card_id_{};
+  std::string pending_delete_card_id_{};
   std::array<char, 128> piece_buf_{};
   std::array<char, 128> section_buf_{};
   std::array<char, 256> hint_buf_{};

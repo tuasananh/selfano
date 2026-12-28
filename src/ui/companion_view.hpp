@@ -62,6 +62,7 @@ private:
 
   bool chime_enabled_{true};
   bool timer_running_{false};
+  bool confirm_delete_phrase_{false};
   double chunk_remaining_sec_{600.0};
   std::uint64_t next_phrase_id_{100};
   double last_rep_flash_ms_{-10000.0};

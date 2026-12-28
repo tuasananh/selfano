@@ -69,6 +69,12 @@ struct SessionBaselines {
   double flashcard_avg_rt_ms{0.0};
 };
 
+enum class LessonReturnTarget : std::uint8_t {
+  CourseRoadmap = 0,
+  CourseConcertList = 1,
+  StudioMyPieces = 2,
+};
+
 struct TodaySessionState {
   bool active{false};
   std::size_t current_step_index{0}; // 0..3
@@ -177,7 +183,8 @@ private:
 
   // Lesson selection & MusicXML/.mxl import (lesson_import_controller.cpp)
   bool select_active_lesson(std::string_view lesson_id, double now_ms, bool persist = true,
-                            bool update_active_profile_id = true);
+                            bool update_active_profile_id = true,
+                            bool preserve_controls_state = false);
   void save_and_activate_imported_lesson(const core::LessonScore& score, double now_ms);
   void delete_imported_lesson(std::string_view lesson_id, double now_ms);
   static void SDLCALL on_open_file_dialog(void* userdata, const char* const* filelist, int filter);
@@ -214,6 +221,7 @@ private:
   ui::RhythmTapView rhythm_tap_view_;
   ui::HarmonyChallengeView harmony_challenge_view_;
   std::string active_technique_checkpoint_id_{};
+  LessonReturnTarget lesson_return_target_{LessonReturnTarget::CourseRoadmap};
   ui::SessionClosureModal session_closure_modal_;
   ui::CompanionView companion_view_;
   ui::SrsView srs_view_;

@@ -380,13 +380,14 @@ ShellChromeActions draw_skill_lab_bar(ShellSection active_section,
     }
   }
 
-  const std::string review_lbl =
-      due_srs_count > 0U ? std::format("Review ({})", due_srs_count) : std::string("Review");
+  const std::string review_lbl = due_srs_count > 0U
+                                     ? std::format("Memory Review ({})", due_srs_count)
+                                     : std::string("Memory Review");
   const std::array<std::string_view, 8> kTabs{
-      "Warm-Up", "Rhythm", "Harmony", "Sight-Read", "Flashcards", "Ear", "Companion", review_lbl,
+      "Warm-Up", "Rhythm", "Harmony", "Sight-Reading", "Flashcards", "Ear", "Companion", review_lbl,
   };
-  if (proportional_tab_bar("##skill_lab_seg", &idx, kTabs, 30.0f)) {
-    switch (idx) {
+  auto apply_tab = [&](int sel) {
+    switch (sel) {
     case 0:
       actions.switch_free_stage = core::AutopilotStage::Stage1WarmUp;
       break;
@@ -414,6 +415,37 @@ ShellChromeActions draw_skill_lab_bar(ShellSection active_section,
     default:
       break;
     }
+  };
+
+  const float avail_tabs_w = ImGui::GetContentRegionAvail().x;
+  if (avail_tabs_w < 780.0f * scale) {
+    const std::array<std::string_view, 4> kPrimaryTabs{kTabs[0], kTabs[1], kTabs[2], kTabs[3]};
+    int p_idx = (idx < 4) ? idx : -1;
+    if (proportional_tab_bar("##skill_lab_seg_narrow", &p_idx, kPrimaryTabs, 30.0f) && p_idx >= 0) {
+      apply_tab(p_idx);
+    }
+    const std::string more_lbl =
+        (idx >= 4) ? std::format("{}##sl_more", kTabs[static_cast<std::size_t>(idx)])
+                   : std::string("More Labs##sl_more");
+    const ButtonTone more_tone = (idx >= 4) ? ButtonTone::SoftAccent : ButtonTone::Secondary;
+    (void)same_line_or_wrap(
+        measure_pill_button(more_lbl.c_str(), more_tone, IconId::ChevronDown, 0.0f, true), 6.0f);
+    if (pill_button(more_lbl.c_str(), more_tone, IconId::ChevronDown, 30.0f, 0.0f, true, nullptr,
+                    true)) {
+      ImGui::OpenPopup("##sl_more_pop");
+    }
+    if (ImGui::BeginPopup("##sl_more_pop")) {
+      for (int oi = 4; oi < 8; ++oi) {
+        const std::string item_lbl =
+            std::format("{}##sl_oi_{}", kTabs[static_cast<std::size_t>(oi)], oi);
+        if (ImGui::Selectable(item_lbl.c_str(), idx == oi)) {
+          apply_tab(oi);
+        }
+      }
+      ImGui::EndPopup();
+    }
+  } else if (proportional_tab_bar("##skill_lab_seg", &idx, kTabs, 30.0f)) {
+    apply_tab(idx);
   }
   vspace(4.0f);
   return actions;

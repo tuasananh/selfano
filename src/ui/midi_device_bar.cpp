@@ -272,7 +272,7 @@ MidiDeviceBarActions draw_midi_audio_popover(const char* popup_id, midi::MidiEng
       if (settings_toggle_row("Hands-free piano remote", "##pop_pr_sw", &state.piano_remote_enabled,
                               "Control app from A0\xE2\x80\x93"
                               "B0 & C7\xE2\x80\x93"
-                              "C8 (hold Soft Pedal in Companion Mode)")) {
+                              "C8 (hold A0 + Key in Companion Mode)")) {
         actions.piano_remote_changed = true;
       }
       {

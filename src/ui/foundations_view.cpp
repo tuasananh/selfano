@@ -332,21 +332,27 @@ FoundationsViewActions FoundationsView::draw(ImFont* smufl_font, ImFont* ui_font
         ImGui::TextWrapped("%s", engine_.feedback().c_str());
       }
       ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
-      if (pill_button("Save & Continue##u0_done", ButtonTone::Primary, IconId::Check, 34.0f, 0.0f,
-                      true, "C8")) {
-        actions.lesson_completed_and_continue = true;
-      }
-      const int cur_ord = static_cast<int>(engine_.lesson_id());
-      if (!in_today_session && cur_ord < 5) {
-        const float next_w =
-            measure_pill_button("Next Unit 0 Lesson##u0_next", ButtonTone::SoftAccent,
-                                IconId::ChevronRight, 0.0f, true, "A7");
-        (void)same_line_or_wrap(next_w, 8.0f);
-        if (pill_button("Next Unit 0 Lesson##u0_next", ButtonTone::SoftAccent, IconId::ChevronRight,
-                        34.0f, 0.0f, true, "A7", true)) {
+      if (!in_today_session) {
+        if (pill_button("Save & Continue##u0_done", ButtonTone::Primary, IconId::Check, 34.0f, 0.0f,
+                        true, "C8")) {
           actions.lesson_completed_and_continue = true;
-          actions.select_next_unit0 = static_cast<core::FoundationLessonId>(cur_ord + 1);
         }
+        const int cur_ord = static_cast<int>(engine_.lesson_id());
+        if (cur_ord < 5) {
+          const float next_w =
+              measure_pill_button("Next Unit 0 Lesson##u0_next", ButtonTone::SoftAccent,
+                                  IconId::ChevronRight, 0.0f, true, "A7");
+          (void)same_line_or_wrap(next_w, 8.0f);
+          if (pill_button("Next Unit 0 Lesson##u0_next", ButtonTone::SoftAccent,
+                          IconId::ChevronRight, 34.0f, 0.0f, true, "A7", true)) {
+            actions.lesson_completed_and_continue = true;
+            actions.select_next_unit0 = static_cast<core::FoundationLessonId>(cur_ord + 1);
+          }
+        }
+      } else {
+        ScopedFont cf(TypeStyle::Caption);
+        text_wrapped_colored(c.text_secondary,
+                             "Use the Today bar above to continue to your next step.");
       }
     } else {
       const auto& st = engine_.steps()[engine_.active_step_index()];

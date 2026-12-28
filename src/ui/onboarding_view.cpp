@@ -177,7 +177,7 @@ OnboardingViewActions
 OnboardingView::draw(ImFont* smufl_font, ImFont* ui_font, midi::MidiEngine& midi_engine,
                      midi::AudioSynth& audio_synth, midi::PolyphonicChordGrouper& chord_grouper,
                      MidiDeviceBarState& midi_bar_state, int qwerty_base_octave, double now_ms,
-                     std::vector<midi::MidiNoteEvent>& out_virtual_events) {
+                     std::vector<midi::MidiNoteEvent>& out_virtual_events, bool allow_cancel) {
   OnboardingViewActions actions{};
   const auto& c = colors();
   const float scale = ImGui::GetStyle().FontScaleDpi;
@@ -217,21 +217,24 @@ OnboardingView::draw(ImFont* smufl_font, ImFont* ui_font, midi::MidiEngine& midi
       ImGui::SetCursorPosY(row_center_y(top_row_y, top_row_h, ImGui::GetTextLineHeight()));
       ImGui::TextUnformatted("Selfano");
     }
-    ImGui::SameLine(0.0f, 16.0f * scale);
     static constexpr std::array<const char*, 4> kStepNames{"1. Piano", "2. Start", "3. Check-In",
                                                            "4. Your Plan"};
     const int cur_s = static_cast<int>(engine_.screen());
     const float pill_y = row_center_y(top_row_y, top_row_h, status_pill_height());
     for (int i = 0; i < 4; ++i) {
-      if (i > 0) {
-        ImGui::SameLine(0.0f, 6.0f * scale);
-      }
-      ImGui::SetCursorPosY(pill_y);
       const StatusTone tone = (i < cur_s)    ? StatusTone::Success
                               : (i == cur_s) ? StatusTone::Accent
                                              : StatusTone::Neutral;
-      status_pill(kStepNames[static_cast<std::size_t>(i)], tone,
-                  (i < cur_s) ? IconId::Check : IconId::None, true);
+      const IconId ico = (i < cur_s) ? IconId::Check : IconId::None;
+      const float pw = measure_status_pill(kStepNames[static_cast<std::size_t>(i)], ico, true);
+      if (i == 0) {
+        if (same_line_or_wrap(pw, 16.0f)) {
+          ImGui::SetCursorPosY(pill_y);
+        }
+      } else if (same_line_or_wrap(pw, 6.0f)) {
+        ImGui::SetCursorPosY(pill_y);
+      }
+      status_pill(kStepNames[static_cast<std::size_t>(i)], tone, ico, true);
     }
 
     {
@@ -239,11 +242,17 @@ OnboardingView::draw(ImFont* smufl_font, ImFont* ui_font, midi::MidiEngine& midi
       const ButtonTone midi_tone = hw_connected ? ButtonTone::SoftAccent : ButtonTone::Secondary;
       const float midi_btn_w =
           measure_pill_button("Audio & MIDI##ob_hdr_midi", midi_tone, IconId::MidiPlug, 0.0f, true);
-      if (ImGui::GetItemRectMax().x + 12.0f * scale + midi_btn_w <= header_right) {
-        ImGui::SameLine(
-            0.0f, std::max(8.0f * scale, header_right - ImGui::GetItemRectMax().x - midi_btn_w));
+      const float cancel_w = allow_cancel
+                                 ? (measure_pill_button("Cancel##ob_cancel", ButtonTone::Ghost,
+                                                        IconId::None, 0.0f, true) +
+                                    6.0f * scale)
+                                 : 0.0f;
+      if (ImGui::GetItemRectMax().x + 12.0f * scale + midi_btn_w + cancel_w <= header_right) {
+        ImGui::SameLine(0.0f, std::max(8.0f * scale, header_right - ImGui::GetItemRectMax().x -
+                                                         midi_btn_w - cancel_w));
         ImGui::SetCursorPosY(top_row_y);
       }
+      const float hdr_act_y = ImGui::GetCursorPosY();
       if (pill_button("Audio & MIDI##ob_hdr_midi", midi_tone, IconId::MidiPlug, 28.0f, 0.0f,
                       true)) {
         ImGui::OpenPopup("##ob_midi_popover");
@@ -251,6 +260,16 @@ OnboardingView::draw(ImFont* smufl_font, ImFont* ui_font, midi::MidiEngine& midi
       actions.midi_bar_actions =
           draw_midi_audio_popover("##ob_midi_popover", midi_engine, audio_synth, chord_grouper,
                                   midi_bar_state, qwerty_base_octave, now_ms);
+      if (allow_cancel) {
+        if (same_line_or_wrap(cancel_w, 6.0f)) {
+          ImGui::SetCursorPosY(hdr_act_y);
+        }
+        if (pill_button("Cancel##ob_cancel", ButtonTone::Ghost, IconId::None, 28.0f, 0.0f, true) ||
+            (!ImGui::IsAnyItemActive() && !ImGui::IsPopupOpen("##ob_midi_popover") &&
+             ImGui::IsKeyPressed(ImGuiKey_Escape))) {
+          actions.cancelled = true;
+        }
+      }
     }
     ensure_cursor_y(top_row_y + top_row_h);
 
@@ -621,6 +640,14 @@ OnboardingView::draw(ImFont* smufl_font, ImFont* ui_font, midi::MidiEngine& midi
       }
 
       ImGui::Dummy(ImVec2(0.0f, 14.0f * scale));
+      if (pill_button("Back##ob_s2_back", ButtonTone::Ghost, IconId::ChevronLeft, 30.0f, 0.0f,
+                      true)) {
+        engine_.jump_to_screen(core::OnboardingScreen::MeetYourPiano, now_ms);
+      }
+      (void)same_line_or_wrap(
+          measure_pill_button("Skip check-in & let me pick my own level##ob_skip_pick",
+                              ButtonTone::Secondary, IconId::None, 0.0f, true, "D7"),
+          8.0f);
       if (pill_button("Skip check-in & let me pick my own level##ob_skip_pick",
                       ButtonTone::Secondary, IconId::None, 30.0f, 0.0f, true, "D7")) {
         engine_.choose_manual_skip();
@@ -643,10 +670,21 @@ OnboardingView::draw(ImFont* smufl_font, ImFont* ui_font, midi::MidiEngine& midi
             std::format("2-MINUTE BENCH CHECK-IN  \xC2\xB7  PART {} OF 4", stage_num);
         ImGui::TextColored(c.text_tertiary, "%s", kicker_txt.c_str());
       }
+      const float back_s3_w = measure_pill_button("Back##ob_s3_back", ButtonTone::Ghost,
+                                                  IconId::ChevronLeft, 0.0f, true);
       const float skip_all_w = measure_pill_button(
           "Skip Check-In##ob_skip_all", ButtonTone::Secondary, IconId::None, 0.0f, true, "A7");
-      if (place_right_aligned_or_wrap(skip_all_w, 12.0f)) {
+      if (place_right_aligned_or_wrap(back_s3_w + 6.0f * scale + skip_all_w, 12.0f)) {
         ImGui::SetCursorPosY(s3_hdr_y);
+      }
+      const float s3_act_y = ImGui::GetCursorPosY();
+      if (pill_button("Back##ob_s3_back", ButtonTone::Ghost, IconId::ChevronLeft, 26.0f, 0.0f,
+                      true)) {
+        last_feedback_.clear();
+        engine_.jump_to_screen(core::OnboardingScreen::StartingPoint, now_ms);
+      }
+      if (same_line_or_wrap(skip_all_w, 6.0f)) {
+        ImGui::SetCursorPosY(s3_act_y);
       }
       if (pill_button("Skip Check-In##ob_skip_all", ButtonTone::Secondary, IconId::None, 26.0f,
                       0.0f, true, "A7")) {
@@ -933,6 +971,13 @@ OnboardingView::draw(ImFont* smufl_font, ImFont* ui_font, midi::MidiEngine& midi
       if (pill_button("Start Day 1##ob_start_day1", ButtonTone::Primary, IconId::Play, 42.0f, 0.0f,
                       true, "C8")) {
         actions.completed_and_apply = true;
+      }
+      (void)same_line_or_wrap(measure_pill_button("Back##ob_s4_back", ButtonTone::Ghost,
+                                                  IconId::ChevronLeft, 0.0f, true),
+                              8.0f);
+      if (pill_button("Back##ob_s4_back", ButtonTone::Ghost, IconId::ChevronLeft, 42.0f, 0.0f,
+                      true)) {
+        engine_.jump_to_screen(core::OnboardingScreen::StartingPoint, now_ms);
       }
       end_card();
       break;

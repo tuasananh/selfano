@@ -307,12 +307,22 @@ void CompanionView::draw(ImFont* ui_font, double now_ms) {
     }
     ImGui::SameLine(0.0f, 8.0f * scale);
     ImGui::BeginDisabled(phrases_.empty());
-    if (pill_button("Delete##comp_del", ButtonTone::Destructive, IconId::Trash, 30.0f)) {
-      phrases_.erase(phrases_.begin() + static_cast<std::ptrdiff_t>(selected_index_));
-      if (selected_index_ >= phrases_.size() && !phrases_.empty()) {
-        selected_index_ = phrases_.size() - 1U;
+    if (confirm_delete_phrase_) {
+      if (pill_button("Cancel##comp_del_no", ButtonTone::Secondary, IconId::None, 30.0f)) {
+        confirm_delete_phrase_ = false;
       }
-      load_editor_from_selected(now_ms);
+      ImGui::SameLine(0.0f, 6.0f * scale);
+      if (pill_button("Confirm Delete##comp_del_yes", ButtonTone::Destructive, IconId::Trash,
+                      30.0f)) {
+        phrases_.erase(phrases_.begin() + static_cast<std::ptrdiff_t>(selected_index_));
+        if (selected_index_ >= phrases_.size() && !phrases_.empty()) {
+          selected_index_ = phrases_.size() - 1U;
+        }
+        confirm_delete_phrase_ = false;
+        load_editor_from_selected(now_ms);
+      }
+    } else if (pill_button("Delete##comp_del", ButtonTone::Destructive, IconId::Trash, 30.0f)) {
+      confirm_delete_phrase_ = true;
     }
     ImGui::EndDisabled();
 
@@ -425,10 +435,10 @@ void CompanionView::draw(ImFont* ui_font, double now_ms) {
     reset_phrase(now_ms);
   }
   if (show_piano_key_hints()) {
-    if (same_line_or_wrap(measure_status_pill("Hold Soft Pedal + Key"), 10.0f)) {
+    if (same_line_or_wrap(measure_status_pill("Hold A0 + Key"), 10.0f)) {
       ImGui::SetCursorPosY(sp_y);
     }
-    status_pill("Hold Soft Pedal + Key", StatusTone::Neutral);
+    status_pill("Hold A0 + Key", StatusTone::Neutral);
   }
 
   ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
@@ -436,6 +446,39 @@ void CompanionView::draw(ImFont* ui_font, double now_ms) {
   // Hero Tactile Chord Progression Cards
   const auto prog = matcher_.progression();
   const float avail_w = std::max(80.0f, ImGui::GetContentRegionAvail().x);
+
+  if (prog.empty()) {
+    begin_card("##comp_empty_card", ImVec2(avail_w, 0.0f), 26.0f, 16.0f, true, true);
+    status_pill("Companion Chord Map", StatusTone::Accent, IconId::MusicNote);
+    ImGui::Spacing();
+    {
+      ScopedFont tf(TypeStyle::Title);
+      ImGui::TextWrapped("No chord progression selected");
+    }
+    {
+      ScopedFont sub(TypeStyle::Body);
+      text_wrapped_colored(
+          c.text_secondary,
+          "Add a chord progression (e.g. Dm \xE2\x86\x92 Bb \xE2\x86\x92 F \xE2\x86\x92 C) and "
+          "Selfano will listen and advance each bar as you play.");
+    }
+    ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
+    if (pill_button("Add Progression##comp_empty_add", ButtonTone::Primary, IconId::Plus, 34.0f,
+                    0.0f, true)) {
+      phrases_.push_back(core::RepertoirePhrase{
+          .id = std::format("phrase_{}", ++next_phrase_id_),
+          .piece_name = "New Piece",
+          .phrase_name = "Phrase A",
+          .progression_text = "Dm -> Bb -> F -> C",
+      });
+      selected_index_ = phrases_.size() - 1U;
+      load_editor_from_selected(now_ms);
+      ImGui::OpenPopup("##comp_edit_pop");
+    }
+    end_card();
+    return;
+  }
+
   const float cards_h =
       std::clamp(ImGui::GetContentRegionAvail().y - 14.0f * scale, 220.0f * scale, 440.0f * scale);
   const ImVec2 origin = ImGui::GetCursorScreenPos();
@@ -443,40 +486,32 @@ void CompanionView::draw(ImFont* ui_font, double now_ms) {
   ImDrawList* dl = ImGui::GetWindowDrawList();
 
   ImFont* sb_font = (ds().fonts.ui_semibold != nullptr) ? ds().fonts.ui_semibold : ui_font;
-  ImFont* reg_font = (ds().fonts.ui_regular != nullptr) ? ds().fonts.ui_regular : ui_font;
 
-  if (prog.empty()) {
-    draw_card_shadow(dl, origin, ImVec2(origin.x + avail_w, origin.y + cards_h), 16.0f * scale,
-                     1.0f);
-    dl->AddRectFilled(origin, ImVec2(origin.x + avail_w, origin.y + cards_h), to_u32(c.card_bg),
-                      16.0f * scale);
-    dl->AddRect(origin, ImVec2(origin.x + avail_w, origin.y + cards_h), to_u32(c.hairline),
-                16.0f * scale, 0, 1.0f);
-    if (reg_font != nullptr) {
-      const char* msg = "Click Edit to add a chord progression (e.g. Dm \xE2\x86\x92 Bb "
-                        "\xE2\x86\x92 F \xE2\x86\x92 C)";
-      const float fs = draw_font_size(16.0f);
-      const ImVec2 sz = reg_font->CalcTextSizeA(fs, FLT_MAX, 0.0f, msg);
-      dl->AddText(reg_font, fs,
-                  ImVec2(origin.x + (avail_w - sz.x) * 0.5f, origin.y + (cards_h - sz.y) * 0.5f),
-                  to_u32(c.text_secondary), msg);
-    }
-    return;
-  }
-
-  const float gap = 14.0f * scale;
-  const float card_w =
-      (avail_w - gap * static_cast<float>(prog.size() - 1U)) / static_cast<float>(prog.size());
+  const float gap = 12.0f * scale;
+  const std::size_t max_per_row =
+      (prog.size() > 4U || (avail_w / static_cast<float>(prog.size()) < 130.0f * scale))
+          ? std::min<std::size_t>(
+                4U, std::max<std::size_t>(2U, static_cast<std::size_t>(avail_w / (135.0f * scale))))
+          : prog.size();
+  const std::size_t row_count = (prog.size() + max_per_row - 1U) / max_per_row;
+  const float card_row_h = (cards_h - gap * static_cast<float>(row_count - 1U)) /
+                           static_cast<float>(std::max<std::size_t>(1U, row_count));
   const std::size_t active_bar = matcher_.current_bar_index();
   const std::uint16_t matched_pc = matcher_.matched_pc_mask_for_current_bar();
   const double dwell = matcher_.dwell_progress(now_ms);
   const float card_rad = 16.0f * scale;
 
   for (std::size_t i = 0; i < prog.size(); ++i) {
+    const std::size_t r = i / max_per_row;
+    const std::size_t col = i % max_per_row;
+    const std::size_t cols_in_row = std::min(max_per_row, prog.size() - r * max_per_row);
+    const float card_w =
+        (avail_w - gap * static_cast<float>(cols_in_row - 1U)) / static_cast<float>(cols_in_row);
     const bool is_active = (i == active_bar);
     const bool is_done = (i < active_bar);
-    const ImVec2 c0(origin.x + static_cast<float>(i) * (card_w + gap), origin.y);
-    const ImVec2 c1(c0.x + card_w, c0.y + cards_h);
+    const ImVec2 c0(origin.x + static_cast<float>(col) * (card_w + gap),
+                    origin.y + static_cast<float>(r) * (card_row_h + gap));
+    const ImVec2 c1(c0.x + card_w, c0.y + card_row_h);
 
     draw_card_shadow(dl, c0, c1, card_rad, is_active ? 1.25f : 0.75f);
 
@@ -501,25 +536,27 @@ void CompanionView::draw(ImFont* ui_font, double now_ms) {
     }
     dl->AddRect(c0, c1, border, card_rad, 0, border_w);
 
-    if (sb_font != nullptr && reg_font != nullptr) {
+    dl->PushClipRect(c0, c1, true);
+    if (sb_font != nullptr) {
       // Top-left Bar kicker + top-right check when done
       const std::string bar_hdr = std::format("BAR {}", i + 1);
       const float hdr_px = draw_font_size(12.0f);
-      dl->AddText(sb_font, hdr_px, ImVec2(c0.x + 18.0f * scale, c0.y + 18.0f * scale),
+      dl->AddText(sb_font, hdr_px, ImVec2(c0.x + 14.0f * scale, c0.y + 12.0f * scale),
                   to_u32(is_active ? c.accent : (is_done ? c.success_text : c.text_tertiary)),
                   bar_hdr.c_str());
 
       if (is_done) {
-        draw_icon(dl, IconId::Check, ImVec2(c1.x - 22.0f * scale, c0.y + 24.0f * scale),
-                  15.0f * scale, to_u32(c.success), 2.0f);
+        draw_icon(dl, IconId::Check, ImVec2(c1.x - 18.0f * scale, c0.y + 18.0f * scale),
+                  14.0f * scale, to_u32(c.success), 2.0f);
       }
 
       // Large Hero Chord Symbol
-      const float sym_size = draw_font_size(std::clamp(card_w * 0.22f / scale, 28.0f, 52.0f));
+      const float sym_size = draw_font_size(
+          std::clamp(std::min(card_w * 0.22f, card_row_h * 0.30f) / scale, 22.0f, 48.0f));
       const ImVec2 sym_sz =
           sb_font->CalcTextSizeA(sym_size, FLT_MAX, 0.0f, prog[i].canonical_text.c_str());
       const ImVec2 sym_pos(std::round(c0.x + (card_w - sym_sz.x) * 0.5f),
-                           std::round(c0.y + (cards_h - sym_sz.y) * 0.40f));
+                           std::round(c0.y + (card_row_h - sym_sz.y) * 0.42f));
       dl->AddText(sb_font, sym_size, sym_pos, to_u32(c.text_primary),
                   prog[i].canonical_text.c_str());
 
@@ -531,14 +568,14 @@ void CompanionView::draw(ImFont* ui_font, double now_ms) {
           chord_pcs.push_back(pc);
         }
       }
-      const float tone_px = draw_font_size(12.0f);
-      const float tone_pill_h = 22.0f * scale;
-      const float pill_gap = 6.0f * scale;
+      const float tone_px = draw_font_size(11.5f);
+      const float tone_pill_h = 20.0f * scale;
+      const float pill_gap = 5.0f * scale;
       float row_w = 0.0f;
       std::vector<float> pill_ws;
       for (const int pc : chord_pcs) {
         const ImVec2 tsz = sb_font->CalcTextSizeA(tone_px, FLT_MAX, 0.0f, pc_name(pc));
-        const float pw = std::max(28.0f * scale, tsz.x + 14.0f * scale);
+        const float pw = std::max(24.0f * scale, tsz.x + 12.0f * scale);
         pill_ws.push_back(pw);
         row_w += pw;
       }
@@ -547,7 +584,7 @@ void CompanionView::draw(ImFont* ui_font, double now_ms) {
       }
 
       float px = c0.x + (card_w - row_w) * 0.5f;
-      const float py = c1.y - 54.0f * scale;
+      const float py = c1.y - (row_count > 1U ? 42.0f : 54.0f) * scale;
       for (std::size_t t = 0; t < chord_pcs.size(); ++t) {
         const int pc = chord_pcs[t];
         const float pw = pill_ws[t];
@@ -571,9 +608,9 @@ void CompanionView::draw(ImFont* ui_font, double now_ms) {
       // Active chord coverage + dwell progress capsule along card bottom (never 100% full at 0
       // hits)
       if (is_active) {
-        const float bar_pad = 16.0f * scale;
-        const float bar_y0 = c1.y - 18.0f * scale;
-        const float bar_y1 = c1.y - 12.0f * scale;
+        const float bar_pad = 14.0f * scale;
+        const float bar_y0 = c1.y - 16.0f * scale;
+        const float bar_y1 = c1.y - 10.0f * scale;
         const float track_w = std::max(10.0f, card_w - 2.0f * bar_pad);
         dl->AddRectFilled(ImVec2(c0.x + bar_pad, bar_y0), ImVec2(c1.x - bar_pad, bar_y1),
                           to_u32(c.control_bg), 3.0f);
@@ -598,6 +635,7 @@ void CompanionView::draw(ImFont* ui_font, double now_ms) {
         }
       }
     }
+    dl->PopClipRect();
   }
 }
 

@@ -1,6 +1,11 @@
+#include "core/autopilot.hpp"
+#include "core/profile_store.hpp"
+
+#include "ui/app_shell_chrome.hpp"
 #include "ui/design_system.hpp"
 #include "ui/font_loader.hpp"
 #include "ui/icons.hpp"
+#include "ui/session_closure_modal.hpp"
 #include "ui/widgets.hpp"
 
 #include "imgui.h"
@@ -174,4 +179,34 @@ TEST_CASE("Light and Dark semantic text tokens meet WCAG AA contrast", "[ui][des
     CHECK(contrast_ratio(c.danger_text, danger_bg) >= 4.5f);
     CHECK(contrast_ratio(c.indigo, c.card_elevated_bg) >= 4.5f);
   }
+}
+
+TEST_CASE("Narrow 980x710 Skill Lab bar stays within bounds and SessionClosureModal Escape "
+          "dismisses without saving",
+          "[ui_widgets][ux]") {
+  UiTestFrame frame(ui::AppTheme::Light, 1.0f);
+  ImGui::GetIO().DisplaySize = {980.0f, 710.0f};
+  frame.begin_frame();
+  ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f));
+  ImGui::SetNextWindowSize(ImVec2(720.0f, 640.0f));
+  if (ImGui::Begin("##narrow_ux_test", nullptr, ImGuiWindowFlags_NoDecoration)) {
+    const auto act = ui::draw_skill_lab_bar(ui::ShellSection::FreePractice,
+                                            core::AutopilotStage::Stage4ASrs, 2U);
+    CHECK_FALSE(act.switch_section.has_value());
+    CHECK(ImGui::GetItemRectMax().x <= 720.0f + 1.0f);
+  }
+  ImGui::End();
+
+  // Pressing Escape in SessionClosureModal dismisses without triggering save_and_finish
+  ui::SessionClosureModal modal;
+  core::SessionGainsSummary gains{};
+  gains.lesson_id = "t1_01";
+  gains.lesson_title = "Test Piece";
+  modal.open(gains, false, "Phrase A");
+  REQUIRE(modal.is_open());
+  ImGui::GetIO().AddKeyEvent(ImGuiKey_Escape, true);
+  frame.begin_frame();
+  const auto cact = modal.draw();
+  CHECK_FALSE(cact.save_and_finish);
+  CHECK_FALSE(modal.is_open());
 }

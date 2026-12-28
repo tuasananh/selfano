@@ -106,7 +106,7 @@ SrsViewActions SrsView::draw(std::int64_t today_epoch_day,
   {
     ScopedFont tf(TypeStyle::Title);
     ImGui::SetCursorPosY(hdr_y + std::max(0.0f, (ctrl_h - ImGui::GetTextLineHeight()) * 0.5f));
-    ImGui::TextUnformatted("Retention Deck");
+    ImGui::TextUnformatted("Memory Review");
   }
   const std::string due_lbl = std::format("Due Today: {}", due.size());
   if (same_line_or_wrap(measure_status_pill(due_lbl), 12.0f)) {
@@ -133,7 +133,29 @@ SrsViewActions SrsView::draw(std::int64_t today_epoch_day,
   ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
 
   // Hero Active Review Card
-  if (due.empty()) {
+  bool open_editor_now = false;
+  if (deck_.cards().empty()) {
+    begin_card("##srs_empty_card", ImVec2(0.0f, 0.0f), 26.0f, 16.0f, true, true);
+    status_pill("Memory Review", StatusTone::Accent, IconId::Sparkles);
+    ImGui::Spacing();
+    {
+      ScopedFont tf(TypeStyle::Title);
+      ImGui::TextWrapped("Build your repertoire memory deck");
+    }
+    {
+      ScopedFont sub(TypeStyle::Body);
+      text_wrapped_colored(
+          c.text_secondary,
+          "Mastered lessons appear here automatically, or add any piece section to keep it fresh.");
+    }
+    ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
+    if (pill_button("Add Piece Section##srs_empty_add", ButtonTone::Primary, IconId::Plus, 34.0f,
+                    0.0f, true)) {
+      clear_form();
+      open_editor_now = true;
+    }
+    end_card();
+  } else if (due.empty()) {
     begin_card("##srs_done_card", ImVec2(0.0f, 0.0f), 26.0f, 16.0f, true, true);
     status_pill("All Caught Up", StatusTone::Success, IconId::Check);
     ImGui::Spacing();
@@ -143,8 +165,9 @@ SrsViewActions SrsView::draw(std::int64_t today_epoch_day,
     }
     {
       ScopedFont sub(TypeStyle::Body);
-      text_wrapped_colored(c.text_secondary,
-                           "Add another section above or tap 'Review' on any card below.");
+      text_wrapped_colored(
+          c.text_secondary,
+          "Add another section above or click 'Review' on any piece below to practice early.");
     }
     end_card();
   } else {
@@ -164,15 +187,19 @@ SrsViewActions SrsView::draw(std::int64_t today_epoch_day,
     ImGui::Spacing();
     {
       ScopedFont cap(TypeStyle::Subheadline);
-      ImGui::TextColored(c.text_tertiary,
-                         "Reps: %d  \xC2\xB7  Ease: %.2f  \xC2\xB7  Interval: %d d",
-                         card.repetitions, card.ease_factor, card.interval_days);
+      const std::string stats_lbl =
+          card.repetitions == 0
+              ? std::string("First recall check")
+              : std::format("{} clean {}  \xC2\xB7  Next check in {} {}", card.repetitions,
+                            card.repetitions == 1 ? "recall" : "recalls",
+                            std::max(1, card.interval_days),
+                            card.interval_days == 1 ? "day" : "days");
+      ImGui::TextColored(c.text_tertiary, "%s", stats_lbl.c_str());
     }
 
     if (!card.chord_roadmap_hint.empty()) {
       ImGui::Spacing();
-      if (pill_button(peek_chord_hint_ ? "Hide Chord Roadmap##srs_peek"
-                                       : "Reveal Chord Roadmap##srs_peek",
+      if (pill_button(peek_chord_hint_ ? "Hide Chord Map##srs_peek" : "Reveal Chord Map##srs_peek",
                       ButtonTone::Ghost, IconId::Eye, 28.0f, 0.0f, true, "B7")) {
         peek_chord_hint_ = !peek_chord_hint_;
       }
@@ -269,15 +296,29 @@ SrsViewActions SrsView::draw(std::int64_t today_epoch_day,
   const float rev_btn_w =
       measure_pill_button("Review##row_due", ButtonTone::SoftAccent, IconId::None, 0.0f, true);
   const float ico_btn_w = measure_icon_button(26.0f);
-  const float actions_col_w = (any_linked ? (midi_btn_w + 6.0f * scale) : 0.0f) + rev_btn_w +
-                              6.0f * scale + ico_btn_w + 4.0f * scale + ico_btn_w + 8.0f * scale;
+  const float table_avail_w = ImGui::GetContentRegionAvail().x;
+  const bool show_interval_col = (table_avail_w >= 760.0f * scale);
+  const int col_count = show_interval_col ? 5 : 4;
+  const float del_confirm_w =
+      measure_pill_button("Cancel##row_dc", ButtonTone::Secondary, IconId::None, 0.0f, true) +
+      4.0f * scale +
+      measure_pill_button("Delete##row_dy", ButtonTone::Destructive, IconId::None, 0.0f, true);
+  const float base_actions_w = (any_linked ? (midi_btn_w + 6.0f * scale) : 0.0f) + rev_btn_w +
+                               6.0f * scale + ico_btn_w + 4.0f * scale + ico_btn_w + 8.0f * scale;
+  const float actions_col_w = pending_delete_card_id_.empty()
+                                  ? base_actions_w
+                                  : std::max(base_actions_w, del_confirm_w + 8.0f * scale);
 
-  bool open_editor_now = false;
-  if (ImGui::BeginTable("##srs_deck_table_apple", 5,
-                        ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg)) {
+  const auto table_flags =
+      static_cast<ImGuiTableFlags>(static_cast<unsigned>(ImGuiTableFlags_SizingStretchProp) |
+                                   static_cast<unsigned>(ImGuiTableFlags_RowBg) |
+                                   static_cast<unsigned>(ImGuiTableFlags_ScrollX));
+  if (ImGui::BeginTable("##srs_deck_table_apple", col_count, table_flags, ImVec2(0.0f, 0.0f))) {
     ImGui::TableSetupColumn("Piece & Section", ImGuiTableColumnFlags_WidthStretch, 2.0f);
-    ImGui::TableSetupColumn("Chord Roadmap", ImGuiTableColumnFlags_WidthStretch, 1.5f);
-    ImGui::TableSetupColumn("Interval", ImGuiTableColumnFlags_WidthFixed, 86.0f * scale);
+    ImGui::TableSetupColumn("Chord Map", ImGuiTableColumnFlags_WidthStretch, 1.5f);
+    if (show_interval_col) {
+      ImGui::TableSetupColumn("Interval", ImGuiTableColumnFlags_WidthFixed, 86.0f * scale);
+    }
     ImGui::TableSetupColumn("Status", ImGuiTableColumnFlags_WidthFixed, 96.0f * scale);
     ImGui::TableSetupColumn("Actions", ImGuiTableColumnFlags_WidthFixed, actions_col_w);
     {
@@ -341,12 +382,15 @@ SrsViewActions SrsView::draw(std::int64_t today_epoch_day,
         }
       }
 
-      ImGui::TableSetColumnIndex(2);
-      ImGui::SetCursorPosY(ImGui::GetCursorPosY() +
-                           std::max(0.0f, (inner_h - ImGui::GetTextLineHeight()) * 0.5f));
-      ImGui::TextColored(c.text_secondary, "%dd (%.2f)", card.interval_days, card.ease_factor);
+      int col_i = 2;
+      if (show_interval_col) {
+        ImGui::TableSetColumnIndex(col_i++);
+        ImGui::SetCursorPosY(ImGui::GetCursorPosY() +
+                             std::max(0.0f, (inner_h - ImGui::GetTextLineHeight()) * 0.5f));
+        ImGui::TextColored(c.text_secondary, "%dd", std::max(1, card.interval_days));
+      }
 
-      ImGui::TableSetColumnIndex(3);
+      ImGui::TableSetColumnIndex(col_i++);
       ImGui::SetCursorPosY(ImGui::GetCursorPosY() + pill_off_y);
       if (card.due_epoch_day <= today_epoch_day) {
         status_pill("Due Today", StatusTone::Warning);
@@ -355,36 +399,53 @@ SrsViewActions SrsView::draw(std::int64_t today_epoch_day,
         status_pill(std::format("In {}d", delta), StatusTone::Neutral);
       }
 
-      ImGui::TableSetColumnIndex(4);
+      ImGui::TableSetColumnIndex(col_i);
       ImGui::SetCursorPosY(ImGui::GetCursorPosY() + btn_off_y);
-      if (const std::string row_linked = resolve_linked_lesson_id(card, lesson_library);
-          !row_linked.empty()) {
-        if (pill_button("MIDI##row_midi", ButtonTone::Primary, IconId::Play, 26.0f, 0.0f, true)) {
-          actions.launch_memory_lesson_id = row_linked;
-          actions.launch_memory_card_id = card.id;
+      if (pending_delete_card_id_ == card.id) {
+        if (pill_button("Cancel##row_dc", ButtonTone::Secondary, IconId::None, 26.0f, 0.0f, true)) {
+          pending_delete_card_id_.clear();
+        }
+        ImGui::SameLine(0.0f, 4.0f * scale);
+        if (pill_button("Delete##row_dy", ButtonTone::Destructive, IconId::Trash, 26.0f, 0.0f,
+                        true)) {
+          if (editing_card_id_ == card.id) {
+            clear_form();
+          }
+          const std::string del_name = card.section_name;
+          (void)deck_.remove_card(card.id);
+          pending_delete_card_id_.clear();
+          status_banner_ = std::format("Removed '{}' from Memory Review", del_name);
+        }
+      } else {
+        if (const std::string row_linked = resolve_linked_lesson_id(card, lesson_library);
+            !row_linked.empty()) {
+          if (pill_button("MIDI##row_midi", ButtonTone::Primary, IconId::Play, 26.0f, 0.0f, true)) {
+            actions.launch_memory_lesson_id = row_linked;
+            actions.launch_memory_card_id = card.id;
+          }
+          ImGui::SameLine(0.0f, 6.0f * scale);
+        }
+        if (pill_button("Review##row_due", ButtonTone::SoftAccent, IconId::None, 26.0f, 0.0f,
+                        true)) {
+          core::SrsCard copy = card;
+          copy.due_epoch_day = today_epoch_day;
+          (void)deck_.update_card(copy);
+          status_banner_ = std::format("Queued '{} \xC2\xB7 {}' for review above", card.piece_name,
+                                       card.section_name);
         }
         ImGui::SameLine(0.0f, 6.0f * scale);
-      }
-      if (pill_button("Review##row_due", ButtonTone::SoftAccent, IconId::None, 26.0f, 0.0f, true)) {
-        core::SrsCard copy = card;
-        copy.due_epoch_day = today_epoch_day;
-        (void)deck_.update_card(copy);
-      }
-      ImGui::SameLine(0.0f, 6.0f * scale);
-      if (icon_button("##row_edit", IconId::Edit, "Edit Section", false, 26.0f)) {
-        editing_card_id_ = card.id;
-        copy_to_buf(piece_buf_, card.piece_name);
-        copy_to_buf(section_buf_, card.section_name);
-        copy_to_buf(hint_buf_, card.chord_roadmap_hint);
-        open_editor_now = true;
-      }
-      ImGui::SameLine(0.0f, 4.0f * scale);
-      if (icon_button("##row_del", IconId::Trash, "Delete Card", false, 26.0f,
-                      ButtonTone::DestructiveGhost)) {
-        if (editing_card_id_ == card.id) {
-          clear_form();
+        if (icon_button("##row_edit", IconId::Edit, "Edit Section", false, 26.0f)) {
+          editing_card_id_ = card.id;
+          copy_to_buf(piece_buf_, card.piece_name);
+          copy_to_buf(section_buf_, card.section_name);
+          copy_to_buf(hint_buf_, card.chord_roadmap_hint);
+          open_editor_now = true;
         }
-        (void)deck_.remove_card(card.id);
+        ImGui::SameLine(0.0f, 4.0f * scale);
+        if (icon_button("##row_del", IconId::Trash, "Delete Card", false, 26.0f,
+                        ButtonTone::DestructiveGhost)) {
+          pending_delete_card_id_ = card.id;
+        }
       }
 
       ImGui::PopID();

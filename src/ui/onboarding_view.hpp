@@ -23,6 +23,7 @@ namespace selfano::ui {
 struct OnboardingViewActions {
   bool play_test_chord{false};
   bool completed_and_apply{false};
+  bool cancelled{false};
   MidiDeviceBarActions midi_bar_actions{};
 };
 
@@ -47,7 +48,7 @@ public:
   draw(ImFont* smufl_font, ImFont* ui_font, midi::MidiEngine& midi_engine,
        midi::AudioSynth& audio_synth, midi::PolyphonicChordGrouper& chord_grouper,
        MidiDeviceBarState& midi_bar_state, int qwerty_base_octave, double now_ms,
-       std::vector<midi::MidiNoteEvent>& out_virtual_events);
+       std::vector<midi::MidiNoteEvent>& out_virtual_events, bool allow_cancel = false);
 
 private:
   void draw_reading_staff(ImFont* smufl_font, ImFont* ui_font) const;

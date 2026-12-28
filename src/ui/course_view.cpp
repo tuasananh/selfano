@@ -732,6 +732,26 @@ CourseViewActions CourseView::draw(const core::LessonLibrary& library,
           const std::string cid = std::format("##cv_conc_{}", item.lesson_id);
           begin_card(cid.c_str(), ImVec2(max_w, 0.0f), 14.0f, 12.0f, true, true);
 
+          // Row 1: Title + Composer/Metadata lead the card cleanly
+          {
+            ScopedFont hf(TypeStyle::Headline);
+            ImGui::TextWrapped("%s", item.title.c_str());
+          }
+          {
+            ScopedFont sf(TypeStyle::Caption);
+            const std::string days_txt =
+                item.days_since_practiced == 0
+                    ? std::string("Practiced today")
+                    : std::format("{}d since last played", item.days_since_practiced);
+            text_wrapped_colored(c.text_secondary,
+                                 std::format("{}  \xC2\xB7  {}  \xC2\xB7  {:.0f} BPM  \xC2\xB7  {}",
+                                             item.composer_source, item.key_name,
+                                             item.best_clean_bpm, days_txt));
+          }
+
+          ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
+
+          // Row 2: Status pills + trailing actions
           const float cr_y = ImGui::GetCursorPosY();
           const float cr_h = 28.0f * scale;
           const float cp_y = cr_y + std::max(0.0f, (cr_h - pill_h) * 0.5f);
@@ -797,23 +817,6 @@ CourseViewActions CourseView::draw(const core::LessonLibrary& library,
           if (pill_button(prac_btn.c_str(), ButtonTone::Secondary, IconId::None, 28.0f, 0.0f,
                           true)) {
             actions.open_lesson_id = item.lesson_id;
-          }
-
-          ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
-          {
-            ScopedFont hf(TypeStyle::Headline);
-            ImGui::TextWrapped("%s", item.title.c_str());
-          }
-          {
-            ScopedFont sf(TypeStyle::Caption);
-            const std::string days_txt =
-                item.days_since_practiced == 0
-                    ? std::string("Practiced today")
-                    : std::format("{}d since last played", item.days_since_practiced);
-            text_wrapped_colored(c.text_secondary,
-                                 std::format("{}  \xC2\xB7  {}  \xC2\xB7  {:.0f} BPM  \xC2\xB7  {}",
-                                             item.composer_source, item.key_name,
-                                             item.best_clean_bpm, days_txt));
           }
           end_card();
           ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));

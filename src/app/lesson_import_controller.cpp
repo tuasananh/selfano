@@ -5,6 +5,8 @@
 #include "core/musicxml_importer.hpp"
 #include "core/take_recorder.hpp"
 
+#include "ui/studio_view.hpp"
+
 #include "app/app_controller.hpp"
 #include "app/app_paths.hpp"
 #include "app/cli_options.hpp"
@@ -41,11 +43,13 @@ namespace {
 } // namespace
 
 bool AppController::select_active_lesson(std::string_view lesson_id, double now_ms, bool persist,
-                                         bool update_active_profile_id) {
+                                         bool update_active_profile_id,
+                                         bool preserve_controls_state) {
   const auto* score = lesson_library_.find_lesson(lesson_id);
   if (score == nullptr) {
     return false;
   }
+  const bool prev_controls = lesson_view_.studio_tools_open();
   if (update_active_profile_id) {
     profile_.active_lesson_id = score->meta.id;
   }
@@ -53,8 +57,12 @@ bool AppController::select_active_lesson(std::string_view lesson_id, double now_
   lesson_view_.load_lesson(
       *score, prog_it == profile_.lesson_progress.end() ? core::LessonProgress{} : prog_it->second);
   lesson_view_.set_studio_tools_open(
-      score->meta.is_imported ? profile_.preferences.my_pieces_studio_tools : false);
+      preserve_controls_state
+          ? prev_controls
+          : (score->meta.is_imported ? profile_.preferences.my_pieces_studio_tools : false));
   lesson_view_.set_breadcrumb_origin(score->meta.is_imported ? "Studio" : "Course");
+  lesson_return_target_ = score->meta.is_imported ? LessonReturnTarget::StudioMyPieces
+                                                  : LessonReturnTarget::CourseRoadmap;
   lesson_view_.set_suppress_back_button(false);
   lesson_view_.set_revision_context(false);
   capture_lesson_session_baseline(now_ms);
@@ -168,7 +176,9 @@ bool AppController::handle_imported_file_path(const std::filesystem::path& path,
     if (app_mode_ == AppMode::FreePractice && free_stage_ == core::AutopilotStage::Stage3Lessons) {
       lesson_view_.set_import_error(msg);
     } else {
-      show_hud_toast("Import failed — see details", now_ms);
+      studio_view_.set_sub_tab(ui::StudioSubTab::MyPieces);
+      app_mode_ = AppMode::Studio;
+      show_hud_toast("Import failed — check error card in My Pieces", now_ms);
     }
   };
 
@@ -234,7 +244,9 @@ void AppController::drain_pending_imports(double now_ms) {
     if (app_mode_ == AppMode::FreePractice && free_stage_ == core::AutopilotStage::Stage3Lessons) {
       lesson_view_.set_import_error(msg);
     } else {
-      show_hud_toast("Import failed — see details", now_ms);
+      studio_view_.set_sub_tab(ui::StudioSubTab::MyPieces);
+      app_mode_ = AppMode::Studio;
+      show_hud_toast("Import failed — check error card in My Pieces", now_ms);
     }
   };
   if (!dlg_err.empty()) {

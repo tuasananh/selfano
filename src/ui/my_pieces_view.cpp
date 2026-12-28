@@ -186,10 +186,30 @@ MyPiecesActions MyPiecesView::draw(const core::LessonLibrary& library,
       const std::string cid = std::format("##mp_card_{}", score->meta.id);
       begin_card(cid.c_str(), ImVec2(max_w, 0.0f), 16.0f, 14.0f, true, true, is_active);
 
+      // Row 1: Title + Metadata lead the card cleanly
+      {
+        ScopedFont hf(TypeStyle::Title2);
+        ImGui::TextWrapped("%s", score->meta.title.c_str());
+      }
+      const std::string meta_line = std::format(
+          "{}  \xC2\xB7  {}  \xC2\xB7  {}/{}  \xC2\xB7  {:.0f} BPM  \xC2\xB7  {} {}  \xC2\xB7  "
+          "{} {}",
+          score->meta.composer_source, core::format_key_name(score->meta.key),
+          score->meta.time_signature.numerator, score->meta.time_signature.denominator,
+          score->meta.target_bpm, score->measures.size(),
+          score->measures.size() == 1U ? "bar" : "bars", reach.phrase_count,
+          reach.phrase_count == 1U ? "phrase" : "phrases");
+      {
+        ScopedFont sf(TypeStyle::Caption);
+        text_wrapped_colored(c.text_secondary, meta_line);
+      }
+
+      ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
+
+      // Row 2: Status pills + trailing action buttons
       const float card_row_y = ImGui::GetCursorPosY();
       const float btn_h = 30.0f * scale;
       const float pill_y = card_row_y + std::max(0.0f, (btn_h - status_pill_height()) * 0.5f);
-      // Top badges + action buttons
       if (is_active) {
         ImGui::SetCursorPosY(pill_y);
         status_pill("Active on Stand", StatusTone::Accent, IconId::Play);
@@ -252,24 +272,6 @@ MyPiecesActions MyPiecesView::draw(const core::LessonLibrary& library,
       if (icon_button(del_id.c_str(), IconId::Trash, "Delete score", false, 30.0f,
                       ButtonTone::Destructive)) {
         pending_delete_id_ = score->meta.id;
-      }
-
-      ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
-      {
-        ScopedFont hf(TypeStyle::Title2);
-        ImGui::TextWrapped("%s", score->meta.title.c_str());
-      }
-      const std::string meta_line = std::format(
-          "{}  \xC2\xB7  {}  \xC2\xB7  {}/{}  \xC2\xB7  {:.0f} BPM  \xC2\xB7  {} {}  \xC2\xB7  "
-          "{} {}",
-          score->meta.composer_source, core::format_key_name(score->meta.key),
-          score->meta.time_signature.numerator, score->meta.time_signature.denominator,
-          score->meta.target_bpm, score->measures.size(),
-          score->measures.size() == 1U ? "bar" : "bars", reach.phrase_count,
-          reach.phrase_count == 1U ? "phrase" : "phrases");
-      {
-        ScopedFont sf(TypeStyle::Subheadline);
-        text_wrapped_colored(c.text_secondary, meta_line);
       }
       if (prog.best_clean_bpm > 0.0) {
         ScopedFont cf(TypeStyle::Caption);

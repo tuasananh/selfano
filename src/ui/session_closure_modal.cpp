@@ -295,9 +295,13 @@ SessionClosureActions SessionClosureModal::draw() {
 
     vspace(10.0f);
     const bool enter_finish = !input_active && (ImGui::IsKeyPressed(ImGuiKey_Enter) ||
-                                                ImGui::IsKeyPressed(ImGuiKey_KeypadEnter) ||
-                                                ImGui::IsKeyPressed(ImGuiKey_Escape));
+                                                ImGui::IsKeyPressed(ImGuiKey_KeypadEnter));
+    const bool esc_dismiss = !input_active && ImGui::IsKeyPressed(ImGuiKey_Escape);
     const bool key_loop = !input_active && ImGui::IsKeyPressed(ImGuiKey_R);
+
+    if (esc_dismiss) {
+      open_ = false;
+    }
 
     if (pill_button("Save & Finish##cl_finish", ButtonTone::Primary, IconId::Check, 36.0f, 0.0f,
                     true, "C8") ||

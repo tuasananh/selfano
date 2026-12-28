@@ -431,8 +431,12 @@ draw_home_dashboard(core::UserProfile& profile, std::int64_t today_epoch_day,
     ImGui::SetCursorPosY(row_center_y(foot_y, foot_h, ImGui::GetTextLineHeight()));
     ImGui::TextColored(c.text_secondary, "Want to play a song you like instead?");
   }
-  ImGui::SameLine(0.0f, 6.0f * scale);
-  ImGui::SetCursorPosY(foot_y);
+  const float open_mp_w =
+      measure_pill_button("Open My Pieces##today_open_mp", ButtonTone::SoftAccent,
+                          IconId::ChevronRight, 0.0f, true, "A7");
+  if (same_line_or_wrap(open_mp_w, 6.0f)) {
+    ImGui::SetCursorPosY(foot_y);
+  }
   if (pill_button("Open My Pieces##today_open_mp", ButtonTone::SoftAccent, IconId::ChevronRight,
                   28.0f, 0.0f, true, "A7", true)) {
     actions.open_my_pieces = true;
