@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <map>
+#include <optional>
 #include <span>
 #include <string>
 #include <utility>
@@ -70,17 +71,19 @@ build_lesson_staff_measures(std::span<const core::LessonMeasure> measures_slice,
     const int eff_ticks = core::effective_measure_ticks(lm, active_meter);
     const float beat_ticks_f = static_cast<float>(std::max(1, active_meter.beat_ticks()));
 
-    StaffMeasure sm{};
-    sm.measure_ticks = eff_ticks;
-    sm.beats_per_measure = static_cast<float>(eff_ticks) / beat_ticks_f;
-    sm.is_pickup = lm.pickup_ticks.has_value();
-    if (idx > 0U && lm.meter_change.has_value()) {
-      sm.time_signature = *lm.meter_change;
-    }
-    sm.dynamics = lm.dynamics;
-    sm.hairpins = lm.hairpins;
-    sm.clef_changes = lm.clef_changes;
-    sm.tempo_changes = lm.tempo_changes;
+    StaffMeasure sm{
+        .chords = {},
+        .beats_per_measure = static_cast<float>(eff_ticks) / beat_ticks_f,
+        .harmony_labels = {},
+        .time_signature =
+            (idx > 0U && lm.meter_change.has_value()) ? lm.meter_change : std::nullopt,
+        .measure_ticks = eff_ticks,
+        .is_pickup = lm.pickup_ticks.has_value(),
+        .dynamics = lm.dynamics,
+        .hairpins = lm.hairpins,
+        .clef_changes = lm.clef_changes,
+        .tempo_changes = lm.tempo_changes,
+    };
 
     for (const auto& ha : lm.harmony) {
       sm.harmony_labels.push_back(StaffHarmonicLabel{
