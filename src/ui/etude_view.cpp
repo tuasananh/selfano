@@ -626,7 +626,7 @@ void EtudeView::draw(ImFont* smufl_font, ImFont* ui_font, bool& out_click, bool&
 
   if (!engine_.active_system().source_label.empty()) {
     ScopedFont cap(TypeStyle::Caption);
-    ImGui::TextColored(c.text_secondary, "%s", engine_.active_system().source_label.c_str());
+    text_wrapped_colored(c.text_secondary, engine_.active_system().source_label);
   }
 
   draw_staff_canvas("##etude_active_staff", smufl_font, ui_font, canvas_w, active_measures,

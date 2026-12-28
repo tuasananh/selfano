@@ -150,8 +150,17 @@ const std::array<FoundationLessonMeta, 6>& default_unit0_catalog() noexcept {
           .subtitle = "Play C → F → G → C with syncopated damper pedal changes",
           .summary = "Press the sustain pedal slightly AFTER playing each chord, then lift cleanly "
                      "right as the next chord sounds so harmonies never blur.",
-          .bullets = {"I (C-E-G) · IV (F-A-C) · V (G-B-D) · I (C-E-G)",
-                      "Syncopated Pedal: play chord -> pedal down (20-350 ms) -> lift on change",
+          .bullets = {"I (C\xE2\x80\x93"
+                      "E\xE2\x80\x93"
+                      "G) \xC2\xB7 IV (F\xE2\x80\x93"
+                      "A\xE2\x80\x93"
+                      "C) \xC2\xB7 V (G\xE2\x80\x93"
+                      "B\xE2\x80\x93"
+                      "D) \xC2\xB7 I (C\xE2\x80\x93"
+                      "E\xE2\x80\x93"
+                      "G)",
+                      "Syncopated Pedal: play chord \xE2\x86\x92 pedal down (20\xE2\x80\x93"
+                      "350 ms) \xE2\x86\x92 lift on change",
                       "No sustain pedal? Click 'Skip pedal check' anytime"},
           .estimated_minutes = 4,
       },

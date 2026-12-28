@@ -879,9 +879,11 @@ void StaffShowcase::draw_contents(ImFont* smufl_font, ImFont* ui_font) {
     options_.view_mode = static_cast<StaffViewMode>(view_idx);
   }
 
-  ImGui::SameLine(0.0f, 10.0f * scale);
+  const float preset_w =
+      std::min(272.0f * scale, std::max(160.0f * scale, ImGui::GetContentRegionAvail().x));
+  (void)same_line_or_wrap(preset_w, 10.0f);
   int preset_idx = static_cast<int>(preset_);
-  ImGui::SetNextItemWidth(272.0f * scale);
+  ImGui::SetNextItemWidth(preset_w);
   if (ImGui::Combo("##sc_preset", &preset_idx,
                    "Phase 1 Overview\0Scale & Cadence\0Ledger Extremes\0"
                    "2nds & Accidentals\0Classical Notation (6/8)\0"
@@ -890,11 +892,16 @@ void StaffShowcase::draw_contents(ImFont* smufl_font, ImFont* ui_font) {
     changed = true;
   }
 
-  const float space_w = 130.0f * scale;
-  (void)same_line_or_wrap(space_w, 10.0f);
-  ImGui::SetNextItemWidth(space_w);
+  const float slider_w = 104.0f * scale;
+  const std::string space_lbl = std::format("Space {:.1f}px", options_.staff_space);
+  const float space_group_w = ImGui::CalcTextSize("Space 24.0px").x + 6.0f * scale + slider_w;
+  (void)same_line_or_wrap(space_group_w, 10.0f);
+  ImGui::AlignTextToFramePadding();
+  ImGui::TextColored(colors().text_secondary, "%s", space_lbl.c_str());
+  ImGui::SameLine(0.0f, 6.0f * scale);
+  ImGui::SetNextItemWidth(slider_w);
   const float prev_space = options_.staff_space;
-  if (ImGui::SliderFloat("##sc_space", &options_.staff_space, 10.0f, 24.0f, "Space %.1fpx")) {
+  if (ImGui::SliderFloat("##sc_space", &options_.staff_space, 10.0f, 24.0f, "")) {
     if (!std::isfinite(options_.staff_space)) {
       options_.staff_space = prev_space;
     } else {
@@ -902,7 +909,8 @@ void StaffShowcase::draw_contents(ImFont* smufl_font, ImFont* ui_font) {
     }
   }
 
-  const float paper_w = ImGui::CalcTextSize("Paper").x + 48.0f * scale;
+  const float sw_w = 38.0f * scale;
+  const float paper_w = ImGui::CalcTextSize("Paper").x + 6.0f * scale + sw_w;
   (void)same_line_or_wrap(paper_w, 10.0f);
   ImGui::AlignTextToFramePadding();
   ImGui::TextColored(colors().text_secondary, "Paper");

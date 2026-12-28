@@ -560,9 +560,9 @@ MidiMonitorActions MidiMonitorView::draw(midi::MidiEngine& midi_engine, midi::Au
   // Row 2: Live 88-Key Interactive Visualizer (shows hardware held notes AND clicks send MIDI OUT!)
   {
     ScopedFont cap(TypeStyle::Caption);
-    ImGui::TextColored(c.text_tertiary,
-                       "LIVE 88-KEY KEYBOARD  \xC2\xB7  HARDWARE MIDI IN LIGHTS UP  \xC2\xB7  "
-                       "CLICK KEYS TO TEST MIDI OUT");
+    text_wrapped_colored(c.text_tertiary,
+                         "LIVE 88-KEY KEYBOARD  \xC2\xB7  HARDWARE MIDI IN LIGHTS UP  \xC2\xB7  "
+                         "CLICK KEYS TO TEST MIDI OUT");
   }
   ImGui::Dummy(ImVec2(0.0f, 2.0f * scale));
   VirtualPianoHighlights hi{};

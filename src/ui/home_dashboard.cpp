@@ -135,7 +135,7 @@ HomeDashboardActions draw_home_dashboard(core::UserProfile& profile,
   const auto& c = colors();
   const float scale = ImGui::GetStyle().FontScaleDpi;
   const float avail_w = ImGui::GetContentRegionAvail().x;
-  const float max_w = std::min(840.0f * scale, std::max(320.0f * scale, avail_w - 6.0f * scale));
+  const float max_w = std::min(840.0f * scale, std::max(80.0f, avail_w - 6.0f * scale));
   const float left_pad = std::max(0.0f, (avail_w - max_w) * 0.5f);
 
   const auto rhythm = core::compute_weekly_rhythm(profile.practice_history, today_epoch_day,
@@ -164,14 +164,14 @@ HomeDashboardActions draw_home_dashboard(core::UserProfile& profile,
 
     static constexpr std::array<std::string_view, 3> kBudgets{"15m", "30m", "45m"};
     int budget_idx = (plan.budget_minutes == 15) ? 0 : (plan.budget_minutes == 45 ? 2 : 1);
-    const float seg_w = 162.0f;
+    const float seg_w = measure_segmented_control(kBudgets, 162.0f);
     const float rhythm_w = measure_weekly_rhythm_pill_width(rhythm);
 
-    if (ImGui::GetItemRectMax().x + 16.0f * scale + seg_w * scale <= col_right) {
+    if (ImGui::GetItemRectMax().x + 16.0f * scale + seg_w <= col_right) {
       ImGui::SameLine(0.0f, 16.0f * scale);
       ImGui::SetCursorPosY(ctrl_y);
     }
-    if (segmented_control("##today_budget_seg", &budget_idx, kBudgets, seg_w, 30.0f)) {
+    if (segmented_control("##today_budget_seg", &budget_idx, kBudgets, 162.0f, 30.0f)) {
       profile.preferences.daily_budget_minutes =
           (budget_idx == 0) ? 15 : (budget_idx == 2 ? 45 : 30);
       actions.profile_dirty = true;

@@ -55,7 +55,7 @@ HarmonyChallengeViewActions HarmonyChallengeView::draw(ImFont* smufl_font, ImFon
   const float scale = ImGui::GetStyle().FontScaleDpi;
 
   if (ImGui::BeginChild("##harmony_challenge_scroll", ImVec2(0.0f, 0.0f))) {
-    const float avail_w = std::max(340.0f * scale, ImGui::GetContentRegionAvail().x - 6.0f * scale);
+    const float avail_w = std::max(80.0f, ImGui::GetContentRegionAvail().x - 6.0f * scale);
     const float max_w = std::min(1020.0f * scale, avail_w);
     const float pad_x = std::max(0.0f, (avail_w - max_w) * 0.5f);
     if (pad_x > 1.0f) {

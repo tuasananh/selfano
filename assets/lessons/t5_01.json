@@ -3,7 +3,7 @@
     "id": "t5_01",
     "tier": 5,
     "order_in_tier": 1,
-    "title": "Prelude in A Major (Op. 28, No. 7 - Full Piece)",
+    "title": "Prelude in A Major (Op. 28, No. 7 — Full Piece)",
     "composer_source": "Frederic Chopin, Op. 28 No. 7",
     "key": {
       "fifths": 3,
@@ -26,7 +26,7 @@
       ],
       "form_map": [
         {
-          "phrase_label": "Phrase A (Pickup - Bar 4)",
+          "phrase_label": "Phrase A (Pickup – Bar 4)",
           "role": "Luminous E7 dominant sigh resolving warmly onto A Major (I) over gentle stride chords."
         },
         {
@@ -2169,22 +2169,22 @@
   ],
   "phrases": [
     {
-      "label": "Phrase A (Pickup - Bar 4)",
+      "label": "Phrase A (Pickup – Bar 4)",
       "start_bar": 0,
       "end_bar": 4
     },
     {
-      "label": "Phrase B (Bars 5-8)",
+      "label": "Phrase B (Bars 5–8)",
       "start_bar": 5,
       "end_bar": 8
     },
     {
-      "label": "Phrase C (Bars 9-12)",
+      "label": "Phrase C (Bars 9–12)",
       "start_bar": 9,
       "end_bar": 12
     },
     {
-      "label": "Phrase D (Bars 13-16)",
+      "label": "Phrase D (Bars 13–16)",
       "start_bar": 13,
       "end_bar": 16
     }

@@ -1119,7 +1119,7 @@ void LessonView::draw_guided_header(core::UserProfile& profile, LessonViewAction
   const float right_w = tools_w + (brief_btn_w > 0.0f ? (brief_btn_w + 8.0f * scale) : 0.0f);
   const std::string title_str = meta.title.empty() ? "Practice" : meta.title;
   const std::string passage = in_brief ? std::string("Study Brief") : passage_label();
-  const std::string prefix = suppress_back_button_ ? std::string{} : std::string("\xC2\xB7  ");
+  const std::string prefix{};
   const std::string suffix = std::format("  \xC2\xB7  {}", passage);
 
   {
@@ -1587,7 +1587,7 @@ void LessonView::draw_practice_settings(const core::LessonProgress& progress,
   }
   if (cfg.practice_mode != core::LessonPracticeMode::ChordSkeleton) {
     const float scale = ImGui::GetStyle().FontScaleDpi;
-    const float seg_unscaled_w = std::max(280.0f, ImGui::GetContentRegionAvail().x / scale);
+    const float seg_unscaled_w = std::max(120.0f, ImGui::GetContentRegionAvail().x / scale);
     section_kicker("SPEED LAB");
     static constexpr std::array<std::string_view, 5> kSpeedLabLabels{
         "Straight", "Long\xE2\x80\x93Short", "Short\xE2\x80\x93Long", "4+1", "Block"};
@@ -2428,6 +2428,7 @@ void LessonView::draw_staff_systems(ImFont* smufl_font, ImFont* ui_font,
                                                  show_treble, show_bass, nullptr);
     StaffRenderOptions opts2 = opts1;
     opts2.tempo_marking.clear();
+    opts2.time_signature.reset();
     opts2.system_start_bar_number.reset();
     if (measures[sys2_start].bar_number > 0U) {
       opts2.system_start_bar_number = measures[sys2_start].bar_number;
@@ -3102,8 +3103,8 @@ LessonViewActions LessonView::draw(ImFont* smufl_font, ImFont* ui_font,
       draw_pull_lenses_strip(profile, actions);
       if (show_harmony_ && !hitboxes.empty()) {
         ScopedFont cf(TypeStyle::Caption);
-        ImGui::TextColored(colors().text_tertiary,
-                           "Tip: click any chord or Roman numeral to hear and explain it");
+        text_wrapped_colored(colors().text_tertiary,
+                             "Tip: click any chord or Roman numeral to hear and explain it");
       }
     }
 
@@ -3140,7 +3141,7 @@ LessonViewActions LessonView::draw(ImFont* smufl_font, ImFont* ui_font,
     ImGui::OpenPopup("##lesson_settings_pop");
   }
   const ImGuiViewport* vp = ImGui::GetMainViewport();
-  const float settings_w = std::min(404.0f * scale, vp->WorkSize.x - 16.0f * scale);
+  const float settings_w = std::min(436.0f * scale, vp->WorkSize.x - 16.0f * scale);
   if (has_settings_anchor_) {
     const float sx =
         std::clamp(settings_anchor_x_ - settings_w, vp->WorkPos.x + 8.0f * scale,
@@ -3201,9 +3202,9 @@ LessonViewActions LessonView::draw(ImFont* smufl_font, ImFont* ui_font,
           "Phrases: %zu / %zu cleared", summary.phrases_cleared, summary.phrases_total);
       ImGui::TextColored(summary.ladder_cleared >= 3U ? c.success_text : c.text_secondary,
                          "Tempo ladder: 60%% %s \xC2\xB7 80%% %s \xC2\xB7 100%% %s",
-                         progress.ladder_60_clean ? "ok" : "-",
-                         progress.ladder_80_clean ? "ok" : "-",
-                         progress.ladder_100_clean ? "ok" : "-");
+                         progress.ladder_60_clean ? "ok" : "\xE2\x80\x94",
+                         progress.ladder_80_clean ? "ok" : "\xE2\x80\x94",
+                         progress.ladder_100_clean ? "ok" : "\xE2\x80\x94");
       if (progress.best_accuracy > 0.0) {
         ImGui::TextColored(c.text_secondary, "Best: %.0f%% accuracy%s",
                            progress.best_accuracy * 100.0,

@@ -52,7 +52,7 @@ void VirtualPiano::draw(const char* id, VirtualPianoMode mode,
                         std::vector<midi::MidiNoteEvent>& out_events, float height) {
   const auto& c = colors();
   const float scale = ImGui::GetStyle().FontScaleDpi;
-  const float avail_w = std::max(320.0f * scale, ImGui::GetContentRegionAvail().x);
+  const float avail_w = std::max(80.0f, ImGui::GetContentRegionAvail().x);
   const bool use_88 = (mode == VirtualPianoMode::Full88) ||
                       (mode == VirtualPianoMode::Auto && avail_w >= kAutoFull88MinWidth * scale);
   last_was_88_keys_ = use_88;
@@ -188,10 +188,10 @@ void VirtualPiano::draw(const char* id, VirtualPianoMode mode,
   const float base_lbl_px = draw_font_size(10.5f);
   float lbl_px = base_lbl_px;
   if (lbl_font != nullptr) {
-    const float ref_w = lbl_font->CalcTextSizeA(base_lbl_px, FLT_MAX, 0.0f, "C4").x;
-    const float max_lbl_w = std::max(4.0f, white_w - 1.5f * scale);
+    const float ref_w = lbl_font->CalcTextSizeA(base_lbl_px, FLT_MAX, 0.0f, "C8").x;
+    const float max_lbl_w = std::max(4.0f, white_w - 3.5f * scale);
     if (ref_w > max_lbl_w) {
-      lbl_px = std::max(draw_font_size(7.5f), base_lbl_px * (max_lbl_w / ref_w));
+      lbl_px = std::max(draw_font_size(7.2f), base_lbl_px * (max_lbl_w / ref_w));
     }
   }
   const float key_rad = 3.5f * scale;
@@ -246,11 +246,12 @@ void VirtualPiano::draw(const char* id, VirtualPianoMode mode,
       const std::string label = std::format("C{}", octave);
       const ImVec2 sz = lbl_font->CalcTextSizeA(lbl_px, FLT_MAX, 0.0f, label.c_str());
       const float cx = 0.5f * (kmin.x + kmax.x);
-      if (sz.x + 1.0f <= white_w) {
+      if (sz.x + 2.5f * scale <= white_w) {
         const ImU32 txt_col = (k.midi == 60) ? to_u32(c.accent) : IM_COL32(118, 120, 128, 255);
-        dl->AddText(lbl_font, lbl_px,
-                    ImVec2(std::round(cx - sz.x * 0.5f), std::round(kmax.y - sz.y - 4.0f * scale)),
-                    txt_col, label.c_str());
+        const float tx = std::clamp(std::round(cx - sz.x * 0.5f), kmin.x + 1.0f * scale,
+                                    std::max(kmin.x + 1.0f * scale, kmax.x - sz.x - 1.0f * scale));
+        dl->AddText(lbl_font, lbl_px, ImVec2(tx, std::round(kmax.y - sz.y - 4.0f * scale)), txt_col,
+                    label.c_str());
       } else if (k.midi == 60) {
         dl->AddCircleFilled(ImVec2(cx, kmax.y - 8.0f * scale),
                             std::min(3.0f * scale, white_w * 0.25f), to_u32(c.accent), 12);

@@ -868,6 +868,7 @@ bool begin_modal_sheet(const char* backdrop_id, const char* window_id, bool& is_
   ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 18.0f * scale);
   ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(24.0f * scale, 20.0f * scale));
   ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 1.0f);
+  ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(8.0f * scale, 8.0f * scale));
   ImGui::PushStyleColor(ImGuiCol_WindowBg, c.card_elevated_bg);
   ImGui::PushStyleColor(ImGuiCol_Border, c.hairline_strong);
 
@@ -886,7 +887,7 @@ bool begin_modal_sheet(const char* backdrop_id, const char* window_id, bool& is_
 void end_modal_sheet(bool& is_open) {
   ImGui::End();
   ImGui::PopStyleColor(2);
-  ImGui::PopStyleVar(3);
+  ImGui::PopStyleVar(4);
   if (ImGui::IsKeyPressed(ImGuiKey_Escape)) {
     is_open = false;
   }

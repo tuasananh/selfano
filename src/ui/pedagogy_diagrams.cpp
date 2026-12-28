@@ -146,7 +146,7 @@ void draw_mini_keyboard(ImDrawList* dl, ImVec2 p0, float w, float h, int start_o
       dl->AddLine(ImVec2(g2_x1, by), ImVec2(g2_x1, by + 5.0f * scale), to_u32(c.accent),
                   1.8f * scale);
       draw_centered_text(dl, cap_f, cap_px, ImVec2((g2_x0 + g2_x1) * 0.5f, by - 9.0f * scale),
-                         to_u32(c.accent), "2 -> C");
+                         to_u32(c.accent), "2 \xE2\x86\x92 C");
 
       // Group of 3 black keys sits over white keys 3..6
       const float g3_x0 = ox + kw * 3.7f;
@@ -157,7 +157,7 @@ void draw_mini_keyboard(ImDrawList* dl, ImVec2 p0, float w, float h, int start_o
       dl->AddLine(ImVec2(g3_x1, by), ImVec2(g3_x1, by + 5.0f * scale), to_u32(c.warning),
                   1.8f * scale);
       draw_centered_text(dl, cap_f, cap_px, ImVec2((g3_x0 + g3_x1) * 0.5f, by - 9.0f * scale),
-                         to_u32(c.warning_text), "3 -> F");
+                         to_u32(c.warning_text), "3 \xE2\x86\x92 F");
     }
   }
 }
@@ -283,8 +283,10 @@ void draw_posture_and_keyboard_diagram(float width, const std::array<bool, 128>&
     draw_panel_box(dl, c0, c1, r);
     dl->PushClipRect(ImVec2(c0.x + 4.0f * scale, c0.y + 2.0f * scale),
                      ImVec2(c1.x - 4.0f * scale, c1.y - 2.0f * scale), true);
-    const char* kb_title = (w_right < 320.0f * scale) ? "BLACK-KEY GROUPS (C3 - B4)"
-                                                      : "BLACK-KEY GROUPS & FINGERS (C3 - B4)";
+    const char* kb_title = (w_right < 320.0f * scale) ? "BLACK-KEY GROUPS (C3\xE2\x80\x93"
+                                                        "B4)"
+                                                      : "BLACK-KEY GROUPS & FINGERS (C3\xE2\x80\x93"
+                                                        "B4)";
     draw_centered_text(dl, cap_f, cap_px, ImVec2((c0.x + c1.x) * 0.5f, c0.y + 13.0f * scale),
                        to_u32(c.text_secondary), kb_title);
 
@@ -318,7 +320,7 @@ void draw_landmarks_bridge_diagram(float width, core::MidiPitch highlight_midi) 
     dl->PushClipRect(ImVec2(a0.x + 4.0f * scale, a0.y + 2.0f * scale),
                      ImVec2(a1.x - 4.0f * scale, a1.y - 2.0f * scale), true);
     draw_centered_text(dl, cap_f, cap_px, ImVec2((a0.x + a1.x) * 0.5f, a0.y + 13.0f * scale),
-                       to_u32(c.text_secondary), "3 GRAND STAFF LANDMARKS -> KEYBOARD");
+                       to_u32(c.text_secondary), "3 GRAND STAFF LANDMARKS \xE2\x86\x92 KEYBOARD");
 
     const float pad = 18.0f * scale;
     const float kb_w = w_left - pad * 2.0f;
@@ -387,7 +389,7 @@ void draw_landmarks_bridge_diagram(float width, core::MidiPitch highlight_midi) 
     draw_centered_text(dl, cap_f, cap_px, ImVec2(st_x, b1.y - 34.0f * scale), to_u32(c.accent),
                        "STEP (2nd)");
     draw_centered_text(dl, cap_f, draw_font_size(9.5f), ImVec2(st_x, b1.y - 18.0f * scale),
-                       to_u32(c.text_secondary), "Line -> Space");
+                       to_u32(c.text_secondary), "Line \xE2\x86\x92 Space");
 
     // Skip: Line 3 -> Line 2
     const float sk_x = sx0 + (sx1 - sx0) * 0.75f;
@@ -398,7 +400,7 @@ void draw_landmarks_bridge_diagram(float width, core::MidiPitch highlight_midi) 
     draw_centered_text(dl, cap_f, cap_px, ImVec2(sk_x, b1.y - 34.0f * scale),
                        to_u32(c.success_text), "SKIP (3rd)");
     draw_centered_text(dl, cap_f, draw_font_size(9.5f), ImVec2(sk_x, b1.y - 18.0f * scale),
-                       to_u32(c.text_secondary), "Line -> Line");
+                       to_u32(c.text_secondary), "Line \xE2\x86\x92 Line");
   }
 }
 
@@ -631,9 +633,11 @@ void draw_touch_and_dynamics_diagram(float width, const core::FoundationsEngine&
 
     const auto& notes = engine.recent_touch_notes();
     if (notes.empty()) {
-      draw_centered_text(
-          dl, cap_f, cap_px, ImVec2(a0.x + w_left * 0.5f, (lane_y0 + lane_y1) * 0.5f),
-          to_u32(c.text_secondary), "Play C4 - D4 - E4 - F4 smoothly to see your touch ribbon");
+      draw_centered_text(dl, cap_f, cap_px,
+                         ImVec2(a0.x + w_left * 0.5f, (lane_y0 + lane_y1) * 0.5f),
+                         to_u32(c.text_secondary),
+                         "Play C4 \xE2\x86\x92 D4 \xE2\x86\x92 E4 \xE2\x86\x92 F4 smoothly to see "
+                         "your touch ribbon");
     } else {
       const double t_end =
           notes.back().release_ms > 0.0 ? notes.back().release_ms : (notes.back().onset_ms + 300.0);
@@ -728,7 +732,8 @@ void draw_syncopated_pedal_wave_diagram(float width, const core::FoundationsEngi
                    ImVec2(p0.x + width - 4.0f * scale, p0.y + h - 2.0f * scale), true);
   draw_centered_text(dl, cap_f, cap_px, ImVec2(p0.x + width * 0.5f, p0.y + 14.0f * scale),
                      to_u32(c.text_secondary),
-                     "SYNCOPATED PEDAL TIMING  (HANDS PLAY -> FOOT CATCHES -> LIFT ON NEXT CHORD)");
+                     "SYNCOPATED PEDAL TIMING (HANDS PLAY \xE2\x86\x92 FOOT CATCHES \xE2\x86\x92 "
+                     "LIFT ON NEXT CHORD)");
 
   const float foot_lbl_w = cap_f != nullptr
                                ? cap_f->CalcTextSizeA(cap_px, FLT_MAX, 0.0f, "FOOT (CC 64)").x
@@ -900,7 +905,8 @@ void draw_technique_checkpoint_diagram(float width, core::TechniqueCheckpointId 
       }
     }
     draw_centered_text(dl, cap_f, cap_px, ImVec2(cx, kb_y + 14.0f * scale),
-                       to_u32(c.text_secondary), "Drop -> Sound -> Bounce & Release Bridge");
+                       to_u32(c.text_secondary),
+                       "Drop \xE2\x86\x92 Sound \xE2\x86\x92 Bounce & Release Bridge");
     draw_centered_text(dl, cap_f, cap_px, ImVec2(cx, p0.y + 16.0f * scale), to_u32(c.success_text),
                        "ELASTIC WRIST BOUNCE  (RELEASE BETWEEN EVERY OCTAVE)");
     break;

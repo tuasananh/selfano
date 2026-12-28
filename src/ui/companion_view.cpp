@@ -424,13 +424,13 @@ void CompanionView::draw(ImFont* ui_font, double now_ms, bool& /*out_chime*/) {
     ImGui::SetCursorPosY(sp_y);
   }
   status_pill(status_banner_, recently_completed ? StatusTone::Success : StatusTone::Neutral);
-  if (same_line_or_wrap(measure_pill_button("Reset Bar##comp_rst_bar", ButtonTone::Ghost,
-                                            IconId::Refresh, 0.0f, true, "G7"),
+  if (same_line_or_wrap(measure_pill_button("Reset Bar##comp_rst_bar", ButtonTone::Secondary,
+                                            IconId::Refresh, 0.0f, true),
                         10.0f)) {
     ImGui::SetCursorPosY(status_row_y + std::max(0.0f, (row_h - 26.0f * scale) * 0.5f));
   }
-  if (pill_button("Reset Bar##comp_rst_bar", ButtonTone::Ghost, IconId::Refresh, 26.0f, 0.0f, true,
-                  "G7")) {
+  if (pill_button("Reset Bar##comp_rst_bar", ButtonTone::Secondary, IconId::Refresh, 26.0f, 0.0f,
+                  true)) {
     reset_phrase(now_ms);
   }
   if (show_piano_key_hints()) {

@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <format>
 #include <string>
@@ -76,14 +77,17 @@ void RhythmTapView::draw_beat_lane(float width) const {
     return lane_x0 + static_cast<float>(std::clamp(b / total_beats, 0.0, 1.0)) * lane_w;
   };
 
-  // Vertical beat grid & barlines
+  // Vertical beat grid & barlines (stop above the lower beat-count label band so lines never
+  // cut through count digits)
   const int n_beats = preset.beats_per_bar * preset.total_bars;
   const ImU32 beat_line_col =
       is_dark_theme() ? with_alpha(c.hairline_strong, 0.60f) : to_u32(c.hairline);
+  const float grid_bot_y =
+      two_hand ? (p0.y + h - 22.0f * scale) : (p0.y + h * 0.54f + 8.5f * scale);
   for (int b = 0; b <= n_beats; ++b) {
     const float x = beat_to_x(static_cast<double>(b));
     const bool is_barline = (b % preset.beats_per_bar) == 0;
-    dl->AddLine(ImVec2(x, p0.y + 18.0f * scale), ImVec2(x, p0.y + h - 18.0f * scale),
+    dl->AddLine(ImVec2(x, p0.y + 18.0f * scale), ImVec2(x, grid_bot_y),
                 is_barline ? to_u32(c.hairline_strong) : beat_line_col,
                 (is_barline ? 1.8f : 1.0f) * scale);
     if (b < n_beats) {
@@ -137,8 +141,12 @@ void RhythmTapView::draw_beat_lane(float width) const {
 
     if (!t.count_label.empty()) {
       const ImVec2 sz = cap_f->CalcTextSizeA(cap_px, 1e6f, 0.0f, t.count_label.c_str());
-      dl->AddText(cap_f, cap_px, ImVec2(x - sz.x * 0.5f, y + rad + 4.0f * scale),
-                  to_u32(c.text_secondary), t.count_label.c_str());
+      const ImVec2 lp(std::round(x - sz.x * 0.5f), std::round(y + rad + 5.0f * scale));
+      // Subtle pill cutout behind count digits so any nearby barline/grid never slices through text
+      dl->AddRectFilled(ImVec2(lp.x - 3.0f * scale, lp.y - 1.0f * scale),
+                        ImVec2(lp.x + sz.x + 3.0f * scale, lp.y + sz.y + 1.0f * scale),
+                        to_u32(c.card_elevated_bg), 3.0f * scale);
+      dl->AddText(cap_f, cap_px, lp, to_u32(c.text_secondary), t.count_label.c_str());
     }
   }
 
@@ -166,7 +174,7 @@ RhythmTapViewActions RhythmTapView::draw() {
   const float scale = ImGui::GetStyle().FontScaleDpi;
 
   if (ImGui::BeginChild("##rhythm_tap_scroll", ImVec2(0.0f, 0.0f))) {
-    const float avail_w = std::max(340.0f * scale, ImGui::GetContentRegionAvail().x - 6.0f * scale);
+    const float avail_w = std::max(80.0f, ImGui::GetContentRegionAvail().x - 6.0f * scale);
     const float max_w = std::min(1020.0f * scale, avail_w);
     const float pad_x = std::max(0.0f, (avail_w - max_w) * 0.5f);
     if (pad_x > 1.0f) {
@@ -232,7 +240,7 @@ RhythmTapViewActions RhythmTapView::draw() {
     ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
 
     // Controls row: Start/Stop + BPM -5 / +5 + live status (overflow-safe & vertically centered)
-    const float ctrl_y = ImGui::GetCursorPosY();
+    float ctrl_y = ImGui::GetCursorPosY();
     const float ctrl_h = 32.0f * scale;
     const bool active = (engine_.state() == core::RhythmPlaybackState::CountIn ||
                          engine_.state() == core::RhythmPlaybackState::Running);
@@ -249,6 +257,8 @@ RhythmTapViewActions RhythmTapView::draw() {
                                             0.0f, true, "C#7");
     if (same_line_or_wrap(dec_w, 8.0f)) {
       ImGui::SetCursorPosY(ctrl_y);
+    } else {
+      ctrl_y = ImGui::GetCursorPosY();
     }
     if (pill_button("-5 BPM##rt_dec", ButtonTone::Secondary, IconId::None, 32.0f, 0.0f, true,
                     "C#7")) {
@@ -258,6 +268,8 @@ RhythmTapViewActions RhythmTapView::draw() {
                                             0.0f, true, "D#7");
     if (same_line_or_wrap(inc_w, 4.0f)) {
       ImGui::SetCursorPosY(ctrl_y);
+    } else {
+      ctrl_y = ImGui::GetCursorPosY();
     }
     if (pill_button("+5 BPM##rt_inc", ButtonTone::Secondary, IconId::None, 32.0f, 0.0f, true,
                     "D#7")) {
@@ -285,12 +297,14 @@ RhythmTapViewActions RhythmTapView::draw() {
     const float status_w = measure_status_pill(status_txt, status_icon, status_dot);
     if (same_line_or_wrap(status_w, 12.0f)) {
       ImGui::SetCursorPosY(ctrl_y + std::max(0.0f, (ctrl_h - status_pill_height()) * 0.5f));
+    } else {
+      ctrl_y = ImGui::GetCursorPosY();
     }
     status_pill(status_txt, status_tone, status_icon, status_dot);
     ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY(), ctrl_y + ctrl_h));
 
     ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
-    const float lane_w = std::max(280.0f * scale, ImGui::GetContentRegionAvail().x);
+    const float lane_w = std::max(80.0f, ImGui::GetContentRegionAvail().x);
     draw_beat_lane(lane_w);
 
     ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));

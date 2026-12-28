@@ -44,7 +44,7 @@ draw_technique_checkpoint_card(const core::TechniqueCheckpoint& checkpoint, floa
   }
 
   ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
-  const float diag_w = std::max(240.0f * scale, ImGui::GetContentRegionAvail().x);
+  const float diag_w = std::max(80.0f, ImGui::GetContentRegionAvail().x);
   draw_technique_checkpoint_diagram(diag_w, checkpoint.id);
 
   ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));

@@ -183,7 +183,7 @@ OnboardingView::draw(ImFont* smufl_font, ImFont* ui_font, midi::MidiEngine& midi
 
   if (ImGui::BeginChild("##onboarding_scroll", ImVec2(0.0f, 0.0f))) {
     const float avail_w = ImGui::GetContentRegionAvail().x;
-    const float max_w = std::min(880.0f * scale, std::max(360.0f * scale, avail_w - 8.0f * scale));
+    const float max_w = std::min(880.0f * scale, std::max(80.0f, avail_w - 8.0f * scale));
     const float left_pad = std::max(0.0f, (avail_w - max_w) * 0.5f);
 
     ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
@@ -631,8 +631,9 @@ OnboardingView::draw(ImFont* smufl_font, ImFont* ui_font, midi::MidiEngine& midi
         }
         {
           ScopedFont sf(TypeStyle::Subheadline);
-          ImGui::TextColored(c.text_secondary,
-                             "Play the shown note, interval, or triad on your keyboard. No rush.");
+          text_wrapped_colored(
+              c.text_secondary,
+              "Play the shown note, interval, or triad on your keyboard. No rush.");
         }
         ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
         draw_reading_staff(smufl_font, ui_font);
@@ -657,9 +658,9 @@ OnboardingView::draw(ImFont* smufl_font, ImFont* ui_font, midi::MidiEngine& midi
         }
         {
           ScopedFont sf(TypeStyle::Subheadline);
-          ImGui::TextColored(c.text_secondary,
-                             "Wait mode — take your time. If this feels tricky, click 'Feels hard' "
-                             "anytime.");
+          text_wrapped_colored(c.text_secondary, "Wait mode \xE2\x80\x94 take your time. If this "
+                                                 "feels tricky, click 'Feels challenging' "
+                                                 "anytime.");
         }
         ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
         draw_snippet_staff(smufl_font, ui_font);
@@ -692,7 +693,7 @@ OnboardingView::draw(ImFont* smufl_font, ImFont* ui_font, midi::MidiEngine& midi
         }
         {
           ScopedFont sf(TypeStyle::Subheadline);
-          ImGui::TextColored(c.text_secondary, "Play this chord in any octave or inversion.");
+          text_wrapped_colored(c.text_secondary, "Play this chord in any octave or inversion.");
         }
         ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
         begin_card("##ob_chord_box", ImVec2(0.0f, 0.0f), 18.0f, 14.0f, true, false);
@@ -702,7 +703,7 @@ OnboardingView::draw(ImFont* smufl_font, ImFont* ui_font, midi::MidiEngine& midi
         }
         {
           ScopedFont sf(TypeStyle::Subheadline);
-          ImGui::TextColored(c.text_secondary, "%s", cp.hint.c_str());
+          text_wrapped_colored(c.text_secondary, cp.hint);
         }
         end_card();
         ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
@@ -724,8 +725,9 @@ OnboardingView::draw(ImFont* smufl_font, ImFont* ui_font, midi::MidiEngine& midi
         }
         {
           ScopedFont sf(TypeStyle::Subheadline);
-          ImGui::TextColored(c.text_secondary,
-                             "Check any topic you'd like a quick 3-minute refresher on in Today.");
+          text_wrapped_colored(
+              c.text_secondary,
+              "Check any topic you'd like a quick 3-minute refresher on in Today.");
         }
         ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
         const auto& opts = engine_.refresher_options();
@@ -745,7 +747,7 @@ OnboardingView::draw(ImFont* smufl_font, ImFont* ui_font, midi::MidiEngine& midi
       }
 
       if (!last_feedback_.empty() && stage != core::CheckInStage::BasicsChecklist) {
-        ImGui::SameLine(0.0f, 12.0f * scale);
+        (void)same_line_or_wrap(measure_status_pill(last_feedback_, IconId::None, true), 12.0f);
         status_pill(last_feedback_, last_feedback_ok_ ? StatusTone::Success : StatusTone::Warning,
                     IconId::None, true);
       }
@@ -777,7 +779,7 @@ OnboardingView::draw(ImFont* smufl_font, ImFont* ui_font, midi::MidiEngine& midi
       static constexpr std::array<std::string_view, 3> kBudgets{
           "15 min · Quick", "30 min · Recommended", "45 min · Deep Focus"};
       int b_idx = (snap.daily_budget_minutes == 15) ? 0 : (snap.daily_budget_minutes == 45 ? 2 : 1);
-      const float seg_w = std::max(280.0f, ImGui::GetContentRegionAvail().x / scale);
+      const float seg_w = std::max(120.0f, ImGui::GetContentRegionAvail().x / scale);
       if (segmented_control("##ob_budget_seg", &b_idx, kBudgets, seg_w, 34.0f)) {
         engine_.set_daily_budget(b_idx == 0 ? 15 : (b_idx == 2 ? 45 : 30));
       }

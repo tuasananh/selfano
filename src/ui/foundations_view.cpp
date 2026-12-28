@@ -151,7 +151,7 @@ FoundationsViewActions FoundationsView::draw(ImFont* smufl_font, ImFont* ui_font
 
   if (ImGui::BeginChild("##foundations_scroll", ImVec2(0.0f, 0.0f))) {
     const float avail_w = ImGui::GetContentRegionAvail().x;
-    const float max_w = std::min(1020.0f * scale, std::max(360.0f * scale, avail_w - 6.0f * scale));
+    const float max_w = std::min(1020.0f * scale, std::max(80.0f, avail_w - 6.0f * scale));
     const float left_pad = std::max(0.0f, (avail_w - max_w) * 0.5f);
     ImGui::SetCursorPosX(ImGui::GetCursorPosX() + left_pad);
     const float col_right = ImGui::GetCursorScreenPos().x + max_w;

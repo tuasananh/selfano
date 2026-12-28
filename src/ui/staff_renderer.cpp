@@ -978,7 +978,9 @@ void layout_clef_measure(StaffInk& ink, ImFont* smufl_font, ImFont* ui_font, flo
   }
   if (spacing && !columns.empty()) {
     const float gap = 0.3f * space + 1.0f; // allow for glyph origins snapping to pixels
-    spacing->left = std::max(spacing->left, gap - columns.front().left);
+    // Give Beat-1 accidentals extra breathing room from the barline.
+    const float left_gap = (columns.front().left < -0.25f * space) ? (0.60f * space + 1.0f) : gap;
+    spacing->left = std::max(spacing->left, left_gap - columns.front().left);
     spacing->right = std::max(spacing->right, gap + columns.back().right);
     for (std::size_t i = 1; i < columns.size(); ++i) {
       const auto& prev = columns[i - 1];
@@ -1539,6 +1541,8 @@ StaffSystemLayout layout_staff(ImFont* smufl_font, ImFont* ui_font, float width,
   auto& upper = show_treble ? treble : bass;
   const bool grand = show_treble && show_bass;
   const float dyn_font_sz = smufl_font_size * 0.85f;
+  const float cursor_pad = std::max(4.0f, 0.28f * s);
+  const float cursor_pad_x = std::max(4.5f, 0.36f * s);
 
   for (std::size_t m = 0; m < measures.size(); ++m) {
     if (memory_hidden_mode) {
@@ -1547,13 +1551,27 @@ StaffSystemLayout layout_staff(ImFont* smufl_font, ImFont* ui_font, float width,
     StaffInk expression;
     std::vector<std::pair<float, float>> dyn_boxes;
     const float dyn_y =
-        grand ? (treble_bottom_y + bass_top_y) * 0.5f + 0.3f * s : system_bottom_y + 1.4f * s;
+        grand ? (treble_bottom_y + bass_top_y) * 0.5f + 0.35f * s : system_bottom_y + 1.45f * s;
     for (const auto& d : measures[m].dynamics) {
       const char* glyph = dynamic_level_glyph(d.level);
       StaffInk dynamic;
-      const float cx = tick_to_x(m, d.start_tick);
-      detail::draw_smufl_glyph_centered(dynamic, smufl_font, dyn_font_sz, {cx, dyn_y}, pal.ink,
+      const float raw_cx = tick_to_x(m, d.start_tick);
+      detail::draw_smufl_glyph_centered(dynamic, smufl_font, dyn_font_sz, {raw_cx, dyn_y}, pal.ink,
                                         glyph);
+      // Clamp dynamic ink clear of this measure's left barline so `f`/`ff` on Beat 1 never
+      // slices across the vertical barline.
+      float shift_x = 0.0f;
+      const float min_left_x = m_x0s[m] + 0.35f * s;
+      for (const auto& box : dynamic.footprint()) {
+        if (box.left < min_left_x) {
+          shift_x = std::max(shift_x, min_left_x - box.left);
+        }
+      }
+      if (shift_x > 0.0f) {
+        dynamic = StaffInk{};
+        detail::draw_smufl_glyph_centered(dynamic, smufl_font, dyn_font_sz,
+                                          {raw_cx + shift_x, dyn_y}, pal.ink, glyph);
+      }
       for (const auto& box : dynamic.footprint()) {
         dyn_boxes.emplace_back(box.left - 0.35f * s, box.right + 0.35f * s);
       }
@@ -1565,7 +1583,7 @@ StaffSystemLayout layout_staff(ImFont* smufl_font, ImFont* ui_font, float width,
       layout_hairpin(expression, tick_to_x(m, hp.start_tick), tick_to_x(m, hp.end_tick),
                      dyn_y - 0.22f * s, s, hp.kind, pal.ink, dyn_boxes);
     }
-    const float dy = expression.clearance(upper, false, 0.45f * s);
+    const float dy = expression.clearance(upper, false, 0.68f * s);
     upper.append(std::move(expression), dy);
   }
 
@@ -1576,8 +1594,6 @@ StaffSystemLayout layout_staff(ImFont* smufl_font, ImFont* ui_font, float width,
     bass_bottom_y += bass_extra_gap;
     system_bottom_y += bass_extra_gap;
   }
-  const float cursor_pad = std::max(4.0f, 0.28f * s);
-  const float cursor_pad_x = std::max(4.5f, 0.36f * s);
   for (const auto& pc : pending_cursors) {
     float top_y = system_top_y;
     float bot_y = system_bottom_y;
@@ -1695,8 +1711,13 @@ StaffSystemLayout layout_staff(ImFont* smufl_font, ImFont* ui_font, float width,
   for (auto& label : labels) {
     place_label(label, harmony_offset);
   }
+  // Align note/bar annotations across the system onto one crisp shared horizontal baseline.
+  float annotation_offset = 0.0f;
+  for (const auto& label : annotations) {
+    annotation_offset = std::min(annotation_offset, label.ink.clearance(score, true, 0.44f * s));
+  }
   for (auto& label : annotations) {
-    place_label(label, 0);
+    place_label(label, annotation_offset);
   }
   if (options.system_start_bar_number.has_value() && *options.system_start_bar_number > 0U &&
       roman_font != nullptr) {

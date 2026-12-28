@@ -252,12 +252,14 @@ MyPiecesActions MyPiecesView::draw(const core::LessonLibrary& library,
         } else {
           ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
         }
-        const float act_y = ImGui::GetCursorPosY();
+        float act_y = ImGui::GetCursorPosY();
         if (pill_button(play_id.c_str(), ButtonTone::Primary, IconId::Play, 30.0f, 0.0f, true)) {
           actions.open_lesson_id = score->meta.id;
         }
         if (same_line_or_wrap(rec_w, 6.0f)) {
           ImGui::SetCursorPosY(act_y);
+        } else {
+          act_y = ImGui::GetCursorPosY();
         }
         if (pill_button(rec_id.c_str(), ButtonTone::SoftAccent, IconId::Record, 30.0f, 0.0f,
                         true)) {
@@ -265,12 +267,16 @@ MyPiecesActions MyPiecesView::draw(const core::LessonLibrary& library,
         }
         if (same_line_or_wrap(edit_w, 6.0f)) {
           ImGui::SetCursorPosY(act_y);
+        } else {
+          act_y = ImGui::GetCursorPosY();
         }
         if (pill_button(edit_id.c_str(), ButtonTone::Secondary, IconId::Edit, 30.0f, 0.0f, true)) {
           actions.edit_lesson = *score;
         }
         if (same_line_or_wrap(del_w, 6.0f)) {
           ImGui::SetCursorPosY(act_y);
+        } else {
+          act_y = ImGui::GetCursorPosY();
         }
         const std::string del_id = std::format("##mp_del_{}", score->meta.id);
         if (icon_button(del_id.c_str(), IconId::Trash, "Delete score", false, 30.0f,

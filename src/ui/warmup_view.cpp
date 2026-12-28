@@ -779,8 +779,8 @@ bool WarmUpView::draw(ImFont* smufl_font, ImFont* ui_font, double now_ms,
         (!steps.empty() && cur_step < steps.size())
             ? station_banner_heading(steps[cur_step])
             : (!steps.empty() ? station_banner_heading(steps.back()) : "WARM-UP");
-    ImGui::TextColored(c.text_tertiary, "PAGE %zu OF %zu  \xC2\xB7  %.*s", current_page,
-                       total_pages, static_cast<int>(heading.size()), heading.data());
+    text_wrapped_colored(c.text_tertiary, std::format("PAGE {} OF {}  \xC2\xB7  {}", current_page,
+                                                      total_pages, heading));
   }
   ImGui::Spacing();
 

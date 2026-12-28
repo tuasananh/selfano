@@ -114,10 +114,11 @@ SessionClosureActions SessionClosureModal::draw() {
       const std::string mins_txt = gains_.focused_minutes >= 1
                                        ? std::format("{} min focused", gains_.focused_minutes)
                                        : std::string("Quick practice pass");
-      ImGui::TextColored(c.text_secondary, "%s  \xC2\xB7  %s",
-                         gains_.lesson_title.empty() ? "Practice Session"
-                                                     : gains_.lesson_title.c_str(),
-                         mins_txt.c_str());
+      text_wrapped_colored(c.text_secondary,
+                           std::format("{}  \xC2\xB7  {}",
+                                       gains_.lesson_title.empty() ? std::string("Practice Session")
+                                                                   : gains_.lesson_title,
+                                       mins_txt));
     }
 
     ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));

@@ -70,7 +70,7 @@
       "summary": "Press the pedal right AFTER playing the chord, then lift and re-press right as the next chord sounds so harmonies never blur together.",
       "bullets": [
         "I (C–E–G) · IV (F–A–C) · V (G–B–D) · I (C–E–G) — the backbone of thousands of songs",
-        "Syncopated Pedal: Play chord -> press pedal (20-350 ms later) -> lift cleanly on next chord",
+        "Syncopated Pedal: Play chord → press pedal (20–350 ms later) → lift cleanly on next chord",
         "No sustain pedal connected? Click 'Skip pedal check' to complete on chords alone"
       ],
       "estimated_minutes": 4

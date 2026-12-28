@@ -162,6 +162,10 @@ ShellChromeActions draw_sidebar(const SidebarViewState& state,
       ImGui::OpenPopup("##developer_menu_pop");
     }
 
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(8.0f * scale, 6.0f * scale));
+    const float dev_pop_w =
+        std::min(300.0f * scale, ImGui::GetMainViewport()->WorkSize.x - 24.0f * scale);
+    ImGui::SetNextWindowSizeConstraints(ImVec2(220.0f * scale, 0.0f), ImVec2(dev_pop_w, 1e6f));
     if (ImGui::BeginPopup("##developer_menu_pop")) {
       section_kicker("SETTINGS & UTILITIES");
       ImGui::Spacing();
@@ -212,11 +216,11 @@ ShellChromeActions draw_sidebar(const SidebarViewState& state,
         ImGui::TextColored(c.text_secondary, "SMuFL Font: %.*s",
                            static_cast<int>(state.font_filename.size()),
                            state.font_filename.data());
-        ImGui::TextColored(c.text_tertiary, "Profile: %.*s",
-                           static_cast<int>(state.profile_path.size()), state.profile_path.data());
+        text_wrapped_colored(c.text_tertiary, std::format("Profile: {}", state.profile_path));
       }
       ImGui::EndPopup();
     }
+    ImGui::PopStyleVar();
   }
   ImGui::EndChild();
   ImGui::PopStyleVar();

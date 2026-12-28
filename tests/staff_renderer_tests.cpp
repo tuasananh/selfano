@@ -771,4 +771,81 @@ TEST_CASE("Pedal lane aligns horizontally across bars and active cursor encloses
     const float sz = 4 * opts.staff_space * ui::kBravuraEmToPixelHeightScale;
     CHECK(frame.glyphs(frame.fonts.smufl_font, sz, 0xE262).size() == 1U);
   }
+
+  SECTION("Beat-1 forte dynamic clears preceding vertical barline") {
+    std::array<ui::StaffMeasure, 2> ms{};
+    for (int m = 0; m < 2; ++m) {
+      ui::StaffChord c{};
+      c.tick_offset = 0;
+      c.duration = ui::NoteDuration::Whole;
+      c.notes.push_back(ui::StaffNote{
+          .note = {core::NoteLetter::G, core::Accidental::Natural, 4},
+          .clef = core::Clef::Treble,
+      });
+      c.notes.push_back(ui::StaffNote{
+          .note = {core::NoteLetter::C, core::Accidental::Natural, 3},
+          .clef = core::Clef::Bass,
+      });
+      ms[static_cast<std::size_t>(m)].chords.push_back(std::move(c));
+    }
+    ms[1].dynamics.push_back(core::DynamicEvent{.start_tick = 0, .level = core::DynamicLevel::F});
+
+    ui::StaffRenderOptions opts{};
+    opts.view_mode = ui::StaffViewMode::GrandStaff;
+    frame.render(ms, opts, 800.0f);
+    const float sz = 4 * opts.staff_space * ui::kBravuraEmToPixelHeightScale;
+    const auto f_glyphs = frame.glyphs(frame.fonts.smufl_font, sz * 0.85f, 0xE522);
+    REQUIRE(f_glyphs.size() == 1U);
+    const auto f_box = f_glyphs.front();
+    const auto white = ImGui::GetFontTexUvWhitePixel();
+    const auto bar_col = ui::detail::palette_for(opts.light_paper_theme, opts.dim_preview).ink;
+    for (int i = 0; i + 2 < frame.draw->IdxBuffer.Size; i += 3) {
+      const auto& a = frame.draw->VtxBuffer[frame.draw->IdxBuffer[i]];
+      const auto& b = frame.draw->VtxBuffer[frame.draw->IdxBuffer[i + 1]];
+      const auto& c = frame.draw->VtxBuffer[frame.draw->IdxBuffer[i + 2]];
+      if (a.uv.x != white.x || a.uv.y != white.y ||
+          (a.col != bar_col && b.col != bar_col && c.col != bar_col)) {
+        continue;
+      }
+      const float x0 = std::min({a.pos.x, b.pos.x, c.pos.x});
+      const float x1 = std::max({a.pos.x, b.pos.x, c.pos.x});
+      const float y0 = std::min({a.pos.y, b.pos.y, c.pos.y});
+      const float y1 = std::max({a.pos.y, b.pos.y, c.pos.y});
+      if ((y1 - y0) > 8.0f * opts.staff_space) {
+        CHECK_FALSE((x0 < f_box.max.x && x1 > f_box.min.x));
+      }
+    }
+  }
+
+  SECTION("Chord annotations across a system align on a single horizontal baseline") {
+    ui::StaffMeasure m{};
+    for (int i = 0; i < 4; ++i) {
+      ui::StaffChord c{};
+      c.tick_offset = i * core::kTicksPerQuarter;
+      c.duration = ui::NoteDuration::Quarter;
+      c.annotation = (i == 0) ? "C4" : (i == 1 ? "G4" : (i == 2 ? "A4" : "C5"));
+      const core::NoteLetter letters[4] = {core::NoteLetter::C, core::NoteLetter::G,
+                                           core::NoteLetter::A, core::NoteLetter::C};
+      const int octs[4] = {4, 4, 4, 5};
+      c.notes.push_back(ui::StaffNote{
+          .note = {letters[i], core::Accidental::Natural, octs[i]},
+          .clef = core::Clef::Treble,
+          .finger = static_cast<std::uint8_t>(i + 1),
+      });
+      m.chords.push_back(std::move(c));
+    }
+    ui::StaffRenderOptions opts{};
+    opts.view_mode = ui::StaffViewMode::TrebleOnly;
+    opts.show_fingerings = true;
+    frame.render(std::span{&m, 1}, opts, 800.0f);
+    const auto digits = frame.glyphs(frame.fonts.ui_font, 11.5f, '4');
+    REQUIRE(digits.size() >= 3U);
+    float min_y = digits.front().min.y;
+    float max_y = digits.front().min.y;
+    for (const auto& d : digits) {
+      min_y = std::min(min_y, d.min.y);
+      max_y = std::max(max_y, d.min.y);
+    }
+    CHECK((max_y - min_y) <= 1.0f);
+  }
 }
