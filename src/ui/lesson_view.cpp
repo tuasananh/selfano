@@ -2889,7 +2889,48 @@ void LessonView::draw_pull_lenses_strip(const core::UserProfile& profile,
                       meta.time_signature.numerator, meta.time_signature.denominator);
   }
 
-  // 4. Ear / Audiation (Veiled recall toggle)
+  // 4. Rhythm Tap Drill (matched to piece meter/tier)
+  const std::string rec_rhy = core::recommended_rhythm_preset_for_score(engine_.score());
+  (void)same_line_or_wrap(measure_pill_button("Rhythm Tap##pl_rhy", ButtonTone::Secondary,
+                                              IconId::Metronome, 0.0f, true),
+                          8.0f);
+  if (pill_button("Rhythm Tap##pl_rhy", ButtonTone::Secondary, IconId::Metronome, 26.0f, 0.0f,
+                  true)) {
+    actions.pull_rhythm_preset = rec_rhy;
+  }
+  if (ImGui::IsItemHovered()) {
+    ImGui::SetTooltip("Tap this piece's rhythm pulse cleanly before playing notes");
+  }
+
+  // 5. Harmony Lab (transposed to this piece's key)
+  const std::string rec_harm = core::recommended_harmony_preset_for_score(engine_.score());
+  const std::string hl_lbl = std::format("Harmony ({})##pl_hl", key_name);
+  (void)same_line_or_wrap(
+      measure_pill_button(hl_lbl.c_str(), ButtonTone::Secondary, IconId::Sparkles, 0.0f, true),
+      8.0f);
+  if (pill_button(hl_lbl.c_str(), ButtonTone::Secondary, IconId::Sparkles, 26.0f, 0.0f, true)) {
+    actions.pull_harmony_preset = rec_harm;
+  }
+  if (ImGui::IsItemHovered()) {
+    ImGui::SetTooltip("Practice this piece's harmonic cadence transposed to %s", key_name.c_str());
+  }
+
+  // 6. Technique Checkpoint tip (on demand)
+  const std::string rec_cp = core::recommended_checkpoint_for_score(engine_.score());
+  if (!rec_cp.empty()) {
+    (void)same_line_or_wrap(
+        measure_pill_button("Technique Tip##pl_cp", ButtonTone::Secondary, IconId::Eye, 0.0f, true),
+        8.0f);
+    if (pill_button("Technique Tip##pl_cp", ButtonTone::Secondary, IconId::Eye, 26.0f, 0.0f,
+                    true)) {
+      actions.open_technique_checkpoint = rec_cp;
+    }
+    if (ImGui::IsItemHovered()) {
+      ImGui::SetTooltip("Open the matching physical technique cue card for this piece");
+    }
+  }
+
+  // 7. Ear / Audiation (Veiled recall toggle)
   const bool ear_recall_on =
       (engine_.config().memory_fade == core::MemoryFadeLevel::HarmonyMapOnly);
   const char* ear_lbl = ear_recall_on ? "Show Score##pl_ear" : "Ear / Audiation##pl_ear";
@@ -3071,6 +3112,15 @@ LessonViewActions LessonView::draw(ImFont* smufl_font, ImFont* ui_font,
     }
     if (brief_act.open_tier_guide && meta.tier > 0U) {
       curriculum_modal_.open_chapter_guide(meta.tier);
+    }
+    if (brief_act.pull_rhythm_preset.has_value()) {
+      actions.pull_rhythm_preset = brief_act.pull_rhythm_preset;
+    }
+    if (brief_act.pull_harmony_preset.has_value()) {
+      actions.pull_harmony_preset = brief_act.pull_harmony_preset;
+    }
+    if (brief_act.open_technique_checkpoint.has_value()) {
+      actions.open_technique_checkpoint = brief_act.open_technique_checkpoint;
     }
     if (brief_act.start_practicing) {
       start_practicing(profile, actions);

@@ -357,8 +357,9 @@ void AppController::launch_today_step(std::size_t step_index, double now_ms,
                                       std::int64_t today_epoch_day) {
   cleanup_stage_transitions(now_ms);
   const std::size_t clamped_idx = std::min<std::size_t>(step_index, 3U);
-  today_session_.plan = core::build_daily_plan(profile_, lesson_library_, today_epoch_day,
-                                               today_session_.completed_steps);
+  today_session_.plan =
+      core::build_daily_plan(profile_, lesson_library_, today_epoch_day,
+                             today_session_.completed_steps, foundations_view_.engine().catalog());
   today_session_.active = true;
   today_session_.current_step_index = clamped_idx;
   today_session_.step_goal_reached = false;

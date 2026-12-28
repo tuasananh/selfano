@@ -2,12 +2,14 @@
 
 #include "core/etude_engine.hpp"
 #include "core/flashcard_engine.hpp"
+#include "core/foundations_engine.hpp"
 #include "core/lesson_library.hpp"
 #include "core/profile_store.hpp"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <span>
 #include <string>
 
 namespace selfano::core {
@@ -83,7 +85,8 @@ struct DailyPlan {
 [[nodiscard]] DailyPlan build_daily_plan(const UserProfile& profile, const LessonLibrary& library,
                                          std::int64_t today_epoch_day,
                                          std::array<bool, 4> completed_steps = {false, false, false,
-                                                                                false});
+                                                                                false},
+                                         std::span<const FoundationLessonMeta> unit0_catalog = {});
 
 [[nodiscard]] bool register_mastered_key(UserProfile& profile, std::size_t key_index);
 

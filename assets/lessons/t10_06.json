@@ -9167,13 +9167,23 @@
   ],
   "phrases": [
     {
-      "label": "Scherzando Waltz A (mm. 126-141)",
+      "label": "Scherzando Waltz A1 (mm. 126-133)",
       "start_bar": 0,
+      "end_bar": 7
+    },
+    {
+      "label": "Scherzando Waltz A2 (mm. 134-141)",
+      "start_bar": 8,
       "end_bar": 15
     },
     {
-      "label": "Sparkling Filigree B (mm. 142-157)",
+      "label": "Sparkling Filigree B1 (mm. 142-149)",
       "start_bar": 16,
+      "end_bar": 23
+    },
+    {
+      "label": "Sparkling Filigree B2 (mm. 150-157)",
+      "start_bar": 24,
       "end_bar": 31
     },
     {

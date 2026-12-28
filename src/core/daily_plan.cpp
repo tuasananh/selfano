@@ -21,6 +21,7 @@
 #include <format>
 #include <optional>
 #include <set>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -70,28 +71,16 @@ namespace {
   return profile.weekly_key.key_index % kWeeklyKeyCycle.size();
 }
 
-[[nodiscard]] std::string friendly_refresher_title(std::string_view id,
-                                                   const LessonLibrary& library) {
+[[nodiscard]] std::string
+friendly_refresher_title(std::string_view id, const LessonLibrary& library,
+                         std::span<const FoundationLessonMeta> unit0_catalog) {
   if (const auto* sc = library.find_lesson(id); sc != nullptr && !sc->meta.title.empty()) {
     return sc->meta.title;
   }
-  if (id == "u0_01") {
-    return "Posture, Keyboard Map & Eyes-Up Feel";
-  }
-  if (id == "u0_02") {
-    return "The 3 Grand Staff Landmarks (G4, C4, F3)";
-  }
-  if (id == "u0_03") {
-    return "Pulse, Counting & Basic Rhythms";
-  }
-  if (id == "u0_04") {
-    return "Black Keys, Sharps/Flats & Key Signatures";
-  }
-  if (id == "u0_05") {
-    return "Tone & Touch: Legato, Staccato & Dynamics";
-  }
-  if (id == "u0_06") {
-    return "First Chords (I-IV-V-I) & Clean Pedal";
+  for (const auto& m : unit0_catalog) {
+    if (m.id == id && !m.title.empty()) {
+      return m.title;
+    }
   }
   return std::string(id);
 }
@@ -118,7 +107,11 @@ FlashcardLevel flashcard_level_for_reading_level(int reading_level) noexcept {
 }
 
 DailyPlan build_daily_plan(const UserProfile& profile, const LessonLibrary& library,
-                           std::int64_t today_epoch_day, std::array<bool, 4> completed_steps) {
+                           std::int64_t today_epoch_day, std::array<bool, 4> completed_steps,
+                           std::span<const FoundationLessonMeta> unit0_catalog) {
+  const std::span<const FoundationLessonMeta> u0_cat =
+      unit0_catalog.empty() ? std::span<const FoundationLessonMeta>(default_unit0_catalog())
+                            : unit0_catalog;
   DailyPlan plan{};
   plan.budget_minutes = normalize_daily_budget_minutes(profile.preferences.daily_budget_minutes);
   const bool is_15 = (plan.budget_minutes == 15);
@@ -155,13 +148,12 @@ DailyPlan build_daily_plan(const UserProfile& profile, const LessonLibrary& libr
   if (valid_refresher_id.empty()) {
     if (const auto active_u0 = parse_foundation_lesson_id(profile.active_lesson_id);
         active_u0.has_value()) {
-      const auto& cat = default_unit0_catalog();
       const std::size_t start_idx = static_cast<std::size_t>(*active_u0);
-      for (std::size_t i = start_idx; i < cat.size(); ++i) {
-        const auto it = profile.lesson_progress.find(cat[i].id);
+      for (std::size_t i = start_idx; i < u0_cat.size(); ++i) {
+        const auto it = profile.lesson_progress.find(u0_cat[i].id);
         if (it == profile.lesson_progress.end() ||
             it->second.status != LessonMasteryStatus::Mastered) {
-          valid_refresher_id = cat[i].id;
+          valid_refresher_id = u0_cat[i].id;
           from_brand_new_unit0 = true;
           break;
         }
@@ -176,9 +168,10 @@ DailyPlan build_daily_plan(const UserProfile& profile, const LessonLibrary& libr
     s1.title = from_brand_new_unit0 ? "Arrive & Unlock: Unit 0 Foundations"
                                     : "Arrive & Unlock: Foundations Refresher";
     s1.subtitle =
-        is_45 ? std::format("{} + {} key circuit",
-                            friendly_refresher_title(s1.target_lesson_id, library), key_name)
-              : friendly_refresher_title(s1.target_lesson_id, library);
+        is_45
+            ? std::format("{} + {} key circuit",
+                          friendly_refresher_title(s1.target_lesson_id, library, u0_cat), key_name)
+            : friendly_refresher_title(s1.target_lesson_id, library, u0_cat);
     s1.rationale =
         from_brand_new_unit0 ? "Your next Unit 0 foundation step" : "Pinned from your basics check";
   } else {
@@ -242,8 +235,7 @@ DailyPlan build_daily_plan(const UserProfile& profile, const LessonLibrary& libr
   s3.estimated_minutes = is_15 ? 8 : (is_45 ? 22 : 15);
   std::optional<FoundationLessonMeta> next_unit0_step3;
   if (parse_foundation_lesson_id(profile.active_lesson_id).has_value()) {
-    const auto& cat = default_unit0_catalog();
-    for (const auto& meta : cat) {
+    for (const auto& meta : u0_cat) {
       if (meta.id == valid_refresher_id) {
         continue;
       }

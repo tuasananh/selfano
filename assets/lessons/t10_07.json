@@ -7146,8 +7146,18 @@
   ],
   "phrases": [
     {
-      "label": "Soaring Eb Return (mm. 166-185)",
+      "label": "Soaring Eb Return I (mm. 166-173)",
       "start_bar": 0,
+      "end_bar": 7
+    },
+    {
+      "label": "Soaring Eb Return II (mm. 174-179)",
+      "start_bar": 8,
+      "end_bar": 13
+    },
+    {
+      "label": "Soaring Eb Climax (mm. 180-185)",
+      "start_bar": 14,
       "end_bar": 19
     },
     {

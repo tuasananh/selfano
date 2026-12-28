@@ -1,5 +1,6 @@
 #include "ui/lesson_brief_view.hpp"
 
+#include "core/key_signature.hpp"
 #include "core/lesson_score.hpp"
 #include "core/theory_glossary.hpp"
 
@@ -215,6 +216,37 @@ LessonBriefActions draw_lesson_brief(const core::LessonScore& score, bool alread
       draw_cue("Technique", theory.technique_tip);
       if (show_ballade_link) {
         draw_cue("Road to Ballade", theory.ballade_link);
+      }
+
+      // Contextual 1-click Skill Lab prep drills matched to this piece
+      hairline_separator(8.0f);
+      section_kicker("TARGETED SKILL LABS FOR THIS PIECE");
+      vspace(6.0f);
+      const std::string key_name = core::format_key_name(meta.key);
+      const std::string rec_rhy = core::recommended_rhythm_preset_for_score(score);
+      const std::string rec_harm = core::recommended_harmony_preset_for_score(score);
+      const std::string rec_cp = core::recommended_checkpoint_for_score(score);
+
+      if (pill_button("Rhythm Tap Drill##brief_rhy", ButtonTone::Secondary, IconId::Metronome,
+                      28.0f, 0.0f, true)) {
+        actions.pull_rhythm_preset = rec_rhy;
+      }
+      const std::string harm_lbl = std::format("Harmony Lab ({})##brief_harm", key_name);
+      (void)same_line_or_wrap(measure_pill_button(harm_lbl.c_str(), ButtonTone::Secondary,
+                                                  IconId::Sparkles, 0.0f, true),
+                              8.0f);
+      if (pill_button(harm_lbl.c_str(), ButtonTone::Secondary, IconId::Sparkles, 28.0f, 0.0f,
+                      true)) {
+        actions.pull_harmony_preset = rec_harm;
+      }
+      if (!rec_cp.empty()) {
+        (void)same_line_or_wrap(measure_pill_button("Technique Tip##brief_cp",
+                                                    ButtonTone::Secondary, IconId::Eye, 0.0f, true),
+                                8.0f);
+        if (pill_button("Technique Tip##brief_cp", ButtonTone::Secondary, IconId::Eye, 28.0f, 0.0f,
+                        true)) {
+          actions.open_technique_checkpoint = rec_cp;
+        }
       }
       end_card();
     }

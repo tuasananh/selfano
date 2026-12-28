@@ -28,6 +28,8 @@ public:
   HarmonyChallengeView() = default;
 
   void select_preset_by_id(std::string_view id) { engine_.select_preset_by_id(id); }
+  void set_target_key(core::KeySignature key) { engine_.set_target_key(key); }
+  void clear_target_key() { engine_.clear_target_key(); }
   void select_preset_for_tier(std::uint8_t tier) {
     engine_.select_preset(core::recommended_harmony_preset_for_tier(tier));
   }

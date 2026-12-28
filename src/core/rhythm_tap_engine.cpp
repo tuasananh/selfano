@@ -41,7 +41,29 @@ std::vector<RhythmTapPreset> build_presets() {
           },
   });
 
-  // 2. Tier 2: Dotted Quarters & Eighth-Note Syncopation (4/4, 2 bars)
+  // 2. Tier 2: 3/4 Waltz Pulse (3 beats per bar, 2 bars)
+  list.push_back(RhythmTapPreset{
+      .id = "rhy_t2_waltz",
+      .title = "3/4 Waltz Sway & Downbeat Lean",
+      .subtitle = "Feel the buoyant ONE-two-three dance pulse before playing Tier 1–3 waltzes.",
+      .min_tier = 2,
+      .beats_per_bar = 3,
+      .beat_unit = 4,
+      .total_bars = 2,
+      .default_bpm = 84.0,
+      .two_hand_polyrhythm = false,
+      .pattern =
+          {
+              {.beat_pos = 0.0, .hand = RhythmHandLane::Single, .count_label = "1"},
+              {.beat_pos = 1.0, .hand = RhythmHandLane::Single, .count_label = "2"},
+              {.beat_pos = 2.0, .hand = RhythmHandLane::Single, .count_label = "3"},
+              {.beat_pos = 3.0, .hand = RhythmHandLane::Single, .count_label = "1"},
+              {.beat_pos = 4.5, .hand = RhythmHandLane::Single, .count_label = "&"},
+              {.beat_pos = 5.0, .hand = RhythmHandLane::Single, .count_label = "3"},
+          },
+  });
+
+  // 3. Tier 2: Dotted Quarters & Eighth-Note Syncopation (4/4, 2 bars)
   list.push_back(RhythmTapPreset{
       .id = "rhy_t2_dotted",
       .title = "Dotted Quarters & Syncopation",
@@ -65,7 +87,7 @@ std::vector<RhythmTapPreset> build_presets() {
           },
   });
 
-  // 3. Tier 4: 6/8 Compound Sway (6 beats per bar, 2 bars)
+  // 4. Tier 4: 6/8 Compound Sway (6 beats per bar, 2 bars)
   list.push_back(RhythmTapPreset{
       .id = "rhy_t4_compound",
       .title = "6/8 Compound Sway",
@@ -86,6 +108,61 @@ std::vector<RhythmTapPreset> build_presets() {
               {.beat_pos = 7.0, .hand = RhythmHandLane::Single, .count_label = "2"},
               {.beat_pos = 8.0, .hand = RhythmHandLane::Single, .count_label = "3"},
               {.beat_pos = 9.0, .hand = RhythmHandLane::Single, .count_label = "4"},
+          },
+  });
+
+  // 5. Tier 5: 16th-Note Bursts (4/4, 2 bars)
+  list.push_back(RhythmTapPreset{
+      .id = "rhy_t5_sixteenth_bursts",
+      .title = "16th-Note Bursts (1 e & a 2)",
+      .subtitle = "Lock crisp four-note bursts into the downbeat for Baroque and Classical runs.",
+      .min_tier = 5,
+      .beats_per_bar = 4,
+      .beat_unit = 4,
+      .total_bars = 2,
+      .default_bpm = 64.0,
+      .two_hand_polyrhythm = false,
+      .pattern =
+          {
+              {.beat_pos = 0.0, .hand = RhythmHandLane::Single, .count_label = "1"},
+              {.beat_pos = 0.25, .hand = RhythmHandLane::Single, .count_label = "e"},
+              {.beat_pos = 0.5, .hand = RhythmHandLane::Single, .count_label = "&"},
+              {.beat_pos = 0.75, .hand = RhythmHandLane::Single, .count_label = "a"},
+              {.beat_pos = 1.0, .hand = RhythmHandLane::Single, .count_label = "2"},
+              {.beat_pos = 2.0, .hand = RhythmHandLane::Single, .count_label = "3"},
+              {.beat_pos = 2.25, .hand = RhythmHandLane::Single, .count_label = "e"},
+              {.beat_pos = 2.5, .hand = RhythmHandLane::Single, .count_label = "&"},
+              {.beat_pos = 2.75, .hand = RhythmHandLane::Single, .count_label = "a"},
+              {.beat_pos = 3.0, .hand = RhythmHandLane::Single, .count_label = "4"},
+              {.beat_pos = 4.0, .hand = RhythmHandLane::Single, .count_label = "1"},
+              {.beat_pos = 6.0, .hand = RhythmHandLane::Single, .count_label = "3"},
+          },
+  });
+
+  // 6. Tier 6: 12/8 Bel Canto Flow (4 compound beats per bar, 2 bars)
+  list.push_back(RhythmTapPreset{
+      .id = "rhy_t6_bel_canto_12_8",
+      .title = "12/8 Bel Canto Compound Flow",
+      .subtitle =
+          "Four flowing triplet pulses per bar — ideal for nocturnes and Romantic cantabile.",
+      .min_tier = 6,
+      .beats_per_bar = 4,
+      .beat_unit = 4,
+      .total_bars = 2,
+      .default_bpm = 62.0,
+      .two_hand_polyrhythm = false,
+      .pattern =
+          {
+              {.beat_pos = 0.0, .hand = RhythmHandLane::Single, .count_label = "1"},
+              {.beat_pos = 2.0 / 3.0, .hand = RhythmHandLane::Single, .count_label = "3"},
+              {.beat_pos = 1.0, .hand = RhythmHandLane::Single, .count_label = "4"},
+              {.beat_pos = 2.0, .hand = RhythmHandLane::Single, .count_label = "7"},
+              {.beat_pos = 2.0 + 1.0 / 3.0, .hand = RhythmHandLane::Single, .count_label = "8"},
+              {.beat_pos = 2.0 + 2.0 / 3.0, .hand = RhythmHandLane::Single, .count_label = "9"},
+              {.beat_pos = 3.0, .hand = RhythmHandLane::Single, .count_label = "10"},
+              {.beat_pos = 4.0, .hand = RhythmHandLane::Single, .count_label = "1"},
+              {.beat_pos = 5.0, .hand = RhythmHandLane::Single, .count_label = "4"},
+              {.beat_pos = 6.0, .hand = RhythmHandLane::Single, .count_label = "7"},
           },
   });
 

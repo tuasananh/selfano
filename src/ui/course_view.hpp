@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/foundations_engine.hpp"
 #include "core/lesson_engine.hpp"
 #include "core/lesson_library.hpp"
 #include "core/profile_store.hpp"
@@ -7,6 +8,7 @@
 #include <cstdint>
 #include <optional>
 #include <set>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -39,10 +41,10 @@ class CourseView {
 public:
   void set_sub_view(CourseSubView sub) noexcept { sub_view_ = sub; }
 
-  [[nodiscard]] CourseViewActions draw(const core::LessonLibrary& library,
-                                       const core::UserProfile& profile,
-                                       std::int64_t today_epoch_day,
-                                       const CourseReplayState& replay_state = {});
+  [[nodiscard]] CourseViewActions
+  draw(const core::LessonLibrary& library, const core::UserProfile& profile,
+       std::int64_t today_epoch_day, const CourseReplayState& replay_state = {},
+       std::span<const core::FoundationLessonMeta> unit0_catalog = {});
 
 private:
   CourseSubView sub_view_{CourseSubView::Roadmap};

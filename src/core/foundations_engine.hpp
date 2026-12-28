@@ -110,6 +110,12 @@ public:
 
   [[nodiscard]] FoundationLessonId lesson_id() const noexcept { return lesson_id_; }
   [[nodiscard]] const FoundationLessonMeta& meta() const noexcept;
+  [[nodiscard]] std::span<const FoundationLessonMeta> catalog() const noexcept {
+    if (!catalog_.empty()) {
+      return catalog_;
+    }
+    return default_unit0_catalog();
+  }
   [[nodiscard]] double bpm() const noexcept { return bpm_; }
   [[nodiscard]] double rhythm_anchor_ms() const noexcept { return rhythm_anchor_ms_; }
   [[nodiscard]] const std::vector<FoundationStep>& steps() const noexcept { return steps_; }

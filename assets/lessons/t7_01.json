@@ -7231,8 +7231,13 @@
       "end_bar": 7
     },
     {
-      "label": "F-Major Episode (Bars 9-18)",
+      "label": "F-Major Episode I (Bars 9-13)",
       "start_bar": 8,
+      "end_bar": 12
+    },
+    {
+      "label": "F-Major Episode II (Bars 14-18)",
+      "start_bar": 13,
       "end_bar": 17
     },
     {
@@ -7246,13 +7251,23 @@
       "end_bar": 32
     },
     {
-      "label": "Sequence & Return (Bars 34-43)",
+      "label": "Sequence Build (Bars 34-38)",
       "start_bar": 33,
+      "end_bar": 37
+    },
+    {
+      "label": "Return Bridge (Bars 39-43)",
+      "start_bar": 38,
       "end_bar": 42
     },
     {
-      "label": "Final Cadence (Bars 44-52)",
+      "label": "Final Cadence I (Bars 44-47)",
       "start_bar": 43,
+      "end_bar": 46
+    },
+    {
+      "label": "Final Cadence II (Bars 48-52)",
+      "start_bar": 47,
       "end_bar": 51
     }
   ],

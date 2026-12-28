@@ -7826,13 +7826,28 @@
   ],
   "phrases": [
     {
-      "label": "Presto Interlocking Fire (mm. 208-223)",
+      "label": "Presto Interlocking Fire I (mm. 208-215)",
       "start_bar": 0,
+      "end_bar": 7
+    },
+    {
+      "label": "Presto Interlocking Fire II (mm. 216-223)",
+      "start_bar": 8,
       "end_bar": 15
     },
     {
-      "label": "Scalar Torrents & bII6 Surge (mm. 224-241)",
+      "label": "Scalar Torrents I (mm. 224-229)",
       "start_bar": 16,
+      "end_bar": 21
+    },
+    {
+      "label": "Scalar Torrents II (mm. 230-235)",
+      "start_bar": 22,
+      "end_bar": 27
+    },
+    {
+      "label": "bII6 Surge (mm. 236-241)",
+      "start_bar": 28,
       "end_bar": 33
     }
   ],

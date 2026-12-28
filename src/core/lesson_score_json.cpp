@@ -398,6 +398,15 @@ std::string lesson_score_to_json(const LessonScore& score) {
     }
     theory_json["audio_examples"] = std::move(ex_arr);
   }
+  if (!score.meta.theory.recommended_rhythm_preset.empty()) {
+    theory_json["recommended_rhythm_preset"] = score.meta.theory.recommended_rhythm_preset;
+  }
+  if (!score.meta.theory.recommended_harmony_preset.empty()) {
+    theory_json["recommended_harmony_preset"] = score.meta.theory.recommended_harmony_preset;
+  }
+  if (!score.meta.theory.recommended_checkpoint.empty()) {
+    theory_json["recommended_checkpoint"] = score.meta.theory.recommended_checkpoint;
+  }
 
   j["meta"] = {
       {"id", score.meta.id},
@@ -718,6 +727,19 @@ std::expected<LessonScore, std::string> lesson_score_from_json(std::string_view 
         }
         out.meta.theory.audio_examples.push_back(std::move(ex));
       }
+    }
+    if (th.contains("recommended_rhythm_preset") &&
+        th.at("recommended_rhythm_preset").is_string()) {
+      out.meta.theory.recommended_rhythm_preset =
+          th.at("recommended_rhythm_preset").get<std::string>();
+    }
+    if (th.contains("recommended_harmony_preset") &&
+        th.at("recommended_harmony_preset").is_string()) {
+      out.meta.theory.recommended_harmony_preset =
+          th.at("recommended_harmony_preset").get<std::string>();
+    }
+    if (th.contains("recommended_checkpoint") && th.at("recommended_checkpoint").is_string()) {
+      out.meta.theory.recommended_checkpoint = th.at("recommended_checkpoint").get<std::string>();
     }
   }
 

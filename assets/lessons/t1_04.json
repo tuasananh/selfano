@@ -16,12 +16,12 @@
     "target_bpm": 88.0,
     "theory": {
       "summary": "Introduces the G-major key signature (F#) and graceful 3/4 waltz accompaniment (ONE-two-three).",
-      "pattern_tip": "Every F in this score is F# automatically from the key signature\u2014spot the F#4 leading tone resolving to G4.",
+      "pattern_tip": "Every F in this score is F# automatically from the key signature—spot the F#4 leading tone resolving to G4.",
       "technique_tip": "Keep beat 1 resonant in the left hand and beats 2-3 lighter for an authentic waltz lilt.",
       "ballade_link": "Trains triple-meter weight balance foundational for 3/4 waltzes and 6/4 barcarolle phrasing.",
       "concept_title": "Key Signatures (First Sharp F#) & The 3/4 Waltz Lilt",
       "concept_paragraphs": [
-        "Once a piece lives in G Major, one sharp (F#) sits right at the clef so the score doesn't clutter every bar with accidentals. Train your eye to treat every F\u2014high or low\u2014as F# automatically.",
+        "Once a piece lives in G Major, one sharp (F#) sits right at the clef so the score doesn't clutter every bar with accidentals. Train your eye to treat every F—high or low—as F# automatically.",
         "In 3/4 waltz meter, feel each bar as one gentle pendulum swing: ONE (warm Left-Hand root) - two - three (lighter Right-Hand / inner response). Also spot V6/5 (D7/F#), putting F# right in the bass so it steps half-step upward into G!"
       ],
       "form_map": [
@@ -39,7 +39,7 @@
         }
       ],
       "practice_steps": [
-        "1. Trace all F# keys on the keyboard before starting\u2014never play F natural here!",
+        "1. Trace all F# keys on the keyboard before starting—never play F natural here!",
         "2. Practice RH waltz tune alone feeling beat 1's natural downbeat lean.",
         "3. Add LH chordal accompaniment softly so beats 2-3 never overpower beat 1.",
         "4. Run Steady Pulse at 60%, 80%, then 100% (88 BPM)."
@@ -138,13 +138,13 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "B3",
-              "midi": 59,
-              "finger": 2
+              "spell": "B2",
+              "midi": 47,
+              "finger": 3
             },
             {
-              "spell": "D4",
-              "midi": 62,
+              "spell": "D3",
+              "midi": 50,
               "finger": 1
             }
           ]
@@ -219,13 +219,13 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "B3",
-              "midi": 59,
-              "finger": 2
+              "spell": "B2",
+              "midi": 47,
+              "finger": 3
             },
             {
-              "spell": "D4",
-              "midi": 62,
+              "spell": "D3",
+              "midi": 50,
               "finger": 1
             }
           ]
@@ -315,13 +315,13 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "C4",
-              "midi": 60,
+              "spell": "C3",
+              "midi": 48,
               "finger": 2
             },
             {
-              "spell": "D4",
-              "midi": 62,
+              "spell": "D3",
+              "midi": 50,
               "finger": 1
             }
           ]
@@ -376,13 +376,13 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "B3",
-              "midi": 59,
-              "finger": 2
+              "spell": "B2",
+              "midi": 47,
+              "finger": 3
             },
             {
-              "spell": "D4",
-              "midi": 62,
+              "spell": "D3",
+              "midi": 50,
               "finger": 1
             }
           ]
@@ -465,13 +465,13 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "G3",
-              "midi": 55,
-              "finger": 2
+              "spell": "E3",
+              "midi": 52,
+              "finger": 3
             },
             {
-              "spell": "E4",
-              "midi": 64,
+              "spell": "G3",
+              "midi": 55,
               "finger": 1
             }
           ]
@@ -546,13 +546,13 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "G3",
-              "midi": 55,
-              "finger": 2
+              "spell": "B2",
+              "midi": 47,
+              "finger": 3
             },
             {
-              "spell": "B3",
-              "midi": 59,
+              "spell": "D3",
+              "midi": 50,
               "finger": 1
             }
           ]
@@ -630,7 +630,7 @@
             {
               "spell": "D3",
               "midi": 50,
-              "finger": 4
+              "finger": 5
             }
           ]
         },
@@ -642,13 +642,13 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "A3",
-              "midi": 57,
-              "finger": 2
+              "spell": "F#3",
+              "midi": 54,
+              "finger": 3
             },
             {
-              "spell": "C4",
-              "midi": 60,
+              "spell": "A3",
+              "midi": 57,
               "finger": 1
             }
           ]
@@ -773,13 +773,13 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "B3",
-              "midi": 59,
-              "finger": 2
+              "spell": "B2",
+              "midi": 47,
+              "finger": 3
             },
             {
-              "spell": "D4",
-              "midi": 62,
+              "spell": "D3",
+              "midi": 50,
               "finger": 1
             }
           ]
@@ -868,13 +868,13 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "G3",
-              "midi": 55,
-              "finger": 2
+              "spell": "E3",
+              "midi": 52,
+              "finger": 3
             },
             {
-              "spell": "E4",
-              "midi": 64,
+              "spell": "G3",
+              "midi": 55,
               "finger": 1
             }
           ]
@@ -952,7 +952,7 @@
             {
               "spell": "D3",
               "midi": 50,
-              "finger": 4
+              "finger": 5
             }
           ]
         },
@@ -964,13 +964,13 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "A3",
-              "midi": 57,
-              "finger": 2
+              "spell": "F#3",
+              "midi": 54,
+              "finger": 3
             },
             {
-              "spell": "C4",
-              "midi": 60,
+              "spell": "A3",
+              "midi": 57,
               "finger": 1
             }
           ]
@@ -1093,72 +1093,5 @@
       "treble": true
     }
   ],
-  "pedals": [
-    {
-      "start_bar": 0,
-      "start_tick": 0,
-      "end_bar": 0,
-      "end_tick": 1320
-    },
-    {
-      "start_bar": 1,
-      "start_tick": 0,
-      "end_bar": 1,
-      "end_tick": 1320
-    },
-    {
-      "start_bar": 2,
-      "start_tick": 0,
-      "end_bar": 2,
-      "end_tick": 1320
-    },
-    {
-      "start_bar": 3,
-      "start_tick": 0,
-      "end_bar": 3,
-      "end_tick": 1320
-    },
-    {
-      "start_bar": 4,
-      "start_tick": 0,
-      "end_bar": 4,
-      "end_tick": 1320
-    },
-    {
-      "start_bar": 5,
-      "start_tick": 0,
-      "end_bar": 5,
-      "end_tick": 1320
-    },
-    {
-      "start_bar": 6,
-      "start_tick": 0,
-      "end_bar": 6,
-      "end_tick": 1320
-    },
-    {
-      "start_bar": 7,
-      "start_tick": 0,
-      "end_bar": 7,
-      "end_tick": 1320
-    },
-    {
-      "start_bar": 8,
-      "start_tick": 0,
-      "end_bar": 8,
-      "end_tick": 1320
-    },
-    {
-      "start_bar": 9,
-      "start_tick": 0,
-      "end_bar": 9,
-      "end_tick": 1320
-    },
-    {
-      "start_bar": 10,
-      "start_tick": 0,
-      "end_bar": 10,
-      "end_tick": 1320
-    }
-  ]
+  "pedals": []
 }

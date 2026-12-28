@@ -592,7 +592,8 @@ void AppController::execute_piano_remote_action(core::PianoRemoteAction action, 
   case A::ToggleAutopilot:
     if (!today_session_.active) {
       const auto plan = core::build_daily_plan(profile_, lesson_library_, today_epoch_day,
-                                               today_session_.completed_steps);
+                                               today_session_.completed_steps,
+                                               foundations_view_.engine().catalog());
       launch_today_step(plan.all_completed ? 0U : plan.next_incomplete_index, now_ms,
                         today_epoch_day);
       show_hud_toast("Today's Guided Plan Started", now_ms);
@@ -670,7 +671,8 @@ void AppController::execute_piano_remote_action(core::PianoRemoteAction action, 
       show_hud_toast(running ? "Chunk Timer Started" : "Chunk Timer Paused", now_ms);
     } else if (app_mode_ == AppMode::Home) {
       const auto plan = core::build_daily_plan(profile_, lesson_library_, today_epoch_day,
-                                               today_session_.completed_steps);
+                                               today_session_.completed_steps,
+                                               foundations_view_.engine().catalog());
       if (core::is_fresh_start_return(profile_, today_epoch_day)) {
         launch_today_step(0U, now_ms, today_epoch_day);
         show_hud_toast("2-Min Quick Run Started", now_ms);
@@ -822,7 +824,8 @@ void AppController::execute_piano_remote_action(core::PianoRemoteAction action, 
       }
     } else if (app_mode_ == AppMode::Home) {
       const auto plan = core::build_daily_plan(profile_, lesson_library_, today_epoch_day,
-                                               today_session_.completed_steps);
+                                               today_session_.completed_steps,
+                                               foundations_view_.engine().catalog());
       if (plan.all_completed) {
         app_mode_ = AppMode::Course;
         show_hud_toast("Course Roadmap", now_ms);

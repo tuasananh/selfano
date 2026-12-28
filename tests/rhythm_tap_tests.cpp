@@ -155,4 +155,13 @@ TEST_CASE("RhythmTapEngine regressions: extra taps reduce accuracy, count-in dou
     REQUIRE(res.just_completed);
     REQUIRE(eng.state() == RhythmPlaybackState::Completed);
   }
+
+  SECTION("New 3/4 waltz, 16th-note bursts, and 12/8 bel canto presets load and validate") {
+    RhythmTapEngine eng;
+    for (const char* pid : {"rhy_t2_waltz", "rhy_t5_sixteenth_bursts", "rhy_t6_bel_canto_12_8"}) {
+      eng.select_preset_by_id(pid);
+      REQUIRE(eng.preset().id == pid);
+      REQUIRE_FALSE(eng.targets().empty());
+    }
+  }
 }

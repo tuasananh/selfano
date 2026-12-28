@@ -786,4 +786,84 @@ ReachPieceSummary analyze_reach_piece(const LessonScore& score) {
   return out;
 }
 
+std::string recommended_rhythm_preset_for_score(const LessonScore& score) {
+  if (!score.meta.theory.recommended_rhythm_preset.empty()) {
+    return score.meta.theory.recommended_rhythm_preset;
+  }
+  const auto meter = score.meta.time_signature;
+  if (score.meta.tier >= 9U) {
+    return "rhy_t9_poly_4_3";
+  }
+  if (score.meta.tier >= 8U) {
+    return "rhy_t8_poly_3_2";
+  }
+  if (meter.numerator == 12 && meter.denominator == 8) {
+    return "rhy_t6_bel_canto_12_8";
+  }
+  if ((meter.numerator == 6 && meter.denominator == 8) ||
+      (meter.numerator == 6 && meter.denominator == 4)) {
+    return "rhy_t4_compound";
+  }
+  if (meter.numerator == 3 && meter.denominator == 4) {
+    return "rhy_t2_waltz";
+  }
+  if (score.meta.tier >= 5U) {
+    return "rhy_t5_sixteenth_bursts";
+  }
+  if (score.meta.tier >= 2U) {
+    return "rhy_t2_dotted";
+  }
+  return "rhy_t1_basics";
+}
+
+std::string recommended_harmony_preset_for_score(const LessonScore& score) {
+  if (!score.meta.theory.recommended_harmony_preset.empty()) {
+    return score.meta.theory.recommended_harmony_preset;
+  }
+  const bool is_minor = (score.meta.key.mode == Mode::Minor);
+  if (score.meta.tier >= 8U && is_minor) {
+    return "harm_t8_deceptive_aug6";
+  }
+  if (score.meta.tier >= 6U && is_minor) {
+    return "harm_t6_neapolitan";
+  }
+  if (score.meta.tier >= 5U && !is_minor) {
+    return "harm_t5_modal_mixture";
+  }
+  if (score.meta.tier >= 4U && !is_minor) {
+    return "harm_t4_sec_dom";
+  }
+  if (is_minor && score.meta.tier >= 3U) {
+    return "harm_t3_minor_cadence";
+  }
+  if (score.meta.tier >= 2U) {
+    return "harm_t2_inversions";
+  }
+  return "harm_t1_primary";
+}
+
+std::string recommended_checkpoint_for_score(const LessonScore& score) {
+  if (!score.meta.theory.recommended_checkpoint.empty()) {
+    return score.meta.theory.recommended_checkpoint;
+  }
+  if (score.meta.tier >= 9U) {
+    return "tech_relaxed_octaves";
+  }
+  if (score.meta.tier >= 5U) {
+    const auto meter = score.meta.time_signature;
+    if ((meter.numerator == 3 && meter.denominator == 4) ||
+        (meter.numerator == 6 && meter.denominator == 4)) {
+      return "tech_lh_stride_arc";
+    }
+    return "tech_arm_weight_voicing";
+  }
+  if (score.meta.tier >= 2U) {
+    return "tech_wrist_rotation";
+  }
+  if (score.meta.tier >= 1U) {
+    return "tech_thumb_under";
+  }
+  return {};
+}
+
 } // namespace selfano::core

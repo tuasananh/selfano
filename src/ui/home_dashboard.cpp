@@ -1,6 +1,7 @@
 #include "ui/home_dashboard.hpp"
 
 #include "core/daily_plan.hpp"
+#include "core/foundations_engine.hpp"
 #include "core/lesson_library.hpp"
 #include "core/profile_store.hpp"
 
@@ -16,6 +17,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <format>
+#include <span>
 #include <string>
 #include <string_view>
 
@@ -127,9 +129,10 @@ bool draw_weekly_rhythm_pill(const core::WeeklyRhythmSummary& r, int& weekly_goa
 
 } // namespace
 
-HomeDashboardActions draw_home_dashboard(core::UserProfile& profile, std::int64_t today_epoch_day,
-                                         const core::LessonLibrary* lesson_library,
-                                         std::array<bool, 4> completed_steps) {
+HomeDashboardActions
+draw_home_dashboard(core::UserProfile& profile, std::int64_t today_epoch_day,
+                    const core::LessonLibrary* lesson_library, std::array<bool, 4> completed_steps,
+                    std::span<const core::FoundationLessonMeta> unit0_catalog) {
   HomeDashboardActions actions{};
   const auto& c = colors();
   const float scale = ImGui::GetStyle().FontScaleDpi;
@@ -142,7 +145,7 @@ HomeDashboardActions draw_home_dashboard(core::UserProfile& profile, std::int64_
   const core::LessonLibrary empty_lib{};
   const core::DailyPlan plan =
       core::build_daily_plan(profile, lesson_library != nullptr ? *lesson_library : empty_lib,
-                             today_epoch_day, completed_steps);
+                             today_epoch_day, completed_steps, unit0_catalog);
 
   ImGui::SetCursorPosX(ImGui::GetCursorPosX() + left_pad);
   const float col_right = ImGui::GetCursorScreenPos().x + max_w;

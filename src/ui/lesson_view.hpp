@@ -69,6 +69,9 @@ struct LessonViewActions {
   bool pull_piece_warmup{false};
   std::optional<std::pair<std::size_t, std::size_t>> pull_piece_flashcards{};
   bool pull_piece_etude{false};
+  std::optional<std::string> pull_rhythm_preset{};
+  std::optional<std::string> pull_harmony_preset{};
+  std::optional<std::string> open_technique_checkpoint{};
   bool request_end_session{false};
   bool request_back_navigation{false};
   bool toggle_record_take{false};

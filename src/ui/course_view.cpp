@@ -22,6 +22,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <format>
+#include <span>
 #include <string>
 #include <string_view>
 
@@ -85,7 +86,8 @@ namespace {
 
 CourseViewActions CourseView::draw(const core::LessonLibrary& library,
                                    const core::UserProfile& profile, std::int64_t today_epoch_day,
-                                   const CourseReplayState& replay_state) {
+                                   const CourseReplayState& replay_state,
+                                   std::span<const core::FoundationLessonMeta> unit0_catalog) {
   CourseViewActions actions{};
   const auto& c = colors();
   const float scale = ImGui::GetStyle().FontScaleDpi;
@@ -363,7 +365,10 @@ CourseViewActions CourseView::draw(const core::LessonLibrary& library,
 
       // Collapsible Unit 0 — Piano Foundations (0/6) at top of Roadmap
       if (tier_filter_ == -1 || tier_filter_ == 0) {
-        const auto& u0_catalog = core::default_unit0_catalog();
+        const std::span<const core::FoundationLessonMeta> u0_catalog =
+            unit0_catalog.empty()
+                ? std::span<const core::FoundationLessonMeta>(core::default_unit0_catalog())
+                : unit0_catalog;
         std::size_t u0_done = 0U;
         for (const auto& m : u0_catalog) {
           if (const auto it = profile.lesson_progress.find(m.id);

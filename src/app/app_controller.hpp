@@ -115,6 +115,7 @@ private:
   void render_ui(double now_ms, std::int64_t today_epoch_day);
   void draw_stage_body(core::AutopilotStage stage, double now_ms, std::int64_t today_epoch_day);
   void draw_skill_lab_chrome(double now_ms, std::int64_t today_epoch_day);
+  void draw_return_to_piece_banner(double now_ms);
   void draw_today_runner_bar_section(double now_ms, std::int64_t today_epoch_day);
   [[nodiscard]] bool has_active_technique_checkpoint() const noexcept;
   [[nodiscard]] bool draw_due_technique_checkpoint(double now_ms);

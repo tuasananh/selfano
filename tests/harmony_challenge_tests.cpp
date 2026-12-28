@@ -1,4 +1,5 @@
 #include "core/harmony_challenge_engine.hpp"
+#include "core/key_signature.hpp"
 #include "core/pitch.hpp"
 
 #include "midi/chord_grouper.hpp"
@@ -117,4 +118,36 @@ TEST_CASE("HarmonyChallengeView expected_chord_cardinality groups multi-frame ro
   view.on_played_chord(flushed[0], chime);
   REQUIRE(view.engine().current_step_index() == 1U);
   REQUIRE(view.engine().current_step().roman == "IV");
+}
+
+TEST_CASE("HarmonyChallengeEngine transposes presets dynamically to any target key and includes "
+          "Tier 3, 5, and 8 presets",
+          "[harmony_challenge][phase47]") {
+  HarmonyChallengeEngine eng;
+  eng.select_preset_by_id("harm_t1_primary");
+  const auto g_maj = make_key_signature(1, Mode::Major).value();
+  eng.set_target_key(g_maj);
+  REQUIRE(eng.is_transposed());
+  REQUIRE(eng.preset().key == g_maj);
+  REQUIRE(eng.current_step().chord_name == "G Major");
+  // G-B-D passes I in G Major
+  REQUIRE(eng.submit_chord(std::vector<MidiPitch>{55, 59, 62}).matched);
+  // C-E-G passes IV in G Major
+  REQUIRE(eng.submit_chord(std::vector<MidiPitch>{60, 64, 67}).matched);
+  // D-F#-C passes V7 in G Major
+  REQUIRE(eng.submit_chord(std::vector<MidiPitch>{50, 54, 60}).matched);
+  // G-B-D resolves home
+  REQUIRE(eng.submit_chord(std::vector<MidiPitch>{55, 59, 62}).preset_completed);
+
+  eng.clear_target_key();
+  REQUIRE_FALSE(eng.is_transposed());
+  REQUIRE(eng.current_step().chord_name == "C Major");
+
+  // Verify new Tier 3, 5, and 8 presets exist and resolve
+  eng.select_preset_by_id("harm_t3_minor_cadence");
+  REQUIRE(eng.preset().id == "harm_t3_minor_cadence");
+  eng.select_preset_by_id("harm_t5_modal_mixture");
+  REQUIRE(eng.preset().id == "harm_t5_modal_mixture");
+  eng.select_preset_by_id("harm_t8_deceptive_aug6");
+  REQUIRE(eng.preset().id == "harm_t8_deceptive_aug6");
 }

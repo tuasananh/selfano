@@ -58,6 +58,14 @@ bool AppController::select_active_lesson(std::string_view lesson_id, double now_
   lesson_view_.set_suppress_back_button(false);
   lesson_view_.set_revision_context(false);
   capture_lesson_session_baseline(now_ms);
+  if (persist && !score->meta.is_imported && score->meta.tier > 0U &&
+      active_technique_checkpoint_id_.empty()) {
+    const std::string cp_id = core::recommended_checkpoint_for_score(*score);
+    if (!cp_id.empty() && std::ranges::find(profile_.journey.seen_technique_checkpoints, cp_id) ==
+                              profile_.journey.seen_technique_checkpoints.end()) {
+      active_technique_checkpoint_id_ = cp_id;
+    }
+  }
   if (persist) {
     persist_profile_now();
   }

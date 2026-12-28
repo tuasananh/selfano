@@ -51,6 +51,8 @@ public:
 
   void select_preset(std::size_t index);
   void select_preset_by_id(std::string_view id);
+  void set_target_key(KeySignature target_key);
+  void clear_target_key();
   void reset();
 
   [[nodiscard]] HarmonyEvalResult submit_chord(std::span<const MidiPitch> played_midi);
@@ -58,13 +60,18 @@ public:
 
   [[nodiscard]] const HarmonyChallengePreset& preset() const noexcept;
   [[nodiscard]] std::size_t preset_index() const noexcept { return preset_index_; }
+  [[nodiscard]] bool is_transposed() const noexcept { return target_key_.has_value(); }
   [[nodiscard]] std::size_t current_step_index() const noexcept { return step_index_; }
   [[nodiscard]] const HarmonyPromptStep& current_step() const noexcept;
   [[nodiscard]] bool is_complete() const noexcept { return completed_; }
   [[nodiscard]] std::string_view last_feedback() const noexcept { return last_feedback_; }
 
 private:
+  void rebuild_active_preset();
+
   std::size_t preset_index_{0};
+  std::optional<KeySignature> target_key_{};
+  HarmonyChallengePreset active_preset_{};
   std::size_t step_index_{0};
   bool completed_{false};
   std::string last_feedback_{"Play the highlighted chord on your keyboard"};

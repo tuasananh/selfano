@@ -3,6 +3,8 @@
 #include "core/lesson_engine.hpp"
 #include "core/lesson_score.hpp"
 
+#include <optional>
+#include <string>
 #include <vector>
 
 namespace selfano::ui {
@@ -10,6 +12,9 @@ namespace selfano::ui {
 struct LessonBriefActions {
   bool start_practicing{false};
   bool open_tier_guide{false};
+  std::optional<std::string> pull_rhythm_preset{};
+  std::optional<std::string> pull_harmony_preset{};
+  std::optional<std::string> open_technique_checkpoint{};
   std::vector<core::LessonPlaybackNote> preview_playback_notes;
 };
 

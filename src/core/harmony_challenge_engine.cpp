@@ -12,6 +12,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace selfano::core {
@@ -102,7 +103,44 @@ std::vector<HarmonyChallengePreset> build_harmony_presets() {
           },
   });
 
-  // 3. Tier 4: Secondary Dominant (I - V7/V - V - I)
+  // 3. Tier 3: Harmonic Minor Cadence in A Minor (i - iv - V7 - i)
+  list.push_back(HarmonyChallengePreset{
+      .id = "harm_t3_minor_cadence",
+      .title = "Harmonic Minor Cadence (i \xE2\x80\x93 iv \xE2\x80\x93 V7 \xE2\x80\x93 i)",
+      .subtitle = "Feel the raised 7th (G#) pull magnetically home into A Minor.",
+      .min_tier = 3,
+      .key = *make_key_signature(0, Mode::Minor),
+      .steps =
+          {
+              {.roman = "i",
+               .chord_name = "A Minor",
+               .plain_hint = "Establish A Minor (A-C-E).",
+               .required_pitch_classes = {9, 0, 4},
+               .required_bass_pc = std::nullopt,
+               .example_voicing = {45, 57, 60, 64}},
+              {.roman = "iv",
+               .chord_name = "D Minor",
+               .plain_hint = "Move gently to D Minor (D-F-A).",
+               .required_pitch_classes = {2, 5, 9},
+               .required_bass_pc = std::nullopt,
+               .example_voicing = {50, 57, 62, 65}},
+              {.roman = "V7",
+               .chord_name = "E7",
+               .plain_hint = "Play E, G#, and D (B optional) — hear G# pull up to A!",
+               .required_pitch_classes = {4, 8, 2},
+               .optional_pitch_classes = {11},
+               .required_bass_pc = std::nullopt,
+               .example_voicing = {52, 56, 62, 64}},
+              {.roman = "i",
+               .chord_name = "A Minor",
+               .plain_hint = "Resolve cleanly home to A Minor (A-C-E).",
+               .required_pitch_classes = {9, 0, 4},
+               .required_bass_pc = std::nullopt,
+               .example_voicing = {45, 57, 60, 64}},
+          },
+  });
+
+  // 4. Tier 4: Secondary Dominant (I - V7/V - V - I)
   list.push_back(HarmonyChallengePreset{
       .id = "harm_t4_sec_dom",
       .title = "Secondary Dominant (V7/V \xE2\x86\x92 V)",
@@ -139,7 +177,44 @@ std::vector<HarmonyChallengePreset> build_harmony_presets() {
           },
   });
 
-  // 4. Tier 6: Neapolitan Sixth in G Minor (i - bII6 - V7 - i) — Chopin Op. 23 signature!
+  // 5. Tier 5: Modal Mixture (I - iv - V7 - I)
+  list.push_back(HarmonyChallengePreset{
+      .id = "harm_t5_modal_mixture",
+      .title = "Borrowed Minor iv (I \xE2\x80\x93 iv \xE2\x80\x93 V7 \xE2\x80\x93 I)",
+      .subtitle = "Borrow F Minor (Ab) inside C Major for bittersweet Romantic longing.",
+      .min_tier = 5,
+      .key = *make_key_signature(0, Mode::Major),
+      .steps =
+          {
+              {.roman = "I",
+               .chord_name = "C Major",
+               .plain_hint = "Establish warm C Major (C-E-G).",
+               .required_pitch_classes = {0, 4, 7},
+               .required_bass_pc = std::nullopt,
+               .example_voicing = {48, 60, 64, 67}},
+              {.roman = "iv",
+               .chord_name = "F Minor",
+               .plain_hint = "Lower A to Ab (F-Ab-C) — feel the bittersweet Romantic sigh!",
+               .required_pitch_classes = {5, 8, 0},
+               .required_bass_pc = std::nullopt,
+               .example_voicing = {53, 60, 65, 68}},
+              {.roman = "V7",
+               .chord_name = "G7",
+               .plain_hint = "Step Ab down to G in G7 (G-B-F, D optional).",
+               .required_pitch_classes = {7, 11, 5},
+               .optional_pitch_classes = {2},
+               .required_bass_pc = std::nullopt,
+               .example_voicing = {55, 59, 65, 67}},
+              {.roman = "I",
+               .chord_name = "C Major",
+               .plain_hint = "Resolve warmly home to C Major (C-E-G).",
+               .required_pitch_classes = {0, 4, 7},
+               .required_bass_pc = std::nullopt,
+               .example_voicing = {48, 60, 64, 67}},
+          },
+  });
+
+  // 6. Tier 6: Neapolitan Sixth in G Minor (i - bII6 - V7 - i) — Chopin Op. 23 signature!
   list.push_back(HarmonyChallengePreset{
       .id = "harm_t6_neapolitan",
       .title = "Neapolitan Sixth (bII6 \xE2\x86\x92 V7 \xE2\x86\x92 i)",
@@ -163,6 +238,51 @@ std::vector<HarmonyChallengePreset> build_harmony_presets() {
               {.roman = "V7",
                .chord_name = "D7",
                .plain_hint = "Drop Ab straight to F# for D7 (D-F#-C, A optional).",
+               .required_pitch_classes = {2, 6, 0},
+               .optional_pitch_classes = {9},
+               .required_bass_pc = std::nullopt,
+               .example_voicing = {50, 54, 60, 62}},
+              {.roman = "i",
+               .chord_name = "G Minor",
+               .plain_hint = "Resolve home to G Minor (G-Bb-D).",
+               .required_pitch_classes = {7, 10, 2},
+               .required_bass_pc = std::nullopt,
+               .example_voicing = {43, 55, 58, 62}},
+          },
+  });
+
+  // 7. Tier 8: Romantic Minor Predominant (i - VI - iiø7 - V7 - i) in G Minor
+  list.push_back(HarmonyChallengePreset{
+      .id = "harm_t8_deceptive_aug6",
+      .title = "Romantic Half-Dim Cadence (i \xE2\x80\x93 VI \xE2\x80\x93 ii\xC3\xB8"
+               "7 \xE2\x80\x93 V7 \xE2\x80\x93 i)",
+      .subtitle = "Chopin's rich minor-mode arc through Eb Major and A half-diminished 7th.",
+      .min_tier = 8,
+      .key = *make_key_signature(-2, Mode::Minor),
+      .steps =
+          {
+              {.roman = "i",
+               .chord_name = "G Minor",
+               .plain_hint = "Establish G Minor (G-Bb-D).",
+               .required_pitch_classes = {7, 10, 2},
+               .required_bass_pc = std::nullopt,
+               .example_voicing = {43, 55, 58, 62}},
+              {.roman = "VI",
+               .chord_name = "Eb Major",
+               .plain_hint = "Lift into luminous Eb Major (Eb-G-Bb).",
+               .required_pitch_classes = {3, 7, 10},
+               .required_bass_pc = std::nullopt,
+               .example_voicing = {51, 58, 63, 67}},
+              {.roman = "ii\xC3\xB8"
+                        "7",
+               .chord_name = "Am7b5",
+               .plain_hint = "Play A, C, Eb, and G — aching Romantic predominant tension.",
+               .required_pitch_classes = {9, 0, 3, 7},
+               .required_bass_pc = std::nullopt,
+               .example_voicing = {45, 57, 60, 63, 67}},
+              {.roman = "V7",
+               .chord_name = "D7",
+               .plain_hint = "Resolve into D7 (D-F#-C, A optional).",
                .required_pitch_classes = {2, 6, 0},
                .optional_pitch_classes = {9},
                .required_bass_pc = std::nullopt,
@@ -212,6 +332,8 @@ HarmonyChallengeEngine::HarmonyChallengeEngine() {
 void HarmonyChallengeEngine::select_preset(std::size_t index) {
   const auto& list = harmony_challenge_presets();
   preset_index_ = std::min(index, list.empty() ? 0U : list.size() - 1U);
+  target_key_.reset();
+  rebuild_active_preset();
   reset();
 }
 
@@ -225,6 +347,98 @@ void HarmonyChallengeEngine::select_preset_by_id(std::string_view id) {
   }
 }
 
+void HarmonyChallengeEngine::set_target_key(KeySignature target_key) {
+  target_key_ = target_key;
+  rebuild_active_preset();
+  reset();
+}
+
+void HarmonyChallengeEngine::clear_target_key() {
+  if (!target_key_.has_value()) {
+    return;
+  }
+  target_key_.reset();
+  rebuild_active_preset();
+  reset();
+}
+
+void HarmonyChallengeEngine::rebuild_active_preset() {
+  const auto& base = harmony_challenge_presets()[preset_index_];
+  active_preset_ = base;
+  if (!target_key_.has_value()) {
+    return;
+  }
+  const KeySignature tgt = *target_key_;
+  const auto key_tonic_pc = [](KeySignature k) noexcept -> int {
+    const auto t = tonic_of(k);
+    return static_cast<int>(
+        pitch_class(SpelledNote{.letter = t.letter, .accidental = t.accidental, .octave = 4}));
+  };
+  const int base_tonic = key_tonic_pc(base.key);
+  const int tgt_tonic = key_tonic_pc(tgt);
+  const int raw_delta = ((tgt_tonic - base_tonic) % 12 + 12) % 12;
+  if (raw_delta == 0) {
+    return;
+  }
+  const int shift = (raw_delta > 6) ? (raw_delta - 12) : raw_delta;
+  active_preset_.key = tgt;
+  active_preset_.subtitle =
+      std::format("Transposed to {} \xC2\xB7 {}", format_key_name(tgt), base.subtitle);
+
+  for (auto& step : active_preset_.steps) {
+    const bool is_half_dim = (step.chord_name.find("m7b5") != std::string::npos);
+    const bool is_dom7 = (!is_half_dim && step.chord_name.find('7') != std::string::npos);
+    const bool is_minor =
+        (!is_half_dim && !is_dom7 && step.chord_name.find("Minor") != std::string::npos);
+    for (int& pc : step.required_pitch_classes) {
+      pc = ((pc + shift) % 12 + 12) % 12;
+    }
+    for (int& pc : step.optional_pitch_classes) {
+      pc = ((pc + shift) % 12 + 12) % 12;
+    }
+    if (step.required_bass_pc.has_value()) {
+      *step.required_bass_pc = ((*step.required_bass_pc + shift) % 12 + 12) % 12;
+    }
+    for (MidiPitch& m : step.example_voicing) {
+      m = static_cast<MidiPitch>(std::clamp(static_cast<int>(m) + shift, 36, 84));
+    }
+
+    if (!step.required_pitch_classes.empty()) {
+      const int root_pc = step.required_pitch_classes.front();
+      const std::string root_lbl = pitch_class_label(root_pc, tgt);
+      std::string name = root_lbl;
+      if (is_half_dim) {
+        name += "m7b5";
+      } else if (is_dom7) {
+        name += '7';
+      } else if (is_minor) {
+        name += " Minor";
+      } else if (!step.required_bass_pc.has_value() || *step.required_bass_pc == root_pc) {
+        name += " Major";
+      }
+      if (step.required_bass_pc.has_value() && *step.required_bass_pc != root_pc) {
+        name += " / " + pitch_class_label(*step.required_bass_pc, tgt);
+      }
+      step.chord_name = std::move(name);
+
+      std::string tones;
+      for (std::size_t ti = 0U; ti < step.required_pitch_classes.size(); ++ti) {
+        if (ti > 0U) {
+          tones += '-';
+        }
+        tones += pitch_class_label(step.required_pitch_classes[ti], tgt);
+      }
+      if (step.required_bass_pc.has_value()) {
+        step.plain_hint = std::format("Play {} with {} as your lowest bass note.", tones,
+                                      pitch_class_label(*step.required_bass_pc, tgt));
+      } else {
+        step.plain_hint =
+            std::format("Play {} ({}) in {}.", tones, step.chord_name, format_key_name(tgt));
+      }
+    }
+  }
+}
+
 void HarmonyChallengeEngine::reset() {
   step_index_ = 0U;
   completed_ = false;
@@ -232,7 +446,7 @@ void HarmonyChallengeEngine::reset() {
 }
 
 const HarmonyChallengePreset& HarmonyChallengeEngine::preset() const noexcept {
-  return harmony_challenge_presets()[preset_index_];
+  return active_preset_;
 }
 
 const HarmonyPromptStep& HarmonyChallengeEngine::current_step() const noexcept {
