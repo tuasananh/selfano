@@ -22,6 +22,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <format>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -276,12 +277,13 @@ FoundationsViewActions FoundationsView::draw(ImFont* smufl_font, ImFont* ui_font
             ? engine_.steps()[engine_.active_step_index()].expected_midi.front()
             : 60U;
 
+    std::optional<core::MidiPitch> clicked_pitch;
     switch (engine_.lesson_id()) {
     case core::FoundationLessonId::PostureAndMap:
-      draw_posture_and_keyboard_diagram(diag_w, held_notes);
+      clicked_pitch = draw_posture_and_keyboard_diagram(diag_w, held_notes);
       break;
     case core::FoundationLessonId::Landmarks:
-      draw_landmarks_bridge_diagram(diag_w, cur_hi);
+      clicked_pitch = draw_landmarks_bridge_diagram(diag_w, cur_hi, &held_notes);
       break;
     case core::FoundationLessonId::PulseAndRhythm: {
       const double beat_ms = 60000.0 / std::max(30.0, engine_.bpm());
@@ -300,7 +302,7 @@ FoundationsViewActions FoundationsView::draw(ImFont* smufl_font, ImFont* ui_font
       break;
     }
     case core::FoundationLessonId::AccidentalsAndKeys:
-      draw_accidentals_spotlight_diagram(diag_w, cur_hi);
+      clicked_pitch = draw_accidentals_spotlight_diagram(diag_w, cur_hi, &held_notes);
       break;
     case core::FoundationLessonId::ToneAndTouch:
       draw_touch_and_dynamics_diagram(diag_w, engine_);
@@ -308,6 +310,15 @@ FoundationsViewActions FoundationsView::draw(ImFont* smufl_font, ImFont* ui_font
     case core::FoundationLessonId::ChordsAndPedal:
       draw_syncopated_pedal_wave_diagram(diag_w, engine_);
       break;
+    }
+    if (clicked_pitch.has_value()) {
+      actions.preview_playback.push_back(midi::ScheduledMidiNote{
+          .note = *clicked_pitch,
+          .velocity = 84,
+          .start_ms = now_ms,
+          .duration_ms = 550.0,
+          .channel = 0,
+      });
     }
 
     ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));

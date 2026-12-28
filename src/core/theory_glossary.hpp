@@ -39,4 +39,10 @@ struct HarmonyExplanation {
 build_chord_sequence_preview(std::span<const std::string> chord_symbols, KeySignature key,
                              double chord_duration_ms = 750.0);
 
+[[nodiscard]] std::vector<MidiPitch> chord_symbol_voicing_pitches(std::string_view chord_symbol,
+                                                                  KeySignature key);
+
+[[nodiscard]] HarmonicFunction classify_harmonic_function(std::string_view chord_symbol,
+                                                          KeySignature key) noexcept;
+
 } // namespace selfano::core

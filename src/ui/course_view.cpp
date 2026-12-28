@@ -7,6 +7,7 @@
 #include "core/lesson_library.hpp"
 #include "core/profile_store.hpp"
 #include "core/technique_checkpoints.hpp"
+#include "core/weekly_key.hpp"
 
 #include "ui/design_system.hpp"
 #include "ui/icons.hpp"
@@ -22,9 +23,11 @@
 #include <cstddef>
 #include <cstdint>
 #include <format>
+#include <numbers>
 #include <span>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace selfano::ui {
 
@@ -259,7 +262,6 @@ CourseViewActions CourseView::draw(const core::LessonLibrary& library,
     const std::string p2_val = std::format("{} / 24", journey.keys_mastered_count);
     const std::string p2_det = journey.keys_mastered_count > 0 ? "Major & minor keys cleared"
                                                                : "Warm up cleanly to master keys";
-    const float p2_frac = static_cast<float>(journey.keys_mastered_count) / 24.0f;
 
     const std::string p3_val = (journey.current_course_tier == 0U)
                                    ? std::string("Unit 0")
@@ -300,9 +302,113 @@ CourseViewActions CourseView::draw(const core::LessonLibrary& library,
                                            c.accent_text, pillar_min_h_, 0.0f,
                                            std::clamp(journey.reading_level, 1, 5), 5, c.accent));
       ImGui::TableSetColumnIndex(1);
-      max_h =
-          std::max(max_h, draw_pillar_card("##cp_keys", "KEYS MASTERED", p2_val, p2_det,
-                                           c.text_primary, pillar_min_h_, p2_frac, 0, 0, c.teal));
+      {
+        if (pillar_min_h_ > 0.0f) {
+          ImGui::SetNextWindowSizeConstraints(ImVec2(0.0f, pillar_min_h_), ImVec2(1e6f, 1e6f));
+        }
+        begin_card("##cp_keys", ImVec2(0.0f, 0.0f), 14.0f, 12.0f, true, true);
+        section_kicker("KEYS MASTERED");
+        vspace(3.0f);
+        const float ring_d = 54.0f * scale;
+        const float avail_card_w = ImGui::GetContentRegionAvail().x;
+        const bool ring_inline = (avail_card_w >= 175.0f * scale);
+        ImGui::BeginGroup();
+        {
+          ScopedFont tf(TypeStyle::Title);
+          ImGui::TextColored(c.text_primary, "%s", p2_val.c_str());
+        }
+        {
+          ScopedFont sf(TypeStyle::Caption);
+          ImGui::PushTextWrapPos(
+              ImGui::GetCursorPosX() +
+              std::max(80.0f * scale,
+                       avail_card_w - (ring_inline ? ring_d + 10.0f * scale : 0.0f)));
+          ImGui::PushStyleColor(ImGuiCol_Text, c.text_secondary);
+          ImGui::TextWrapped("%s", p2_det.c_str());
+          ImGui::PopStyleColor();
+          ImGui::PopTextWrapPos();
+        }
+        ImGui::EndGroup();
+
+        if (ring_inline) {
+          const float gx = ImGui::GetItemRectMax().x;
+          const float card_r = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
+          ImGui::SameLine(0.0f, std::max(8.0f * scale, card_r - gx - ring_d));
+        } else {
+          vspace(4.0f);
+        }
+
+        // Interactive 24-Key Circle-of-Fifths Dual Ring (outer = 12 Major, inner = 12 Minor)
+        const ImVec2 rp0 = ImGui::GetCursorScreenPos();
+        ImGui::Dummy(ImVec2(ring_d, ring_d));
+        const bool ring_hov = ImGui::IsItemHovered();
+        ImDrawList* rdl = ImGui::GetWindowDrawList();
+        const ImVec2 rcenter(rp0.x + ring_d * 0.5f, rp0.y + ring_d * 0.5f);
+        const float r_out = ring_d * 0.44f;
+        const float r_in = ring_d * 0.27f;
+        const float thick_out = 5.0f * scale;
+        const float thick_in = 4.2f * scale;
+        constexpr std::array<int, 12> kCircleFifths{0, 1, 2, 3, 4, 5, 6, -5, -4, -3, -2, -1};
+        constexpr float kTwoPi = 2.0f * std::numbers::pi_v<float>;
+        constexpr float kStep = kTwoPi / 12.0f;
+        constexpr float kStartOffset = -std::numbers::pi_v<float> * 0.5f - kStep * 0.5f;
+        const float gap_rad = 0.055f;
+
+        std::array<bool, 24> key_mastered{};
+        for (const int idx : profile.journey.mastered_key_indices) {
+          if (idx >= 0 && idx < 24) {
+            key_mastered[static_cast<std::size_t>(idx)] = true;
+          }
+        }
+        auto is_key_mastered = [&](core::KeySignature ks) -> bool {
+          if (const auto idx = core::find_weekly_key_index(ks); idx.has_value() && *idx < 24U) {
+            return key_mastered[*idx];
+          }
+          return false;
+        };
+
+        for (std::size_t s = 0; s < 12U; ++s) {
+          const float a0 = kStartOffset + static_cast<float>(s) * kStep + gap_rad;
+          const float a1 = kStartOffset + static_cast<float>(s + 1U) * kStep - gap_rad;
+          const core::KeySignature maj_k{.fifths = kCircleFifths[s], .mode = core::Mode::Major};
+          const core::KeySignature min_k{.fifths = kCircleFifths[s], .mode = core::Mode::Minor};
+          const bool maj_ok = is_key_mastered(maj_k);
+          const bool min_ok = is_key_mastered(min_k);
+
+          rdl->PathClear();
+          rdl->PathArcTo(rcenter, r_out, a0, a1, 8);
+          rdl->PathStroke(to_u32(maj_ok ? c.teal : c.control_bg), ImDrawFlags_None, thick_out);
+
+          rdl->PathClear();
+          rdl->PathArcTo(rcenter, r_in, a0, a1, 8);
+          rdl->PathStroke(to_u32(min_ok ? c.accent : c.control_bg), ImDrawFlags_None, thick_in);
+        }
+
+        if (ring_hov) {
+          const ImVec2 m = ImGui::GetMousePos();
+          const float dx = m.x - rcenter.x;
+          const float dy = m.y - rcenter.y;
+          const float dist = std::hypot(dx, dy);
+          float ang = std::atan2(dy, dx) - kStartOffset;
+          while (ang < 0.0f) {
+            ang += kTwoPi;
+          }
+          while (ang >= kTwoPi) {
+            ang -= kTwoPi;
+          }
+          const std::size_t sector =
+              std::min<std::size_t>(11U, static_cast<std::size_t>(ang / kStep));
+          const bool inner = (dist < (r_in + r_out) * 0.5f);
+          const core::KeySignature ks{.fifths = kCircleFifths[sector],
+                                      .mode = inner ? core::Mode::Minor : core::Mode::Major};
+          const bool ok = is_key_mastered(ks);
+          ImGui::SetTooltip("Circle of Fifths \xC2\xB7 %s (%s)", core::format_key_name(ks).c_str(),
+                            ok ? "Mastered" : "Not yet mastered");
+        }
+
+        end_card();
+        max_h = std::max(max_h, ImGui::GetItemRectSize().y);
+      }
       if (two_by_two) {
         ImGui::TableNextRow();
         ImGui::TableSetColumnIndex(0);
@@ -327,39 +433,121 @@ CourseViewActions CourseView::draw(const core::LessonLibrary& library,
 
     if (sub_view_ == CourseSubView::Roadmap) {
       const float pill_h = status_pill_height();
-      // Tier Filter Bar (with subtle indicator dot under the user's current tier)
-      auto draw_filter = [&](std::string_view label, int target_tier, float min_w, bool first) {
-        const bool sel = (tier_filter_ == target_tier);
-        const bool is_cur = (target_tier >= 0 &&
-                             static_cast<std::uint8_t>(target_tier) == journey.current_course_tier);
-        const std::string id = std::format("{}##cv_tf_{}", label, target_tier);
-        const ButtonTone tone = sel ? ButtonTone::Primary : ButtonTone::Secondary;
-        if (!first) {
-          const float btn_w = measure_pill_button(id.c_str(), tone, IconId::None, min_w, true);
-          if (ImGui::GetItemRectMax().x + 6.0f * scale + btn_w <= col_right) {
-            ImGui::SameLine(0.0f, 6.0f * scale);
+      // Connected U0 -> T1..T10 Tier Journey Ribbon with per-tier progress rings
+      {
+        const std::span<const core::FoundationLessonMeta> u0_cat_ribbon =
+            unit0_catalog.empty()
+                ? std::span<const core::FoundationLessonMeta>(core::default_unit0_catalog())
+                : unit0_catalog;
+        std::size_t u0_mastered = 0U;
+        for (const auto& m : u0_cat_ribbon) {
+          if (const auto it = profile.lesson_progress.find(m.id);
+              it != profile.lesson_progress.end() &&
+              it->second.status == core::LessonMasteryStatus::Mastered) {
+            ++u0_mastered;
           }
         }
-        if (pill_button(id.c_str(), tone, IconId::None, 26.0f, min_w, true)) {
-          tier_filter_ = target_tier;
-          if (target_tier >= 0) {
-            expanded_tiers_.insert(static_cast<std::uint8_t>(target_tier));
+
+        struct RibbonNode {
+          int tier_id{0};
+          std::string label;
+          std::string title;
+          std::size_t done{0};
+          std::size_t total{0};
+        };
+        std::vector<RibbonNode> nodes;
+        nodes.push_back(RibbonNode{
+            .tier_id = 0,
+            .label = "U0",
+            .title = "Unit 0 \xE2\x80\x94 Piano Foundations",
+            .done = u0_mastered,
+            .total = std::max<std::size_t>(1U, u0_cat_ribbon.size()),
+        });
+        for (const auto& t : library.tiers()) {
+          const auto t_lessons = library.lessons_in_tier(t.tier);
+          std::size_t td = 0U;
+          for (const auto* sc : t_lessons) {
+            if (const auto it = profile.lesson_progress.find(sc->meta.id);
+                it != profile.lesson_progress.end() &&
+                it->second.status == core::LessonMasteryStatus::Mastered) {
+              ++td;
+            }
           }
+          nodes.push_back(RibbonNode{
+              .tier_id = static_cast<int>(t.tier),
+              .label = std::format("T{}", t.tier),
+              .title = std::format("Tier {} \xE2\x80\x94 {}", t.tier, t.title),
+              .done = td,
+              .total = std::max<std::size_t>(1U, t_lessons.size()),
+          });
         }
-        if (is_cur) {
-          const ImVec2 bmin = ImGui::GetItemRectMin();
-          const ImVec2 bmax = ImGui::GetItemRectMax();
-          ImGui::GetWindowDrawList()->AddCircleFilled(
-              ImVec2((bmin.x + bmax.x) * 0.5f, bmax.y + 6.5f * scale), 2.3f * scale,
-              to_u32(c.accent), 10);
+
+        begin_card("##cv_journey_ribbon", ImVec2(max_w, 0.0f), 10.0f, 12.0f, true, false);
+        const float r_row_y = ImGui::GetCursorPosY();
+        const float node_d = 34.0f * scale;
+        ImGui::SetCursorPosY(row_center_y(r_row_y, node_d, 26.0f * scale));
+        if (pill_button("All##cv_tf_all",
+                        tier_filter_ == -1 ? ButtonTone::Primary : ButtonTone::Secondary,
+                        IconId::None, 26.0f, 44.0f, true)) {
+          tier_filter_ = -1;
         }
-      };
-      draw_filter("All", -1, 44.0f, true);
-      draw_filter("U0", 0, 42.0f, false);
-      for (const auto& t : library.tiers()) {
-        const std::string lbl = (t.tier == 0U) ? std::string("U0") : std::format("T{}", t.tier);
-        const float min_w = (t.tier >= 10U) ? 46.0f : 40.0f;
-        draw_filter(lbl, static_cast<int>(t.tier), min_w, false);
+        ImGui::SameLine(0.0f, 10.0f * scale);
+        ImGui::SetCursorPosY(r_row_y);
+
+        const float ribbon_w = std::max(120.0f * scale, ImGui::GetContentRegionAvail().x);
+        const ImVec2 rp0 = ImGui::GetCursorScreenPos();
+        const float ribbon_h = node_d + 10.0f * scale;
+        ImGui::Dummy(ImVec2(ribbon_w, ribbon_h));
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        const float cy = rp0.y + node_d * 0.5f;
+        const float r = std::min(
+            node_d * 0.44f, (ribbon_w / std::max(1.0f, static_cast<float>(nodes.size()))) * 0.40f);
+        const float step_x = (nodes.size() > 1U) ? (ribbon_w - r * 2.0f - 4.0f * scale) /
+                                                       static_cast<float>(nodes.size() - 1U)
+                                                 : 0.0f;
+
+        // Track connecting all tier nodes
+        if (nodes.size() > 1U) {
+          const float first_x = rp0.x + r + 2.0f * scale;
+          const float last_x = first_x + step_x * static_cast<float>(nodes.size() - 1U);
+          dl->AddLine(ImVec2(first_x, cy), ImVec2(last_x, cy), to_u32(c.hairline_strong),
+                      2.0f * scale);
+        }
+
+        ScopedFont cf(TypeStyle::Caption);
+        for (std::size_t ni = 0; ni < nodes.size(); ++ni) {
+          const auto& nd = nodes[ni];
+          const float cx = rp0.x + r + 2.0f * scale + static_cast<float>(ni) * step_x;
+          const ImVec2 center(cx, cy);
+          const ImVec2 h0(cx - r - 2.0f * scale, cy - r - 2.0f * scale);
+          const ImVec2 h1(cx + r + 2.0f * scale, cy + r + 2.0f * scale);
+          const bool sel = (tier_filter_ == nd.tier_id);
+          const bool is_cur =
+              (static_cast<std::uint8_t>(nd.tier_id) == journey.current_course_tier);
+          const bool hov = ImGui::IsMouseHoveringRect(h0, h1);
+          if (hov) {
+            ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+            ImGui::SetTooltip("%s (%zu/%zu mastered)", nd.title.c_str(), nd.done, nd.total);
+            if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+              tier_filter_ = nd.tier_id;
+              expanded_tiers_.insert(static_cast<std::uint8_t>(nd.tier_id));
+            }
+          }
+
+          const float frac = static_cast<float>(nd.done) / static_cast<float>(nd.total);
+          dl->AddCircleFilled(center, r,
+                              to_u32(sel ? c.accent : (hov ? c.control_hover_bg : c.card_bg)), 20);
+          progress_ring(dl, center, r, 2.8f * scale, frac, to_u32(c.control_bg),
+                        to_u32(frac >= 0.999f ? c.success : (sel ? c.text_on_accent : c.accent)));
+          if (is_cur) {
+            dl->AddCircleFilled(ImVec2(cx, cy + r + 5.0f * scale), 2.3f * scale, to_u32(c.accent),
+                                10);
+          }
+          const ImVec2 lsz = ImGui::CalcTextSize(nd.label.c_str());
+          dl->AddText(ImVec2(std::round(cx - lsz.x * 0.5f), std::round(cy - lsz.y * 0.5f)),
+                      to_u32(sel ? c.text_on_accent : c.text_primary), nd.label.c_str());
+        }
+        end_card();
       }
       ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
 

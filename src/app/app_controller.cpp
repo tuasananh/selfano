@@ -33,6 +33,7 @@
 #include "ui/icons.hpp"
 #include "ui/lesson_view.hpp"
 #include "ui/midi_device_bar.hpp"
+#include "ui/pedagogy_diagrams.hpp"
 #include "ui/piano_remote_overlay.hpp"
 #include "ui/studio_view.hpp"
 #include "ui/technique_checkpoint_card.hpp"
@@ -586,6 +587,7 @@ void AppController::process_note_events(const std::vector<midi::MidiNoteEvent>& 
     }
 
     if (ev.is_note_on && ev.note < 128U) {
+      last_midi_velocity_ = ev.velocity;
       const bool remote_blocked_mode = (app_mode_ == AppMode::MidiMonitor);
       const bool in_lessons =
           !tech_checkpoint_gate && (active_practice_stage() == core::AutopilotStage::Stage3Lessons);
@@ -1998,7 +2000,11 @@ bool AppController::draw_due_technique_checkpoint(double now_ms) {
 
   ImGui::Dummy(ImVec2(0.0f, 12.0f * scale));
   ImGui::SetCursorPosX(ImGui::GetCursorPosX() + left_pad);
-  const auto cp_act = ui::draw_technique_checkpoint_card(*cp, cp_w);
+  const ui::TechniqueLiveTelemetry tech_telemetry{
+      .held_notes = &chord_grouper_.held_notes(),
+      .last_velocity = last_midi_velocity_,
+  };
+  const auto cp_act = ui::draw_technique_checkpoint_card(*cp, cp_w, false, true, tech_telemetry);
   if (cp_act.acknowledged) {
     core::mark_technique_checkpoint_seen(profile_, active_technique_checkpoint_id_);
     active_technique_checkpoint_id_.clear();
@@ -2308,7 +2314,8 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
         }
         if (ImGui::BeginChild("##harmony_lab_body", ImVec2(0.0f, -dock_reserve_h))) {
           if (!draw_due_technique_checkpoint(now_ms)) {
-            const auto hc_act = harmony_challenge_view_.draw(fonts_.smufl_font, fonts_.ui_font);
+            const auto hc_act = harmony_challenge_view_.draw(fonts_.smufl_font, fonts_.ui_font,
+                                                             chord_grouper_.held_notes());
             if (!hc_act.preview_playback.empty()) {
               std::vector<midi::ScheduledMidiNote> batch;
               batch.reserve(hc_act.preview_playback.size());

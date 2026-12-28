@@ -243,7 +243,8 @@ private:
   void draw_staff_systems(ImFont* smufl_font, ImFont* ui_font,
                           std::vector<StaffHarmonicHitbox>& out_hitboxes) const;
   void draw_focus_breadcrumb(LessonViewActions& actions);
-  void draw_bar_heatmap_strip(const core::LessonProgress& prog, LessonViewActions& actions);
+  void draw_bar_heatmap_strip(const core::LessonProgress& prog, const core::UserProfile& profile,
+                              LessonViewActions& actions);
   void draw_pull_lenses_strip(const core::UserProfile& profile, LessonViewActions& actions);
   void draw_harmony_popover(LessonViewActions& actions);
 

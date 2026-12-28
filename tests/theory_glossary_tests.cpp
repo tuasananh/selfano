@@ -146,3 +146,25 @@ TEST_CASE("build_chord_sequence_preview builds playable voice-led audio notes",
     prev_start = n.start_ms;
   }
 }
+
+TEST_CASE("chord_symbol_voicing_pitches and classify_harmonic_function support visual diagrams",
+          "[theory_glossary]") {
+  const KeySignature c_maj{.fifths = 0, .mode = Mode::Major};
+  const KeySignature g_min{.fifths = -2, .mode = Mode::Minor};
+
+  const auto c_pitches = chord_symbol_voicing_pitches("C", c_maj);
+  REQUIRE(c_pitches.size() >= 3U);
+  REQUIRE(c_pitches.front() == 48U);
+
+  const auto ab_c = chord_symbol_voicing_pitches("Ab/C", g_min);
+  REQUIRE(ab_c.size() >= 3U);
+  REQUIRE((ab_c.front() % 12U) == 0U);
+
+  REQUIRE(classify_harmonic_function("C", c_maj) == HarmonicFunction::Tonic);
+  REQUIRE(classify_harmonic_function("F", c_maj) == HarmonicFunction::Predominant);
+  REQUIRE(classify_harmonic_function("G7", c_maj) == HarmonicFunction::Dominant);
+  REQUIRE(classify_harmonic_function("D7", c_maj) == HarmonicFunction::Chromatic);
+  REQUIRE(classify_harmonic_function("Fm", c_maj) == HarmonicFunction::Chromatic);
+  REQUIRE(classify_harmonic_function("Ab/C", g_min) == HarmonicFunction::Chromatic);
+  REQUIRE(classify_harmonic_function("D7", g_min) == HarmonicFunction::Dominant);
+}

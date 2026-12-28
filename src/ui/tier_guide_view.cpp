@@ -7,13 +7,16 @@
 
 #include "ui/design_system.hpp"
 #include "ui/icons.hpp"
+#include "ui/pedagogy_diagrams.hpp"
 #include "ui/widgets.hpp"
 
 #include "imgui.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <format>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -93,8 +96,18 @@ draw_tier_chapter_guide_body(const core::TierChapterGuide& guide, const char* id
         text_wrapped_colored(c.text_secondary, prettify_arrows(ex.caption));
       }
       ImGui::EndGroup();
+      if (ex.chords.size() >= 2U) {
+        vspace(6.0f);
+        const float arc_w = std::max(80.0f, ImGui::GetContentRegionAvail().x);
+        const std::string arc_id = std::format("##{}_garc_{}", id_prefix, ei);
+        if (const auto clicked_ch = draw_harmonic_arc_strip(arc_id.c_str(), arc_w, ex.chords, pkey);
+            clicked_ch.has_value() && *clicked_ch < ex.chords.size()) {
+          const std::span<const std::string> one_chord(&ex.chords[*clicked_ch], 1U);
+          preview_notes = core::build_chord_sequence_preview(one_chord, pkey, 850.0);
+        }
+      }
       if (ei + 1U < guide.audio_examples.size()) {
-        ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
+        hairline_separator(6.0f);
       }
     }
     end_card();

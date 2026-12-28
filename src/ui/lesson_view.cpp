@@ -18,6 +18,7 @@
 #include "ui/icons.hpp"
 #include "ui/lesson_brief_view.hpp"
 #include "ui/lesson_staff_adapter.hpp"
+#include "ui/pedagogy_diagrams.hpp"
 #include "ui/staff_renderer.hpp"
 #include "ui/virtual_piano.hpp"
 #include "ui/widgets.hpp"
@@ -2070,41 +2071,159 @@ void LessonView::draw_result(const core::LessonLibrary& library,
                              mus.vel_smoothness_available || mus.dynamics_available ||
                              mus.sustain_available || mus.pedal_available;
     if (has_any_mus) {
-      auto emit_mus_pill = [&](std::string_view label, StatusTone tone) {
-        (void)same_line_or_wrap(measure_status_pill(label, IconId::None, true), 6.0f);
-        status_pill(label, tone, IconId::None, true);
+      const auto& c = colors();
+      vspace(6.0f);
+      begin_card("##lv_mus_meters", {}, 10.0f, 10.0f, true, false);
+      section_kicker("MUSICALITY STUDIO METERS");
+      vspace(6.0f);
+      ImDrawList* mdl = ImGui::GetWindowDrawList();
+      bool first_meter = true;
+      auto place_meter = [&](float w) {
+        if (first_meter) {
+          first_meter = false;
+          return;
+        }
+        (void)same_line_or_wrap(w, 12.0f);
       };
+
+      // 1. RH vs LH Voicing Opposing Balance Meter
       if (mus.voicing_available) {
-        const std::string v_lbl =
-            mus.voicing_balanced ? std::string("Melody clear") : std::string("Melody softer");
-        emit_mus_pill(v_lbl, mus.voicing_balanced ? StatusTone::Success : StatusTone::Warning);
+        const float mw = 148.0f * scale;
+        const float mh = 42.0f * scale;
+        place_meter(mw);
+        const ImVec2 m0 = ImGui::GetCursorScreenPos();
+        ImGui::Dummy(ImVec2(mw, mh));
+        const bool hov = ImGui::IsItemHovered();
+        const ImVec4 vcol = mus.voicing_balanced ? c.success : c.warning;
+        {
+          ScopedFont cf(TypeStyle::Caption);
+          const std::string hdr = std::format("Voicing {:+.0f}", mus.voicing_delta);
+          mdl->AddText(ImVec2(m0.x, m0.y), to_u32(c.text_secondary), hdr.c_str());
+        }
+        const float bar_y = m0.y + 18.0f * scale;
+        const float bar_h = 8.0f * scale;
+        const float mid_x = m0.x + mw * 0.5f;
+        mdl->AddRectFilled(ImVec2(m0.x, bar_y), ImVec2(m0.x + mw, bar_y + bar_h),
+                           to_u32(c.control_bg), bar_h * 0.5f);
+        mdl->AddLine(ImVec2(mid_x, bar_y - 2.0f * scale),
+                     ImVec2(mid_x, bar_y + bar_h + 2.0f * scale), to_u32(c.hairline_strong),
+                     1.2f * scale);
+        const float norm = std::clamp(static_cast<float>(mus.voicing_delta) / 28.0f, -1.0f, 1.0f);
+        const float fill_x = mid_x + norm * (mw * 0.46f);
+        mdl->AddRectFilled(ImVec2(std::min(mid_x, fill_x), bar_y),
+                           ImVec2(std::max(mid_x, fill_x), bar_y + bar_h), to_u32(vcol),
+                           bar_h * 0.5f);
+        {
+          ScopedFont cf(TypeStyle::Caption);
+          mdl->AddText(ImVec2(m0.x, bar_y + 11.0f * scale), to_u32(c.text_tertiary), "LH");
+          const ImVec2 rsz = ImGui::CalcTextSize("RH");
+          mdl->AddText(ImVec2(m0.x + mw - rsz.x, bar_y + 11.0f * scale), to_u32(c.text_tertiary),
+                       "RH");
+        }
+        if (hov) {
+          ImGui::SetTooltip(
+              "Melody avg velocity: %.0f  \xC2\xB7  Accompaniment: %.0f (delta %+.0f)",
+              mus.melody_avg_velocity, mus.accomp_avg_velocity, mus.voicing_delta);
+        }
       }
-      if (mus.evenness_available) {
-        emit_mus_pill(std::format("Evenness {:.0f}%", mus.ioi_evenness_score * 100.0),
-                      mus.ioi_evenness_score >= 0.78 ? StatusTone::Success : StatusTone::Warning);
-      }
-      if (mus.vel_smoothness_available) {
-        emit_mus_pill(mus.thumb_spike_count == 0U
-                          ? std::string("Even Tone")
-                          : std::format("Uneven accents: {}", mus.thumb_spike_count),
-                      mus.thumb_spike_count == 0U ? StatusTone::Success : StatusTone::Warning);
-      }
+
+      // 2. Dynamic Contour Bar (p -> f span)
       if (mus.dynamics_available) {
-        emit_mus_pill(mus.dynamic_contrast_ok ? "Dynamics OK" : "Flat dynamics",
-                      mus.dynamic_contrast_ok ? StatusTone::Success : StatusTone::Warning);
+        const float mw = 140.0f * scale;
+        const float mh = 42.0f * scale;
+        place_meter(mw);
+        const ImVec2 m0 = ImGui::GetCursorScreenPos();
+        ImGui::Dummy(ImVec2(mw, mh));
+        const bool hov = ImGui::IsItemHovered();
+        const ImVec4 dcol = mus.dynamic_contrast_ok ? c.success : c.warning;
+        {
+          ScopedFont cf(TypeStyle::Caption);
+          mdl->AddText(ImVec2(m0.x, m0.y), to_u32(c.text_secondary),
+                       mus.dynamic_contrast_ok ? "Dynamics OK" : "Flat Dynamics");
+        }
+        const float bar_y = m0.y + 18.0f * scale;
+        const float bar_h = 8.0f * scale;
+        mdl->AddRectFilled(ImVec2(m0.x, bar_y), ImVec2(m0.x + mw, bar_y + bar_h),
+                           to_u32(c.control_bg), bar_h * 0.5f);
+        const float p_x =
+            m0.x + std::clamp(static_cast<float>(mus.soft_avg_velocity) / 127.0f, 0.0f, 1.0f) * mw;
+        const float f_x =
+            m0.x + std::clamp(static_cast<float>(mus.loud_avg_velocity) / 127.0f, 0.0f, 1.0f) * mw;
+        mdl->AddRectFilled(ImVec2(std::min(p_x, f_x), bar_y),
+                           ImVec2(std::max(p_x, f_x) + 4.0f * scale, bar_y + bar_h), to_u32(dcol),
+                           bar_h * 0.5f);
+        {
+          ScopedFont cf(TypeStyle::Caption);
+          mdl->AddText(ImVec2(m0.x, bar_y + 11.0f * scale), to_u32(c.text_tertiary), "pp");
+          const ImVec2 fsz = ImGui::CalcTextSize("ff");
+          mdl->AddText(ImVec2(m0.x + mw - fsz.x, bar_y + 11.0f * scale), to_u32(c.text_tertiary),
+                       "ff");
+        }
+        if (hov) {
+          ImGui::SetTooltip("Soft passages avg: %.0f  \xC2\xB7  Loud passages avg: %.0f",
+                            mus.soft_avg_velocity, mus.loud_avg_velocity);
+        }
+      }
+
+      // 3. Circular Activity Ring Gauges (Evenness, Sustain, Pedal)
+      auto draw_ring_gauge = [&](const char* label, double ratio, double ok_thresh,
+                                 const std::string& tip) {
+        const float gw = 74.0f * scale;
+        const float gh = 42.0f * scale;
+        place_meter(gw);
+        const ImVec2 g0 = ImGui::GetCursorScreenPos();
+        ImGui::Dummy(ImVec2(gw, gh));
+        const bool hov = ImGui::IsItemHovered();
+        const float r = 13.0f * scale;
+        const ImVec2 center(g0.x + r + 2.0f * scale, g0.y + gh * 0.5f);
+        const float frac = std::clamp(static_cast<float>(ratio), 0.0f, 1.0f);
+        const ImVec4 gcol = (ratio >= ok_thresh) ? c.success : c.warning;
+        progress_ring(mdl, center, r, 3.2f * scale, frac, to_u32(c.control_bg), to_u32(gcol));
+        {
+          ScopedFont cf(TypeStyle::Caption);
+          const std::string pct = std::format("{:.0f}", frac * 100.0f);
+          const ImVec2 psz = ImGui::CalcTextSize(pct.c_str());
+          mdl->AddText(
+              ImVec2(std::round(center.x - psz.x * 0.5f), std::round(center.y - psz.y * 0.5f)),
+              to_u32(c.text_primary), pct.c_str());
+          const ImVec2 lsz = ImGui::CalcTextSize(label);
+          mdl->AddText(ImVec2(center.x + r + 6.0f * scale, std::round(center.y - lsz.y * 0.5f)),
+                       to_u32(c.text_secondary), label);
+        }
+        if (hov) {
+          ImGui::SetTooltip("%s", tip.c_str());
+        }
+      };
+
+      if (mus.evenness_available) {
+        draw_ring_gauge("Even", mus.ioi_evenness_score, 0.78,
+                        std::format("Rhythmic evenness: {:.0f}% (goal >= 78%)",
+                                    mus.ioi_evenness_score * 100.0));
       }
       if (mus.sustain_available) {
-        emit_mus_pill(std::format("Sustain {:.0f}%", mus.sustain_hold_rate * 100.0),
-                      mus.sustain_hold_rate >= 0.75 ? StatusTone::Success : StatusTone::Warning);
+        draw_ring_gauge("Hold", mus.sustain_hold_rate, 0.75,
+                        std::format("Held-note sustain: {}/{} ({:.0f}%)", mus.sustained_notes_held,
+                                    mus.sustained_notes_checked, mus.sustain_hold_rate * 100.0));
       }
       if (mus.pedal_available) {
-        emit_mus_pill(std::format("Pedal {:.0f}%", mus.pedal_clean_rate * 100.0),
-                      mus.pedal_clean_rate >= 0.75 ? StatusTone::Success : StatusTone::Warning);
+        draw_ring_gauge("Pedal", mus.pedal_clean_rate, 0.75,
+                        std::format("Clean pedal lifts: {}/{} ({:.0f}%)", mus.pedal_changes_clean,
+                                    mus.pedal_changes_checked, mus.pedal_clean_rate * 100.0));
+      }
+      if (mus.vel_smoothness_available) {
+        const std::string sp_lbl = mus.thumb_spike_count == 0U
+                                       ? std::string("Even Tone")
+                                       : std::format("Accents: {}", mus.thumb_spike_count);
+        place_meter(measure_status_pill(sp_lbl, IconId::None, true));
+        status_pill(sp_lbl, mus.thumb_spike_count == 0U ? StatusTone::Success : StatusTone::Warning,
+                    IconId::None, true);
       }
       if (!mus.coach_tip.empty()) {
+        vspace(4.0f);
         ScopedFont sub(TypeStyle::Subheadline);
-        text_wrapped_colored(colors().text_secondary, mus.coach_tip);
+        text_wrapped_colored(c.text_secondary, mus.coach_tip);
       }
+      end_card();
     }
     ImGui::Dummy(ImVec2(0.0f, 2.0f * scale));
   }
@@ -2623,6 +2742,7 @@ void LessonView::draw_focus_breadcrumb(LessonViewActions& actions) {
 }
 
 void LessonView::draw_bar_heatmap_strip(const core::LessonProgress& prog,
+                                        const core::UserProfile& profile,
                                         LessonViewActions& actions) {
   const auto& measures = engine_.score().measures;
   if (measures.size() < 2U) {
@@ -2633,7 +2753,32 @@ void LessonView::draw_bar_heatmap_strip(const core::LessonProgress& prog,
   const auto& c = colors();
   const std::size_t n_bars = measures.size();
   const float avail_w = std::max(80.0f, ImGui::GetContentRegionAvail().x);
-  const float strip_h = 24.0f * scale;
+  const auto& phrases = engine_.phrases();
+  const bool show_phrase_tags = phrases.size() > 1U;
+  const float tag_band_h = show_phrase_tags ? (13.0f * scale) : 0.0f;
+  const float strip_h = 26.0f * scale;
+  const float total_h = tag_band_h + strip_h;
+
+  // Build quick lookup masks for saved trouble spots & last-run error heat
+  std::vector<bool> trouble_bar(n_bars, false);
+  const std::string& lesson_id = engine_.score().meta.id;
+  for (const auto& card : profile.trouble_spot_queue) {
+    if (card.lesson_id == lesson_id) {
+      const std::size_t s = std::min(card.start_bar_index, n_bars - 1U);
+      const std::size_t e = std::min(card.end_bar_index, n_bars - 1U);
+      for (std::size_t bi = s; bi <= e; ++bi) {
+        trouble_bar[bi] = true;
+      }
+    }
+  }
+  std::vector<std::uint32_t> err_count(n_bars, 0U);
+  if (last_run_summary_.has_value()) {
+    for (const auto& bd : last_run_summary_->bar_diagnostics) {
+      if (bd.bar_index < n_bars) {
+        err_count[bd.bar_index] += bd.misses + bd.partial_hits;
+      }
+    }
+  }
 
   // Header caption + tiny legend
   {
@@ -2664,8 +2809,9 @@ void LessonView::draw_bar_heatmap_strip(const core::LessonProgress& prog,
     }
   }
 
-  const ImVec2 origin = ImGui::GetCursorScreenPos();
-  ImGui::InvisibleButton("##lv_bar_heatmap", ImVec2(avail_w, strip_h));
+  const ImVec2 full_origin = ImGui::GetCursorScreenPos();
+  const ImVec2 origin(full_origin.x, full_origin.y + tag_band_h);
+  ImGui::InvisibleButton("##lv_bar_heatmap", ImVec2(avail_w, total_h));
   const bool hovered = ImGui::IsItemHovered();
   const ImVec2 mouse = ImGui::GetMousePos();
 
@@ -2694,7 +2840,6 @@ void LessonView::draw_bar_heatmap_strip(const core::LessonProgress& prog,
         actions.stop_all_playback = true;
       } else {
         // Single click: jump to phrase containing bar `a` (or isolate bar if single-phrase)
-        const auto& phrases = engine_.phrases();
         std::optional<std::size_t> target_phrase;
         for (std::size_t pi = 0; pi < phrases.size(); ++pi) {
           if (a >= phrases[pi].start_bar && a <= phrases[pi].end_bar) {
@@ -2722,6 +2867,21 @@ void LessonView::draw_bar_heatmap_strip(const core::LessonProgress& prog,
                                           static_cast<float>(n_bars));
   const float radius = (tile_w >= 8.0f) ? (4.0f * scale) : (2.0f * scale);
 
+  // Phrase tags (A / B / C) above the bar strip
+  if (show_phrase_tags) {
+    ScopedFont cf(TypeStyle::Caption);
+    for (std::size_t pi = 0; pi < phrases.size(); ++pi) {
+      const std::size_t sb = std::min(phrases[pi].start_bar, n_bars - 1U);
+      const float tx = origin.x + static_cast<float>(sb) * (tile_w + gap) + 2.0f * scale;
+      const char sec_ch = static_cast<char>('A' + (pi % 26U));
+      const std::string tag(1U, sec_ch);
+      const bool is_active_ph =
+          engine_.config().phrase_index.has_value() && *engine_.config().phrase_index == pi;
+      dl->AddText(ImVec2(tx, full_origin.y), to_u32(is_active_ph ? c.accent_text : c.text_tertiary),
+                  tag.c_str());
+    }
+  }
+
   const std::size_t active_bar =
       std::min(n_bars - 1U, engine_.slice_start_bar() + engine_.current_bar_in_slice());
   const std::size_t slice_s = engine_.slice_start_bar();
@@ -2737,54 +2897,67 @@ void LessonView::draw_bar_heatmap_strip(const core::LessonProgress& prog,
                       with_alpha(c.accent, is_dark_theme() ? 0.14f : 0.10f), 4.5f * scale);
   }
 
-  for (std::size_t i = 0; i < n_bars; ++i) {
-    const float x0 = origin.x + static_cast<float>(i) * (tile_w + gap);
-    const float x1 = std::min(origin.x + avail_w, x0 + tile_w);
-    const float y0 = origin.y + 3.0f * scale;
-    const float y1 = origin.y + strip_h - 3.0f * scale;
+  {
+    ScopedFont cf(TypeStyle::Caption);
+    for (std::size_t i = 0; i < n_bars; ++i) {
+      const float x0 = origin.x + static_cast<float>(i) * (tile_w + gap);
+      const float x1 = std::min(origin.x + avail_w, x0 + tile_w);
+      const float y0 = origin.y + 3.0f * scale;
+      const float y1 = origin.y + strip_h - 3.0f * scale;
 
-    core::BarMasteryRecord rec{};
-    if (i < prog.bar_mastery.size()) {
-      rec = prog.bar_mastery[i];
-    }
-    auto [base_col, alpha] = [&]() -> std::pair<ImVec4, float> {
-      switch (rec.level) {
-      case core::BarMasteryLevel::Unplayed: {
-        const ImVec4 col = is_dark_theme() ? ImVec4(1.0f, 1.0f, 1.0f, 0.10f) : c.control_bg;
-        return {col, col.w};
+      core::BarMasteryRecord rec{};
+      if (i < prog.bar_mastery.size()) {
+        rec = prog.bar_mastery[i];
       }
-      case core::BarMasteryLevel::WaitClean:
-        return {c.accent, is_dark_theme() ? 0.68f : 0.84f};
-      case core::BarMasteryLevel::SlowClean:
-        return {c.warning, is_dark_theme() ? 0.78f : 0.88f};
-      case core::BarMasteryLevel::FluentAtTempo:
-        return {c.success, is_dark_theme() ? 0.82f : 0.88f};
+      auto [base_col, alpha] = [&]() -> std::pair<ImVec4, float> {
+        switch (rec.level) {
+        case core::BarMasteryLevel::Unplayed: {
+          const ImVec4 col = is_dark_theme() ? ImVec4(1.0f, 1.0f, 1.0f, 0.10f) : c.control_bg;
+          return {col, col.w};
+        }
+        case core::BarMasteryLevel::WaitClean:
+          return {c.accent, is_dark_theme() ? 0.68f : 0.84f};
+        case core::BarMasteryLevel::SlowClean:
+          return {c.warning, is_dark_theme() ? 0.78f : 0.88f};
+        case core::BarMasteryLevel::FluentAtTempo:
+          return {c.success, is_dark_theme() ? 0.82f : 0.88f};
+        }
+        return {c.control_bg, c.control_bg.w};
+      }();
+      const bool in_slice = (i >= slice_s && i <= slice_e);
+      if (!in_slice) {
+        alpha *= (rec.level == core::BarMasteryLevel::Unplayed) ? 0.85f : 0.72f;
       }
-      return {c.control_bg, c.control_bg.w};
-    }();
-    const bool in_slice = (i >= slice_s && i <= slice_e);
-    if (!in_slice) {
-      alpha *= (rec.level == core::BarMasteryLevel::Unplayed) ? 0.85f : 0.72f;
-    }
-    dl->AddRectFilled(ImVec2(x0, y0), ImVec2(x1, y1), with_alpha(base_col, alpha), radius);
-    if (i == active_bar) {
-      dl->AddRect(ImVec2(x0, y0), ImVec2(x1, y1), to_u32(c.accent), radius, 0, 2.0f * scale);
-    } else if (tile_w >= 8.0f) {
-      dl->AddRect(ImVec2(x0, y0), ImVec2(x1, y1), to_u32(c.hairline), radius, 0, 1.0f);
-    }
-    // Bar number inside wide tiles
-    if (tile_w >= 22.0f * scale && n_bars <= 32U) {
-      const std::string bn = std::to_string(measures[i].bar_number);
-      const ImVec2 tsz = ImGui::CalcTextSize(bn.c_str());
-      const ImVec4 txt_col =
-          (rec.level == core::BarMasteryLevel::Unplayed) ? c.text_secondary : c.text_on_accent;
-      dl->AddText(ImVec2(x0 + (x1 - x0 - tsz.x) * 0.5f, y0 + (y1 - y0 - tsz.y) * 0.5f),
-                  to_u32(txt_col), bn.c_str());
+      dl->AddRectFilled(ImVec2(x0, y0), ImVec2(x1, y1), with_alpha(base_col, alpha), radius);
+      if (i == active_bar) {
+        dl->AddRect(ImVec2(x0, y0), ImVec2(x1, y1), to_u32(c.accent), radius, 0, 2.0f * scale);
+      } else if (tile_w >= 8.0f) {
+        dl->AddRect(ImVec2(x0, y0), ImVec2(x1, y1), to_u32(c.hairline), radius, 0, 1.0f);
+      }
+      // Post-run error-heat crimson underline
+      if (err_count[i] > 0U) {
+        dl->AddRectFilled(ImVec2(x0 + 1.0f, y1 - 2.6f * scale), ImVec2(x1 - 1.0f, y1),
+                          to_u32(c.danger), 1.5f * scale);
+      }
+      // Saved trouble-spot amber dot at top-right of tile
+      if (trouble_bar[i]) {
+        const float dot_r = std::clamp(tile_w * 0.16f, 2.0f * scale, 3.0f * scale);
+        dl->AddCircleFilled(ImVec2(x1 - dot_r - 1.5f * scale, y0 + dot_r + 1.0f * scale), dot_r,
+                            to_u32(c.warning), 10);
+      }
+      // Bar number inside wide tiles (explicit Caption font)
+      if (tile_w >= 22.0f * scale && n_bars <= 32U) {
+        const std::string bn = std::to_string(measures[i].bar_number);
+        const ImVec2 tsz = ImGui::CalcTextSize(bn.c_str());
+        const ImVec4 txt_col =
+            (rec.level == core::BarMasteryLevel::Unplayed) ? c.text_secondary : c.text_on_accent;
+        dl->AddText(ImVec2(x0 + (x1 - x0 - tsz.x) * 0.5f, y0 + (y1 - y0 - tsz.y) * 0.5f),
+                    to_u32(txt_col), bn.c_str());
+      }
     }
   }
 
   // Subtle phrase dividers
-  const auto& phrases = engine_.phrases();
   for (std::size_t pi = 1U; pi < phrases.size(); ++pi) {
     const std::size_t b = phrases[pi].start_bar;
     if (b > 0U && b < n_bars) {
@@ -2835,12 +3008,19 @@ void LessonView::draw_bar_heatmap_strip(const core::LessonProgress& prog,
       }
       return "Unplayed";
     }();
+    std::string extra;
+    if (trouble_bar[hb]) {
+      extra += " \xC2\xB7 Saved focus spot";
+    }
+    if (err_count[hb] > 0U) {
+      extra += std::format(" \xC2\xB7 {} missed last run", err_count[hb]);
+    }
     if (rec.best_clean_bpm > 0.0) {
-      ImGui::SetTooltip("Bar %u \xC2\xB7 Best clean: %.0f BPM \xC2\xB7 %s", measures[hb].bar_number,
-                        rec.best_clean_bpm, lvl_str);
+      ImGui::SetTooltip("Bar %u \xC2\xB7 Best clean: %.0f BPM \xC2\xB7 %s%s",
+                        measures[hb].bar_number, rec.best_clean_bpm, lvl_str, extra.c_str());
     } else {
-      ImGui::SetTooltip("Bar %u \xC2\xB7 %s (Click to jump \xC2\xB7 Drag to loop)",
-                        measures[hb].bar_number, lvl_str);
+      ImGui::SetTooltip("Bar %u \xC2\xB7 %s%s (Click to jump \xC2\xB7 Drag to loop)",
+                        measures[hb].bar_number, lvl_str, extra.c_str());
     }
   }
 }
@@ -3077,21 +3257,80 @@ void LessonView::draw_harmony_popover(LessonViewActions& actions) {
       ScopedFont bf(TypeStyle::Body);
       ImGui::TextWrapped("%s", exp.explanation.c_str());
     }
+
+    // Interactive chord voicing mini-keyboard (click any key to hear it)
+    const float pop_inner_w = std::max(120.0f * scale, est_w - 32.0f * scale);
+    const auto& key = engine_.score().meta.key;
+    const auto chord_pitches = core::chord_symbol_voicing_pitches(exp.chord_symbol, key);
+    if (!chord_pitches.empty()) {
+      vspace(6.0f);
+      const auto [min_it, max_it] = std::ranges::minmax_element(chord_pitches);
+      const int min_oct = std::clamp((static_cast<int>(*min_it) / 12) - 1, 2, 4);
+      const int max_oct = std::clamp((static_cast<int>(*max_it) / 12) - 1, min_oct + 1, 5);
+      const MiniKeyboardSpec kb_spec{
+          .start_octave = min_oct,
+          .octaves = std::clamp(max_oct - min_oct + 1, 2, 2),
+          .target_notes = std::span<const core::MidiPitch>(chord_pitches),
+          .bass_midi = *min_it,
+          .show_b_and_black_labels = true,
+      };
+      if (const auto clicked_midi =
+              draw_interactive_mini_keyboard("##lv_hpop_kb", pop_inner_w, 68.0f * scale, kb_spec);
+          clicked_midi.has_value()) {
+        actions.preview_playback_notes = {core::LessonPlaybackNote{
+            .midi = *clicked_midi,
+            .velocity = 84,
+            .start_ms = 0.0,
+            .duration_ms = 550.0,
+            .channel = 0,
+        }};
+      }
+    }
+
     if (!exp.resolution_caption.empty()) {
       vspace(6.0f);
-      std::string pretty_path;
-      pretty_path.reserve(exp.resolution_caption.size() + 8U);
-      for (std::size_t i = 0; i < exp.resolution_caption.size(); ++i) {
-        if (i + 1U < exp.resolution_caption.size() && exp.resolution_caption[i] == '-' &&
-            exp.resolution_caption[i + 1U] == '>') {
-          pretty_path += "\xE2\x86\x92";
-          ++i;
-        } else {
-          pretty_path.push_back(exp.resolution_caption[i]);
+      std::vector<std::string> path_chords;
+      {
+        const std::string_view src(exp.resolution_caption);
+        std::size_t pos = 0U;
+        while (pos < src.size()) {
+          std::size_t sep = src.find("->", pos);
+          std::size_t sep_len = 2U;
+          if (const std::size_t uni = src.find("\xE2\x86\x92", pos);
+              uni != std::string_view::npos && (sep == std::string_view::npos || uni < sep)) {
+            sep = uni;
+            sep_len = 3U;
+          }
+          std::string_view tok =
+              (sep == std::string_view::npos) ? src.substr(pos) : src.substr(pos, sep - pos);
+          while (!tok.empty() && tok.front() == ' ') {
+            tok.remove_prefix(1U);
+          }
+          while (!tok.empty() && tok.back() == ' ') {
+            tok.remove_suffix(1U);
+          }
+          if (!tok.empty()) {
+            path_chords.emplace_back(tok);
+          }
+          if (sep == std::string_view::npos) {
+            break;
+          }
+          pos = sep + sep_len;
         }
       }
-      ScopedFont sf(TypeStyle::Subheadline);
-      text_wrapped_colored(c.indigo, std::format("Typical path: {}", pretty_path));
+      if (path_chords.size() >= 2U) {
+        if (const auto clicked_ch =
+                draw_harmonic_arc_strip("##lv_hpop_arc", pop_inner_w, path_chords, key, 0U);
+            clicked_ch.has_value() && *clicked_ch < path_chords.size()) {
+          const std::span<const std::string> one_chord(&path_chords[*clicked_ch], 1U);
+          actions.preview_playback_notes =
+              core::build_chord_sequence_preview(one_chord, key, 800.0);
+        }
+      } else {
+        ScopedFont sf(TypeStyle::Subheadline);
+        text_wrapped_colored(
+            c.indigo, std::format("Typical path: {}", prettify_arrows(exp.resolution_caption)));
+      }
     }
 
     ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
@@ -3159,7 +3398,14 @@ LessonViewActions LessonView::draw(ImFont* smufl_font, ImFont* ui_font,
     if (brief_act.open_technique_checkpoint.has_value()) {
       actions.open_technique_checkpoint = brief_act.open_technique_checkpoint;
     }
-    if (brief_act.start_practicing) {
+    if (brief_act.jump_to_phrase_index.has_value() &&
+        *brief_act.jump_to_phrase_index < engine_.phrases().size()) {
+      engine_.set_custom_bar_range(std::nullopt);
+      engine_.set_phrase_index(brief_act.jump_to_phrase_index);
+      show_post_run_coach_ = false;
+      coach_focus_bar_.reset();
+      start_practicing(profile, actions);
+    } else if (brief_act.start_practicing) {
       start_practicing(profile, actions);
     }
   } else {
@@ -3234,13 +3480,25 @@ LessonViewActions LessonView::draw(ImFont* smufl_font, ImFont* ui_font,
     const float staff_card_bottom_y = ImGui::GetItemRectMax().y;
     if (!guided_chrome) {
       ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
-      draw_bar_heatmap_strip(prog, actions);
+      draw_bar_heatmap_strip(prog, profile, actions);
       ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
       draw_pull_lenses_strip(profile, actions);
       if (show_harmony_ && !hitboxes.empty()) {
         ScopedFont cf(TypeStyle::Caption);
         text_wrapped_colored(colors().text_tertiary,
                              "Tip: click any chord or Roman numeral to hear and explain it");
+      }
+    } else if (engine_.score().measures.size() >= 8U) {
+      // Compact 8px read-only bar progress strip in Simple View for multi-phrase pieces
+      const std::size_t total_b = engine_.score().measures.size();
+      const std::size_t cur_b =
+          std::min(total_b - 1U, engine_.slice_start_bar() + engine_.current_bar_in_slice());
+      const float frac = static_cast<float>(cur_b + 1U) / static_cast<float>(total_b);
+      vspace(6.0f);
+      const float pw = std::max(80.0f, ImGui::GetContentRegionAvail().x);
+      progress_bar_capsule(frac, ImVec2(pw, 8.0f * scale), colors().accent);
+      if (ImGui::IsItemHovered()) {
+        ImGui::SetTooltip("Bar %u of %zu", engine_.score().measures[cur_b].bar_number, total_b);
       }
     }
 

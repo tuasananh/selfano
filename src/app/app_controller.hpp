@@ -276,6 +276,7 @@ private:
   std::string hud_toast_text_;
   double hud_toast_ms_{-10000.0};
   std::array<bool, 128> remote_suppressed_notes_{};
+  std::uint8_t last_midi_velocity_{0};
 #ifdef __EMSCRIPTEN__
   bool idbfs_hydrated_{false};
   int last_css_w_{0};

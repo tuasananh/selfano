@@ -40,7 +40,8 @@ public:
   [[nodiscard]] VirtualPianoHighlights
   virtual_piano_highlights(const std::array<bool, 128>& held_notes) const;
 
-  [[nodiscard]] HarmonyChallengeViewActions draw(ImFont* smufl_font, ImFont* ui_font);
+  [[nodiscard]] HarmonyChallengeViewActions draw(ImFont* smufl_font, ImFont* ui_font,
+                                                 const std::array<bool, 128>& held_notes);
 
   [[nodiscard]] std::size_t expected_chord_cardinality() const noexcept {
     if (engine_.is_complete()) {

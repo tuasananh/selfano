@@ -671,4 +671,79 @@ HarmonyExplanation explain_harmony(std::string_view roman_in, std::string_view c
   return out;
 }
 
+std::vector<MidiPitch> chord_symbol_voicing_pitches(std::string_view chord_symbol,
+                                                    KeySignature key) {
+  (void)key;
+  const auto parsed = parse_chord_symbol(trim_view(chord_symbol));
+  if (!parsed.has_value()) {
+    return {};
+  }
+  const auto& sym = *parsed;
+  const std::uint8_t bass_pc = sym.bass_pc.value_or(sym.root_pc);
+  const int bass_val =
+      48 + static_cast<int>(bass_pc); // C3..B3 so it fits cleanly on a 2-oct C3-B4 keyboard
+  const auto bass_midi = static_cast<MidiPitch>(std::clamp(bass_val, 48, 59));
+
+  std::vector<MidiPitch> pitches;
+  pitches.push_back(bass_midi);
+  for (const MidiPitch m : voice_chord_rh(sym, 65.0)) {
+    if (std::ranges::find(pitches, m) == pitches.end()) {
+      pitches.push_back(m);
+    }
+  }
+  std::ranges::sort(pitches);
+  return pitches;
+}
+
+HarmonicFunction classify_harmonic_function(std::string_view chord_symbol,
+                                            KeySignature key) noexcept {
+  const auto parsed = parse_chord_symbol(trim_view(chord_symbol));
+  if (!parsed.has_value()) {
+    return HarmonicFunction::Tonic;
+  }
+  const auto& sym = *parsed;
+  const auto tonic = tonic_of(key);
+  const int tonic_pc = static_cast<int>(pitch_class(
+      SpelledNote{.letter = tonic.letter, .accidental = tonic.accidental, .octave = 4}));
+  const int rel = (static_cast<int>(sym.root_pc) - tonic_pc + 12) % 12;
+  const bool minor_key = (key.mode == Mode::Minor);
+
+  const bool is_dom_quality =
+      (sym.quality == ChordQuality::Dominant7 || sym.quality == ChordQuality::Dominant9 ||
+       sym.quality == ChordQuality::Dominant7Sus4);
+  if (rel == 0) {
+    if (is_dom_quality) {
+      return HarmonicFunction::Chromatic; // V7/IV
+    }
+    const bool matches_mode =
+        minor_key ? (sym.quality == ChordQuality::Minor || sym.quality == ChordQuality::Minor7 ||
+                     sym.quality == ChordQuality::Minor6)
+                  : (sym.quality == ChordQuality::Major || sym.quality == ChordQuality::Major7 ||
+                     sym.quality == ChordQuality::Major6 || sym.quality == ChordQuality::Add9);
+    return matches_mode ? HarmonicFunction::Tonic : HarmonicFunction::Chromatic;
+  }
+  if (rel == 7) {
+    return (sym.quality == ChordQuality::Minor || sym.quality == ChordQuality::Minor7)
+               ? (minor_key ? HarmonicFunction::Dominant : HarmonicFunction::Chromatic)
+               : HarmonicFunction::Dominant;
+  }
+  if (rel == 11) {
+    return HarmonicFunction::Dominant;
+  }
+  if (rel == 5) {
+    if (!minor_key && (sym.quality == ChordQuality::Minor || sym.quality == ChordQuality::Minor7)) {
+      return HarmonicFunction::Chromatic; // borrowed iv in major
+    }
+    return HarmonicFunction::Predominant;
+  }
+  if (rel == 2) {
+    return is_dom_quality ? HarmonicFunction::Chromatic
+                          : HarmonicFunction::Predominant; // V7/V vs ii
+  }
+  if (minor_key ? (rel == 3 || rel == 8) : (rel == 4 || rel == 9)) {
+    return is_dom_quality ? HarmonicFunction::Chromatic : HarmonicFunction::Tonic;
+  }
+  return HarmonicFunction::Chromatic;
+}
+
 } // namespace selfano::core

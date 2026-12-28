@@ -17,7 +17,8 @@ namespace selfano::ui {
 
 TechniqueCheckpointActions
 draw_technique_checkpoint_card(const core::TechniqueCheckpoint& checkpoint, float max_width,
-                               bool show_dismiss_only, bool show_actions) {
+                               bool show_dismiss_only, bool show_actions,
+                               const TechniqueLiveTelemetry& telemetry) {
   TechniqueCheckpointActions actions{};
   const auto& c = colors();
   const float scale = ImGui::GetStyle().FontScaleDpi;
@@ -45,7 +46,7 @@ draw_technique_checkpoint_card(const core::TechniqueCheckpoint& checkpoint, floa
 
   ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
   const float diag_w = std::max(80.0f, ImGui::GetContentRegionAvail().x);
-  draw_technique_checkpoint_diagram(diag_w, checkpoint.id);
+  draw_technique_checkpoint_diagram(diag_w, checkpoint.id, telemetry);
 
   ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
   {

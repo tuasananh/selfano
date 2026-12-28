@@ -2,12 +2,14 @@
 
 #include "core/harmony_challenge_engine.hpp"
 #include "core/key_signature.hpp"
+#include "core/lesson_engine.hpp"
 #include "core/pitch.hpp"
 
 #include "midi/chord_grouper.hpp"
 
 #include "ui/design_system.hpp"
 #include "ui/icons.hpp"
+#include "ui/pedagogy_diagrams.hpp"
 #include "ui/staff_renderer.hpp"
 #include "ui/virtual_piano.hpp"
 #include "ui/widgets.hpp"
@@ -18,6 +20,8 @@
 #include <array>
 #include <cstddef>
 #include <format>
+#include <optional>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -49,7 +53,8 @@ HarmonyChallengeView::virtual_piano_highlights(const std::array<bool, 128>& held
   return hi;
 }
 
-HarmonyChallengeViewActions HarmonyChallengeView::draw(ImFont* smufl_font, ImFont* ui_font) {
+HarmonyChallengeViewActions HarmonyChallengeView::draw(ImFont* smufl_font, ImFont* ui_font,
+                                                       const std::array<bool, 128>& held_notes) {
   HarmonyChallengeViewActions actions{};
   const auto& c = colors();
   const float scale = ImGui::GetStyle().FontScaleDpi;
@@ -129,33 +134,32 @@ HarmonyChallengeViewActions HarmonyChallengeView::draw(ImFont* smufl_font, ImFon
 
     vspace(8.0f);
 
-    // Step progression pills (I -> V7/V -> V -> I) with wrap guard and centered arrows
+    // Interactive harmonic tension-release arc strip (click any chord to audition it)
     const auto& steps = engine_.preset().steps;
-    const float pill_h = status_pill_height();
-    const float arrow_w = ImGui::CalcTextSize("\xE2\x86\x92").x;
-    const float arrow_h = ImGui::GetTextLineHeight();
-    float step_row_y = ImGui::GetCursorPosY();
-    for (std::size_t si = 0U; si < steps.size(); ++si) {
-      const bool done = engine_.is_complete() || si < engine_.current_step_index();
-      const bool cur = !engine_.is_complete() && si == engine_.current_step_index();
-      const StatusTone tone = done  ? StatusTone::Success
-                              : cur ? StatusTone::Accent
-                                    : StatusTone::Neutral;
-      const std::string step_lbl = std::format("{} ({})", steps[si].roman, steps[si].chord_name);
-      const float step_w = measure_status_pill(step_lbl, done ? IconId::Check : IconId::None, true);
-      if (si > 0U) {
-        const float pair_w = 6.0f * scale + arrow_w + 6.0f * scale + step_w;
-        if (previous_item_right_x() + pair_w <= content_right_x() + 0.5f) {
-          ImGui::SameLine(0.0f, 6.0f * scale);
-          ImGui::SetCursorPosY(row_center_y(step_row_y, pill_h, arrow_h));
-          ImGui::TextColored(c.text_tertiary, "\xE2\x86\x92");
-          ImGui::SameLine(0.0f, 6.0f * scale);
-          ImGui::SetCursorPosY(step_row_y);
-        } else {
-          step_row_y = ImGui::GetCursorPosY();
-        }
+    std::vector<std::string> step_chords;
+    std::vector<std::string> step_romans;
+    step_chords.reserve(steps.size());
+    step_romans.reserve(steps.size());
+    for (const auto& st : steps) {
+      step_chords.push_back(st.chord_name);
+      step_romans.push_back(st.roman);
+    }
+    const float card_avail_w = std::max(80.0f, ImGui::GetContentRegionAvail().x);
+    const std::optional<std::size_t> active_step =
+        engine_.is_complete() ? std::nullopt
+                              : std::optional<std::size_t>{engine_.current_step_index()};
+    if (const auto clicked_step = draw_harmonic_arc_strip(
+            "##hc_arc", card_avail_w, step_chords, engine_.preset().key, active_step, step_romans);
+        clicked_step.has_value() && *clicked_step < steps.size()) {
+      for (const core::MidiPitch m : steps[*clicked_step].example_voicing) {
+        actions.preview_playback.push_back(core::LessonPlaybackNote{
+            .midi = m,
+            .velocity = 84,
+            .start_ms = 0.0,
+            .duration_ms = 750.0,
+            .channel = 0,
+        });
       }
-      status_pill(step_lbl, tone, done ? IconId::Check : IconId::None, true);
     }
 
     vspace(8.0f);
@@ -198,6 +202,38 @@ HarmonyChallengeViewActions HarmonyChallengeView::draw(ImFont* smufl_font, ImFon
     opt.light_paper_theme = light_paper_theme_;
     const float staff_w = std::max(80.0f, ImGui::GetContentRegionAvail().x);
     draw_staff_canvas("##hc_staff", smufl_font, ui_font, staff_w, measures, opt);
+
+    // Live MIDI-reactive voicing keyboard with bass badge & click-to-audition
+    if (!cur_step.example_voicing.empty()) {
+      vspace(8.0f);
+      const auto [min_it, max_it] = std::ranges::minmax_element(cur_step.example_voicing);
+      const int min_oct = std::clamp((static_cast<int>(*min_it) / 12) - 1, 2, 4);
+      const int max_oct = std::clamp((static_cast<int>(*max_it) / 12) - 1, min_oct + 1, 5);
+      const int span_octs = std::clamp(max_oct - min_oct + 1, 2, 3);
+      std::optional<core::MidiPitch> bass_hi;
+      if (cur_step.required_bass_pc.has_value()) {
+        bass_hi = *min_it;
+      }
+      const MiniKeyboardSpec kb_spec{
+          .start_octave = min_oct,
+          .octaves = span_octs,
+          .held_notes = &held_notes,
+          .target_notes = std::span<const core::MidiPitch>(cur_step.example_voicing),
+          .bass_midi = bass_hi,
+          .show_b_and_black_labels = true,
+      };
+      if (const auto clicked_midi =
+              draw_interactive_mini_keyboard("##hc_voicing_kb", staff_w, 84.0f * scale, kb_spec);
+          clicked_midi.has_value()) {
+        actions.preview_playback.push_back(core::LessonPlaybackNote{
+            .midi = *clicked_midi,
+            .velocity = 84,
+            .start_ms = 0.0,
+            .duration_ms = 550.0,
+            .channel = 0,
+        });
+      }
+    }
     end_card();
 
     ImGui::PopItemWidth();

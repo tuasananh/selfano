@@ -6,14 +6,17 @@
 
 #include "ui/design_system.hpp"
 #include "ui/icons.hpp"
+#include "ui/pedagogy_diagrams.hpp"
 #include "ui/widgets.hpp"
 
 #include "imgui.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <format>
+#include <span>
 #include <string>
 #include <string_view>
 
@@ -148,6 +151,18 @@ LessonBriefActions draw_lesson_brief(const core::LessonScore& score, bool alread
               core::build_chord_sequence_preview(example.chords, meta.key, 780.0);
         }
         ImGui::SetCursorPosY(row_y + row_h);
+        if (example.chords.size() >= 2U) {
+          vspace(6.0f);
+          const float arc_w = std::max(80.0f, ImGui::GetContentRegionAvail().x);
+          const std::string arc_id = std::format("##brief_arc_{}", ei);
+          if (const auto clicked_ch =
+                  draw_harmonic_arc_strip(arc_id.c_str(), arc_w, example.chords, meta.key);
+              clicked_ch.has_value() && *clicked_ch < example.chords.size()) {
+            const std::span<const std::string> one_chord(&example.chords[*clicked_ch], 1U);
+            actions.preview_playback_notes =
+                core::build_chord_sequence_preview(one_chord, meta.key, 850.0);
+          }
+        }
         if (ei + 1U < theory.audio_examples.size()) {
           hairline_separator(6.0f);
         }
@@ -163,6 +178,67 @@ LessonBriefActions draw_lesson_brief(const core::LessonScore& score, bool alread
       begin_card("##brief_form_card", ImVec2(max_w, 0.0f), 18.0f, 14.0f, true);
       section_kicker("FORM & PHRASE MAP");
       vspace(6.0f);
+
+      // Proportional segmented Form-Map Scrubber (click any phrase to practice it directly)
+      if (fallback_phrases.size() >= 2U && !score.measures.empty()) {
+        const float bar_w = std::max(80.0f, ImGui::GetContentRegionAvail().x);
+        const float bar_h = 30.0f * scale;
+        const ImVec2 b0 = ImGui::GetCursorScreenPos();
+        ImGui::Dummy(ImVec2(bar_w, bar_h));
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        const std::size_t total_bars = score.measures.size();
+        const float seg_gap = 3.0f * scale;
+        const float usable_w =
+            std::max(40.0f, bar_w - seg_gap * static_cast<float>(fallback_phrases.size() - 1U));
+        const std::array<ImVec4, 4> palette{c.accent, c.teal, c.indigo, c.warning};
+        float cur_x = b0.x;
+        ImFont* cap_f = font_for_style(TypeStyle::Caption);
+        const float cap_px = ImGui::GetFontSize() * 0.88f;
+        for (std::size_t pi = 0; pi < fallback_phrases.size(); ++pi) {
+          const auto& ph = fallback_phrases[pi];
+          const std::size_t ph_bars =
+              (ph.end_bar >= ph.start_bar) ? (ph.end_bar - ph.start_bar + 1U) : 1U;
+          const float frac = static_cast<float>(ph_bars) / static_cast<float>(total_bars);
+          const float sw = std::max(26.0f * scale, usable_w * frac);
+          const float sx1 = (pi + 1U == fallback_phrases.size())
+                                ? (b0.x + bar_w)
+                                : std::min(b0.x + bar_w, cur_x + sw);
+          const ImVec2 s0(cur_x, b0.y);
+          const ImVec2 s1(sx1, b0.y + bar_h);
+          const ImVec4 col = palette[pi % palette.size()];
+          const bool hov = ImGui::IsMouseHoveringRect(s0, s1);
+          if (hov) {
+            ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+            const std::string role_hint =
+                (pi < theory.form_map.size() && !theory.form_map[pi].role.empty())
+                    ? std::format("\n{}", format_editorial_arrows(theory.form_map[pi].role))
+                    : std::string{};
+            ImGui::SetTooltip("%s%s\nClick to practice this phrase", ph.label.c_str(),
+                              role_hint.c_str());
+            if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+              actions.jump_to_phrase_index = pi;
+            }
+          }
+          dl->AddRectFilled(s0, s1, with_alpha(col, hov ? 0.28f : 0.16f), 6.0f * scale);
+          dl->AddRect(s0, s1, to_u32(col), 6.0f * scale, 0, (hov ? 1.8f : 1.0f) * scale);
+          const char sec_ch = static_cast<char>('A' + (pi % 26U));
+          const std::string seg_lbl = (sx1 - cur_x >= 72.0f * scale)
+                                          ? std::format("{}  mm.{}\xE2\x80\x93{}", sec_ch,
+                                                        ph.start_bar + 1U, ph.end_bar + 1U)
+                                          : std::string(1U, sec_ch);
+          dl->PushClipRect(s0, s1, true);
+          const ImVec2 tsz = cap_f != nullptr
+                                 ? cap_f->CalcTextSizeA(cap_px, 1e6f, 0.0f, seg_lbl.c_str())
+                                 : ImGui::CalcTextSize(seg_lbl.c_str());
+          dl->AddText(cap_f, cap_px,
+                      ImVec2(std::round((s0.x + s1.x - tsz.x) * 0.5f),
+                             std::round((s0.y + s1.y - tsz.y) * 0.5f)),
+                      to_u32(c.text_primary), seg_lbl.c_str());
+          dl->PopClipRect();
+          cur_x = sx1 + seg_gap;
+        }
+        vspace(8.0f);
+      }
       if (theory.form_map.empty()) {
         for (const auto& phrase : fallback_phrases) {
           ScopedFont body(TypeStyle::Body);

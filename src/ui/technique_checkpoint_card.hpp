@@ -2,6 +2,8 @@
 
 #include "core/technique_checkpoints.hpp"
 
+#include "ui/pedagogy_diagrams.hpp"
+
 namespace selfano::ui {
 
 struct TechniqueCheckpointActions {
@@ -11,6 +13,7 @@ struct TechniqueCheckpointActions {
 
 [[nodiscard]] TechniqueCheckpointActions
 draw_technique_checkpoint_card(const core::TechniqueCheckpoint& checkpoint, float max_width,
-                               bool show_dismiss_only = false, bool show_actions = true);
+                               bool show_dismiss_only = false, bool show_actions = true,
+                               const TechniqueLiveTelemetry& telemetry = {});
 
 } // namespace selfano::ui

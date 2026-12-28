@@ -1835,28 +1835,30 @@ void paint_staff(ImDrawList* draw_list, ImFont* ui_font, ImVec2 origin,
     draw_list->AddRect(origin, canvas_max, pal.border, card_r);
   }
   layout.rules.paint(*draw_list, screen);
+  const float dpi = (scale > 0.0f) ? scale : 1.0f;
   for (const auto& cur : layout.cursors) {
-    const ImVec2 cur_min(std::max(origin.x + 4.0f, std::round(screen.x + cur.left_x)),
-                         std::max(origin.y + 4.0f, std::round(screen.y + cur.top_y)));
-    const ImVec2 cur_max(std::min(canvas_max.x - 4.0f, std::round(screen.x + cur.right_x)),
-                         std::min(canvas_max.y - 4.0f, std::round(screen.y + cur.bottom_y)));
-    draw_list->AddRectFilled(cur_min, cur_max, pal.cursor_fill, 7.0f);
-    draw_list->AddRect(cur_min, cur_max, detail::apply_alpha_scale(pal.cursor_accent, 0.30f), 7.0f,
-                       0, 1.0f);
-    draw_list->AddRectFilled(ImVec2(cur_min.x + 4.0f, cur_max.y - 2.5f),
-                             ImVec2(cur_max.x - 4.0f, cur_max.y), pal.cursor_accent, 1.5f);
+    const ImVec2 cur_min(std::max(origin.x + 4.0f * dpi, std::round(screen.x + cur.left_x)),
+                         std::max(origin.y + 4.0f * dpi, std::round(screen.y + cur.top_y)));
+    const ImVec2 cur_max(std::min(canvas_max.x - 4.0f * dpi, std::round(screen.x + cur.right_x)),
+                         std::min(canvas_max.y - 4.0f * dpi, std::round(screen.y + cur.bottom_y)));
+    draw_list->AddRectFilled(cur_min, cur_max, pal.cursor_fill, 7.0f * dpi);
+    draw_list->AddRect(cur_min, cur_max, detail::apply_alpha_scale(pal.cursor_accent, 0.30f),
+                       7.0f * dpi, 0, 1.0f * dpi);
+    draw_list->AddRectFilled(ImVec2(cur_min.x + 4.0f * dpi, cur_max.y - 2.5f * dpi),
+                             ImVec2(cur_max.x - 4.0f * dpi, cur_max.y), pal.cursor_accent,
+                             1.5f * dpi);
   }
   if (layout.playhead_x) {
     const float px = std::round(screen.x + *layout.playhead_x);
-    const float py0 = std::max(origin.y + 8.0f, std::round(screen.y + layout.playhead_top_y));
+    const float py0 = std::max(origin.y + 8.0f * dpi, std::round(screen.y + layout.playhead_top_y));
     const float py1 =
-        std::min(canvas_max.y - 8.0f, std::round(screen.y + layout.playhead_bottom_y));
+        std::min(canvas_max.y - 8.0f * dpi, std::round(screen.y + layout.playhead_bottom_y));
     const float trail_x0 = std::max(screen.x + layout.content_left_x, px - 2.2f * s);
     const ImU32 trail_zero = pal.playhead_trail & 0x00FFFFFFU;
     draw_list->AddRectFilledMultiColor(ImVec2(trail_x0, py0), ImVec2(px, py1), trail_zero,
                                        pal.playhead_trail, pal.playhead_trail, trail_zero);
-    draw_list->AddLine(ImVec2(px, py0), ImVec2(px, py1), pal.playhead, 2.5f);
-    draw_list->AddCircleFilled(ImVec2(px, py0), 4.5f, pal.playhead, 16);
+    draw_list->AddLine(ImVec2(px, py0), ImVec2(px, py1), pal.playhead, 2.5f * dpi);
+    draw_list->AddCircleFilled(ImVec2(px, py0), 4.5f * dpi, pal.playhead, 16);
   }
   for (auto& hit : layout.hitboxes) {
     hit.min.x += screen.x;
