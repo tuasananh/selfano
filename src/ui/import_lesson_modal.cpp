@@ -131,25 +131,40 @@ std::optional<core::LessonScore> ImportLessonModal::draw() {
   }
   ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
   status_pill(core::format_key_name(draft_.meta.key), StatusTone::Accent);
-  ImGui::SameLine(0.0f, 6.0f * scale);
-  status_pill(std::format("{}/{}", draft_.meta.time_signature.numerator,
-                          draft_.meta.time_signature.denominator),
-              StatusTone::Neutral);
-  ImGui::SameLine(0.0f, 6.0f * scale);
-  status_pill(std::format("{} bars", draft_.measures.size()), StatusTone::Neutral);
-  ImGui::SameLine(0.0f, 6.0f * scale);
-  status_pill(std::format("{} phrases", draft_.phrases.size()), StatusTone::Neutral);
+  const std::string meter_lbl = std::format("{}/{}", draft_.meta.time_signature.numerator,
+                                            draft_.meta.time_signature.denominator);
+  (void)same_line_or_wrap(measure_status_pill(meter_lbl), 6.0f);
+  status_pill(meter_lbl, StatusTone::Neutral);
+  const std::string bars_lbl =
+      std::format("{} {}", draft_.measures.size(), draft_.measures.size() == 1U ? "bar" : "bars");
+  (void)same_line_or_wrap(measure_status_pill(bars_lbl), 6.0f);
+  status_pill(bars_lbl, StatusTone::Neutral);
+  const std::size_t eff_phrase_count = core::effective_phrases(draft_).size();
+  const std::string phrases_lbl =
+      std::format("{} {}", eff_phrase_count, eff_phrase_count == 1U ? "phrase" : "phrases");
+  (void)same_line_or_wrap(measure_status_pill(phrases_lbl), 6.0f);
+  status_pill(phrases_lbl, StatusTone::Neutral);
 
   hairline_separator(10.0f);
 
-  if (ImGui::BeginChild("##imp_body_scroll", ImVec2(0.0f, -46.0f * scale))) {
+  if (ImGui::BeginChild("##imp_body_scroll", ImVec2(0.0f, -48.0f * scale))) {
     section_kicker("METADATA");
-    ImGui::Spacing();
+    ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
+    {
+      ScopedFont sf(TypeStyle::Subheadline);
+      ImGui::TextColored(c.text_secondary, "Title");
+    }
     ImGui::SetNextItemWidth(-1.0f);
-    ImGui::InputText("Title##imp_title", title_buf_.data(), title_buf_.size());
+    ImGui::InputText("##imp_title", title_buf_.data(), title_buf_.size());
+    ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
+    {
+      ScopedFont sf(TypeStyle::Subheadline);
+      ImGui::TextColored(c.text_secondary, "Composer / Source");
+    }
     ImGui::SetNextItemWidth(-1.0f);
-    ImGui::InputText("Composer / Source##imp_comp", composer_buf_.data(), composer_buf_.size());
-    ImGui::SetNextItemWidth(200.0f * scale);
+    ImGui::InputText("##imp_comp", composer_buf_.data(), composer_buf_.size());
+    ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
+    ImGui::SetNextItemWidth(std::min(200.0f * scale, ImGui::GetContentRegionAvail().x * 0.55f));
     const float prev_bpm = std::isfinite(bpm_buf_) ? bpm_buf_ : 80.0f;
     if (ImGui::SliderFloat("##imp_bpm", &bpm_buf_, 36.0f, 220.0f, "")) {
       if (!std::isfinite(bpm_buf_)) {
@@ -168,14 +183,14 @@ std::optional<core::LessonScore> ImportLessonModal::draw() {
 
     if (is_midi_import_ && !raw_midi_bytes_.empty()) {
       ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
-      begin_card("##imp_midi_opts", ImVec2(0.0f, 0.0f), 12.0f, 10.0f, true, false);
+      begin_card("##imp_midi_opts", ImVec2(0.0f, 0.0f), 12.0f, 10.0f, true, true);
       section_kicker("MIDI HAND SPLIT & QUANTIZATION");
       ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
       static constexpr std::array<const char*, 13> kSplitNames{
           "G3",  "G#3", "A3", "Bb3", "B3", "C4 (Default)", "C#4", "D4",
           "Eb4", "E4",  "F4", "F#4", "G4"};
       const int idx = std::clamp(midi_split_point_ - 55, 0, 12);
-      ImGui::SetNextItemWidth(190.0f * scale);
+      ImGui::SetNextItemWidth(std::min(190.0f * scale, ImGui::GetContentRegionAvail().x * 0.52f));
       (void)ImGui::SliderInt("##imp_split", &midi_split_point_, 55, 67, "");
       if (ImGui::IsItemDeactivatedAfterEdit()) {
         midi_preserve_two_track_ = false;
@@ -194,7 +209,9 @@ std::optional<core::LessonScore> ImportLessonModal::draw() {
       ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
       static constexpr std::array<std::string_view, 3> kGridLabels{"1/8 Notes", "1/16 Notes",
                                                                    "1/16 + Triplets"};
-      if (segmented_control("##imp_midi_grid", &midi_quantize_idx_, kGridLabels, 336.0f, 28.0f)) {
+      const float grid_w =
+          std::min(352.0f, std::max(240.0f, ImGui::GetContentRegionAvail().x / scale));
+      if (segmented_control("##imp_midi_grid", &midi_quantize_idx_, kGridLabels, grid_w, 28.0f)) {
         reimport_midi_with_options();
       }
       end_card();
@@ -227,10 +244,10 @@ std::optional<core::LessonScore> ImportLessonModal::draw() {
         ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
         if (reach.is_reach_piece) {
           status_pill("Reach Piece", StatusTone::Warning);
-          ImGui::SameLine(0.0f, 8.0f * scale);
+          ImGui::Dummy(ImVec2(0.0f, 3.0f * scale));
         }
         ScopedFont cf(TypeStyle::Caption);
-        ImGui::TextColored(c.text_secondary, "%s", reach.coach_note.c_str());
+        text_wrapped_colored(c.text_secondary, reach.coach_note);
       }
       end_card();
     }
@@ -241,7 +258,7 @@ std::optional<core::LessonScore> ImportLessonModal::draw() {
       section_kicker("IMPORT NOTES");
       for (const auto& w : warnings_) {
         ScopedFont sf(TypeStyle::Subheadline);
-        ImGui::TextColored(c.warning_text, "%s", w.c_str());
+        text_wrapped_colored(c.warning_text, w);
       }
       end_card();
     }
@@ -250,12 +267,14 @@ std::optional<core::LessonScore> ImportLessonModal::draw() {
     if (pill_button(harmony_expanded_ ? "Hide Bar Harmony Editor##imp_h_tog"
                                       : "Edit Bar Harmony (Chord Map)##imp_h_tog",
                     harmony_expanded_ ? ButtonTone::SoftAccent : ButtonTone::Secondary,
-                    IconId::Sliders, 28.0f)) {
+                    IconId::Sliders, 28.0f, 0.0f, true)) {
       harmony_expanded_ = !harmony_expanded_;
     }
-    ImGui::SameLine(0.0f, 8.0f * scale);
+    const float auto_harm_w = measure_pill_button(
+        "Auto-Detect Harmony##imp_auto_harm", ButtonTone::SoftAccent, IconId::Sliders, 0.0f, true);
+    (void)same_line_or_wrap(auto_harm_w, 8.0f);
     if (pill_button("Auto-Detect Harmony##imp_auto_harm", ButtonTone::SoftAccent, IconId::Sliders,
-                    28.0f)) {
+                    28.0f, 0.0f, true)) {
       auto analyzed = core::analyze_score_harmony(draft_);
       std::size_t populated_bars = 0U;
       bar_chords_.assign(draft_.measures.size(), std::string{});
@@ -294,19 +313,20 @@ std::optional<core::LessonScore> ImportLessonModal::draw() {
     if (!error_.empty()) {
       ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
       ScopedFont sf(TypeStyle::Subheadline);
-      ImGui::TextColored(c.danger_text, "%s", error_.c_str());
+      text_wrapped_colored(c.danger_text, error_);
     }
   }
   ImGui::EndChild();
 
   hairline_separator(6.0f);
-  if (pill_button("Cancel##imp_cancel", ButtonTone::Secondary, IconId::None, 32.0f, 96.0f)) {
+  if (pill_button("Cancel##imp_cancel", ButtonTone::Secondary, IconId::None, 32.0f, 96.0f, true)) {
     open_ = false;
     error_.clear();
   }
-  ImGui::SameLine(0.0f, 10.0f * scale);
-  if (pill_button(is_editing_ ? "Save Changes##imp_save" : "Open & Play Phrase 1##imp_save",
-                  ButtonTone::Primary, IconId::Play, 32.0f, 0.0f, true)) {
+  const char* save_lbl = is_editing_ ? "Save Changes##imp_save" : "Open & Play Phrase 1##imp_save";
+  const float save_w = measure_pill_button(save_lbl, ButtonTone::Primary, IconId::Play, 0.0f, true);
+  (void)same_line_or_wrap(save_w, 10.0f);
+  if (pill_button(save_lbl, ButtonTone::Primary, IconId::Play, 32.0f, 0.0f, true)) {
     const std::string new_title = title_buf_.data();
     if (new_title.empty()) {
       error_ = "Title cannot be empty.";

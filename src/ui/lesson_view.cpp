@@ -919,31 +919,53 @@ void LessonView::draw_top_strip(const core::LessonLibrary& library,
   const bool show_brief_btn = !meta.is_imported;
   const bool in_brief_hdr = (active_tab_ == LessonViewTab::Learn);
   const float hdr_gap = 6.0f * scale;
+  const char* brief_btn_id =
+      in_brief_hdr ? "Back to Score##lv_brief_tog" : "Study Brief##lv_brief_tog";
+  const float brief_btn_w =
+      show_brief_btn ? measure_pill_button(brief_btn_id, ButtonTone::Secondary,
+                                           in_brief_hdr ? IconId::Play : IconId::Eye, 0.0f, true)
+                     : 0.0f;
+  const float guided_btn_w = measure_pill_button(
+      "Guided Mode##lv_guided_tog", ButtonTone::SoftAccent, IconId::Sparkles, 0.0f, true);
+  const float done_btn_w =
+      measure_pill_button("Done##lv_end_session", ButtonTone::Secondary, IconId::Check, 0.0f, true);
+  const float settings_btn_w = measure_icon_button(28.0f);
   float right_controls_w = 0.0f;
   if (show_brief_btn) {
-    right_controls_w += measure_pill_button(
-        in_brief_hdr ? "Back to Score##lv_brief_tog" : "Study Brief##lv_brief_tog",
-        in_brief_hdr ? ButtonTone::Primary : ButtonTone::Secondary,
-        in_brief_hdr ? IconId::Play : IconId::Eye, 0.0f, false);
+    right_controls_w += brief_btn_w;
     if (practice) {
       right_controls_w += hdr_gap;
     }
   }
   if (practice) {
-    right_controls_w += measure_pill_button("Guided Mode##lv_guided_tog", ButtonTone::SoftAccent,
-                                            IconId::Sparkles, 0.0f, true) +
-                        hdr_gap +
-                        measure_pill_button("Done##lv_end_session", ButtonTone::Secondary,
-                                            IconId::Check, 0.0f, true) +
-                        hdr_gap + measure_icon_button(28.0f);
+    right_controls_w += guided_btn_w + hdr_gap + done_btn_w + hdr_gap + settings_btn_w;
   }
 
+  // Measure optional phrase breadcrumb accurately before computing title budget.
+  const std::string crumb = practice ? passage_label() : std::string{};
+  const bool has_phrases = practice && !engine_.phrases().empty();
+  float crumb_w = 0.0f;
+  if (practice) {
+    ScopedFont sf(TypeStyle::Subheadline);
+    crumb_w = ImGui::CalcTextSize(crumb.c_str()).x;
+    if (has_phrases) {
+      crumb_w += 2.0f * measure_icon_button(24.0f) + 4.0f * scale;
+    }
+  }
+  const float rev_pill_w =
+      is_revision_mode_ ? (measure_status_pill("Revision") + 6.0f * scale) : 0.0f;
+
   ImGui::SameLine(0.0f, 10.0f * scale);
+  const float title_start_x = ImGui::GetCursorScreenPos().x;
+  const float avail_for_mid =
+      row_end_x - title_start_x - right_controls_w - 16.0f * scale - rev_pill_w;
+  const bool show_inline_crumb =
+      practice && (avail_for_mid - crumb_w - 10.0f * scale >= 140.0f * scale);
+  const float reserved_crumb = show_inline_crumb ? (crumb_w + 10.0f * scale) : 0.0f;
   {
     ScopedFont tf(TypeStyle::Headline);
     ImGui::AlignTextToFramePadding();
-    const float max_title_w = std::max(80.0f * scale, row_end_x - ImGui::GetCursorScreenPos().x -
-                                                          right_controls_w - 210.0f * scale);
+    const float max_title_w = std::max(80.0f * scale, avail_for_mid - reserved_crumb);
     std::string disp_title = title_str;
     if (ImGui::CalcTextSize(disp_title.c_str()).x > max_title_w && disp_title.size() > 14U) {
       while (disp_title.size() > 10U &&
@@ -958,52 +980,43 @@ void LessonView::draw_top_strip(const core::LessonLibrary& library,
     }
   }
 
-  if (practice) {
-    const std::string crumb = passage_label();
-    const bool has_phrases = !engine_.phrases().empty();
-    const float crumb_est_w = 180.0f * scale;
-    if (ImGui::GetItemRectMax().x + 10.0f * scale + crumb_est_w + right_controls_w <= row_end_x) {
-      ImGui::SameLine(0.0f, 10.0f * scale);
-      if (has_phrases) {
-        if (icon_button("##lv_ph_prev", IconId::ChevronLeft, "Previous Phrase (Left / C7)", false,
-                        24.0f, ButtonTone::Ghost)) {
-          (void)step_phrase(-1);
-          actions.stop_all_playback = true;
-        }
-        ImGui::SameLine(0.0f, 2.0f * scale);
+  if (show_inline_crumb) {
+    ImGui::SameLine(0.0f, 10.0f * scale);
+    if (has_phrases) {
+      if (icon_button("##lv_ph_prev", IconId::ChevronLeft, "Previous Phrase (Left / C7)", false,
+                      24.0f, ButtonTone::Ghost)) {
+        (void)step_phrase(-1);
+        actions.stop_all_playback = true;
       }
-      {
-        ScopedFont sf(TypeStyle::Subheadline);
-        ImGui::AlignTextToFramePadding();
-        ImGui::TextColored(c.text_secondary, "%s", crumb.c_str());
-      }
-      if (has_phrases) {
-        ImGui::SameLine(0.0f, 2.0f * scale);
-        if (icon_button("##lv_ph_next", IconId::ChevronRight, "Next Phrase (Right / D7)", false,
-                        24.0f, ButtonTone::Ghost)) {
-          (void)step_phrase(+1);
-          actions.stop_all_playback = true;
-        }
+      ImGui::SameLine(0.0f, 2.0f * scale);
+    }
+    {
+      ScopedFont sf(TypeStyle::Subheadline);
+      ImGui::AlignTextToFramePadding();
+      ImGui::TextColored(c.text_secondary, "%s", crumb.c_str());
+    }
+    if (has_phrases) {
+      ImGui::SameLine(0.0f, 2.0f * scale);
+      if (icon_button("##lv_ph_next", IconId::ChevronRight, "Next Phrase (Right / D7)", false,
+                      24.0f, ButtonTone::Ghost)) {
+        (void)step_phrase(+1);
+        actions.stop_all_playback = true;
       }
     }
   }
 
   if (is_revision_mode_) {
-    ImGui::SameLine(0.0f, 6.0f * scale);
+    (void)same_line_or_wrap(measure_status_pill("Revision"), 6.0f);
     status_pill("Revision", StatusTone::Warning);
   }
   (void)prog;
   (void)today_epoch_day;
 
-  const float cur_right = ImGui::GetItemRectMax().x;
-  if (cur_right + 8.0f * scale + right_controls_w <= row_end_x) {
-    ImGui::SameLine(0.0f, std::max(8.0f * scale, row_end_x - cur_right - right_controls_w));
-  }
+  const bool right_inline = place_right_aligned_or_wrap(right_controls_w, 8.0f);
   if (show_brief_btn) {
     const bool in_brief = (active_tab_ == LessonViewTab::Learn);
-    if (pill_button(in_brief ? "Back to Score##lv_brief_tog" : "Study Brief##lv_brief_tog",
-                    in_brief ? ButtonTone::Primary : ButtonTone::Secondary,
-                    in_brief ? IconId::Play : IconId::Eye, 28.0f)) {
+    if (pill_button(brief_btn_id, ButtonTone::Secondary, in_brief ? IconId::Play : IconId::Eye,
+                    28.0f, 0.0f, true)) {
       if (in_brief) {
         start_practicing(profile, actions);
       } else {
@@ -1011,11 +1024,15 @@ void LessonView::draw_top_strip(const core::LessonLibrary& library,
         actions.stop_all_playback = true;
       }
     }
-    if (practice) {
-      ImGui::SameLine(0.0f, 6.0f * scale);
-    }
   }
   if (practice) {
+    if (show_brief_btn) {
+      if (right_inline) {
+        ImGui::SameLine(0.0f, hdr_gap);
+      } else {
+        (void)same_line_or_wrap(guided_btn_w, 6.0f);
+      }
+    }
     if (pill_button("Guided Mode##lv_guided_tog", ButtonTone::SoftAccent, IconId::Sparkles, 28.0f,
                     0.0f, true)) {
       studio_tools_open_ = false;
@@ -1024,7 +1041,11 @@ void LessonView::draw_top_strip(const core::LessonLibrary& library,
         actions.profile_dirty = true;
       }
     }
-    ImGui::SameLine(0.0f, 6.0f * scale);
+    if (right_inline) {
+      ImGui::SameLine(0.0f, hdr_gap);
+    } else {
+      (void)same_line_or_wrap(done_btn_w, 6.0f);
+    }
     if (pill_button("Done##lv_end_session", ButtonTone::Secondary, IconId::Check, 28.0f, 0.0f,
                     true)) {
       actions.request_end_session = true;
@@ -1032,12 +1053,20 @@ void LessonView::draw_top_strip(const core::LessonLibrary& library,
     if (ImGui::IsItemHovered()) {
       ImGui::SetTooltip("Finish session, review musical gains & save tomorrow's first bar");
     }
-    ImGui::SameLine(0.0f, 6.0f * scale);
+    if (right_inline) {
+      ImGui::SameLine(0.0f, hdr_gap);
+    } else {
+      (void)same_line_or_wrap(settings_btn_w, 6.0f);
+    }
     if (icon_button("##lv_settings", IconId::DotsHorizontal,
                     "Advanced Settings (Speed Lab, Memory Fade, Display)", false, 28.0f,
                     ButtonTone::Secondary)) {
       out_open_settings = true;
     }
+    const ImVec2 gear_max = ImGui::GetItemRectMax();
+    settings_anchor_x_ = gear_max.x;
+    settings_anchor_y_ = gear_max.y + 6.0f * scale;
+    has_settings_anchor_ = true;
   }
 }
 
@@ -1081,51 +1110,53 @@ void LessonView::draw_guided_header(core::UserProfile& profile, LessonViewAction
   }
 
   const float tools_w = measure_pill_button("Studio Tools##lv_open_tools", ButtonTone::Secondary,
-                                            IconId::Sliders, 132.0f, true);
+                                            IconId::Sliders, 0.0f, true);
   const float brief_btn_w =
       (!meta.is_imported && in_brief)
-          ? measure_pill_button("Back to Score##lv_guided_score", ButtonTone::Primary, IconId::Play,
-                                124.0f, true)
+          ? measure_pill_button("Back to Score##lv_guided_score", ButtonTone::Secondary,
+                                IconId::Play, 0.0f, true)
           : 0.0f;
   const float right_w = tools_w + (brief_btn_w > 0.0f ? (brief_btn_w + 8.0f * scale) : 0.0f);
   const std::string title_str = meta.title.empty() ? "Practice" : meta.title;
   const std::string passage = in_brief ? std::string("Study Brief") : passage_label();
-  const std::string crumb = suppress_back_button_
-                                ? std::format("{}  \xC2\xB7  {}", title_str, passage)
-                                : std::format("\xC2\xB7  {}  \xC2\xB7  {}", title_str, passage);
+  const std::string prefix = suppress_back_button_ ? std::string{} : std::string("\xC2\xB7  ");
+  const std::string suffix = std::format("  \xC2\xB7  {}", passage);
 
   {
     ScopedFont hf(TypeStyle::Headline);
     ImGui::AlignTextToFramePadding();
     const float max_crumb_w = std::max(100.0f * scale, row_end_x - ImGui::GetCursorScreenPos().x -
                                                            right_w - 16.0f * scale);
-    std::string disp = crumb;
-    if (ImGui::CalcTextSize(disp.c_str()).x > max_crumb_w && disp.size() > 16U) {
-      while (disp.size() > 12U &&
-             ImGui::CalcTextSize((disp + "\xE2\x80\xA6").c_str()).x > max_crumb_w) {
-        disp.pop_back();
+    std::string disp_title = title_str;
+    std::string disp = prefix + disp_title + suffix;
+    if (ImGui::CalcTextSize(disp.c_str()).x > max_crumb_w && disp_title.size() > 10U) {
+      while (disp_title.size() > 8U &&
+             ImGui::CalcTextSize((prefix + disp_title + "\xE2\x80\xA6" + suffix).c_str()).x >
+                 max_crumb_w) {
+        disp_title.pop_back();
       }
-      disp += "\xE2\x80\xA6";
+      disp = prefix + disp_title + "\xE2\x80\xA6" + suffix;
     }
     ImGui::TextColored(c.text_primary, "%s", disp.c_str());
-    if (disp != crumb && ImGui::IsItemHovered()) {
+    if (disp_title != title_str && ImGui::IsItemHovered()) {
       ImGui::SetTooltip("%s \xC2\xB7 %s", title_str.c_str(), passage.c_str());
     }
   }
 
-  const float cur_right = ImGui::GetItemRectMax().x;
-  if (cur_right + 10.0f * scale + right_w <= row_end_x) {
-    ImGui::SameLine(0.0f, std::max(8.0f * scale, row_end_x - cur_right - right_w));
-  }
+  const bool right_inline = place_right_aligned_or_wrap(right_w, 10.0f);
   if (!meta.is_imported && in_brief) {
-    if (pill_button("Back to Score##lv_guided_score", ButtonTone::Primary, IconId::Play, 28.0f,
-                    brief_btn_w / scale, true)) {
+    if (pill_button("Back to Score##lv_guided_score", ButtonTone::Secondary, IconId::Play, 28.0f,
+                    0.0f, true)) {
       start_practicing(profile, actions);
     }
-    ImGui::SameLine(0.0f, 8.0f * scale);
+    if (right_inline) {
+      ImGui::SameLine(0.0f, 8.0f * scale);
+    } else {
+      (void)same_line_or_wrap(tools_w, 8.0f);
+    }
   }
   if (pill_button("Studio Tools##lv_open_tools", ButtonTone::Secondary, IconId::Sliders, 28.0f,
-                  tools_w / scale, true)) {
+                  0.0f, true)) {
     studio_tools_open_ = true;
     if (meta.is_imported) {
       profile.preferences.my_pieces_studio_tools = true;
@@ -1164,13 +1195,15 @@ void LessonView::draw_listen_back_bar(LessonViewActions& actions) {
   };
 
   begin_card("##listen_back_bar", {}, 10.0f, 12.0f, true);
+  const float lb_y = ImGui::GetCursorPosY();
+  const float pill_h = status_pill_height();
   status_pill(take_state_.is_replaying_take ? "Playing Take" : "Recorded Take",
               take_state_.is_replaying_take ? StatusTone::Success : StatusTone::Accent,
               IconId::None, true);
   ImGui::SameLine(0.0f, 8.0f * scale);
   {
     ScopedFont sf(TypeStyle::Subheadline);
-    ImGui::AlignTextToFramePadding();
+    ImGui::SetCursorPosY(lb_y + std::max(0.0f, (pill_h - ImGui::GetTextLineHeight()) * 0.5f));
     if (take_state_.is_replaying_take) {
       ImGui::TextColored(c.text_secondary, "%s / %s",
                          fmt_mmss(take_state_.replay_elapsed_ms).c_str(),
@@ -1192,25 +1225,33 @@ void LessonView::draw_listen_back_bar(LessonViewActions& actions) {
       actions.play_recorded_take = true;
     }
   }
-  ImGui::SameLine(0.0f, 6.0f * scale);
+  (void)same_line_or_wrap(measure_pill_button("Compare with Demo##lb_demo", ButtonTone::SoftAccent,
+                                              IconId::Headphones, 0.0f, true),
+                          6.0f);
   if (pill_button("Compare with Demo##lb_demo", ButtonTone::SoftAccent, IconId::Headphones, 28.0f,
                   0.0f, true)) {
     actions.compare_with_demo = true;
   }
-  ImGui::SameLine(0.0f, 6.0f * scale);
+  (void)same_line_or_wrap(measure_pill_button("Record Again##lb_again", ButtonTone::Secondary,
+                                              IconId::Record, 0.0f, true),
+                          6.0f);
   if (pill_button("Record Again##lb_again", ButtonTone::Secondary, IconId::Record, 28.0f, 0.0f,
                   true)) {
     actions.record_again = true;
   }
-  ImGui::SameLine(0.0f, 6.0f * scale);
   if (take_state_.active_take_saved) {
+    (void)same_line_or_wrap(measure_status_pill("Saved", IconId::Check, true), 6.0f);
     status_pill("Saved", StatusTone::Success, IconId::Check, true);
   } else {
+    (void)same_line_or_wrap(
+        measure_pill_button("Keep##lb_keep", ButtonTone::Secondary, IconId::Check, 0.0f, true),
+        6.0f);
     if (pill_button("Keep##lb_keep", ButtonTone::Secondary, IconId::Check, 28.0f, 0.0f, true)) {
       actions.keep_recorded_take = true;
     }
   }
-  ImGui::SameLine(0.0f, 6.0f * scale);
+  (void)same_line_or_wrap(
+      measure_pill_button("Dismiss##lb_disc", ButtonTone::Ghost, IconId::None, 0.0f, true), 6.0f);
   if (pill_button("Dismiss##lb_disc", ButtonTone::Ghost, IconId::None, 28.0f, 0.0f, true)) {
     actions.discard_recorded_take = true;
   }
@@ -1235,9 +1276,9 @@ void LessonView::draw_mastery_self_check(core::UserProfile& profile, std::int64_
   }
   {
     ScopedFont sf(TypeStyle::Caption);
-    ImGui::TextColored(c.text_secondary,
-                       "Your ears are the final judge. Confirm mastery to add this piece to your "
-                       "Concert List, or keep polishing.");
+    text_wrapped_colored(c.text_secondary,
+                         "Your ears are the final judge. Confirm mastery to add this piece to "
+                         "your Concert List, or keep polishing.");
   }
   ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
 
@@ -1245,14 +1286,18 @@ void LessonView::draw_mastery_self_check(core::UserProfile& profile, std::int64_
                   "C8")) {
     resolve_mastery_self_check(true, profile, today_epoch_day, actions);
   }
-  ImGui::SameLine(0.0f, 8.0f * scale);
-  if (pill_button(take_state_.is_recording ? "Stop Recording##msc_rec"
-                                           : "Record & Listen Back##msc_rec",
-                  take_state_.is_recording ? ButtonTone::Destructive : ButtonTone::SoftAccent,
-                  take_state_.is_recording ? IconId::Stop : IconId::Record, 32.0f, 0.0f, true)) {
+  const char* rec_btn_lbl =
+      take_state_.is_recording ? "Stop Recording##msc_rec" : "Record & Listen Back##msc_rec";
+  const ButtonTone rec_tone =
+      take_state_.is_recording ? ButtonTone::Destructive : ButtonTone::SoftAccent;
+  const IconId rec_icon = take_state_.is_recording ? IconId::Stop : IconId::Record;
+  (void)same_line_or_wrap(measure_pill_button(rec_btn_lbl, rec_tone, rec_icon, 0.0f, true), 8.0f);
+  if (pill_button(rec_btn_lbl, rec_tone, rec_icon, 32.0f, 0.0f, true)) {
     actions.toggle_record_take = true;
   }
-  ImGui::SameLine(0.0f, 8.0f * scale);
+  (void)same_line_or_wrap(measure_pill_button("Practice a bit more##msc_no", ButtonTone::Secondary,
+                                              IconId::Refresh, 0.0f, true, "G7"),
+                          8.0f);
   if (pill_button("Practice a bit more##msc_no", ButtonTone::Secondary, IconId::Refresh, 32.0f,
                   0.0f, true, "G7")) {
     resolve_mastery_self_check(false, profile, today_epoch_day, actions);
@@ -1541,18 +1586,20 @@ void LessonView::draw_practice_settings(const core::LessonProgress& progress,
     }
   }
   if (cfg.practice_mode != core::LessonPracticeMode::ChordSkeleton) {
+    const float scale = ImGui::GetStyle().FontScaleDpi;
+    const float seg_unscaled_w = std::max(280.0f, ImGui::GetContentRegionAvail().x / scale);
     section_kicker("SPEED LAB");
     static constexpr std::array<std::string_view, 5> kSpeedLabLabels{
         "Straight", "Long\xE2\x80\x93Short", "Short\xE2\x80\x93Long", "4+1", "Block"};
     int tx_idx = static_cast<int>(cfg.practice_transform);
-    if (segmented_control("##speed_lab", &tx_idx, kSpeedLabLabels, 318.0f, 28.0f)) {
+    if (segmented_control("##speed_lab", &tx_idx, kSpeedLabLabels, seg_unscaled_w, 28.0f)) {
       engine_.set_practice_transform(static_cast<core::PracticeTransform>(tx_idx));
     }
     section_kicker("MEMORY FADE");
     static constexpr std::array<std::string_view, 3> kMemoryFadeLabels{"Score", "Chords Only",
                                                                        "Memory"};
     int mf_idx = static_cast<int>(cfg.memory_fade);
-    if (segmented_control("##memory_fade", &mf_idx, kMemoryFadeLabels, 318.0f, 28.0f)) {
+    if (segmented_control("##memory_fade", &mf_idx, kMemoryFadeLabels, seg_unscaled_w, 28.0f)) {
       engine_.set_memory_fade(static_cast<core::MemoryFadeLevel>(mf_idx));
     }
   }
@@ -1611,21 +1658,18 @@ void LessonView::draw_practice_prompt(const core::LessonProgress& /*progress*/,
   begin_card("##practice_dock", {}, 8.0f, 10.0f, true);
   dock_hovered_ = ImGui::IsWindowHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem);
 
-  const float row_right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
   bool first_ctrl = true;
-  auto place_ctrl = [&](float est_w) {
+  auto place_ctrl = [&](float exact_w) {
     if (first_ctrl) {
       first_ctrl = false;
       return;
     }
-    if (ImGui::GetItemRectMax().x + 8.0f * scale + est_w <= row_right) {
-      ImGui::SameLine(0.0f, 8.0f * scale);
-    }
+    (void)same_line_or_wrap(exact_w, 8.0f);
   };
 
   // 1. Direct Hands Segmented Pill [LH | RH | Both]
-  place_ctrl(132.0f * scale);
   static constexpr std::array<std::string_view, 3> kHandLabels{"LH", "RH", "Both"};
+  place_ctrl(measure_segmented_control(kHandLabels, 132.0f));
   int hand_ui = (cfg.hand_mode == Hand::LeftHand) ? 0 : (cfg.hand_mode == Hand::RightHand) ? 1 : 2;
   if (segmented_control("##dock_hand", &hand_ui, kHandLabels, 132.0f, 28.0f)) {
     const Hand next_hand = (hand_ui == 0)   ? Hand::LeftHand
@@ -1642,14 +1686,14 @@ void LessonView::draw_practice_prompt(const core::LessonProgress& /*progress*/,
   }
 
   // 2. Direct Mode Segmented Pill [Wait | Steady | Rubato | Chord Map]
-  place_ctrl(246.0f * scale);
   static constexpr std::array<std::string_view, 4> kModeLabels{"Wait", "Steady", "Rubato",
                                                                "Chord Map"};
+  place_ctrl(measure_segmented_control(kModeLabels, 276.0f));
   int mode_ui = (cfg.practice_mode == Mode::WaitForNote)    ? 0
                 : (cfg.practice_mode == Mode::SteadyPulse)  ? 1
                 : (cfg.practice_mode == Mode::RubatoFollow) ? 2
                                                             : 3;
-  if (segmented_control("##dock_mode", &mode_ui, kModeLabels, 246.0f, 28.0f)) {
+  if (segmented_control("##dock_mode", &mode_ui, kModeLabels, 276.0f, 28.0f)) {
     const Mode next_mode = (mode_ui == 0)   ? Mode::WaitForNote
                            : (mode_ui == 1) ? Mode::SteadyPulse
                            : (mode_ui == 2) ? Mode::RubatoFollow
@@ -1665,7 +1709,16 @@ void LessonView::draw_practice_prompt(const core::LessonProgress& /*progress*/,
   }
 
   // 3. Direct Tempo Control: [-] 72 BPM [+]
-  place_ctrl(118.0f * scale);
+  const std::string bpm_lbl = std::format("{:.0f} BPM##dock_bpm", engine_.effective_bpm());
+  const ButtonTone bpm_tone = cfg.tempo_step == core::TempoLadderStep::Custom
+                                  ? ButtonTone::SoftAccent
+                                  : ButtonTone::Secondary;
+  const float bpm_group_w =
+      measure_pill_button("-##dock_bpm_dec", ButtonTone::Secondary, IconId::None, 28.0f) +
+      3.0f * scale + measure_pill_button(bpm_lbl.c_str(), bpm_tone, IconId::None, 0.0f, true) +
+      3.0f * scale +
+      measure_pill_button("+##dock_bpm_inc", ButtonTone::Secondary, IconId::None, 28.0f);
+  place_ctrl(bpm_group_w);
   if (pill_button("-##dock_bpm_dec", ButtonTone::Secondary, IconId::None, 28.0f, 28.0f)) {
     (void)adjust_bpm(-5.0);
   }
@@ -1673,11 +1726,7 @@ void LessonView::draw_practice_prompt(const core::LessonProgress& /*progress*/,
     ImGui::SetTooltip("-5 BPM (- or , · Piano: C#7)");
   }
   ImGui::SameLine(0.0f, 3.0f * scale);
-  const std::string bpm_lbl = std::format("{:.0f} BPM##dock_bpm", engine_.effective_bpm());
-  if (pill_button(bpm_lbl.c_str(),
-                  cfg.tempo_step == core::TempoLadderStep::Custom ? ButtonTone::SoftAccent
-                                                                  : ButtonTone::Secondary,
-                  IconId::None, 28.0f, 0.0f, true)) {
+  if (pill_button(bpm_lbl.c_str(), bpm_tone, IconId::None, 28.0f, 0.0f, true)) {
     const auto next_step =
         (cfg.tempo_step == core::TempoLadderStep::Slow60)     ? core::TempoLadderStep::Medium80
         : (cfg.tempo_step == core::TempoLadderStep::Medium80) ? core::TempoLadderStep::Target100
@@ -1696,10 +1745,9 @@ void LessonView::draw_practice_prompt(const core::LessonProgress& /*progress*/,
   }
 
   // 4. Loop + Auto-Ramp + Accomp direct toggles
-  place_ctrl(68.0f * scale);
-  if (pill_button("Loop##dock_loop",
-                  cfg.loop_phrase ? ButtonTone::SoftAccent : ButtonTone::Secondary, IconId::Repeat,
-                  28.0f, 0.0f, true, "A7")) {
+  const ButtonTone loop_tone = cfg.loop_phrase ? ButtonTone::SoftAccent : ButtonTone::Secondary;
+  place_ctrl(measure_pill_button("Loop##dock_loop", loop_tone, IconId::Repeat, 0.0f, true, "A7"));
+  if (pill_button("Loop##dock_loop", loop_tone, IconId::Repeat, 28.0f, 0.0f, true, "A7")) {
     (void)toggle_loop();
   }
   if (ImGui::IsItemHovered()) {
@@ -1707,16 +1755,14 @@ void LessonView::draw_practice_prompt(const core::LessonProgress& /*progress*/,
   }
 
   if (cfg.practice_mode == Mode::SteadyPulse && cfg.loop_phrase) {
-    const int clean_loops = engine_.consecutive_clean_loops();
-    const std::string ramp_lbl =
-        cfg.auto_tempo_ramp ? std::format("Ramp {}{}##dock_ramp",
-                                          clean_loops >= 1 ? "\xE2\x97\x8F" : "\xE2\x97\x8B",
-                                          clean_loops >= 2 ? "\xE2\x97\x8F" : "\xE2\x97\x8B")
-                            : std::string("Ramp##dock_ramp");
-    place_ctrl(84.0f * scale);
-    if (pill_button(ramp_lbl.c_str(),
-                    cfg.auto_tempo_ramp ? ButtonTone::SoftAccent : ButtonTone::Secondary,
-                    IconId::Bolt, 28.0f, 0.0f, true)) {
+    const int clean_loops = std::clamp(engine_.consecutive_clean_loops(), 0, 2);
+    const std::string ramp_lbl = cfg.auto_tempo_ramp
+                                     ? std::format("Ramp {}/2##dock_ramp", clean_loops)
+                                     : std::string("Ramp##dock_ramp");
+    const ButtonTone ramp_tone =
+        cfg.auto_tempo_ramp ? ButtonTone::SoftAccent : ButtonTone::Secondary;
+    place_ctrl(measure_pill_button(ramp_lbl.c_str(), ramp_tone, IconId::Bolt, 0.0f, true));
+    if (pill_button(ramp_lbl.c_str(), ramp_tone, IconId::Bolt, 28.0f, 0.0f, true)) {
       engine_.set_auto_tempo_ramp(!cfg.auto_tempo_ramp);
     }
     if (ImGui::IsItemHovered()) {
@@ -1725,10 +1771,11 @@ void LessonView::draw_practice_prompt(const core::LessonProgress& /*progress*/,
   }
 
   if (cfg.hand_mode != Hand::HandsTogether) {
-    place_ctrl(84.0f * scale);
-    if (pill_button("Accomp##dock_accomp",
-                    cfg.play_other_hand_accomp ? ButtonTone::SoftAccent : ButtonTone::Secondary,
-                    IconId::VolumeOn, 28.0f, 0.0f, true, "A#7")) {
+    const ButtonTone acc_tone =
+        cfg.play_other_hand_accomp ? ButtonTone::SoftAccent : ButtonTone::Secondary;
+    place_ctrl(
+        measure_pill_button("Accomp##dock_accomp", acc_tone, IconId::VolumeOn, 0.0f, true, "A#7"));
+    if (pill_button("Accomp##dock_accomp", acc_tone, IconId::VolumeOn, 28.0f, 0.0f, true, "A#7")) {
       const bool acc = toggle_accomp();
       if (!acc) {
         actions.stop_all_playback = true;
@@ -1743,10 +1790,10 @@ void LessonView::draw_practice_prompt(const core::LessonProgress& /*progress*/,
                                      ? (engine_.slice_end_bar() - engine_.slice_start_bar() + 1U)
                                      : 0U;
   if (slice_bars > 0U && slice_bars <= 8U) {
-    place_ctrl(74.0f * scale);
-    if (pill_button("Focus##dock_focus",
-                    focus_loop_engraving_ ? ButtonTone::SoftAccent : ButtonTone::Secondary,
-                    IconId::Eye, 28.0f, 0.0f, true)) {
+    const ButtonTone foc_tone =
+        focus_loop_engraving_ ? ButtonTone::SoftAccent : ButtonTone::Secondary;
+    place_ctrl(measure_pill_button("Focus##dock_focus", foc_tone, IconId::Eye, 0.0f, true));
+    if (pill_button("Focus##dock_focus", foc_tone, IconId::Eye, 28.0f, 0.0f, true)) {
       focus_loop_engraving_ = !focus_loop_engraving_;
     }
     if (ImGui::IsItemHovered()) {
@@ -1756,7 +1803,8 @@ void LessonView::draw_practice_prompt(const core::LessonProgress& /*progress*/,
 
   if (cfg.custom_bar_range.has_value()) {
     const std::string exit_lbl = std::format("{} \xC3\x97##dock_exit_bars", passage_label());
-    place_ctrl(110.0f * scale);
+    place_ctrl(
+        measure_pill_button(exit_lbl.c_str(), ButtonTone::Warning, IconId::None, 0.0f, true));
     if (pill_button(exit_lbl.c_str(), ButtonTone::Warning, IconId::None, 28.0f, 0.0f, true)) {
       engine_.set_custom_bar_range(std::nullopt);
       engine_.set_loop_phrase(false);
@@ -1772,26 +1820,27 @@ void LessonView::draw_practice_prompt(const core::LessonProgress& /*progress*/,
 
   // 5. Transport: [Play/Pause (timed)] [Restart] [Listen]
   if (timed && !demo) {
-    place_ctrl(88.0f * scale);
     const char* lbl = running ? "Pause##dock_play"
                               : (state == State::Paused ? "Resume##dock_play" : "Play##dock_play");
-    if (pill_button(lbl, ButtonTone::Primary, running ? IconId::Pause : IconId::Play, 28.0f, 0.0f,
-                    true, "F7")) {
+    const IconId play_icon = running ? IconId::Pause : IconId::Play;
+    place_ctrl(measure_pill_button(lbl, ButtonTone::Primary, play_icon, 0.0f, true, "F7"));
+    if (pill_button(lbl, ButtonTone::Primary, play_icon, 28.0f, 0.0f, true, "F7")) {
       bool stopped = false;
       toggle_play_pause(actions.metronome_click, actions.metronome_accent, &stopped);
       actions.stop_all_playback |= stopped;
     }
   }
-  place_ctrl(34.0f * scale);
+  place_ctrl(measure_icon_button(28.0f, "G7"));
   if (icon_button("##dock_restart", IconId::Refresh, "Restart passage (R · Piano: G7)", false,
                   28.0f, ButtonTone::Secondary, "G7")) {
     reset_phrase();
     actions.stop_all_playback = true;
   }
-  place_ctrl(88.0f * scale);
-  if (pill_button(demo ? "Stop##dock_demo" : "Listen##dock_demo",
-                  demo ? ButtonTone::Primary : ButtonTone::Secondary,
-                  demo ? IconId::Stop : IconId::Headphones, 28.0f, 0.0f, true, "E7")) {
+  const char* demo_lbl = demo ? "Stop##dock_demo" : "Listen##dock_demo";
+  const ButtonTone demo_tone = demo ? ButtonTone::Primary : ButtonTone::Secondary;
+  const IconId demo_icon = demo ? IconId::Stop : IconId::Headphones;
+  place_ctrl(measure_pill_button(demo_lbl, demo_tone, demo_icon, 0.0f, true, "E7"));
+  if (pill_button(demo_lbl, demo_tone, demo_icon, 28.0f, 0.0f, true, "E7")) {
     actions.trigger_demo_playback = true;
   }
   // Studio Tools: [● Record] always available on the dock
@@ -1800,10 +1849,11 @@ void LessonView::draw_practice_prompt(const core::LessonProgress& /*progress*/,
       take_state_.is_recording
           ? std::format("Stop ({}:{:02d})##dock_rec", rec_sec / 60, rec_sec % 60)
           : std::string("Record##dock_rec");
-  place_ctrl(take_state_.is_recording ? 116.0f * scale : 94.0f * scale);
-  if (pill_button(dock_rec_lbl.c_str(),
-                  take_state_.is_recording ? ButtonTone::Destructive : ButtonTone::Secondary,
-                  take_state_.is_recording ? IconId::Stop : IconId::Record, 28.0f, 0.0f, true)) {
+  const ButtonTone dock_rec_tone =
+      take_state_.is_recording ? ButtonTone::Destructive : ButtonTone::Secondary;
+  const IconId dock_rec_icon = take_state_.is_recording ? IconId::Stop : IconId::Record;
+  place_ctrl(measure_pill_button(dock_rec_lbl.c_str(), dock_rec_tone, dock_rec_icon, 0.0f, true));
+  if (pill_button(dock_rec_lbl.c_str(), dock_rec_tone, dock_rec_icon, 28.0f, 0.0f, true)) {
     actions.toggle_record_take = true;
   }
   if (ImGui::IsItemHovered()) {
@@ -1817,34 +1867,37 @@ void LessonView::draw_practice_prompt(const core::LessonProgress& /*progress*/,
                                 (cfg.loop_phrase && last_loop_accuracy_.has_value());
   if (show_status_line) {
     ImGui::Dummy(ImVec2(0.0f, 2.0f * scale));
+    bool first_st = true;
+    auto emit_dock_status = [&](std::string_view text, StatusTone tone) {
+      if (first_st) {
+        first_st = false;
+      } else {
+        (void)same_line_or_wrap(measure_status_pill(text), 6.0f);
+      }
+      status_pill(text, tone);
+    };
     if (state == State::CountIn) {
       const int beats = engine_.count_in_beats_remaining();
-      status_pill(std::format("Count-in: {} {}", beats, beats == 1 ? "beat" : "beats"),
-                  StatusTone::Accent);
-      ImGui::SameLine(0.0f, 6.0f * scale);
+      emit_dock_status(std::format("Count-in: {} {}", beats, beats == 1 ? "beat" : "beats"),
+                       StatusTone::Accent);
     } else if (demo) {
-      status_pill("Listening to demo\xE2\x80\xA6", StatusTone::Accent);
-      ImGui::SameLine(0.0f, 6.0f * scale);
+      emit_dock_status("Listening to demo\xE2\x80\xA6", StatusTone::Accent);
     } else if (state == State::Paused) {
-      status_pill("Paused", StatusTone::Warning);
-      ImGui::SameLine(0.0f, 6.0f * scale);
+      emit_dock_status("Paused", StatusTone::Warning);
     }
     if (cfg.practice_transform != core::PracticeTransform::Straight) {
-      status_pill(std::format("Speed Lab: {}", transform_short_label(cfg.practice_transform)),
-                  StatusTone::Accent);
-      ImGui::SameLine(0.0f, 6.0f * scale);
+      emit_dock_status(std::format("Speed Lab: {}", transform_short_label(cfg.practice_transform)),
+                       StatusTone::Accent);
     }
     if (cfg.memory_fade != core::MemoryFadeLevel::FullScore) {
-      status_pill(cfg.memory_fade == core::MemoryFadeLevel::HarmonyMapOnly ? "Chords Only"
-                                                                           : "Memory Mode",
-                  StatusTone::Warning);
-      ImGui::SameLine(0.0f, 6.0f * scale);
+      emit_dock_status(cfg.memory_fade == core::MemoryFadeLevel::HarmonyMapOnly ? "Chords Only"
+                                                                                : "Memory Mode",
+                       StatusTone::Warning);
     }
     if (cfg.loop_phrase && last_loop_accuracy_.has_value()) {
-      status_pill(std::format("Last loop: {:.0f}%", *last_loop_accuracy_ * 100.0),
-                  *last_loop_accuracy_ >= 0.90 ? StatusTone::Success : StatusTone::Accent);
+      emit_dock_status(std::format("Last loop: {:.0f}%", *last_loop_accuracy_ * 100.0),
+                       *last_loop_accuracy_ >= 0.90 ? StatusTone::Success : StatusTone::Accent);
     }
-    ImGui::NewLine();
   }
 
   end_card();
@@ -1937,27 +1990,24 @@ void LessonView::draw_result(const core::LessonLibrary& library,
       const StatusTone r_tone = (rating == core::SrsRating::Good)   ? StatusTone::Success
                                 : (rating == core::SrsRating::Hard) ? StatusTone::Warning
                                                                     : StatusTone::Danger;
-      ImGui::SameLine(0.0f, 8.0f * scale);
-      status_pill(
-          std::format("Peeks: {} \xC2\xB7 SRS: {}", last_run_summary_->memory_peek_count, r_name),
-          r_tone);
+      const std::string mem_pill =
+          std::format("Peeks: {} \xC2\xB7 SRS: {}", last_run_summary_->memory_peek_count, r_name);
+      (void)same_line_or_wrap(measure_status_pill(mem_pill), 8.0f);
+      status_pill(mem_pill, r_tone);
     }
     if (spot.has_value()) {
-      ImGui::SameLine(0.0f, 8.0f * scale);
-      status_pill(std::format("Trouble spot: {}",
-                              format_bar_range(spot->start_bar_number, spot->end_bar_number)),
-                  StatusTone::Warning);
+      const std::string ts_pill = std::format(
+          "Trouble spot: {}", format_bar_range(spot->start_bar_number, spot->end_bar_number));
+      (void)same_line_or_wrap(measure_status_pill(ts_pill), 8.0f);
+      status_pill(ts_pill, StatusTone::Warning);
     }
     const auto& mus = last_run_summary_->musicality;
     const bool has_any_mus = mus.voicing_available || mus.evenness_available ||
                              mus.vel_smoothness_available || mus.dynamics_available ||
                              mus.sustain_available || mus.pedal_available;
     if (has_any_mus) {
-      const float coach_right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
       auto emit_mus_pill = [&](std::string_view label, StatusTone tone) {
-        if (ImGui::GetItemRectMax().x + 8.0f * scale + 130.0f * scale <= coach_right) {
-          ImGui::SameLine(0.0f, 6.0f * scale);
-        }
+        (void)same_line_or_wrap(measure_status_pill(label, IconId::None, true), 6.0f);
         status_pill(label, tone, IconId::None, true);
       };
       if (mus.voicing_available) {
@@ -1988,7 +2038,7 @@ void LessonView::draw_result(const core::LessonLibrary& library,
       }
       if (!mus.coach_tip.empty()) {
         ScopedFont sub(TypeStyle::Subheadline);
-        ImGui::TextColored(colors().text_secondary, "%s", mus.coach_tip.c_str());
+        text_wrapped_colored(colors().text_secondary, mus.coach_tip);
       }
     }
     ImGui::Dummy(ImVec2(0.0f, 2.0f * scale));
@@ -2001,7 +2051,6 @@ void LessonView::draw_result(const core::LessonLibrary& library,
                   32.0f, 0.0f, true, "C8")) {
     (void)accept_coach_primary_action(library, progress, actions);
   }
-  const float row_right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
   if (spot && !score.meta.id.empty()) {
     const std::string save_lbl =
         trouble_spot_saved_for_run_
@@ -2009,13 +2058,13 @@ void LessonView::draw_result(const core::LessonLibrary& library,
                           format_bar_range(spot->start_bar_number, spot->end_bar_number))
             : std::format("Save {} for tomorrow##coach_save_ts",
                           format_bar_range(spot->start_bar_number, spot->end_bar_number));
-    if (ImGui::GetItemRectMax().x + 8.0f * scale + 185.0f * scale <= row_right) {
-      ImGui::SameLine(0.0f, 8.0f * scale);
-    }
+    const ButtonTone save_tone =
+        trouble_spot_saved_for_run_ ? ButtonTone::Secondary : ButtonTone::SoftAccent;
+    const IconId save_icon = trouble_spot_saved_for_run_ ? IconId::Check : IconId::Layers;
+    (void)same_line_or_wrap(measure_pill_button(save_lbl.c_str(), save_tone, save_icon, 0.0f, true),
+                            8.0f);
     ImGui::BeginDisabled(trouble_spot_saved_for_run_);
-    if (pill_button(save_lbl.c_str(),
-                    trouble_spot_saved_for_run_ ? ButtonTone::Secondary : ButtonTone::SoftAccent,
-                    trouble_spot_saved_for_run_ ? IconId::Check : IconId::Layers)) {
+    if (pill_button(save_lbl.c_str(), save_tone, save_icon, 32.0f, 0.0f, true)) {
       const double clean_bpm =
           core::compute_ladder_bpm(score.meta.target_bpm, core::TempoLadderStep::Slow60);
       core::enqueue_or_update_trouble_spot(profile.trouble_spot_queue, score.meta.id,
@@ -2032,10 +2081,10 @@ void LessonView::draw_result(const core::LessonLibrary& library,
       const auto suggested_tx = suggest_speed_lab_for_spot(score, *spot);
       const std::string tx_btn =
           std::format("Try {}##coach_speed_lab", transform_short_label(suggested_tx));
-      if (ImGui::GetItemRectMax().x + 8.0f * scale + 148.0f * scale <= row_right) {
-        ImGui::SameLine(0.0f, 8.0f * scale);
-      }
-      if (pill_button(tx_btn.c_str(), ButtonTone::Secondary, IconId::Bolt)) {
+      (void)same_line_or_wrap(
+          measure_pill_button(tx_btn.c_str(), ButtonTone::Secondary, IconId::Bolt, 0.0f, true),
+          8.0f);
+      if (pill_button(tx_btn.c_str(), ButtonTone::Secondary, IconId::Bolt, 32.0f, 0.0f, true)) {
         auto cfg = engine_.config();
         cfg.practice_mode = core::LessonPracticeMode::WaitForNote;
         cfg.custom_bar_range = std::pair{spot->start_bar_index, spot->end_bar_index};
@@ -2051,9 +2100,9 @@ void LessonView::draw_result(const core::LessonLibrary& library,
   const bool show_try_again = (action_label != "Try again" && action_label != "Play again");
   if (show_try_again) {
     const char* secondary_lbl = clean ? "Repeat once more##coach_retry" : "Try again##coach_retry";
-    if (ImGui::GetItemRectMax().x + 8.0f * scale + 148.0f * scale <= row_right) {
-      ImGui::SameLine(0.0f, 8.0f * scale);
-    }
+    (void)same_line_or_wrap(measure_pill_button(secondary_lbl, ButtonTone::Secondary,
+                                                IconId::Refresh, 0.0f, true, "G7"),
+                            8.0f);
     if (pill_button(secondary_lbl, ButtonTone::Secondary, IconId::Refresh, 32.0f, 0.0f, true,
                     "G7")) {
       reset_phrase();
@@ -2062,11 +2111,11 @@ void LessonView::draw_result(const core::LessonLibrary& library,
   }
   // Bidirectional Human Override: never trap a learner on a picky MIDI/rubato rep
   if (!clean && !just_mastered_banner_) {
-    if (ImGui::GetItemRectMax().x + 8.0f * scale + 152.0f * scale <= row_right) {
-      ImGui::SameLine(0.0f, 8.0f * scale);
-    }
-    if (pill_button("Move on anyway \xE2\x86\x92##coach_override", ButtonTone::Secondary,
-                    IconId::ChevronRight, 32.0f, 0.0f, true)) {
+    const char* override_lbl = "Move on anyway \xE2\x86\x92##coach_override";
+    (void)same_line_or_wrap(
+        measure_pill_button(override_lbl, ButtonTone::Secondary, IconId::ChevronRight, 0.0f, true),
+        8.0f);
+    if (pill_button(override_lbl, ButtonTone::Secondary, IconId::ChevronRight, 32.0f, 0.0f, true)) {
       auto next_cfg = next.target_config;
       if (next_cfg == engine_.config() && !engine_.phrases().empty()) {
         next_cfg.phrase_index =
@@ -2081,11 +2130,10 @@ void LessonView::draw_result(const core::LessonLibrary& library,
   if (tier10_next.has_value()) {
     if (const auto* nxt_sc = library.find_lesson(*tier10_next);
         nxt_sc != nullptr && nxt_sc->meta.tier == 10U) {
-      if (ImGui::GetItemRectMax().x + 8.0f * scale + 178.0f * scale <= row_right) {
-        ImGui::SameLine(0.0f, 8.0f * scale);
-      }
-      if (pill_button("Practice Seam (8 bars)##coach_seam", ButtonTone::SoftAccent,
-                      IconId::Layers)) {
+      const char* seam_lbl = "Practice Seam (8 bars)##coach_seam";
+      (void)same_line_or_wrap(
+          measure_pill_button(seam_lbl, ButtonTone::SoftAccent, IconId::Layers, 0.0f, true), 8.0f);
+      if (pill_button(seam_lbl, ButtonTone::SoftAccent, IconId::Layers, 32.0f, 0.0f, true)) {
         actions.launch_seam_practice = {score.meta.id, *tier10_next};
         show_post_run_coach_ = false;
         coach_focus_bar_.reset();
@@ -2093,16 +2141,16 @@ void LessonView::draw_result(const core::LessonLibrary& library,
       }
     }
   }
-  if (ImGui::GetItemRectMax().x + 8.0f * scale + 126.0f * scale <= row_right) {
-    ImGui::SameLine(0.0f, 8.0f * scale);
-  }
-  if (pill_button("Result details", ButtonTone::Ghost, IconId::ChevronDown)) {
+  (void)same_line_or_wrap(
+      measure_pill_button("Result details", ButtonTone::Ghost, IconId::ChevronDown, 0.0f, true),
+      8.0f);
+  if (pill_button("Result details", ButtonTone::Ghost, IconId::ChevronDown, 32.0f, 0.0f, true)) {
     ImGui::OpenPopup("##result_details");
   }
-  if (ImGui::GetItemRectMax().x + 8.0f * scale + 82.0f * scale <= row_right) {
-    ImGui::SameLine(0.0f, 8.0f * scale);
-  }
-  if (pill_button("Dismiss##coach_dismiss", ButtonTone::Ghost)) {
+  (void)same_line_or_wrap(
+      measure_pill_button("Dismiss##coach_dismiss", ButtonTone::Ghost, IconId::None, 0.0f, true),
+      8.0f);
+  if (pill_button("Dismiss##coach_dismiss", ButtonTone::Ghost, IconId::None, 32.0f, 0.0f, true)) {
     show_post_run_coach_ = false;
     coach_focus_bar_.reset();
   }
@@ -2123,7 +2171,9 @@ void LessonView::draw_result(const core::LessonLibrary& library,
       if (pill_button("Relaxed##cc_ok", ButtonTone::Secondary, IconId::Check, 24.0f, 0.0f, true)) {
         comfort_check_choice_ = 1;
       }
-      ImGui::SameLine(0.0f, 6.0f * scale);
+      (void)same_line_or_wrap(measure_pill_button("A bit tense##cc_tense", ButtonTone::Secondary,
+                                                  IconId::None, 0.0f, true),
+                              6.0f);
       if (pill_button("A bit tense##cc_tense", ButtonTone::Secondary, IconId::None, 24.0f, 0.0f,
                       true)) {
         comfort_check_choice_ = 2;
@@ -2132,13 +2182,13 @@ void LessonView::draw_result(const core::LessonLibrary& library,
         actions.hud_toast = std::format("Eased tempo to {:.0f} BPM (-10%)", eased_bpm);
       }
     } else if (comfort_check_choice_ == 1) {
-      status_pill("Hands relaxed — great physical ease", StatusTone::Success, IconId::Check, true);
+      status_pill("Hands relaxed \xE2\x80\x94 great physical ease", StatusTone::Success,
+                  IconId::Check, true);
     } else {
       status_pill("Tempo eased -10%", StatusTone::Accent, IconId::None, true);
-      ImGui::SameLine(0.0f, 8.0f * scale);
+      ImGui::Dummy(ImVec2(0.0f, 3.0f * scale));
       ScopedFont cf(TypeStyle::Caption);
-      ImGui::AlignTextToFramePadding();
-      ImGui::TextColored(
+      text_wrapped_colored(
           colors().text_secondary,
           "Shake out your wrists, drop your shoulders, and float into the next pass.");
     }
@@ -2284,7 +2334,7 @@ void LessonView::draw_staff_systems(ImFont* smufl_font, ImFont* ui_font,
           ? StaffViewMode::GrandStaff
           : (show_treble ? StaffViewMode::TrebleOnly : StaffViewMode::BassOnly);
 
-  const float avail_w = std::max(340.0f, ImGui::GetContentRegionAvail().x);
+  const float avail_w = std::max(80.0f, ImGui::GetContentRegionAvail().x);
   const std::size_t slice_bar_count =
       (slice_end >= slice_start) ? (slice_end - slice_start + 1U) : 1U;
   const bool focus_active = focus_loop_engraving_ && (slice_bar_count <= 8U);
@@ -2513,7 +2563,7 @@ void LessonView::draw_bar_heatmap_strip(const core::LessonProgress& prog,
   const float scale = ImGui::GetStyle().FontScaleDpi;
   const auto& c = colors();
   const std::size_t n_bars = measures.size();
-  const float avail_w = std::max(280.0f * scale, ImGui::GetContentRegionAvail().x);
+  const float avail_w = std::max(80.0f, ImGui::GetContentRegionAvail().x);
   const float strip_h = 24.0f * scale;
 
   // Header caption + tiny legend
@@ -2521,26 +2571,26 @@ void LessonView::draw_bar_heatmap_strip(const core::LessonProgress& prog,
     ScopedFont cf(TypeStyle::Caption);
     ImGui::TextColored(c.text_tertiary, "BAR MAP (%zu bars \xC2\xB7 click to jump, drag to loop)",
                        n_bars);
-    const float legend_w = 240.0f * scale;
-    const float row_right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
-    if (ImGui::GetItemRectMax().x + 12.0f * scale + legend_w <= row_right) {
-      ImGui::SameLine(0.0f,
-                      std::max(8.0f * scale, row_right - ImGui::GetItemRectMax().x - legend_w));
+    const float r = 4.0f * scale;
+    const float swatch_w = r * 2.0f + 4.0f * scale;
+    const float legend_w = (swatch_w + ImGui::CalcTextSize("Wait").x) + 10.0f * scale +
+                           (swatch_w + ImGui::CalcTextSize("Slow").x) + 10.0f * scale +
+                           (swatch_w + ImGui::CalcTextSize("Fluent").x);
+    if (place_right_aligned_or_wrap(legend_w, 12.0f)) {
       ImDrawList* dl = ImGui::GetWindowDrawList();
       auto legend_dot = [&](const char* lbl, ImVec4 col) {
         const ImVec2 p = ImGui::GetCursorScreenPos();
-        const float r = 4.0f * scale;
-        dl->AddRectFilled(ImVec2(p.x, p.y + 3.0f * scale),
-                          ImVec2(p.x + r * 2.0f, p.y + 3.0f * scale + r * 2.0f), to_u32(col),
+        const float cy = p.y + ImGui::GetTextLineHeight() * 0.5f;
+        dl->AddRectFilled(ImVec2(p.x, cy - r), ImVec2(p.x + r * 2.0f, cy + r), to_u32(col),
                           2.0f * scale);
-        ImGui::Dummy(ImVec2(r * 2.0f + 3.0f * scale, 1.0f));
+        ImGui::Dummy(ImVec2(swatch_w, 1.0f));
         ImGui::SameLine(0.0f, 0.0f);
         ImGui::TextColored(c.text_tertiary, "%s", lbl);
       };
       legend_dot("Wait", c.accent);
-      ImGui::SameLine(0.0f, 8.0f * scale);
+      ImGui::SameLine(0.0f, 10.0f * scale);
       legend_dot("Slow", c.warning);
-      ImGui::SameLine(0.0f, 8.0f * scale);
+      ImGui::SameLine(0.0f, 10.0f * scale);
       legend_dot("Fluent", c.success);
     }
   }
@@ -2731,7 +2781,6 @@ void LessonView::draw_pull_lenses_strip(const core::UserProfile& profile,
     return;
   }
 
-  const float scale = ImGui::GetStyle().FontScaleDpi;
   const auto& c = colors();
   const std::string key_name = core::format_key_name(meta.key);
 
@@ -2761,16 +2810,10 @@ void LessonView::draw_pull_lenses_strip(const core::UserProfile& profile,
     ImGui::TextColored(c.text_tertiary, "LENSES");
   }
 
-  const float content_right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
-  auto place_pill = [&](float est_w) {
-    if (ImGui::GetItemRectMax().x + 8.0f * scale + est_w <= content_right) {
-      ImGui::SameLine(0.0f, 8.0f * scale);
-    }
-  };
-
   // 1. 90s {Key} Warm-Up
   const std::string wu_lbl = std::format("90s {} Warm-Up##pl_wu", key_name);
-  place_pill(148.0f * scale);
+  (void)same_line_or_wrap(
+      measure_pill_button(wu_lbl.c_str(), ButtonTone::Secondary, IconId::Flame, 0.0f, true), 8.0f);
   if (pill_button(wu_lbl.c_str(), ButtonTone::Secondary, IconId::Flame, 26.0f, 0.0f, true)) {
     actions.pull_piece_warmup = true;
   }
@@ -2782,10 +2825,12 @@ void LessonView::draw_pull_lenses_strip(const core::UserProfile& profile,
   // 2. Drill Missed Shapes (30s)
   const bool highlight_shapes =
       !piece_spots.empty() || engine_.config().custom_bar_range.has_value();
-  place_pill(165.0f * scale);
-  if (pill_button("Drill Missed Shapes (30s)##pl_fc",
-                  highlight_shapes ? ButtonTone::SoftAccent : ButtonTone::Secondary, IconId::Bolt,
-                  26.0f, 0.0f, true)) {
+  const ButtonTone shapes_tone = highlight_shapes ? ButtonTone::SoftAccent : ButtonTone::Secondary;
+  (void)same_line_or_wrap(measure_pill_button("Drill Missed Shapes (30s)##pl_fc", shapes_tone,
+                                              IconId::Bolt, 0.0f, true),
+                          8.0f);
+  if (pill_button("Drill Missed Shapes (30s)##pl_fc", shapes_tone, IconId::Bolt, 26.0f, 0.0f,
+                  true)) {
     actions.pull_piece_flashcards = std::pair{flash_start, flash_end};
   }
   if (ImGui::IsItemHovered()) {
@@ -2795,7 +2840,9 @@ void LessonView::draw_pull_lenses_strip(const core::UserProfile& profile,
 
   // 3. Sight-Read in {Key}
   const std::string sr_lbl = std::format("Sight-Read in {}##pl_et", key_name);
-  place_pill(142.0f * scale);
+  (void)same_line_or_wrap(
+      measure_pill_button(sr_lbl.c_str(), ButtonTone::Secondary, IconId::MusicNote, 0.0f, true),
+      8.0f);
   if (pill_button(sr_lbl.c_str(), ButtonTone::Secondary, IconId::MusicNote, 26.0f, 0.0f, true)) {
     actions.pull_piece_etude = true;
   }
@@ -2807,10 +2854,11 @@ void LessonView::draw_pull_lenses_strip(const core::UserProfile& profile,
   // 4. Ear / Audiation (Veiled recall toggle)
   const bool ear_recall_on =
       (engine_.config().memory_fade == core::MemoryFadeLevel::HarmonyMapOnly);
-  place_pill(122.0f * scale);
-  if (pill_button(ear_recall_on ? "Show Score##pl_ear" : "Ear / Audiation##pl_ear",
-                  ear_recall_on ? ButtonTone::SoftAccent : ButtonTone::Secondary,
-                  IconId::Headphones, 26.0f, 0.0f, true)) {
+  const char* ear_lbl = ear_recall_on ? "Show Score##pl_ear" : "Ear / Audiation##pl_ear";
+  const ButtonTone ear_tone = ear_recall_on ? ButtonTone::SoftAccent : ButtonTone::Secondary;
+  (void)same_line_or_wrap(measure_pill_button(ear_lbl, ear_tone, IconId::Headphones, 0.0f, true),
+                          8.0f);
+  if (pill_button(ear_lbl, ear_tone, IconId::Headphones, 26.0f, 0.0f, true)) {
     if (ear_recall_on) {
       engine_.set_memory_fade(core::MemoryFadeLevel::FullScore);
     } else {
@@ -2825,10 +2873,11 @@ void LessonView::draw_pull_lenses_strip(const core::UserProfile& profile,
   // 5. Alternate 2 Focus Spots (when >= 2 saved trouble spots exist for this piece)
   if (piece_spots.size() >= 2U) {
     const bool interleaving = engine_.config().interleave_bar_ranges.has_value();
-    place_pill(165.0f * scale);
-    if (pill_button(interleaving ? "Stop A/B Alternate##pl_ab" : "Alternate 2 Focus Spots##pl_ab",
-                    interleaving ? ButtonTone::SoftAccent : ButtonTone::Secondary, IconId::Repeat,
-                    26.0f, 0.0f, true)) {
+    const char* ab_lbl =
+        interleaving ? "Stop A/B Alternate##pl_ab" : "Alternate 2 Focus Spots##pl_ab";
+    const ButtonTone ab_tone = interleaving ? ButtonTone::SoftAccent : ButtonTone::Secondary;
+    (void)same_line_or_wrap(measure_pill_button(ab_lbl, ab_tone, IconId::Repeat, 0.0f, true), 8.0f);
+    if (pill_button(ab_lbl, ab_tone, IconId::Repeat, 26.0f, 0.0f, true)) {
       if (interleaving) {
         engine_.set_interleave_bar_ranges(std::nullopt);
       } else {
@@ -2904,7 +2953,7 @@ void LessonView::draw_harmony_popover(LessonViewActions& actions) {
     }
     if (!exp.spelled_notes.empty()) {
       ScopedFont cf(TypeStyle::Subheadline);
-      ImGui::TextColored(c.text_secondary, "Notes: %s", exp.spelled_notes.c_str());
+      text_wrapped_colored(c.text_secondary, std::format("Notes: {}", exp.spelled_notes));
     }
 
     hairline_separator(6.0f);
@@ -2915,16 +2964,18 @@ void LessonView::draw_harmony_popover(LessonViewActions& actions) {
     if (!exp.resolution_caption.empty()) {
       ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
       ScopedFont sf(TypeStyle::Subheadline);
-      ImGui::TextColored(c.indigo, "Typical path: %s", exp.resolution_caption.c_str());
+      text_wrapped_colored(c.indigo, std::format("Typical path: {}", exp.resolution_caption));
     }
 
     ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
     if (!exp.preview_notes.empty()) {
       if (pill_button("Play Chord & Resolution##lv_hpop_play", ButtonTone::SoftAccent,
-                      IconId::VolumeOn, 30.0f, 198.0f, true)) {
+                      IconId::VolumeOn, 30.0f, 0.0f, true)) {
         actions.preview_playback_notes = exp.preview_notes;
       }
-      ImGui::SameLine(0.0f, 8.0f * scale);
+      (void)same_line_or_wrap(measure_pill_button("Close##lv_hpop_close", ButtonTone::Secondary,
+                                                  IconId::None, 76.0f, true),
+                              8.0f);
     }
     if (pill_button("Close##lv_hpop_close", ButtonTone::Secondary, IconId::None, 30.0f, 76.0f,
                     true)) {
@@ -3001,11 +3052,14 @@ LessonViewActions LessonView::draw(ImFont* smufl_font, ImFont* ui_font,
               format_bar_range(static_cast<std::uint32_t>(card.start_bar_index + 1U),
                                static_cast<std::uint32_t>(card.end_bar_index + 1U));
           begin_card("##lv_due_ts_cue", {}, 8.0f, 10.0f, true);
+          const float ts_y = ImGui::GetCursorPosY();
+          const float ts_h = 26.0f * scale;
+          ImGui::SetCursorPosY(ts_y + std::max(0.0f, (ts_h - status_pill_height()) * 0.5f));
           status_pill("Focus Spot", StatusTone::Warning);
           ImGui::SameLine(0.0f, 8.0f * scale);
           {
             ScopedFont sf(TypeStyle::Subheadline);
-            ImGui::AlignTextToFramePadding();
+            ImGui::SetCursorPosY(ts_y + std::max(0.0f, (ts_h - ImGui::GetTextLineHeight()) * 0.5f));
             ImGui::Text(
                 "%s  \xC2\xB7  %.0f / %.0f BPM", bar_txt.c_str(),
                 card.current_clean_bpm >= 40.0
@@ -3013,9 +3067,14 @@ LessonViewActions LessonView::draw(ImFont* smufl_font, ImFont* ui_font,
                     : core::compute_ladder_bpm(card.target_bpm, core::TempoLadderStep::Slow60),
                 card.target_bpm);
           }
-          ImGui::SameLine(0.0f, 10.0f * scale);
-          if (pill_button("Drill Now##lv_ts_drill", ButtonTone::SoftAccent, IconId::Repeat,
-                          26.0f)) {
+          if (same_line_or_wrap(measure_pill_button("Drill Now##lv_ts_drill",
+                                                    ButtonTone::SoftAccent, IconId::Repeat, 0.0f,
+                                                    true),
+                                10.0f)) {
+            ImGui::SetCursorPosY(ts_y);
+          }
+          if (pill_button("Drill Now##lv_ts_drill", ButtonTone::SoftAccent, IconId::Repeat, 26.0f,
+                          0.0f, true)) {
             actions.launch_trouble_spot_index = q_idx;
           }
           end_card();
@@ -3080,9 +3139,19 @@ LessonViewActions LessonView::draw(ImFont* smufl_font, ImFont* ui_font,
   if (open_settings) {
     ImGui::OpenPopup("##lesson_settings_pop");
   }
-  const auto viewport = ImGui::GetMainViewport()->WorkSize;
-  const float settings_w = std::min(350.0f * scale, viewport.x - 16.0f * scale);
-  ImGui::SetNextWindowSizeConstraints({settings_w, 0.0f}, {settings_w, viewport.y * 0.83f});
+  const ImGuiViewport* vp = ImGui::GetMainViewport();
+  const float settings_w = std::min(404.0f * scale, vp->WorkSize.x - 16.0f * scale);
+  if (has_settings_anchor_) {
+    const float sx =
+        std::clamp(settings_anchor_x_ - settings_w, vp->WorkPos.x + 8.0f * scale,
+                   std::max(vp->WorkPos.x + 8.0f * scale,
+                            vp->WorkPos.x + vp->WorkSize.x - settings_w - 8.0f * scale));
+    const float sy = std::clamp(
+        settings_anchor_y_, vp->WorkPos.y + 8.0f * scale,
+        std::max(vp->WorkPos.y + 8.0f * scale, vp->WorkPos.y + vp->WorkSize.y - 160.0f * scale));
+    ImGui::SetNextWindowPos(ImVec2(sx, sy), ImGuiCond_Appearing);
+  }
+  ImGui::SetNextWindowSizeConstraints({settings_w, 0.0f}, {settings_w, vp->WorkSize.y * 0.83f});
   if (ImGui::BeginPopup("##lesson_settings_pop")) {
     const auto& c = colors();
     auto& progress = profile.lesson_progress[meta.id];
@@ -3212,47 +3281,6 @@ std::string LessonView::last_musicality_highlight() const {
     return "Expressive dynamic contrast";
   }
   return {};
-}
-
-[[nodiscard]] const char* transform_short_label(core::PracticeTransform tx) noexcept {
-  switch (tx) {
-  case core::PracticeTransform::Straight:
-    return "Straight";
-  case core::PracticeTransform::DottedLongShort:
-    return "Long\xE2\x80\x93Short";
-  case core::PracticeTransform::DottedShortLong:
-    return "Short\xE2\x80\x93Long";
-  case core::PracticeTransform::Burst4Plus1:
-    return "4+1 Bursts";
-  case core::PracticeTransform::HandBlocking:
-    return "Block Chords";
-  }
-  return "Straight";
-}
-
-[[nodiscard]] core::PracticeTransform suggest_speed_lab_for_spot(const core::LessonScore& score,
-                                                                 const core::TroubleSpot& spot) {
-  std::size_t broken_8th_16th = 0U;
-  std::size_t running_subdiv = 0U;
-  for (std::size_t b = spot.start_bar_index; b <= spot.end_bar_index && b < score.measures.size();
-       ++b) {
-    const auto& m = score.measures[b];
-    for (const auto* evs : {&m.treble_events, &m.bass_events}) {
-      for (const auto& ev : *evs) {
-        if (!ev.is_rest && (ev.duration.base == core::NoteBaseDuration::Eighth ||
-                            ev.duration.base == core::NoteBaseDuration::Sixteenth)) {
-          ++running_subdiv;
-          if (ev.notes.size() == 1U) {
-            ++broken_8th_16th;
-          }
-        }
-      }
-    }
-  }
-  if (broken_8th_16th >= 6U && broken_8th_16th * 2U >= running_subdiv) {
-    return core::PracticeTransform::HandBlocking;
-  }
-  return core::PracticeTransform::DottedLongShort;
 }
 
 } // namespace selfano::ui

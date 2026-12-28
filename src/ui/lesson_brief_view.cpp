@@ -9,6 +9,7 @@
 
 #include "imgui.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <format>
 #include <string>
@@ -24,8 +25,14 @@ LessonBriefActions draw_lesson_brief(const core::LessonScore& score, bool alread
 
   ImGui::PushID(meta.id.c_str());
   if (ImGui::BeginChild("##lesson_brief_scroll")) {
+    const float avail_w = ImGui::GetContentRegionAvail().x;
+    const float max_w = std::min(1040.0f * scale, std::max(280.0f * scale, avail_w));
+    const float left_pad = std::max(0.0f, (avail_w - max_w) * 0.5f);
+    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + left_pad);
+    ImGui::BeginGroup();
+
     // 1. Hero Card
-    begin_card("##brief_intro", {}, 16.0f, 14.0f, true);
+    begin_card("##brief_intro", ImVec2(max_w, 0.0f), 16.0f, 14.0f, true);
     {
       ScopedFont heading(TypeStyle::Title2);
       ImGui::TextWrapped("%s", theory.concept_title.empty() ? meta.title.c_str()
@@ -33,7 +40,7 @@ LessonBriefActions draw_lesson_brief(const core::LessonScore& score, bool alread
     }
     if (!meta.composer_source.empty()) {
       ScopedFont sub(TypeStyle::Subheadline);
-      ImGui::TextColored(c.text_secondary, "%s", meta.composer_source.c_str());
+      text_wrapped_colored(c.text_secondary, meta.composer_source);
     }
     ImGui::Dummy({0.0f, 4.0f * scale});
     {
@@ -52,10 +59,9 @@ LessonBriefActions draw_lesson_brief(const core::LessonScore& score, bool alread
     }
     ImGui::Dummy({0.0f, 6.0f * scale});
 
-    const float row_right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
     actions.start_practicing =
         pill_button(already_read ? "Back to practice##start" : "Start practicing##start",
-                    ButtonTone::Primary, IconId::Play, 34.0f, 0.0f, false, "C8");
+                    ButtonTone::Primary, IconId::Play, 34.0f, 0.0f, true, "C8");
 
     if (!theory.audio_examples.empty()) {
       const auto& first_ex = theory.audio_examples.front();
@@ -65,12 +71,10 @@ LessonBriefActions draw_lesson_brief(const core::LessonScore& score, bool alread
       }
       const std::string listen_lbl = std::format("Listen: {}##brief_ex0", short_lbl);
       const float btn_est_w = measure_pill_button(listen_lbl.c_str(), ButtonTone::SoftAccent,
-                                                  IconId::Headphones, 0.0f, false, "E7");
-      if (ImGui::GetItemRectMax().x + 8.0f * scale + btn_est_w <= row_right) {
-        ImGui::SameLine(0.0f, 8.0f * scale);
-      }
+                                                  IconId::Headphones, 0.0f, true, "E7");
+      (void)same_line_or_wrap(btn_est_w, 8.0f);
       if (pill_button(listen_lbl.c_str(), ButtonTone::SoftAccent, IconId::Headphones, 34.0f, 0.0f,
-                      false, "E7")) {
+                      true, "E7")) {
         actions.preview_playback_notes =
             core::build_chord_sequence_preview(first_ex.chords, meta.key, 780.0);
       }
@@ -81,9 +85,7 @@ LessonBriefActions draw_lesson_brief(const core::LessonScore& score, bool alread
           std::format("Tier {} Chapter Guide##brief_tier_guide", meta.tier);
       const float guide_w =
           measure_pill_button(guide_lbl.c_str(), ButtonTone::Secondary, IconId::Eye, 0.0f, true);
-      if (ImGui::GetItemRectMax().x + 8.0f * scale + guide_w <= row_right) {
-        ImGui::SameLine(0.0f, 8.0f * scale);
-      }
+      (void)same_line_or_wrap(guide_w, 8.0f);
       if (pill_button(guide_lbl.c_str(), ButtonTone::Secondary, IconId::Eye, 34.0f, 0.0f, true)) {
         actions.open_tier_guide = true;
       }
@@ -93,7 +95,7 @@ LessonBriefActions draw_lesson_brief(const core::LessonScore& score, bool alread
     // 2. Hear & Compare
     if (!theory.audio_examples.empty()) {
       ImGui::Dummy({0.0f, 8.0f * scale});
-      begin_card("##brief_hear_card", {}, 16.0f, 14.0f, true);
+      begin_card("##brief_hear_card", ImVec2(max_w, 0.0f), 16.0f, 14.0f, true);
       section_kicker("HEAR & COMPARE");
       ImGui::Dummy({0.0f, 4.0f * scale});
       for (std::size_t ei = 0; ei < theory.audio_examples.size(); ++ei) {
@@ -112,7 +114,7 @@ LessonBriefActions draw_lesson_brief(const core::LessonScore& score, bool alread
         }
         if (!example.caption.empty()) {
           ScopedFont sf(TypeStyle::Subheadline);
-          ImGui::TextColored(c.text_secondary, "%s", example.caption.c_str());
+          text_wrapped_colored(c.text_secondary, example.caption);
         }
         ImGui::EndGroup();
         if (ei + 1U < theory.audio_examples.size()) {
@@ -127,7 +129,7 @@ LessonBriefActions draw_lesson_brief(const core::LessonScore& score, bool alread
     const auto fallback_phrases = core::effective_phrases(score);
     if (!theory.form_map.empty() || !fallback_phrases.empty()) {
       ImGui::Dummy({0.0f, 8.0f * scale});
-      begin_card("##brief_form_card", {}, 16.0f, 14.0f, true);
+      begin_card("##brief_form_card", ImVec2(max_w, 0.0f), 16.0f, 14.0f, true);
       section_kicker("FORM & PHRASE MAP");
       ImGui::Dummy({0.0f, 4.0f * scale});
       if (theory.form_map.empty()) {
@@ -144,7 +146,7 @@ LessonBriefActions draw_lesson_brief(const core::LessonScore& score, bool alread
           }
           if (!item.role.empty()) {
             ScopedFont sf(TypeStyle::Subheadline);
-            ImGui::TextColored(c.text_secondary, "%s", item.role.c_str());
+            text_wrapped_colored(c.text_secondary, item.role);
           }
           if (fi + 1U < theory.form_map.size()) {
             ImGui::Dummy({0.0f, 4.0f * scale});
@@ -158,22 +160,26 @@ LessonBriefActions draw_lesson_brief(const core::LessonScore& score, bool alread
     const bool show_ballade_link = !meta.is_imported && !theory.ballade_link.empty();
     if (!theory.pattern_tip.empty() || !theory.technique_tip.empty() || show_ballade_link) {
       ImGui::Dummy({0.0f, 8.0f * scale});
-      begin_card("##brief_cues_card", {}, 16.0f, 14.0f, true);
+      begin_card("##brief_cues_card", ImVec2(max_w, 0.0f), 16.0f, 14.0f, true);
       section_kicker("TECHNIQUE & MUSICALITY CUES");
       ImGui::Dummy({0.0f, 4.0f * scale});
+      bool drew_cue = false;
       auto draw_cue = [&](const char* label, const std::string& text) {
         if (text.empty()) {
           return;
         }
+        if (drew_cue) {
+          ImGui::Dummy({0.0f, 6.0f * scale});
+        }
+        drew_cue = true;
         {
           ScopedFont hf(TypeStyle::Headline);
           ImGui::TextUnformatted(label);
         }
         {
           ScopedFont bf(TypeStyle::Body);
-          ImGui::TextColored(c.text_secondary, "%s", text.c_str());
+          text_wrapped_colored(c.text_secondary, text);
         }
-        ImGui::Dummy({0.0f, 4.0f * scale});
       };
       draw_cue("Pattern", theory.pattern_tip);
       draw_cue("Technique", theory.technique_tip);
@@ -186,7 +192,7 @@ LessonBriefActions draw_lesson_brief(const core::LessonScore& score, bool alread
     // 5. Practice Recipe
     if (!theory.practice_steps.empty()) {
       ImGui::Dummy({0.0f, 8.0f * scale});
-      begin_card("##brief_recipe_card", {}, 16.0f, 14.0f, true);
+      begin_card("##brief_recipe_card", ImVec2(max_w, 0.0f), 16.0f, 14.0f, true);
       section_kicker("PRACTICE RECIPE");
       ImGui::Dummy({0.0f, 4.0f * scale});
       {
@@ -211,6 +217,8 @@ LessonBriefActions draw_lesson_brief(const core::LessonScore& score, bool alread
       }
       end_card();
     }
+
+    ImGui::EndGroup();
   }
   ImGui::EndChild();
   ImGui::PopID();

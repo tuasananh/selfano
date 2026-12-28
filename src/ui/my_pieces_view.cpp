@@ -47,55 +47,63 @@ MyPiecesActions MyPiecesView::draw(const core::LessonLibrary& library,
     const auto imported = library.imported_lessons();
     if (!embedded_in_studio) {
       // Header row
+      const float hdr_y = ImGui::GetCursorPosY();
+      float title_h = 0.0f;
       {
         ScopedFont lt(TypeStyle::LargeTitle);
+        title_h = ImGui::GetTextLineHeight();
         ImGui::TextUnformatted("My Pieces");
       }
-      const char* import_top_label = "Import Score (.mxl / .mid)";
-      float import_btn_w = 210.0f * scale;
-      {
-        ScopedFont hf(TypeStyle::Headline);
-        import_btn_w = ImGui::CalcTextSize(import_top_label).x + 48.0f * scale;
-      }
+      const char* import_top_id = "Import Score (.mxl / .mid)##mp_import_top";
+      const float import_btn_w =
+          measure_pill_button(import_top_id, ButtonTone::Primary, IconId::Plus, 0.0f, true);
       if (ImGui::GetItemRectMax().x + 12.0f * scale + import_btn_w <= col_right_screen) {
         ImGui::SameLine(0.0f, std::max(12.0f * scale, col_right_screen - ImGui::GetItemRectMax().x -
                                                           import_btn_w));
+        ImGui::SetCursorPosY(hdr_y + std::max(0.0f, (title_h - 36.0f * scale) * 0.5f));
       }
-      if (pill_button("Import Score (.mxl / .mid)##mp_import_top", ButtonTone::Primary,
-                      IconId::Plus, 36.0f, import_btn_w / scale, true)) {
+      if (pill_button(import_top_id, ButtonTone::Primary, IconId::Plus, 36.0f, 0.0f, true)) {
         actions.request_import_dialog = true;
       }
     }
 
     {
       ScopedFont sub(TypeStyle::Body);
-      ImGui::PushStyleColor(ImGuiCol_Text, c.text_secondary);
-      ImGui::TextWrapped("Bring any piano sheet music in .mxl, .musicxml, or Standard MIDI (.mid) "
-                         "format \xE2\x80\x94 opens straight to playable phrases with auto hand "
-                         "splitting and chord detection.");
-      ImGui::PopStyleColor();
+      text_wrapped_colored(c.text_secondary,
+                           "Bring any piano sheet music in .mxl, .musicxml, or Standard MIDI "
+                           "(.mid) format \xE2\x80\x94 opens straight to playable phrases with "
+                           "auto hand splitting and chord detection.");
     }
 
     ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
 
     // Inline Drag-and-Drop Banner + Expandable Score-Finding Guide button
-    begin_card("##mp_drop_hint", ImVec2(max_w, 0.0f), 14.0f, 12.0f, true, false);
+    begin_card("##mp_drop_hint", ImVec2(max_w, 0.0f), 14.0f, 12.0f, true, true);
     {
-      const float guide_w = 196.0f * scale;
+      const char* guide_btn_id = score_guide_expanded_ ? "Hide score guide##mp_sg_tog"
+                                                       : "Where to find scores?##mp_sg_tog";
+      const ButtonTone guide_tone =
+          score_guide_expanded_ ? ButtonTone::SoftAccent : ButtonTone::Secondary;
+      const float guide_w = measure_pill_button(guide_btn_id, guide_tone, IconId::Eye, 0.0f, true);
       const float card_right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
+      const float row_y = ImGui::GetCursorPosY();
+      const float ctrl_h = 26.0f * scale;
+      const float pill_h = status_pill_height();
+      ImGui::SetCursorPosY(row_y + std::max(0.0f, (ctrl_h - pill_h) * 0.5f));
       status_pill("Drag & Drop", StatusTone::Accent, IconId::Plus);
       ImGui::SameLine(0.0f, 10.0f * scale);
+      ImGui::SetCursorPosY(row_y);
       const float text_start_x = ImGui::GetCursorScreenPos().x;
       const float inline_text_w = card_right - text_start_x - guide_w - 14.0f * scale;
-      const bool guide_inline = (inline_text_w >= 260.0f * scale);
+      const bool guide_inline = (inline_text_w >= 240.0f * scale);
       ImGui::BeginGroup();
       {
         ScopedFont sf(TypeStyle::Subheadline);
-        ImGui::AlignTextToFramePadding();
+        ImGui::SetCursorPosY(row_y + std::max(0.0f, (ctrl_h - ImGui::GetTextLineHeight()) * 0.5f));
         ImGui::PushStyleColor(ImGuiCol_Text, c.text_secondary);
         ImGui::PushTextWrapPos(
             ImGui::GetCursorPosX() +
-            (guide_inline ? inline_text_w : std::max(160.0f * scale, card_right - text_start_x)));
+            (guide_inline ? inline_text_w : std::max(140.0f * scale, card_right - text_start_x)));
         ImGui::TextUnformatted("Drop a .mxl, .musicxml, or .mid file anywhere onto Selfano to "
                                "preview and play it right away.");
         ImGui::PopTextWrapPos();
@@ -105,13 +113,11 @@ MyPiecesActions MyPiecesView::draw(const core::LessonLibrary& library,
       if (guide_inline) {
         ImGui::SameLine(0.0f,
                         std::max(8.0f * scale, card_right - ImGui::GetItemRectMax().x - guide_w));
+        ImGui::SetCursorPosY(row_y);
       } else {
         ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
       }
-      if (pill_button(score_guide_expanded_ ? "Hide score guide##mp_sg_tog"
-                                            : "Where to find scores?##mp_sg_tog",
-                      score_guide_expanded_ ? ButtonTone::SoftAccent : ButtonTone::Secondary,
-                      IconId::Eye, 26.0f, 0.0f, true)) {
+      if (pill_button(guide_btn_id, guide_tone, IconId::Eye, 26.0f, 0.0f, true)) {
         score_guide_expanded_ = !score_guide_expanded_;
       }
 
@@ -205,48 +211,67 @@ MyPiecesActions MyPiecesView::draw(const core::LessonLibrary& library,
         const bool is_active = (score->meta.id == active_lesson_id);
 
         const std::string cid = std::format("##mp_card_{}", score->meta.id);
-        begin_card(cid.c_str(), ImVec2(max_w, 0.0f), 16.0f, 14.0f, true, is_active);
+        begin_card(cid.c_str(), ImVec2(max_w, 0.0f), 16.0f, 14.0f, true, true);
 
+        const float card_row_y = ImGui::GetCursorPosY();
+        const float btn_h = 30.0f * scale;
+        const float pill_y = card_row_y + std::max(0.0f, (btn_h - status_pill_height()) * 0.5f);
         // Top badges + action buttons
         if (is_active) {
+          ImGui::SetCursorPosY(pill_y);
           status_pill("Active on Stand", StatusTone::Accent, IconId::Play);
           ImGui::SameLine(0.0f, 6.0f * scale);
         }
+        ImGui::SetCursorPosY(pill_y);
         status_pill(summary.milestone_label,
                     eff_status == core::LessonMasteryStatus::Mastered ? StatusTone::Success
                                                                       : StatusTone::Neutral,
                     IconId::None, true);
         if (reach.is_reach_piece) {
-          ImGui::SameLine(0.0f, 6.0f * scale);
+          if (same_line_or_wrap(measure_status_pill("Reach Piece"), 6.0f)) {
+            ImGui::SetCursorPosY(pill_y);
+          }
           status_pill("Reach Piece", StatusTone::Warning);
-        }
-
-        const float actions_w = 314.0f * scale;
-        const float card_right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
-        if (ImGui::GetItemRectMax().x + 12.0f * scale + actions_w <= card_right) {
-          ImGui::SameLine(
-              0.0f, std::max(8.0f * scale, card_right - ImGui::GetItemRectMax().x - actions_w));
-        } else {
-          ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
         }
 
         const std::string play_id =
             std::format("{}##mp_play_{}", is_active ? "Resume" : "Play", score->meta.id);
-        if (pill_button(play_id.c_str(), ButtonTone::Primary, IconId::Play, 30.0f, 94.0f, true)) {
+        const std::string rec_id = std::format("Record##mp_rec_{}", score->meta.id);
+        const std::string edit_id = std::format("Edit##mp_edit_{}", score->meta.id);
+        const float play_w =
+            measure_pill_button(play_id.c_str(), ButtonTone::Primary, IconId::Play, 0.0f, true);
+        const float rec_w =
+            measure_pill_button(rec_id.c_str(), ButtonTone::SoftAccent, IconId::Record, 0.0f, true);
+        const float edit_w =
+            measure_pill_button(edit_id.c_str(), ButtonTone::Secondary, IconId::Edit, 0.0f, true);
+        const float del_w = measure_icon_button(30.0f);
+        const float gap_w = 6.0f * scale;
+        const float actions_w = play_w + gap_w + rec_w + gap_w + edit_w + gap_w + del_w;
+        if (place_right_aligned_or_wrap(actions_w, 12.0f)) {
+          ImGui::SetCursorPosY(card_row_y);
+        } else {
+          ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
+        }
+        const float act_y = ImGui::GetCursorPosY();
+        if (pill_button(play_id.c_str(), ButtonTone::Primary, IconId::Play, 30.0f, 0.0f, true)) {
           actions.open_lesson_id = score->meta.id;
         }
-        ImGui::SameLine(0.0f, 6.0f * scale);
-        const std::string rec_id = std::format("Record##mp_rec_{}", score->meta.id);
-        if (pill_button(rec_id.c_str(), ButtonTone::SoftAccent, IconId::Record, 30.0f, 92.0f,
+        if (same_line_or_wrap(rec_w, 6.0f)) {
+          ImGui::SetCursorPosY(act_y);
+        }
+        if (pill_button(rec_id.c_str(), ButtonTone::SoftAccent, IconId::Record, 30.0f, 0.0f,
                         true)) {
           actions.record_lesson_id = score->meta.id;
         }
-        ImGui::SameLine(0.0f, 6.0f * scale);
-        const std::string edit_id = std::format("Edit##mp_edit_{}", score->meta.id);
-        if (pill_button(edit_id.c_str(), ButtonTone::Secondary, IconId::Edit, 30.0f, 68.0f)) {
+        if (same_line_or_wrap(edit_w, 6.0f)) {
+          ImGui::SetCursorPosY(act_y);
+        }
+        if (pill_button(edit_id.c_str(), ButtonTone::Secondary, IconId::Edit, 30.0f, 0.0f, true)) {
           actions.edit_lesson = *score;
         }
-        ImGui::SameLine(0.0f, 6.0f * scale);
+        if (same_line_or_wrap(del_w, 6.0f)) {
+          ImGui::SetCursorPosY(act_y);
+        }
         const std::string del_id = std::format("##mp_del_{}", score->meta.id);
         if (icon_button(del_id.c_str(), IconId::Trash, "Delete score", false, 30.0f,
                         ButtonTone::Destructive)) {
@@ -259,14 +284,16 @@ MyPiecesActions MyPiecesView::draw(const core::LessonLibrary& library,
           ImGui::TextWrapped("%s", score->meta.title.c_str());
         }
         const std::string meta_line = std::format(
-            "{}  \xC2\xB7  {}  \xC2\xB7  {}/{}  \xC2\xB7  {:.0f} BPM  \xC2\xB7  {} bars  \xC2\xB7  "
-            "{} phrases",
+            "{}  \xC2\xB7  {}  \xC2\xB7  {}/{}  \xC2\xB7  {:.0f} BPM  \xC2\xB7  {} {}  \xC2\xB7  "
+            "{} {}",
             score->meta.composer_source, core::format_key_name(score->meta.key),
             score->meta.time_signature.numerator, score->meta.time_signature.denominator,
-            score->meta.target_bpm, score->measures.size(), reach.phrase_count);
+            score->meta.target_bpm, score->measures.size(),
+            score->measures.size() == 1U ? "bar" : "bars", reach.phrase_count,
+            reach.phrase_count == 1U ? "phrase" : "phrases");
         {
           ScopedFont sf(TypeStyle::Subheadline);
-          ImGui::TextColored(c.text_secondary, "%s", meta_line.c_str());
+          text_wrapped_colored(c.text_secondary, meta_line);
         }
         if (prog.best_clean_bpm > 0.0) {
           ScopedFont cf(TypeStyle::Caption);
@@ -277,9 +304,7 @@ MyPiecesActions MyPiecesView::draw(const core::LessonLibrary& library,
           ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
           {
             ScopedFont cf(TypeStyle::Caption);
-            ImGui::PushStyleColor(ImGuiCol_Text, c.text_tertiary);
-            ImGui::TextWrapped("%s", reach.coach_note.c_str());
-            ImGui::PopStyleColor();
+            text_wrapped_colored(c.text_tertiary, reach.coach_note);
           }
           if (!reach.suggested_bridge_lesson_id.empty()) {
             if (const auto* bridge = library.find_lesson(reach.suggested_bridge_lesson_id)) {
@@ -287,7 +312,7 @@ MyPiecesActions MyPiecesView::draw(const core::LessonLibrary& library,
               const std::string bridge_btn = std::format("Try stepping-stone: {}##mp_br_{}",
                                                          bridge->meta.title, score->meta.id);
               if (pill_button(bridge_btn.c_str(), ButtonTone::SoftAccent, IconId::ChevronRight,
-                              24.0f)) {
+                              24.0f, 0.0f, true)) {
                 actions.open_bridge_lesson_id = bridge->meta.id;
               }
             }
@@ -298,21 +323,35 @@ MyPiecesActions MyPiecesView::draw(const core::LessonLibrary& library,
           hairline_separator(6.0f);
           {
             ScopedFont sf(TypeStyle::Subheadline);
-            ImGui::TextColored(c.danger_text,
-                               "Delete \"%s\"? This removes the score and its saved progress.",
-                               score->meta.title.c_str());
+            text_wrapped_colored(
+                c.danger_text,
+                std::format("Delete \"{}\"? This removes the score and its saved progress.",
+                            score->meta.title));
           }
           ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
           const std::string cancel_id = std::format("Cancel##mp_dc_{}", score->meta.id);
-          if (pill_button(cancel_id.c_str(), ButtonTone::Secondary, IconId::None, 28.0f)) {
+          if (pill_button(cancel_id.c_str(), ButtonTone::Secondary, IconId::None, 28.0f, 0.0f,
+                          true)) {
             pending_delete_id_.reset();
           }
-          ImGui::SameLine(0.0f, 8.0f * scale);
           const std::string confirm_id = std::format("Delete score##mp_do_{}", score->meta.id);
-          if (pill_button(confirm_id.c_str(), ButtonTone::Destructive, IconId::Trash, 28.0f)) {
+          (void)same_line_or_wrap(measure_pill_button(confirm_id.c_str(), ButtonTone::Destructive,
+                                                      IconId::Trash, 0.0f, true),
+                                  8.0f);
+          if (pill_button(confirm_id.c_str(), ButtonTone::Destructive, IconId::Trash, 28.0f, 0.0f,
+                          true)) {
             actions.delete_lesson_id = score->meta.id;
             pending_delete_id_.reset();
           }
+        }
+
+        if (is_active) {
+          const ImVec2 win_min = ImGui::GetWindowPos();
+          const ImVec2 win_size = ImGui::GetWindowSize();
+          ImGui::GetWindowDrawList()->AddRect(
+              ImVec2(win_min.x + 1.0f, win_min.y + 1.0f),
+              ImVec2(win_min.x + win_size.x - 1.0f, win_min.y + win_size.y - 1.0f),
+              with_alpha(c.accent, 0.45f), 14.0f * scale, 0, 1.5f * scale);
         }
 
         end_card();

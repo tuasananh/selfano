@@ -41,9 +41,11 @@ StudioViewActions StudioView::draw(MyPiecesView& my_pieces_view, const core::Les
     ImGui::PushItemWidth(max_w);
 
     // Header Row: Studio + [My Pieces | Free Tools] + [+ Import Score]
+    const float hdr_y = ImGui::GetCursorPosY();
+    float title_h = 0.0f;
     {
       ScopedFont lt(TypeStyle::LargeTitle);
-      ImGui::AlignTextToFramePadding();
+      title_h = ImGui::GetTextLineHeight();
       ImGui::TextUnformatted("Studio");
     }
 
@@ -52,26 +54,26 @@ StudioViewActions StudioView::draw(MyPiecesView& my_pieces_view, const core::Les
                                                    : std::string("My Pieces");
     const std::array<std::string_view, 2> kTabs{mp_tab, "Free Tools"};
     int tab_idx = static_cast<int>(sub_tab_);
-    const float seg_w = 232.0f;
-    if (ImGui::GetItemRectMax().x + 16.0f * scale + seg_w * scale <= col_right) {
+    const float seg_w = measure_segmented_control(kTabs, 232.0f);
+    const float ctrl_h = 32.0f * scale;
+    const float ctrl_y = hdr_y + std::max(0.0f, (title_h - ctrl_h) * 0.5f);
+    if (ImGui::GetItemRectMax().x + 16.0f * scale + seg_w <= col_right) {
       ImGui::SameLine(0.0f, 16.0f * scale);
+      ImGui::SetCursorPosY(ctrl_y);
     }
-    if (segmented_control("##studio_tab_seg", &tab_idx, kTabs, seg_w, 32.0f)) {
+    if (segmented_control("##studio_tab_seg", &tab_idx, kTabs, 232.0f, 32.0f)) {
       sub_tab_ = static_cast<StudioSubTab>(tab_idx);
     }
 
-    const char* import_lbl = "Import .mxl / .mid";
-    float import_w = 180.0f * scale;
-    {
-      ScopedFont hf(TypeStyle::Headline);
-      import_w = ImGui::CalcTextSize(import_lbl).x + 48.0f * scale;
-    }
+    const char* import_id = "Import .mxl / .mid##studio_import";
+    const float import_w =
+        measure_pill_button(import_id, ButtonTone::Primary, IconId::Plus, 0.0f, true);
     if (ImGui::GetItemRectMax().x + 12.0f * scale + import_w <= col_right) {
       ImGui::SameLine(0.0f,
                       std::max(12.0f * scale, col_right - ImGui::GetItemRectMax().x - import_w));
+      ImGui::SetCursorPosY(ctrl_y);
     }
-    if (pill_button("Import .mxl / .mid##studio_import", ButtonTone::Primary, IconId::Plus, 32.0f,
-                    import_w / scale, true)) {
+    if (pill_button(import_id, ButtonTone::Primary, IconId::Plus, 32.0f, 0.0f, true)) {
       actions.my_pieces.request_import_dialog = true;
     }
 
@@ -204,11 +206,21 @@ StudioViewActions StudioView::draw(MyPiecesView& my_pieces_view, const core::Les
             ImGui::SetNextWindowSizeConstraints(ImVec2(0.0f, tool_min_h_), ImVec2(1e6f, 1e6f));
           }
           begin_card(t.id, ImVec2(0.0f, 0.0f), 16.0f, 14.0f, true, true);
+          const float kicker_y = ImGui::GetCursorPosY();
+          const float pill_h = status_pill_height();
+          {
+            ScopedFont cf(TypeStyle::Caption);
+            ImGui::SetCursorPosY(kicker_y +
+                                 std::max(0.0f, (pill_h - ImGui::GetTextLineHeight()) * 0.5f));
+          }
           section_kicker(t.kicker);
           if (!t.badge.empty()) {
-            ImGui::SameLine(0.0f, 8.0f * scale);
+            if (same_line_or_wrap(measure_status_pill(t.badge, IconId::None, true), 8.0f)) {
+              ImGui::SetCursorPosY(kicker_y);
+            }
             status_pill(t.badge, StatusTone::Warning, IconId::None, true);
           }
+          ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY(), kicker_y + pill_h));
           ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
           {
             ScopedFont hf(TypeStyle::Title2);
@@ -217,11 +229,16 @@ StudioViewActions StudioView::draw(MyPiecesView& my_pieces_view, const core::Les
           ImGui::Dummy(ImVec2(0.0f, 2.0f * scale));
           {
             ScopedFont sf(TypeStyle::Subheadline);
-            ImGui::PushStyleColor(ImGuiCol_Text, c.text_secondary);
-            ImGui::TextWrapped("%s", t.desc);
-            ImGui::PopStyleColor();
+            text_wrapped_colored(c.text_secondary, t.desc);
           }
           ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
+          const float open_btn_h = 30.0f * scale;
+          if (cols > 1 && tool_min_h_ > 0.0f) {
+            const float remaining_y = ImGui::GetContentRegionAvail().y;
+            if (remaining_y > open_btn_h + 1.0f) {
+              ImGui::SetCursorPosY(ImGui::GetCursorPosY() + (remaining_y - open_btn_h));
+            }
+          }
           const std::string btn = std::format("Open##open_{}", i);
           if (pill_button(btn.c_str(), ButtonTone::SoftAccent, t.icon, 30.0f, 0.0f, true)) {
             if (t.companion) {

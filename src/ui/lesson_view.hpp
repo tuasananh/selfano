@@ -260,6 +260,9 @@ private:
   std::optional<core::HarmonyExplanation> active_harmony_explanation_{};
   float popover_anchor_x_{0.0f};
   float popover_anchor_y_{0.0f};
+  float settings_anchor_x_{0.0f};
+  float settings_anchor_y_{0.0f};
+  bool has_settings_anchor_{false};
   std::optional<std::size_t> pending_cli_popover_idx_{};
   std::optional<core::LessonRunSummary> last_run_summary_{};
   bool show_post_run_coach_{false};
