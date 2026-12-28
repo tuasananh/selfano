@@ -112,6 +112,8 @@ public:
   [[nodiscard]] bool is_mastery_self_check_pending() const noexcept {
     return pending_mastery_self_check_;
   }
+  void resolve_mastery_self_check(bool mastered, core::UserProfile& profile,
+                                  std::int64_t today_epoch_day, LessonViewActions& actions);
   [[nodiscard]] bool should_show_guided_record_button() const noexcept;
   void open_chapter_guide(std::uint8_t tier) noexcept {
     curriculum_modal_.open_chapter_guide(tier);

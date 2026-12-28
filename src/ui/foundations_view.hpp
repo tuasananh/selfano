@@ -38,6 +38,8 @@ public:
   [[nodiscard]] std::size_t expected_chord_cardinality() const noexcept {
     return engine_.expected_chord_cardinality();
   }
+  [[nodiscard]] std::vector<midi::ScheduledMidiNote>
+  build_current_step_preview(double now_ms) const;
   [[nodiscard]] VirtualPianoHighlights
   virtual_piano_highlights(const std::array<bool, 128>& held_notes) const;
 

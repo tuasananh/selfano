@@ -601,16 +601,15 @@ void AppController::process_note_events(const std::vector<midi::MidiNoteEvent>& 
     }
 
     if (ev.is_note_on && ev.note < 128U) {
-      const bool remote_blocked_mode =
-          (tech_checkpoint_gate || app_mode_ == AppMode::MidiMonitor ||
-           app_mode_ == AppMode::Onboarding || app_mode_ == AppMode::Foundations ||
-           app_mode_ == AppMode::RhythmTap || app_mode_ == AppMode::HarmonyLab);
-      const bool in_lessons = (active_practice_stage() == core::AutopilotStage::Stage3Lessons);
+      const bool remote_blocked_mode = (app_mode_ == AppMode::MidiMonitor);
+      const bool in_lessons =
+          !tech_checkpoint_gate && (active_practice_stage() == core::AutopilotStage::Stage3Lessons);
       const bool score_uses_a0 =
           in_lessons && core::score_uses_remote_guard_key(lesson_view_.engine().score());
       const bool needs_shift_guard =
-          (app_mode_ == AppMode::CompanionTool) ||
-          (in_lessons && core::score_uses_remote_keys(lesson_view_.engine().score()));
+          !tech_checkpoint_gate &&
+          ((app_mode_ == AppMode::CompanionTool) ||
+           (in_lessons && core::score_uses_remote_keys(lesson_view_.engine().score())));
 
       if (ev.note == core::kPianoRemoteGuardKey && midi_bar_state_.piano_remote_enabled &&
           !remote_blocked_mode && needs_shift_guard && !score_uses_a0) {
@@ -1985,27 +1984,7 @@ void AppController::draw_today_runner_bar_section(double now_ms, std::int64_t to
   } else if (tr_act.advance_next_step) {
     finish_today_step_and_advance(false, now_ms, today_epoch_day);
   } else if (tr_act.repeat_one_more_round) {
-    today_session_.step_goal_reached = false;
-    if (today_session_.current_step_index == 0U) {
-      if (app_mode_ == AppMode::Foundations) {
-        unit0_completion_recorded_ = false;
-        foundations_view_.mutable_engine().reset();
-      } else if (app_mode_ == AppMode::RhythmTap) {
-        rhythm_tap_view_.mutable_engine().start();
-      } else if (app_mode_ == AppMode::HarmonyLab) {
-        harmony_challenge_view_.mutable_engine().reset();
-      }
-    } else if (today_session_.current_step_index == 1U) {
-      today_session_.step2_subphase = 0;
-      flashcard_view_.mutable_engine().reset_session_metrics();
-      today_session_.base_flashcard_attempts = 0U;
-      free_stage_ = core::AutopilotStage::Stage2AFlashcards;
-    }
-    today_session_.base_warmup_runs = warmup_view_.engine().completed_runs();
-    today_session_.base_etude_bars = etude_view_.engine().completed_bars();
-    today_session_.base_lesson_runs = lesson_view_.completed_runs();
-    today_session_.base_ear_solved = ear_trainer_view_.engine().melodies_solved();
-    show_hud_toast("One more round — take your time", now_ms);
+    repeat_current_today_step(now_ms);
   } else if (tr_act.accept_reading_promotion) {
     if (core::promote_reading_level(profile_)) {
       today_session_.offer_reading_promotion = false;
@@ -2670,29 +2649,7 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
     }
 
     const auto closure_act = session_closure_modal_.draw();
-    if (closure_act.play_encore_phrase.has_value()) {
-      encore_completed_this_session_ = true;
-      lesson_view_.mutable_engine().set_custom_bar_range(std::nullopt);
-      lesson_view_.mutable_engine().set_phrase_index(*closure_act.play_encore_phrase);
-      lesson_view_.mutable_engine().set_practice_mode(core::LessonPracticeMode::WaitForNote);
-      lesson_view_.mutable_engine().set_loop_phrase(false);
-      lesson_view_.reset_phrase();
-      free_stage_ = core::AutopilotStage::Stage3Lessons;
-      app_mode_ = AppMode::FreePractice;
-      show_hud_toast("Encore: play once cleanly", now_ms);
-    } else if (closure_act.save_and_finish) {
-      if (!closure_act.confirmed_bookmark.lesson_id.empty()) {
-        profile_.next_session_bookmark = closure_act.confirmed_bookmark;
-      }
-      flush_free_practice_activity(today_epoch_day, true);
-      persist_profile_now();
-      session_baseline_lesson_id_.clear();
-      return_to_piece_title_.reset();
-      today_session_.active = false;
-      app_mode_ = AppMode::Home;
-      sidebar_collapsed_ = false;
-      show_hud_toast("Bookmark saved for next session", now_ms);
-    }
+    handle_session_closure_actions(closure_act, now_ms, today_epoch_day);
 
     ui::draw_hud_toast(hud_toast_text_, now_ms - hud_toast_ms_);
     any_imgui_popup_open_ = ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId);

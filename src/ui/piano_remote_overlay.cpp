@@ -38,10 +38,11 @@ bool draw_piano_remote_overlay(bool& is_open, bool& piano_remote_enabled,
                 piano_remote_enabled ? StatusTone::Success : StatusTone::Neutral, IconId::None,
                 true);
 
-    const float close_w = 84.0f * scale;
+    const float close_w = (show_piano_key_hints() ? 116.0f : 84.0f) * scale;
     const float avail_end = ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x;
     ImGui::SameLine(std::max(ImGui::GetCursorPosX() + 12.0f * scale, avail_end - close_w));
-    if (pill_button("Done##pr_close", ButtonTone::Primary, IconId::Check, 30.0f, 76.0f, true)) {
+    if (pill_button("Done##pr_close", ButtonTone::Primary, IconId::Check, 30.0f, 76.0f, true,
+                    "A#0")) {
       is_open = false;
     }
 

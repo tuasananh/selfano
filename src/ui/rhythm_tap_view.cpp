@@ -177,7 +177,7 @@ RhythmTapViewActions RhythmTapView::draw() {
 
     // Header breadcrumb
     const std::string back_lbl = std::format("\xE2\x86\x90 {}##rt_back", breadcrumb_origin_);
-    if (pill_button(back_lbl.c_str(), ButtonTone::Ghost, IconId::None, 28.0f, 0.0f, true)) {
+    if (pill_button(back_lbl.c_str(), ButtonTone::Ghost, IconId::None, 28.0f, 0.0f, true, "A0")) {
       engine_.stop();
       actions.back_requested = true;
     }
@@ -233,7 +233,7 @@ RhythmTapViewActions RhythmTapView::draw() {
                          engine_.state() == core::RhythmPlaybackState::Running);
     if (pill_button(active ? "Stop##rt_start" : "Start Pulse##rt_start",
                     active ? ButtonTone::Destructive : ButtonTone::Primary,
-                    active ? IconId::Stop : IconId::Play, 32.0f, 0.0f, true)) {
+                    active ? IconId::Stop : IconId::Play, 32.0f, 0.0f, true, "F7")) {
       if (active) {
         engine_.stop();
       } else {
@@ -241,11 +241,13 @@ RhythmTapViewActions RhythmTapView::draw() {
       }
     }
     ImGui::SameLine(0.0f, 8.0f * scale);
-    if (pill_button("-5 BPM##rt_dec", ButtonTone::Secondary, IconId::None, 32.0f, 0.0f, true)) {
+    if (pill_button("-5 BPM##rt_dec", ButtonTone::Secondary, IconId::None, 32.0f, 0.0f, true,
+                    "C#7")) {
       engine_.set_bpm(engine_.bpm() - 5.0);
     }
     ImGui::SameLine(0.0f, 4.0f * scale);
-    if (pill_button("+5 BPM##rt_inc", ButtonTone::Secondary, IconId::None, 32.0f, 0.0f, true)) {
+    if (pill_button("+5 BPM##rt_inc", ButtonTone::Secondary, IconId::None, 32.0f, 0.0f, true,
+                    "D#7")) {
       engine_.set_bpm(engine_.bpm() + 5.0);
     }
     ImGui::SameLine(0.0f, 12.0f * scale);

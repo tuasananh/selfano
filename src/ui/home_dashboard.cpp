@@ -195,7 +195,8 @@ HomeDashboardActions draw_home_dashboard(core::UserProfile& profile,
                          "Welcome back to the bench. Start gentle with a 2-minute run.");
     }
     ImGui::SameLine(0.0f, 10.0f * scale);
-    if (pill_button("2-Min Quick Run##today_q2m", ButtonTone::SoftAccent, IconId::Play, 26.0f)) {
+    if (pill_button("2-Min Quick Run##today_q2m", ButtonTone::SoftAccent, IconId::Play, 26.0f, 0.0f,
+                    false, "F7")) {
       actions.quick_two_min_run = true;
     }
     end_card();
@@ -317,7 +318,7 @@ HomeDashboardActions draw_home_dashboard(core::UserProfile& profile,
                   true);
       ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
       if (pill_button("Explore Course Roadmap##today_all_done_course", ButtonTone::Primary,
-                      IconId::Layers, 38.0f, 0.0f, true)) {
+                      IconId::Layers, 38.0f, 0.0f, true, "C8")) {
         actions.open_course = true;
       }
     } else {
@@ -325,7 +326,8 @@ HomeDashboardActions draw_home_dashboard(core::UserProfile& profile,
                                           ? std::string("Start Today's Practice##today_start_cta")
                                           : std::format("Continue Step {} of 4##today_start_cta",
                                                         plan.next_incomplete_index + 1U);
-      if (pill_button(primary_cta.c_str(), ButtonTone::Primary, IconId::Play, 40.0f, 0.0f, true)) {
+      if (pill_button(primary_cta.c_str(), ButtonTone::Primary, IconId::Play, 40.0f, 0.0f, true,
+                      "C8")) {
         actions.start_today_plan = true;
       }
     }
@@ -341,7 +343,7 @@ HomeDashboardActions draw_home_dashboard(core::UserProfile& profile,
   }
   ImGui::SameLine(0.0f, 10.0f * scale);
   if (pill_button("Open My Pieces \xE2\x86\x92##today_open_mp", ButtonTone::Ghost,
-                  IconId::MusicNote, 28.0f, 0.0f, true)) {
+                  IconId::MusicNote, 28.0f, 0.0f, true, "A7")) {
     actions.open_my_pieces = true;
   }
 

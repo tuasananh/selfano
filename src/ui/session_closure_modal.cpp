@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <cstring>
 #include <format>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -50,6 +51,40 @@ void SessionClosureModal::open(core::SessionGainsSummary gains, bool encore_alre
   const std::size_t n = std::min(src.size(), bookmark_note_buf_.size() - 1U);
   std::memcpy(bookmark_note_buf_.data(), src.data(), n);
   bookmark_note_buf_[n] = '\0';
+}
+
+SessionClosureActions SessionClosureModal::trigger_save_and_finish() {
+  SessionClosureActions actions{};
+  actions.save_and_finish = true;
+  actions.confirmed_bookmark = gains_.suggested_next_bookmark;
+  actions.confirmed_bookmark.summary_label = std::string(bookmark_note_buf_.data());
+  open_ = false;
+  return actions;
+}
+
+SessionClosureActions SessionClosureModal::trigger_one_more_loop() {
+  SessionClosureActions actions{};
+  actions.one_more_loop = true;
+  open_ = false;
+  return actions;
+}
+
+std::optional<SessionClosureActions> SessionClosureModal::trigger_play_encore() {
+  if (!gains_.encore_phrase_index.has_value() || encore_already_done_ || encore_skipped_) {
+    return std::nullopt;
+  }
+  SessionClosureActions actions{};
+  actions.play_encore_phrase = *gains_.encore_phrase_index;
+  open_ = false;
+  return actions;
+}
+
+bool SessionClosureModal::trigger_skip_encore() noexcept {
+  if (!gains_.encore_phrase_index.has_value() || encore_already_done_ || encore_skipped_) {
+    return false;
+  }
+  encore_skipped_ = true;
+  return true;
 }
 
 SessionClosureActions SessionClosureModal::draw() {
@@ -110,13 +145,14 @@ SessionClosureActions SessionClosureModal::draw() {
       }
       ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
       if (pill_button("Play Encore##cl_encore_play", ButtonTone::SoftAccent, IconId::Play, 28.0f,
-                      0.0f, true)) {
+                      0.0f, true, "E7")) {
         actions.play_encore_phrase = *gains_.encore_phrase_index;
         open_ = false;
         ImGui::CloseCurrentPopup();
       }
       ImGui::SameLine(0.0f, 8.0f * scale);
-      if (pill_button("Skip##cl_encore_skip", ButtonTone::Ghost, IconId::None, 28.0f, 0.0f, true)) {
+      if (pill_button("Skip##cl_encore_skip", ButtonTone::Ghost, IconId::None, 28.0f, 0.0f, true,
+                      "D7")) {
         encore_skipped_ = true;
       }
       end_card();
@@ -225,7 +261,7 @@ SessionClosureActions SessionClosureModal::draw() {
     const bool key_loop = !input_active && ImGui::IsKeyPressed(ImGuiKey_R);
 
     if (pill_button("Save & Finish##cl_finish", ButtonTone::Primary, IconId::Check, 34.0f, 0.0f,
-                    true) ||
+                    true, "C8") ||
         enter_finish) {
       actions.save_and_finish = true;
       actions.confirmed_bookmark = gains_.suggested_next_bookmark;
@@ -235,7 +271,7 @@ SessionClosureActions SessionClosureModal::draw() {
     }
     ImGui::SameLine(0.0f, 10.0f * scale);
     if (pill_button("One More Loop##cl_more", ButtonTone::Secondary, IconId::Repeat, 34.0f, 0.0f,
-                    true) ||
+                    true, "G7") ||
         key_loop) {
       actions.one_more_loop = true;
       open_ = false;

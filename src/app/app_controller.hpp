@@ -123,6 +123,10 @@ private:
   void on_autopilot_stage_entered(double now_ms, std::int64_t today_epoch_day);
   void handle_shell_chrome_actions(const ui::ShellChromeActions& act, double now_ms);
   void handle_midi_popover_actions(const ui::MidiDeviceBarActions& bar_actions, double now_ms);
+  void handle_session_closure_actions(const ui::SessionClosureActions& closure_act, double now_ms,
+                                      std::int64_t today_epoch_day);
+  void repeat_current_today_step(double now_ms);
+  void play_onboarding_test_chord(double now_ms);
   void trigger_panic_all(double now_ms);
   void cleanup_stage_transitions(double now_ms);
   [[nodiscard]] std::optional<core::AutopilotStage> active_practice_stage() const noexcept;

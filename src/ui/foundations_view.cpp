@@ -67,6 +67,26 @@ void FoundationsView::on_damper_pedal(bool down, double now_ms) {
   engine_.on_damper_pedal(down, now_ms);
 }
 
+std::vector<midi::ScheduledMidiNote>
+FoundationsView::build_current_step_preview(double now_ms) const {
+  std::vector<midi::ScheduledMidiNote> notes;
+  if (engine_.is_complete() || engine_.active_step_index() >= engine_.steps().size()) {
+    return notes;
+  }
+  const auto& st = engine_.steps()[engine_.active_step_index()];
+  notes.reserve(st.expected_midi.size());
+  for (const auto m : st.expected_midi) {
+    notes.push_back(midi::ScheduledMidiNote{
+        .note = m,
+        .velocity = 84,
+        .start_ms = now_ms,
+        .duration_ms = 650.0,
+        .channel = 0,
+    });
+  }
+  return notes;
+}
+
 VirtualPianoHighlights
 FoundationsView::virtual_piano_highlights(const std::array<bool, 128>& held_notes) const {
   VirtualPianoHighlights hi{};
@@ -141,7 +161,7 @@ FoundationsViewActions FoundationsView::draw(ImFont* smufl_font, ImFont* ui_font
     // Header Row (suppress duplicate back button when TodayRunnerBar already shows <- Today)
     if (!in_today_session) {
       const std::string back_lbl = std::format("\xE2\x86\x90 {}##u0_back", breadcrumb_origin_);
-      if (pill_button(back_lbl.c_str(), ButtonTone::Ghost, IconId::None, 28.0f, 0.0f, true)) {
+      if (pill_button(back_lbl.c_str(), ButtonTone::Ghost, IconId::None, 28.0f, 0.0f, true, "A0")) {
         actions.back_requested = true;
       }
       ImGui::SameLine(0.0f, 8.0f * scale);
@@ -154,7 +174,7 @@ FoundationsViewActions FoundationsView::draw(ImFont* smufl_font, ImFont* ui_font
       ImGui::TextUnformatted(meta.title.c_str());
     }
 
-    const float right_w = 190.0f * scale;
+    const float right_w = (show_piano_key_hints() ? 228.0f : 190.0f) * scale;
     if (ImGui::GetItemRectMax().x + 12.0f * scale + right_w <= col_right) {
       ImGui::SameLine(0.0f,
                       std::max(8.0f * scale, col_right - ImGui::GetItemRectMax().x - right_w));
@@ -164,7 +184,8 @@ FoundationsViewActions FoundationsView::draw(ImFont* smufl_font, ImFont* ui_font
                 engine_.is_complete() ? StatusTone::Success : StatusTone::Neutral, IconId::None,
                 true);
     ImGui::SameLine(0.0f, 6.0f * scale);
-    if (pill_button("Restart##u0_rst", ButtonTone::Secondary, IconId::Refresh, 28.0f, 0.0f, true)) {
+    if (pill_button("Restart##u0_rst", ButtonTone::Secondary, IconId::Refresh, 28.0f, 0.0f, true,
+                    "G7")) {
       engine_.reset();
     }
 
@@ -224,14 +245,14 @@ FoundationsViewActions FoundationsView::draw(ImFont* smufl_font, ImFont* ui_font
       }
       ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
       if (pill_button("Save & Continue \xE2\x86\x92##u0_done", ButtonTone::Primary, IconId::Check,
-                      34.0f, 0.0f, true)) {
+                      34.0f, 0.0f, true, "C8")) {
         actions.lesson_completed_and_continue = true;
       }
       const int cur_ord = static_cast<int>(engine_.lesson_id());
       if (!in_today_session && cur_ord < 5) {
         ImGui::SameLine(0.0f, 8.0f * scale);
         if (pill_button("Next Unit 0 Lesson \xE2\x86\x92##u0_next", ButtonTone::SoftAccent,
-                        IconId::ChevronRight, 34.0f, 0.0f, true)) {
+                        IconId::ChevronRight, 34.0f, 0.0f, true, "A7")) {
           actions.lesson_completed_and_continue = true;
           actions.select_next_unit0 = static_cast<core::FoundationLessonId>(cur_ord + 1);
         }
@@ -257,13 +278,13 @@ FoundationsViewActions FoundationsView::draw(ImFont* smufl_font, ImFont* ui_font
           !engine_.touch_metrics().pedal_skipped) {
         ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
         if (pill_button("No pedal connected \xE2\x80\x94 skip pedal check##u0_skip_ped",
-                        ButtonTone::Secondary, IconId::None, 28.0f, 0.0f, true)) {
+                        ButtonTone::Secondary, IconId::None, 28.0f, 0.0f, true, "B7")) {
           engine_.skip_pedal_requirement();
         }
         drew_action_row_btn = true;
       }
       if (!st.expected_midi.empty()) {
-        const float hear_w = 132.0f * scale;
+        const float hear_w = (show_piano_key_hints() ? 164.0f : 132.0f) * scale;
         if (drew_action_row_btn &&
             ImGui::GetItemRectMax().x + 8.0f * scale + hear_w <= card_right) {
           ImGui::SameLine(0.0f, 8.0f * scale);
@@ -271,7 +292,7 @@ FoundationsViewActions FoundationsView::draw(ImFont* smufl_font, ImFont* ui_font
           ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
         }
         if (pill_button("Hear Target##u0_hear", ButtonTone::SoftAccent, IconId::Headphones, 28.0f,
-                        0.0f, true)) {
+                        0.0f, true, "E7")) {
           for (const auto m : st.expected_midi) {
             actions.preview_playback.push_back(midi::ScheduledMidiNote{
                 .note = m,

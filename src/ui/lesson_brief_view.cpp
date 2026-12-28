@@ -55,7 +55,7 @@ LessonBriefActions draw_lesson_brief(const core::LessonScore& score, bool alread
     const float row_right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
     actions.start_practicing =
         pill_button(already_read ? "Back to practice##start" : "Start practicing##start",
-                    ButtonTone::Primary, IconId::Play, 34.0f);
+                    ButtonTone::Primary, IconId::Play, 34.0f, 0.0f, false, "C8");
 
     if (!theory.audio_examples.empty()) {
       const auto& first_ex = theory.audio_examples.front();
@@ -73,7 +73,8 @@ LessonBriefActions draw_lesson_brief(const core::LessonScore& score, bool alread
       if (ImGui::GetItemRectMax().x + 8.0f * scale + btn_est_w <= row_right) {
         ImGui::SameLine(0.0f, 8.0f * scale);
       }
-      if (pill_button(listen_lbl.c_str(), ButtonTone::SoftAccent, IconId::Headphones, 34.0f)) {
+      if (pill_button(listen_lbl.c_str(), ButtonTone::SoftAccent, IconId::Headphones, 34.0f, 0.0f,
+                      false, "E7")) {
         actions.preview_playback_notes =
             core::build_chord_sequence_preview(first_ex.chords, meta.key, 780.0);
       }

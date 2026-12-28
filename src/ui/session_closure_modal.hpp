@@ -25,6 +25,11 @@ public:
   void close() noexcept { open_ = false; }
   [[nodiscard]] bool is_open() const noexcept { return open_; }
 
+  [[nodiscard]] SessionClosureActions trigger_save_and_finish();
+  [[nodiscard]] SessionClosureActions trigger_one_more_loop();
+  [[nodiscard]] std::optional<SessionClosureActions> trigger_play_encore();
+  [[nodiscard]] bool trigger_skip_encore() noexcept;
+
   [[nodiscard]] SessionClosureActions draw();
 
 private:

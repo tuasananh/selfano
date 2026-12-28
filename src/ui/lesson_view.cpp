@@ -1057,7 +1057,7 @@ void LessonView::draw_guided_header(core::UserProfile& profile, LessonViewAction
     const std::string origin =
         !breadcrumb_origin_.empty() ? breadcrumb_origin_ : (meta.is_imported ? "Studio" : "Course");
     const std::string back_lbl = std::format("\xE2\x86\x90 {}##lv_guided_back", origin);
-    if (pill_button(back_lbl.c_str(), ButtonTone::Ghost, IconId::None, 28.0f, 0.0f, true)) {
+    if (pill_button(back_lbl.c_str(), ButtonTone::Ghost, IconId::None, 28.0f, 0.0f, true, "A0")) {
       actions.request_back_navigation = true;
       actions.stop_all_playback = true;
     }
@@ -1220,9 +1220,30 @@ void LessonView::draw_mastery_self_check(core::UserProfile& profile, std::int64_
   }
   ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
 
-  if (pill_button("Yes, Mastered!##msc_yes", ButtonTone::Primary, IconId::Check, 32.0f, 0.0f,
-                  true)) {
-    const auto& id = engine_.score().meta.id;
+  if (pill_button("Yes, Mastered!##msc_yes", ButtonTone::Primary, IconId::Check, 32.0f, 0.0f, true,
+                  "C8")) {
+    resolve_mastery_self_check(true, profile, today_epoch_day, actions);
+  }
+  ImGui::SameLine(0.0f, 8.0f * scale);
+  if (pill_button(take_state_.is_recording ? "Stop Recording##msc_rec"
+                                           : "Record & Listen Back##msc_rec",
+                  take_state_.is_recording ? ButtonTone::Destructive : ButtonTone::SoftAccent,
+                  take_state_.is_recording ? IconId::Stop : IconId::Record, 32.0f, 0.0f, true)) {
+    actions.toggle_record_take = true;
+  }
+  ImGui::SameLine(0.0f, 8.0f * scale);
+  if (pill_button("Practice a bit more##msc_no", ButtonTone::Secondary, IconId::Refresh, 32.0f,
+                  0.0f, true, "G7")) {
+    resolve_mastery_self_check(false, profile, today_epoch_day, actions);
+  }
+  end_card();
+}
+
+void LessonView::resolve_mastery_self_check(bool mastered, core::UserProfile& profile,
+                                            std::int64_t today_epoch_day,
+                                            LessonViewActions& actions) {
+  const auto& id = engine_.score().meta.id;
+  if (mastered) {
     if (!id.empty()) {
       auto& prog = profile.lesson_progress[id];
       prog.status = core::LessonMasteryStatus::Mastered;
@@ -1235,18 +1256,7 @@ void LessonView::draw_mastery_self_check(core::UserProfile& profile, std::int64_
     just_mastered_banner_ = true;
     actions.confirm_mastery_self_check = true;
     actions.profile_dirty = true;
-  }
-  ImGui::SameLine(0.0f, 8.0f * scale);
-  if (pill_button(take_state_.is_recording ? "Stop Recording##msc_rec"
-                                           : "Record & Listen Back##msc_rec",
-                  take_state_.is_recording ? ButtonTone::Destructive : ButtonTone::SoftAccent,
-                  take_state_.is_recording ? IconId::Stop : IconId::Record, 32.0f, 0.0f, true)) {
-    actions.toggle_record_take = true;
-  }
-  ImGui::SameLine(0.0f, 8.0f * scale);
-  if (pill_button("Practice a bit more##msc_no", ButtonTone::Secondary, IconId::Refresh, 32.0f,
-                  0.0f, true)) {
-    const auto& id = engine_.score().meta.id;
+  } else {
     if (!id.empty()) {
       auto& prog = profile.lesson_progress[id];
       prog.status = core::LessonMasteryStatus::Learning;
@@ -1259,7 +1269,6 @@ void LessonView::draw_mastery_self_check(core::UserProfile& profile, std::int64_
     actions.decline_mastery_self_check = true;
     actions.profile_dirty = true;
   }
-  end_card();
 }
 
 void LessonView::draw_guided_prompt(LessonViewActions& actions) {
@@ -1301,7 +1310,7 @@ void LessonView::draw_guided_prompt(LessonViewActions& actions) {
     const char* play_lbl =
         running ? "Pause##gd_play" : (state == State::Paused ? "Resume##gd_play" : "Play##gd_play");
     if (pill_button(play_lbl, ButtonTone::Primary, running ? IconId::Pause : IconId::Play, 28.0f,
-                    0.0f, true)) {
+                    0.0f, true, "F7")) {
       bool stopped = false;
       toggle_play_pause(actions.metronome_click, actions.metronome_accent, &stopped);
       actions.stop_all_playback |= stopped;
@@ -1327,12 +1336,12 @@ void LessonView::draw_guided_prompt(LessonViewActions& actions) {
 
   if (pill_button(demo ? "Stop##gd_listen" : "Listen##gd_listen",
                   demo ? ButtonTone::Primary : ButtonTone::SoftAccent,
-                  demo ? IconId::Stop : IconId::Headphones, 28.0f, 0.0f, true)) {
+                  demo ? IconId::Stop : IconId::Headphones, 28.0f, 0.0f, true, "E7")) {
     actions.trigger_demo_playback = true;
   }
   ImGui::SameLine(0.0f, 6.0f * scale);
-  if (pill_button("Restart##gd_restart", ButtonTone::Secondary, IconId::Refresh, 28.0f, 0.0f,
-                  true)) {
+  if (pill_button("Restart##gd_restart", ButtonTone::Secondary, IconId::Refresh, 28.0f, 0.0f, true,
+                  "G7")) {
     reset_phrase();
     actions.stop_all_playback = true;
   }
@@ -1358,11 +1367,13 @@ void LessonView::draw_guided_prompt(LessonViewActions& actions) {
       }
     }
     hairline_separator(6.0f);
-    if (pill_button("-5 BPM##gd_t_dec", ButtonTone::Secondary, IconId::None, 26.0f, 74.0f)) {
+    if (pill_button("-5 BPM##gd_t_dec", ButtonTone::Secondary, IconId::None, 26.0f, 74.0f, false,
+                    "C#7")) {
       (void)adjust_bpm(-5.0);
     }
     ImGui::SameLine(0.0f, 6.0f * scale);
-    if (pill_button("+5 BPM##gd_t_inc", ButtonTone::Secondary, IconId::None, 26.0f, 74.0f)) {
+    if (pill_button("+5 BPM##gd_t_inc", ButtonTone::Secondary, IconId::None, 26.0f, 74.0f, false,
+                    "D#7")) {
       (void)adjust_bpm(+5.0);
     }
     ImGui::EndPopup();

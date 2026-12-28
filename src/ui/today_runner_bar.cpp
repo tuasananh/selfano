@@ -21,8 +21,8 @@ TodayRunnerActions draw_today_runner_bar(const TodayRunnerBarState& state) {
   begin_card("##today_runner_crumb", {}, 8.0f, 10.0f, true);
   const float row_right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
 
-  if (pill_button("\xE2\x86\x90 Today##tr_back", ButtonTone::Ghost, IconId::None, 26.0f, 0.0f,
-                  true)) {
+  if (pill_button("\xE2\x86\x90 Today##tr_back", ButtonTone::Ghost, IconId::None, 26.0f, 0.0f, true,
+                  "A0")) {
     actions.return_to_today = true;
   }
   ImGui::SameLine(0.0f, 8.0f * scale);
@@ -43,12 +43,12 @@ TodayRunnerActions draw_today_runner_bar(const TodayRunnerBarState& state) {
                        state.progress_detail.data());
   }
 
-  const float skip_w = 104.0f * scale;
+  const float skip_w = (show_piano_key_hints() ? 140.0f : 104.0f) * scale;
   if (ImGui::GetItemRectMax().x + 12.0f * scale + skip_w <= row_right) {
     ImGui::SameLine(0.0f, std::max(8.0f * scale, row_right - ImGui::GetItemRectMax().x - skip_w));
   }
   if (pill_button(state.is_final_step ? "Finish##tr_skip" : "Skip Step##tr_skip", ButtonTone::Ghost,
-                  IconId::ChevronRight, 26.0f, skip_w / scale, true)) {
+                  IconId::ChevronRight, 26.0f, skip_w / scale, true, "D7")) {
     actions.skip_step = true;
   }
   end_card();
@@ -71,12 +71,12 @@ TodayRunnerActions draw_today_runner_bar(const TodayRunnerBarState& state) {
         state.is_final_step ? std::string("Finish Today's Plan##tr_next")
                             : std::format("Next: {} \xE2\x86\x92##tr_next", state.next_step_label);
     if (pill_button(primary_lbl.c_str(), ButtonTone::Primary,
-                    state.is_final_step ? IconId::Check : IconId::Play, 32.0f, 0.0f, true)) {
+                    state.is_final_step ? IconId::Check : IconId::Play, 32.0f, 0.0f, true, "C8")) {
       actions.advance_next_step = true;
     }
     ImGui::SameLine(0.0f, 8.0f * scale);
     if (pill_button("Do one more round##tr_more", ButtonTone::Secondary, IconId::Refresh, 32.0f,
-                    0.0f, true)) {
+                    0.0f, true, "G7")) {
       actions.repeat_one_more_round = true;
     }
     end_card();
@@ -97,12 +97,12 @@ TodayRunnerActions draw_today_runner_bar(const TodayRunnerBarState& state) {
     ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
     const std::string up_lbl =
         std::format("Level Up to Level {}##tr_rup", state.next_reading_level);
-    if (pill_button(up_lbl.c_str(), ButtonTone::Primary, IconId::Check, 30.0f, 0.0f, true)) {
+    if (pill_button(up_lbl.c_str(), ButtonTone::Primary, IconId::Check, 30.0f, 0.0f, true, "A7")) {
       actions.accept_reading_promotion = true;
     }
     ImGui::SameLine(0.0f, 8.0f * scale);
     if (pill_button("Stay here a bit longer##tr_rstay", ButtonTone::Secondary, IconId::None, 30.0f,
-                    0.0f, true)) {
+                    0.0f, true, "B7")) {
       actions.defer_reading_promotion = true;
     }
     end_card();

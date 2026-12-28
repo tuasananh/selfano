@@ -67,7 +67,7 @@ HarmonyChallengeViewActions HarmonyChallengeView::draw(ImFont* smufl_font, ImFon
     ImGui::PushItemWidth(max_w);
 
     const std::string back_lbl = std::format("\xE2\x86\x90 {}##hc_back", breadcrumb_origin_);
-    if (pill_button(back_lbl.c_str(), ButtonTone::Ghost, IconId::None, 28.0f, 0.0f, true)) {
+    if (pill_button(back_lbl.c_str(), ButtonTone::Ghost, IconId::None, 28.0f, 0.0f, true, "A0")) {
       actions.back_requested = true;
     }
     ImGui::SameLine(0.0f, 10.0f * scale);
@@ -137,12 +137,12 @@ HarmonyChallengeViewActions HarmonyChallengeView::draw(ImFont* smufl_font, ImFon
 
     // Action row: Hear Example + Reset
     if (pill_button("Hear Example & Resolution##hc_hear", ButtonTone::SoftAccent, IconId::VolumeOn,
-                    30.0f, 0.0f, true)) {
+                    30.0f, 0.0f, true, "E7")) {
       actions.preview_playback = engine_.build_example_playback();
     }
     ImGui::SameLine(0.0f, 8.0f * scale);
     if (pill_button("Restart Progression##hc_reset", ButtonTone::Secondary, IconId::Refresh, 30.0f,
-                    0.0f, true)) {
+                    0.0f, true, "G7")) {
       engine_.reset();
     }
 

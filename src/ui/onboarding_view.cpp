@@ -256,13 +256,13 @@ OnboardingView::draw(ImFont* smufl_font, ImFont* ui_font, midi::MidiEngine& midi
       {
         section_kicker("MIDI & SOUND DEVICES");
         const float box_right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
-        constexpr float rescan_w = 96.0f;
+        const float rescan_w = show_piano_key_hints() ? 128.0f : 96.0f;
         if (ImGui::GetItemRectMax().x + 8.0f * scale + rescan_w * scale <= box_right) {
           ImGui::SameLine(0.0f, std::max(8.0f * scale,
                                          box_right - ImGui::GetItemRectMax().x - rescan_w * scale));
         }
         if (pill_button("Rescan##ob_midi_rescan", ButtonTone::Ghost, IconId::Refresh, 26.0f,
-                        rescan_w, true)) {
+                        rescan_w, true, "G7")) {
           midi_engine.refresh_ports();
           bool auto_connected = false;
           if (!midi_engine.is_input_open()) {
@@ -433,7 +433,7 @@ OnboardingView::draw(ImFont* smufl_font, ImFont* ui_font, midi::MidiEngine& midi
 
       // Test Chord Row
       if (pill_button("Play Test Chord (C Major)##ob_test_chord", ButtonTone::SoftAccent,
-                      IconId::VolumeOn, 34.0f, 0.0f, true)) {
+                      IconId::VolumeOn, 34.0f, 0.0f, true, "E7")) {
         actions.play_test_chord = true;
         engine_.confirm_audio_heard();
       }
@@ -461,12 +461,12 @@ OnboardingView::draw(ImFont* smufl_font, ImFont* ui_font, midi::MidiEngine& midi
       ImGui::Dummy(ImVec2(0.0f, 16.0f * scale));
 
       if (pill_button("Continue \xE2\x86\x92##ob_s1_next", ButtonTone::Primary,
-                      IconId::ChevronRight, 38.0f, 0.0f, true)) {
+                      IconId::ChevronRight, 38.0f, 0.0f, true, "C8")) {
         engine_.advance_from_handshake();
       }
       ImGui::SameLine(0.0f, 12.0f * scale);
       if (pill_button("No MIDI piano right now \xE2\x80\x94 use Virtual Piano / QWERTY##ob_virt",
-                      ButtonTone::Ghost, IconId::None, 38.0f, 0.0f, true)) {
+                      ButtonTone::Ghost, IconId::None, 38.0f, 0.0f, true, "D7")) {
         engine_.choose_virtual_fallback();
       }
       end_card();
@@ -510,7 +510,7 @@ OnboardingView::draw(ImFont* smufl_font, ImFont* ui_font, midi::MidiEngine& midi
         }
         ImGui::Dummy(ImVec2(0.0f, 14.0f * scale));
         if (pill_button("Start at Unit 0 \xE2\x86\x92##ob_btn_new", ButtonTone::Primary,
-                        IconId::Play, 36.0f, 0.0f, true)) {
+                        IconId::Play, 36.0f, 0.0f, true, "B7")) {
           engine_.choose_brand_new();
         }
         end_card();
@@ -534,7 +534,7 @@ OnboardingView::draw(ImFont* smufl_font, ImFont* ui_font, midi::MidiEngine& midi
         }
         ImGui::Dummy(ImVec2(0.0f, 14.0f * scale));
         if (pill_button("Start 2-Min Check-In \xE2\x86\x92##ob_btn_exp", ButtonTone::Primary,
-                        IconId::ChevronRight, 36.0f, 0.0f, true)) {
+                        IconId::ChevronRight, 36.0f, 0.0f, true, "C8")) {
           engine_.choose_played_before(now_ms);
         }
         end_card();
@@ -560,7 +560,7 @@ OnboardingView::draw(ImFont* smufl_font, ImFont* ui_font, midi::MidiEngine& midi
 
       ImGui::Dummy(ImVec2(0.0f, 14.0f * scale));
       if (pill_button("Skip check-in & let me pick my own level##ob_skip_pick", ButtonTone::Ghost,
-                      IconId::None, 30.0f, 0.0f, true)) {
+                      IconId::None, 30.0f, 0.0f, true, "D7")) {
         engine_.choose_manual_skip();
       }
       end_card();
@@ -575,13 +575,13 @@ OnboardingView::draw(ImFont* smufl_font, ImFont* ui_font, midi::MidiEngine& midi
           std::format("2-MINUTE BENCH CHECK-IN  \xC2\xB7  PART {} OF 4", stage_num).c_str());
 
       const float card_right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
-      const float skip_all_w = 132.0f * scale;
+      const float skip_all_w = (show_piano_key_hints() ? 166.0f : 132.0f) * scale;
       if (ImGui::GetItemRectMax().x + 12.0f * scale + skip_all_w <= card_right) {
         ImGui::SameLine(
             0.0f, std::max(8.0f * scale, card_right - ImGui::GetItemRectMax().x - skip_all_w));
       }
       if (pill_button("Skip Check-In##ob_skip_all", ButtonTone::Ghost, IconId::None, 24.0f,
-                      skip_all_w / scale, true)) {
+                      skip_all_w / scale, true, "A7")) {
         last_feedback_.clear();
         engine_.skip_whole_checkin();
       }
@@ -611,7 +611,7 @@ OnboardingView::draw(ImFont* smufl_font, ImFont* ui_font, midi::MidiEngine& midi
 
         ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
         if (pill_button("Not sure \xE2\x80\x94 skip this note##ob_skip_r", ButtonTone::Secondary,
-                        IconId::ChevronRight, 30.0f, 0.0f, true)) {
+                        IconId::ChevronRight, 30.0f, 0.0f, true, "D7")) {
           last_feedback_.clear();
           engine_.skip_reading_prompt(now_ms);
         }
@@ -646,7 +646,7 @@ OnboardingView::draw(ImFont* smufl_font, ImFont* ui_font, midi::MidiEngine& midi
 
         ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
         if (pill_button("Feels challenging \xE2\x80\x94 place me comfortably##ob_hard",
-                        ButtonTone::Secondary, IconId::None, 30.0f, 0.0f, true)) {
+                        ButtonTone::Secondary, IconId::None, 30.0f, 0.0f, true, "D7")) {
           last_feedback_.clear();
           engine_.mark_snippet_feels_hard();
         }
@@ -680,7 +680,7 @@ OnboardingView::draw(ImFont* smufl_font, ImFont* ui_font, midi::MidiEngine& midi
 
         ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
         if (pill_button("Skip this chord##ob_skip_c", ButtonTone::Secondary, IconId::ChevronRight,
-                        30.0f, 0.0f, true)) {
+                        30.0f, 0.0f, true, "D7")) {
           last_feedback_.clear();
           engine_.skip_chord_prompt();
         }
@@ -706,7 +706,7 @@ OnboardingView::draw(ImFont* smufl_font, ImFont* ui_font, midi::MidiEngine& midi
         }
         ImGui::Dummy(ImVec2(0.0f, 14.0f * scale));
         if (pill_button("See My Starting Plan \xE2\x86\x92##ob_finish_chk", ButtonTone::Primary,
-                        IconId::ChevronRight, 38.0f, 0.0f, true)) {
+                        IconId::ChevronRight, 38.0f, 0.0f, true, "C8")) {
           engine_.finish_checklist();
         }
       }
@@ -817,7 +817,7 @@ OnboardingView::draw(ImFont* smufl_font, ImFont* ui_font, midi::MidiEngine& midi
 
       ImGui::Dummy(ImVec2(0.0f, 18.0f * scale));
       if (pill_button("Start Day 1 \xE2\x86\x92##ob_start_day1", ButtonTone::Primary, IconId::Play,
-                      42.0f, 0.0f, true)) {
+                      42.0f, 0.0f, true, "C8")) {
         actions.completed_and_apply = true;
       }
       end_card();

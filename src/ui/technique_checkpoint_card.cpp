@@ -71,17 +71,18 @@ draw_technique_checkpoint_card(const core::TechniqueCheckpoint& checkpoint, floa
   if (show_actions) {
     ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
     if (show_dismiss_only) {
-      if (pill_button("Close##tcp_close", ButtonTone::Primary, IconId::Check, 32.0f, 0.0f, true)) {
+      if (pill_button("Close##tcp_close", ButtonTone::Primary, IconId::Check, 32.0f, 0.0f, true,
+                      "C8")) {
         actions.dismissed = true;
       }
     } else {
       if (pill_button("Got it \xE2\x80\x94 Continue##tcp_ack", ButtonTone::Primary, IconId::Check,
-                      32.0f, 0.0f, true)) {
+                      32.0f, 0.0f, true, "C8")) {
         actions.acknowledged = true;
       }
       ImGui::SameLine(0.0f, 8.0f * scale);
       if (pill_button("Remind me later##tcp_later", ButtonTone::Ghost, IconId::None, 32.0f, 0.0f,
-                      true)) {
+                      true, "D7")) {
         actions.dismissed = true;
       }
     }

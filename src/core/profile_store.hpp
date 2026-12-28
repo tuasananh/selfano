@@ -58,7 +58,7 @@ struct UserPreferences {
   bool dark_ui_theme{false};
   double ui_zoom{1.0};
   bool piano_remote_enabled{true};
-  bool show_piano_remote_hints{false};
+  bool show_piano_remote_hints{true};
   bool my_pieces_studio_tools{false};
   int daily_budget_minutes{30};
   int weekly_goal_days{4};

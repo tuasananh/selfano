@@ -214,7 +214,7 @@ TEST_CASE("UserProfile JSON round-trip, missing fields, empty arrays, and malfor
     REQUIRE_FALSE(res->preferences.dark_ui_theme);
     REQUIRE(res->preferences.ui_zoom == 1.0);
     REQUIRE(res->preferences.piano_remote_enabled);
-    REQUIRE_FALSE(res->preferences.show_piano_remote_hints);
+    REQUIRE(res->preferences.show_piano_remote_hints);
     REQUIRE_FALSE(res->preferences.my_pieces_studio_tools);
     REQUIRE(res->preferences.daily_budget_minutes == 30);
     REQUIRE(res->preferences.weekly_goal_days == 4);
@@ -245,7 +245,7 @@ TEST_CASE("UserProfile JSON round-trip, missing fields, empty arrays, and malfor
     REQUIRE(res->schema_version == kProfileSchemaVersion);
     REQUIRE_FALSE(res->onboarding.completed);
     REQUIRE(res->onboarding.reading_level == 1);
-    REQUIRE_FALSE(res->preferences.show_piano_remote_hints);
+    REQUIRE(res->preferences.show_piano_remote_hints);
     REQUIRE(res->preferences.daily_budget_minutes == 30);
   }
 
