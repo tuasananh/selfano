@@ -8,6 +8,7 @@
 #include "core/warmup_engine.hpp"
 #include "core/weekly_key.hpp"
 
+#include <array>
 #include <catch2/catch_test_macros.hpp>
 #include <cstddef>
 #include <cstdint>
@@ -242,6 +243,18 @@ TEST_CASE("UserProfile JSON round-trip, missing fields, empty arrays, and malfor
     REQUIRE(res.has_value());
     REQUIRE(res->warmup_key_bpm.at("C Major") == 56.0);
     REQUIRE(res->warmup_key_bpm.at("G Major") == 160.0);
+  }
+
+  SECTION("today_completed_epoch_day and today_completed_steps round-trip cleanly") {
+    UserProfile p = make_default_profile(20880);
+    p.journey.today_completed_epoch_day = 20880;
+    p.journey.today_completed_steps = {true, true, false, false};
+    const std::string encoded = to_json_string(p);
+    const auto decoded = from_json_string(encoded);
+    REQUIRE(decoded.has_value());
+    REQUIRE(decoded->journey.today_completed_epoch_day == 20880);
+    REQUIRE(decoded->journey.today_completed_steps ==
+            std::array<bool, 4>{true, true, false, false});
   }
 
   SECTION("Corrupt JSON, wrong root type, bad field type, and bad schema_version fail safely") {

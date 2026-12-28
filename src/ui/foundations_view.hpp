@@ -9,6 +9,7 @@
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <vector>
@@ -32,9 +33,10 @@ public:
   void set_light_paper_theme(bool light) noexcept { light_paper_theme_ = light; }
   void on_note_on(core::MidiPitch midi, std::uint8_t velocity, bool from_hardware, double now_ms,
                   bool& out_chime);
-  void on_note_off(core::MidiPitch midi, double now_ms);
+  void on_note_off(core::MidiPitch midi, double now_ms, bool* out_chime = nullptr);
   void on_played_chord(const midi::PlayedChord& chord, double now_ms, bool& out_chime);
-  void on_damper_pedal(bool down, double now_ms);
+  void on_damper_pedal(bool down, double now_ms, bool* out_chime = nullptr);
+  [[nodiscard]] bool poll_pulse_click(double now_ms, bool& out_accent);
 
   [[nodiscard]] std::size_t expected_chord_cardinality() const noexcept {
     return engine_.expected_chord_cardinality();
@@ -57,6 +59,8 @@ private:
   core::FoundationsEngine engine_{};
   std::string breadcrumb_origin_{"Course"};
   bool light_paper_theme_{true};
+  double pulse_clock_origin_ms_{-1.0};
+  std::int64_t last_pulse_beat_index_{-1};
 };
 
 } // namespace selfano::ui

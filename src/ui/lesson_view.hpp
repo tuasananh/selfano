@@ -172,6 +172,12 @@ public:
 
   [[nodiscard]] bool is_mid_bar() const noexcept { return engine_.is_mid_bar(); }
   [[nodiscard]] std::uint32_t completed_runs() const noexcept { return engine_.completed_runs(); }
+  [[nodiscard]] double last_run_accuracy() const noexcept {
+    return last_run_summary_.has_value() ? last_run_summary_->accuracy : 0.0;
+  }
+  [[nodiscard]] std::uint32_t last_run_memory_peeks() const noexcept {
+    return last_run_summary_.has_value() ? last_run_summary_->memory_peek_count : 0U;
+  }
   [[nodiscard]] std::uint32_t completed_revisions() const noexcept { return completed_revisions_; }
   [[nodiscard]] bool is_post_run_coach_visible() const noexcept { return show_post_run_coach_; }
   [[nodiscard]] std::optional<std::size_t> coach_focus_bar() const noexcept {

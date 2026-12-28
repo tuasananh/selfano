@@ -94,7 +94,9 @@ void OnboardingView::on_played_chord(const midi::PlayedChord& chord, double now_
 
 void OnboardingView::draw_reading_staff(ImFont* smufl_font, ImFont* ui_font) const {
   const auto& prompt = engine_.current_reading_prompt();
-  const core::KeySignature c_maj = core::make_key_signature(0, core::Mode::Major).value();
+  const bool use_g_major = prompt.label.find("G Major") != std::string::npos;
+  const core::KeySignature key =
+      core::make_key_signature(use_g_major ? 1 : 0, core::Mode::Major).value();
 
   StaffMeasure measure{};
   measure.beats_per_measure = 4.0f;
@@ -104,7 +106,7 @@ void OnboardingView::draw_reading_staff(ImFont* smufl_font, ImFont* ui_font) con
   chord.is_active_cursor = true;
 
   for (const core::MidiPitch m : prompt.expected_midi) {
-    if (const auto sp = core::spell_midi_in_key(m, c_maj); sp.has_value()) {
+    if (const auto sp = core::spell_midi_in_key(m, key); sp.has_value()) {
       chord.notes.push_back(StaffNote{
           .note = *sp,
           .clef = prompt.bass_clef ? core::Clef::Bass : core::Clef::Treble,
@@ -115,7 +117,7 @@ void OnboardingView::draw_reading_staff(ImFont* smufl_font, ImFont* ui_font) con
   measure.chords.push_back(std::move(chord));
 
   StaffRenderOptions opts{};
-  opts.key = c_maj;
+  opts.key = key;
   opts.staff_space = 15.0f;
   opts.light_paper_theme = light_paper_theme_;
   const std::array<StaffMeasure, 1> arr{measure};
@@ -684,11 +686,13 @@ OnboardingView::draw(ImFont* smufl_font, ImFont* ui_font, midi::MidiEngine& midi
           engine_.skip_reading_prompt(now_ms);
         }
       } else if (stage == core::CheckInStage::PlayingFeel) {
-        const bool is_b = (engine_.active_snippet_index() == 1);
+        const int snip_i = engine_.active_snippet_index();
+        const char* snip_lbl = (snip_i == 2)   ? "Snippet C \xC2\xB7 Expressive Voicing"
+                               : (snip_i == 1) ? "Snippet B \xC2\xB7 Hands Independent"
+                                               : "Snippet A \xC2\xB7 Simple Accompaniment";
         {
           ScopedFont tf(TypeStyle::Title);
-          ImGui::Text("Check 2: Playing Feel (%s)",
-                      is_b ? "Snippet B · Hands Independent" : "Snippet A · Simple Accompaniment");
+          ImGui::Text("Check 2: Playing Feel (%s)", snip_lbl);
         }
         {
           ScopedFont sf(TypeStyle::Subheadline);
@@ -822,10 +826,10 @@ OnboardingView::draw(ImFont* smufl_font, ImFont* ui_font, midi::MidiEngine& midi
       {
         vspace(8.0f);
         const int bm = snap.daily_budget_minutes;
-        const int m_wu = (bm == 15) ? 3 : (bm == 45 ? 6 : 4);
+        const int m_wu = (bm == 15) ? 2 : (bm == 45 ? 6 : 4);
         const int m_sr = (bm == 15) ? 3 : (bm == 45 ? 9 : 6);
-        const int m_ls = (bm == 15) ? 7 : (bm == 45 ? 23 : 15);
-        const int m_er = std::max(2, bm - m_wu - m_sr - m_ls);
+        const int m_ls = (bm == 15) ? 8 : (bm == 45 ? 22 : 15);
+        const int m_er = (bm == 15) ? 2 : (bm == 45 ? 8 : 5);
         const std::array<int, 4> mins{m_wu, m_sr, m_ls, m_er};
         const std::array<ImVec4, 4> cols{c.teal, c.indigo, c.accent, c.success};
         const float bw = ImGui::GetContentRegionAvail().x;

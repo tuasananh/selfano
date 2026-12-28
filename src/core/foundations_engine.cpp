@@ -268,6 +268,8 @@ void FoundationsEngine::reset() {
   feedback_positive_ = true;
   prev_legato_midi_.reset();
   pending_overlap_release_midi_.reset();
+  pending_staccato_midi_.reset();
+  pending_staccato_from_hardware_ = true;
   prev_legato_release_ms_ = -1.0;
   prev_legato_still_held_ = false;
   pending_overlap_next_onset_ms_ = -1.0;
@@ -508,6 +510,10 @@ void FoundationsEngine::evaluate_pending_legato_on_release(MidiPitch released_mi
     const bool clean = !damper_down_ && overlap_ms <= 120.0;
     if (clean) {
       ++metrics_.legato_clean;
+    } else {
+      feedback_positive_ = false;
+      feedback_ = std::format(
+          "Held previous finger {:.0f} ms too long — lift cleanly on the next note", overlap_ms);
     }
     if (!touch_notes_.empty()) {
       touch_notes_.back().legato_checked = true;
@@ -590,6 +596,16 @@ bool FoundationsEngine::on_note_on(MidiPitch midi, std::uint8_t velocity, bool f
           }
           touch_notes_.back().legato_checked = true;
           touch_notes_.back().legato_ok = ok;
+          if (!ok && from_hardware) {
+            feedback_positive_ = false;
+            const std::size_t back_idx = (step_idx_ > 0U) ? (step_idx_ - 1U) : 0U;
+            feedback_ = std::format("Gap was {:.0f} ms — replay {} and hold until you press {}",
+                                    gap_ms, steps_[back_idx].label, st.label);
+            step_idx_ = back_idx;
+            prev_legato_midi_.reset();
+            prev_legato_release_ms_ = -1.0;
+            return false;
+          }
           feedback_ =
               ok ? std::format("Smooth finger legato ({:.0f} ms gap)", gap_ms)
                  : std::format("Small gap ({:.0f} ms) — hold previous finger slightly longer",
@@ -627,7 +643,11 @@ bool FoundationsEngine::on_note_on(MidiPitch midi, std::uint8_t velocity, bool f
       if (!touch_notes_.empty()) {
         touch_notes_.back().is_staccato_target = true;
       }
+      pending_staccato_midi_ = midi;
+      pending_staccato_from_hardware_ = from_hardware;
+      feedback_positive_ = true;
       feedback_ = "Bounce off lightly!";
+      return true;
     } else {
       feedback_ = "Clean!";
     }
@@ -662,6 +682,22 @@ void FoundationsEngine::on_note_off(MidiPitch midi, double now_ms) {
         note.staccato_ok = crisp;
         if (crisp) {
           ++metrics_.staccato_clean;
+        }
+        if (pending_staccato_midi_.has_value() && *pending_staccato_midi_ == midi &&
+            !is_complete() && steps_[step_idx_].require_staccato) {
+          pending_staccato_midi_.reset();
+          if (crisp || !pending_staccato_from_hardware_) {
+            feedback_positive_ = true;
+            feedback_ = std::format("Crisp staccato ({:.0f} ms)!", dur_ms);
+            ++step_idx_;
+            if (is_complete()) {
+              feedback_ = std::format("{} complete!", meta().title);
+            }
+          } else {
+            feedback_positive_ = false;
+            feedback_ = std::format("Held {:.0f} ms — bounce off faster (< {:.0f} ms) on {}",
+                                    dur_ms, 0.45 * beat_ms, steps_[step_idx_].label);
+          }
         }
       }
       break;
@@ -708,6 +744,9 @@ bool FoundationsEngine::on_played_chord(std::span<const MidiPitch> notes,
     }
     last_chord_onset_ms_ = now_ms;
     awaiting_syncopated_pedal_down_ = true;
+    feedback_positive_ = true;
+    feedback_ = std::format("{} clean — now press the sustain pedal slightly after!", st.label);
+    return true;
   }
 
   feedback_positive_ = true;
@@ -742,9 +781,18 @@ void FoundationsEngine::on_damper_pedal(bool down, double now_ms) {
       ++metrics_.pedal_changes_clean;
       feedback_positive_ = true;
       feedback_ = std::format("Clean syncopated pedal (+{:.0f} ms after chord)!", delay_ms);
+      if (!is_complete()) {
+        ++step_idx_;
+        if (is_complete()) {
+          feedback_ = "I-IV-V-I with clean syncopated pedal complete!";
+        }
+      }
     } else {
       feedback_positive_ = false;
-      feedback_ = "Try lifting cleanly on the chord, then pressing pedal slightly AFTER";
+      feedback_ =
+          !chord_lift_clean_
+              ? "Lift the pedal cleanly right as the new chord lands, then press — try again"
+              : "Press pedal 20–350 ms AFTER playing the chord — try this chord again";
     }
     pedal_was_down_before_chord_ = true;
     awaiting_syncopated_pedal_down_ = false;
@@ -753,8 +801,13 @@ void FoundationsEngine::on_damper_pedal(bool down, double now_ms) {
 
 void FoundationsEngine::skip_pedal_requirement() {
   metrics_.pedal_skipped = true;
+  if (awaiting_syncopated_pedal_down_ && !is_complete()) {
+    awaiting_syncopated_pedal_down_ = false;
+    ++step_idx_;
+  }
   feedback_positive_ = true;
-  feedback_ = "Pedal check skipped — complete the I-IV-V-I chords cleanly!";
+  feedback_ = is_complete() ? "I-IV-V-I progression complete!"
+                            : "Pedal check skipped — complete the I-IV-V-I chords cleanly!";
 }
 
 } // namespace selfano::core

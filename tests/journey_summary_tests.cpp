@@ -132,4 +132,10 @@ TEST_CASE("compute_journey_summary computes 4-pillar snapshot and Concert List f
   }
   REQUIRE(found_linked);
   REQUIRE(found_imported);
+
+  // Unit 0 active_lesson_id resolves current_course_tier to 0
+  UserProfile beginner = make_default_profile(today);
+  beginner.active_lesson_id = "u0_01";
+  const JourneySummary beg_summary = compute_journey_summary(beginner, library, today);
+  REQUIRE(beg_summary.current_course_tier == 0U);
 }

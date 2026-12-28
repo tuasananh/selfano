@@ -19,10 +19,12 @@
 #include <cstddef>
 #include <cstdint>
 #include <format>
+#include <optional>
 #include <set>
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 namespace selfano::core {
 
@@ -136,9 +138,11 @@ DailyPlan build_daily_plan(const UserProfile& profile, const LessonLibrary& libr
   s1.key_name = key_name;
   s1.quick_one_octave_warmup = is_15;
   s1.estimated_minutes = is_15 ? 2 : (is_45 ? 6 : 4);
-  if (const auto* due_cp = next_due_technique_checkpoint(profile, journey.current_course_tier);
-      due_cp != nullptr) {
-    s1.due_technique_checkpoint_id = due_cp->id_str;
+  if (journey.current_course_tier > 0U) {
+    if (const auto* due_cp = next_due_technique_checkpoint(profile, journey.current_course_tier);
+        due_cp != nullptr) {
+      s1.due_technique_checkpoint_id = due_cp->id_str;
+    }
   }
   std::string valid_refresher_id;
   for (const auto& pid : profile.onboarding.pinned_refresher_ids) {
@@ -228,7 +232,7 @@ DailyPlan build_daily_plan(const UserProfile& profile, const LessonLibrary& libr
                             s2.etude_passage_goal == 1 ? "passage" : "passages");
   s2.rationale = std::format("Reading Level {}", reading_level);
 
-  // Step 3: Course Lesson (+ due trouble spot folding)
+  // Step 3: Course Lesson (+ due trouble spot folding, or next Unit 0 bridge for Tier 0 beginners)
   DailyStep s3{};
   s3.kind = DailyStepKind::CourseLesson;
   s3.completed = completed_steps[2];
@@ -236,7 +240,28 @@ DailyPlan build_daily_plan(const UserProfile& profile, const LessonLibrary& libr
   s3.key_name = key_name;
   s3.lesson_milestone_goal = is_15 ? 1 : (is_45 ? 3 : 2);
   s3.estimated_minutes = is_15 ? 8 : (is_45 ? 22 : 15);
-  if (active_course != nullptr) {
+  std::optional<FoundationLessonMeta> next_unit0_step3;
+  if (parse_foundation_lesson_id(profile.active_lesson_id).has_value()) {
+    const auto& cat = default_unit0_catalog();
+    for (const auto& meta : cat) {
+      if (meta.id == valid_refresher_id) {
+        continue;
+      }
+      const auto it = profile.lesson_progress.find(meta.id);
+      if (it == profile.lesson_progress.end() ||
+          it->second.status != LessonMasteryStatus::Mastered) {
+        next_unit0_step3 = meta;
+        break;
+      }
+    }
+  }
+  if (next_unit0_step3.has_value()) {
+    s3.target_lesson_id = next_unit0_step3->id;
+    s3.lesson_milestone_goal = 1;
+    s3.title = std::format("Unit 0 Foundations: {}", next_unit0_step3->title);
+    s3.subtitle = next_unit0_step3->subtitle;
+    s3.rationale = "Unit 0 \xC2\xB7 Piano Foundations";
+  } else if (active_course != nullptr) {
     s3.target_lesson_id = active_course->meta.id;
     s3.title = std::format("Course Lesson: {}", active_course->meta.title);
     const auto due_spots = due_trouble_spot_indices(profile.trouble_spot_queue, today_epoch_day);
@@ -282,8 +307,21 @@ DailyPlan build_daily_plan(const UserProfile& profile, const LessonLibrary& libr
     rot = Step4Rotation::EarAndHarmony;
   }
   s4.step4_rotation = rot;
+  auto pick_concert_piece = [&]() -> const ConcertPieceEntry& {
+    std::vector<std::size_t> indices;
+    for (std::size_t i = 0U; i < journey.concert_list.size(); ++i) {
+      if (journey.concert_list[i].freshness != ConcertFreshness::Fresh) {
+        indices.push_back(i);
+      }
+    }
+    const std::size_t cycle = static_cast<std::size_t>(profile.journey.step4_rotation_counter / 3U);
+    if (!indices.empty()) {
+      return journey.concert_list[indices[cycle % indices.size()]];
+    }
+    return journey.concert_list[cycle % journey.concert_list.size()];
+  };
   if (rot == Step4Rotation::MemoryRecall) {
-    const auto& pick = journey.concert_list.front();
+    const auto& pick = pick_concert_piece();
     s4.target_lesson_id = pick.lesson_id;
     s4.linked_srs_card_id = pick.linked_srs_card_id;
     s4.lock_in_goal = is_45 ? 2 : 1;
@@ -292,7 +330,7 @@ DailyPlan build_daily_plan(const UserProfile& profile, const LessonLibrary& libr
                               s4.lock_in_goal == 1 ? "pass" : "passes");
     s4.rationale = "Keeps your Concert List fresh";
   } else if (rot == Step4Rotation::MiniPerformance) {
-    const auto& pick = journey.concert_list.front();
+    const auto& pick = pick_concert_piece();
     s4.target_lesson_id = pick.lesson_id;
     s4.lock_in_goal = 1;
     s4.title = std::format("Lock It In: Mini-Performance ({})", pick.title);

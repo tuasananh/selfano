@@ -131,7 +131,9 @@ public:
   }
   [[nodiscard]] const OnboardingReadingPrompt& current_reading_prompt() const noexcept;
 
-  [[nodiscard]] int active_snippet_index() const noexcept { return snippet_idx_; } // 0 = A, 1 = B
+  [[nodiscard]] int active_snippet_index() const noexcept {
+    return snippet_idx_;
+  } // 0 = A, 1 = B, 2 = C
   [[nodiscard]] std::size_t snippet_step_index() const noexcept { return snippet_step_idx_; }
   [[nodiscard]] const std::vector<OnboardingSnippetStep>& current_snippet() const noexcept;
 
@@ -169,6 +171,7 @@ private:
 
   std::vector<OnboardingSnippetStep> snippet_a_{};
   std::vector<OnboardingSnippetStep> snippet_b_{};
+  std::vector<OnboardingSnippetStep> snippet_c_{};
   int snippet_idx_{0};
   std::size_t snippet_step_idx_{0};
   int snippet_hits_{0};

@@ -1,5 +1,6 @@
 #include "core/journey_summary.hpp"
 
+#include "core/foundations_engine.hpp"
 #include "core/key_signature.hpp"
 #include "core/lesson_engine.hpp"
 #include "core/lesson_library.hpp"
@@ -112,8 +113,10 @@ JourneySummary compute_journey_summary(const UserProfile& profile, const LessonL
     }
   }
 
-  if (const auto* active = library.find_lesson(profile.active_lesson_id);
-      active != nullptr && !active->meta.is_imported) {
+  if (parse_foundation_lesson_id(profile.active_lesson_id).has_value()) {
+    out.current_course_tier = 0U;
+  } else if (const auto* active = library.find_lesson(profile.active_lesson_id);
+             active != nullptr && !active->meta.is_imported) {
     out.current_course_tier = active->meta.tier;
   } else if (first_unmastered_tier.has_value()) {
     out.current_course_tier = *first_unmastered_tier;

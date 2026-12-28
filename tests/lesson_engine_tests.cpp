@@ -256,6 +256,14 @@ TEST_CASE("LessonEngine mastery graduation, SM-2 revision, and Stage 3 split pla
   REQUIRE(effective_mastery_status(prog, 20000) == LessonMasteryStatus::Mastered);
   REQUIRE(effective_mastery_status(prog, prog.review_due_epoch_day) ==
           LessonMasteryStatus::NeedsReview);
+
+  // Deferred mastery mode keeps status in Learning until self-check confirms
+  LessonProgress deferred{};
+  const auto u_def = apply_run_to_progress(deferred, run_100, 100.0, 20000, true);
+  REQUIRE_FALSE(u_def.just_mastered);
+  REQUIRE(u_def.needs_mastery_self_check);
+  REQUIRE(deferred.status == LessonMasteryStatus::Learning);
+  REQUIRE(deferred.ladder_100_clean);
 }
 
 TEST_CASE("LessonEngine aligns SteadyPulse count-in and demo playback on pickup measures",

@@ -293,8 +293,8 @@ void LessonView::finalize_completed_run(core::UserProfile& profile, std::int64_t
                                              today_epoch_day);
   }
   auto& prog = profile.lesson_progress[id];
-  const auto upd =
-      core::apply_run_to_progress(prog, summary, engine_.score().meta.target_bpm, today_epoch_day);
+  const auto upd = core::apply_run_to_progress(prog, summary, engine_.score().meta.target_bpm,
+                                               today_epoch_day, true);
 
   if (summary.memory_fade != core::MemoryFadeLevel::FullScore && !linked_srs_card_id_.empty()) {
     const std::uint32_t peeks =
@@ -308,11 +308,11 @@ void LessonView::finalize_completed_run(core::UserProfile& profile, std::int64_t
     ++completed_revisions_;
   }
   just_mastered_banner_ = upd.just_mastered;
+  if (upd.needs_mastery_self_check) {
+    pending_mastery_self_check_ = true;
+  }
   if (upd.just_mastered) {
     out_just_mastered = true;
-    if (!prog.mastery_self_check_confirmed) {
-      pending_mastery_self_check_ = true;
-    }
   }
 }
 

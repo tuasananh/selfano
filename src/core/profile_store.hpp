@@ -9,6 +9,7 @@
 #include "core/warmup_engine.hpp"
 #include "core/weekly_key.hpp"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
@@ -40,6 +41,8 @@ struct JourneyProgress {
   int reading_streak_for_promotion{0};
   std::uint32_t step4_rotation_counter{0};
   std::vector<std::string> seen_technique_checkpoints{};
+  std::int64_t today_completed_epoch_day{0};
+  std::array<bool, 4> today_completed_steps{false, false, false, false};
 
   bool operator==(const JourneyProgress&) const = default;
 };

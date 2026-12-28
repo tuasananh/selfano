@@ -123,7 +123,8 @@ bool score_uses_remote_guard_key(const LessonScore& score) noexcept {
 }
 
 LessonProgressUpdateResult apply_run_to_progress(LessonProgress& prog, const LessonRunSummary& run,
-                                                 double target_bpm, std::int64_t today_epoch_day) {
+                                                 double target_bpm, std::int64_t today_epoch_day,
+                                                 bool defer_mastery_until_self_check) {
   LessonProgressUpdateResult out{};
   prog.last_practiced_epoch_day = today_epoch_day;
   prog.best_accuracy = std::max(prog.best_accuracy, run.accuracy);
@@ -201,9 +202,13 @@ LessonProgressUpdateResult apply_run_to_progress(LessonProgress& prog, const Les
     if (run.effective_bpm >= target_bpm - 0.5) {
       prog.ladder_100_clean = true;
       if (prog.status != LessonMasteryStatus::Mastered) {
-        prog.status = LessonMasteryStatus::Mastered;
-        rate_guided_revision(prog, SrsRating::Good, today_epoch_day);
-        out.just_mastered = true;
+        if (defer_mastery_until_self_check && !prog.mastery_self_check_confirmed) {
+          out.needs_mastery_self_check = true;
+        } else {
+          prog.status = LessonMasteryStatus::Mastered;
+          rate_guided_revision(prog, SrsRating::Good, today_epoch_day);
+          out.just_mastered = true;
+        }
       }
     }
   }

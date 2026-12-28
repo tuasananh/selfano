@@ -52,11 +52,21 @@ void AppController::repeat_current_today_step(double now_ms) {
     flashcard_view_.mutable_engine().reset_session_metrics();
     today_session_.base_flashcard_attempts = 0U;
     free_stage_ = core::AutopilotStage::Stage2AFlashcards;
+  } else if (today_session_.current_step_index == 2U && app_mode_ == AppMode::Foundations) {
+    unit0_completion_recorded_ = false;
+    foundations_view_.mutable_engine().reset();
   }
   today_session_.base_warmup_runs = warmup_view_.engine().completed_runs();
   today_session_.base_etude_bars = etude_view_.engine().completed_bars();
+  today_session_.base_etude_hits = etude_view_.engine().hit_targets();
+  today_session_.base_etude_misses = etude_view_.engine().missed_targets();
   today_session_.base_lesson_runs = lesson_view_.completed_runs();
+  today_session_.last_seen_step3_runs = lesson_view_.completed_runs();
+  today_session_.step3_clean_runs = 0;
+  today_session_.last_seen_step4_runs = lesson_view_.completed_runs();
+  today_session_.step4_clean_runs = 0;
   today_session_.base_ear_solved = ear_trainer_view_.engine().melodies_solved();
+  today_session_.step2_acc_hint_shown = false;
   show_hud_toast("One more round — take your time", now_ms);
 }
 

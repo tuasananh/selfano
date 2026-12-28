@@ -280,6 +280,7 @@ struct LessonProgressSummary {
 
 struct LessonProgressUpdateResult {
   bool just_mastered{false};
+  bool needs_mastery_self_check{false};
   SrsRating suggested_rating{SrsRating::Good};
 };
 
@@ -305,10 +306,9 @@ struct LessonProgressUpdateResult {
 [[nodiscard]] std::optional<std::size_t>
 step_phrase_index(std::optional<std::size_t> current, std::size_t phrase_count, int delta) noexcept;
 
-[[nodiscard]] LessonProgressUpdateResult apply_run_to_progress(LessonProgress& prog,
-                                                               const LessonRunSummary& run,
-                                                               double target_bpm,
-                                                               std::int64_t today_epoch_day);
+[[nodiscard]] LessonProgressUpdateResult
+apply_run_to_progress(LessonProgress& prog, const LessonRunSummary& run, double target_bpm,
+                      std::int64_t today_epoch_day, bool defer_mastery_until_self_check = false);
 
 [[nodiscard]] SrsRating suggest_memory_srs_rating(double accuracy,
                                                   std::uint32_t peek_count) noexcept;

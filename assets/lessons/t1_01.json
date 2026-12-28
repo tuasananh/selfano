@@ -36,7 +36,7 @@
       ],
       "practice_steps": [
         "1. Silently place RH fingers 1-5 on C4-G4 and LH 5-1 on C3-G3 before playing.",
-        "2. Play Hands Separately at 60% tempo in Wait-for-Note, reading intervals by step vs. skip.",
+        "2. Start with the Right Hand in Wait-for-Note at 60% tempo, reading intervals by step vs. skip, then try Left Hand alone.",
         "3. Combine Hands Together while counting 4 calm beats per bar in Steady Pulse.",
         "4. Pass 100% Tempo (76 BPM) with supple wrists and legato connected fingers."
       ],
@@ -287,9 +287,9 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "G2",
-              "midi": 43,
-              "finger": 5
+              "spell": "G3",
+              "midi": 55,
+              "finger": 1
             }
           ]
         }
@@ -329,9 +329,9 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "G2",
-              "midi": 43,
-              "finger": 5
+              "spell": "G3",
+              "midi": 55,
+              "finger": 1
             }
           ]
         },
@@ -343,9 +343,9 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "B2",
-              "midi": 47,
-              "finger": 3
+              "spell": "D3",
+              "midi": 50,
+              "finger": 4
             }
           ]
         }
@@ -503,9 +503,9 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "F2",
-              "midi": 41,
-              "finger": 5
+              "spell": "F3",
+              "midi": 53,
+              "finger": 2
             }
           ]
         },
@@ -519,7 +519,7 @@
             {
               "spell": "C3",
               "midi": 48,
-              "finger": 1
+              "finger": 5
             }
           ]
         }
@@ -608,9 +608,9 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "G2",
-              "midi": 43,
-              "finger": 5
+              "spell": "G3",
+              "midi": 55,
+              "finger": 1
             }
           ]
         },
@@ -622,9 +622,9 @@
           "voice": 0,
           "notes": [
             {
-              "spell": "G3",
-              "midi": 55,
-              "finger": 1
+              "spell": "F3",
+              "midi": 53,
+              "finger": 2
             }
           ]
         }

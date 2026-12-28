@@ -17,6 +17,7 @@
 #include "ui/lesson_view.hpp"
 
 #include "app/app_controller.hpp"
+#include "app/app_paths.hpp"
 #include "app/cli_options.hpp"
 #include "app/web_platform.hpp"
 
@@ -94,6 +95,11 @@ void AppController::apply_profile_to_views(double now_ms) {
   foundations_view_.set_light_paper_theme(profile_.preferences.light_paper_staff);
   harmony_challenge_view_.set_light_paper_theme(profile_.preferences.light_paper_staff);
   staff_showcase_.set_light_paper_theme(profile_.preferences.light_paper_staff);
+  if (profile_.journey.today_completed_epoch_day == current_epoch_day()) {
+    today_session_.completed_steps = profile_.journey.today_completed_steps;
+  } else {
+    today_session_.completed_steps.fill(false);
+  }
 }
 
 void AppController::try_open_preferred_midi_ports() {
@@ -168,6 +174,12 @@ void AppController::sync_profile_from_views() {
   }
   profile_.preferences.ui_zoom = static_cast<double>(ui::ui_zoom());
   profile_.preferences.piano_remote_enabled = midi_bar_state_.piano_remote_enabled;
+  const std::int64_t today_day = current_epoch_day();
+  if (profile_.journey.today_completed_epoch_day == today_day ||
+      std::ranges::any_of(today_session_.completed_steps, [](bool done) { return done; })) {
+    profile_.journey.today_completed_epoch_day = today_day;
+    profile_.journey.today_completed_steps = today_session_.completed_steps;
+  }
   // Only live-sync NextSessionBookmark while actively practicing in Stage3Lessons so custom
   // bookmarks saved via SessionClosureModal or restored from profile.json on Bench Home are
   // never clobbered.
@@ -393,6 +405,10 @@ void AppController::launch_today_step(std::size_t step_index, double now_ms,
     etude_view_.set_key(key, profile_.preferences.minor_scale_mode);
     free_stage_ = core::AutopilotStage::Stage2AFlashcards;
   } else if (clamped_idx == 2U) {
+    if (const auto u0 = core::parse_foundation_lesson_id(step.target_lesson_id); u0.has_value()) {
+      launch_unit0_lesson(*u0, "Today \xC2\xB7 Step 3 of 4", now_ms);
+      return;
+    }
     if (step.has_due_trouble_spot && step.trouble_spot_index < profile_.trouble_spot_queue.size()) {
       launch_trouble_spot_drill(step.trouble_spot_index, now_ms);
     } else if (!step.target_lesson_id.empty()) {
@@ -444,8 +460,15 @@ void AppController::launch_today_step(std::size_t step_index, double now_ms,
   today_session_.base_warmup_runs = warmup_view_.engine().completed_runs();
   today_session_.base_flashcard_attempts = flashcard_view_.engine().session_attempts();
   today_session_.base_etude_bars = etude_view_.engine().completed_bars();
+  today_session_.base_etude_hits = etude_view_.engine().hit_targets();
+  today_session_.base_etude_misses = etude_view_.engine().missed_targets();
   today_session_.base_lesson_runs = lesson_view_.completed_runs();
+  today_session_.last_seen_step3_runs = lesson_view_.completed_runs();
+  today_session_.step3_clean_runs = 0;
+  today_session_.last_seen_step4_runs = lesson_view_.completed_runs();
+  today_session_.step4_clean_runs = 0;
   today_session_.base_ear_solved = ear_trainer_view_.engine().melodies_solved();
+  today_session_.step2_acc_hint_shown = false;
   app_mode_ = AppMode::FreePractice;
 }
 
@@ -503,6 +526,11 @@ void AppController::complete_unit0_lesson(core::FoundationLessonId id, std::int6
     today_session_.step_goal_reached = true;
     today_session_.evidence_summary =
         std::format("Unit 0 refresher ({}) cleared", foundations_view_.engine().meta().title);
+  } else if (today_session_.active && today_session_.current_step_index == 2U) {
+    today_session_.completed_steps[2] = true;
+    today_session_.step_goal_reached = true;
+    today_session_.evidence_summary =
+        std::format("Unit 0 ({}) completed", foundations_view_.engine().meta().title);
   }
   persist_profile_now();
   show_hud_toast("Unit 0 Mini-Lesson Mastered!", now_ms);
@@ -715,11 +743,18 @@ void AppController::update_today_goal_progress(double now_ms, std::int64_t today
     if (today_session_.step2_subphase == 0) {
       const int done_fc = static_cast<int>(flashcard_view_.engine().session_attempts() -
                                            today_session_.base_flashcard_attempts);
-      if (done_fc >= step.flashcard_goal) {
+      const double fc_acc = flashcard_view_.engine().session_accuracy();
+      const bool acc_met = (fc_acc >= 0.75) || (done_fc >= step.flashcard_goal * 2);
+      if (done_fc >= step.flashcard_goal && acc_met) {
         today_session_.step2_subphase = 1;
         today_session_.base_etude_bars = etude_view_.engine().completed_bars();
+        today_session_.base_etude_hits = etude_view_.engine().hit_targets();
+        today_session_.base_etude_misses = etude_view_.engine().missed_targets();
         free_stage_ = core::AutopilotStage::Stage2BEtudes;
         show_hud_toast("Flashcards done! Now read fresh passages", now_ms);
+      } else if (done_fc >= step.flashcard_goal && !today_session_.step2_acc_hint_shown) {
+        today_session_.step2_acc_hint_shown = true;
+        show_hud_toast("Aim for 75%+ accuracy — keep drilling a few more shapes", now_ms);
       }
     } else {
       const int done_bars =
@@ -727,25 +762,43 @@ void AppController::update_today_goal_progress(double now_ms, std::int64_t today
       if (done_bars >= step.etude_passage_goal * 4) {
         today_session_.step_goal_reached = true;
         today_session_.completed_steps[1] = true;
-        const double acc = flashcard_view_.engine().session_accuracy();
+        const double fc_acc = flashcard_view_.engine().session_accuracy();
+        const std::uint32_t e_hits =
+            etude_view_.engine().hit_targets() - today_session_.base_etude_hits;
+        const std::uint32_t e_misses =
+            etude_view_.engine().missed_targets() - today_session_.base_etude_misses;
+        const double etude_acc =
+            (e_hits + e_misses > 0U)
+                ? static_cast<double>(e_hits) / static_cast<double>(e_hits + e_misses)
+                : fc_acc;
+        const double combined_acc = std::min(fc_acc, etude_acc);
         const double rt = flashcard_view_.engine().session_avg_reaction_ms();
         today_session_.evidence_summary =
             std::format("{} flashcards \xC2\xB7 {} passages \xC2\xB7 {:.0f}% accuracy",
-                        step.flashcard_goal, step.etude_passage_goal, acc * 100.0);
-        if (core::record_sight_reading_session(profile_, acc, rt)) {
+                        step.flashcard_goal, step.etude_passage_goal, combined_acc * 100.0);
+        if (core::record_sight_reading_session(profile_, combined_acc, rt)) {
           today_session_.offer_reading_promotion = true;
         }
         persist_profile_now();
       }
     }
   } else if (today_session_.current_step_index == 2U) {
-    const int done_runs =
-        static_cast<int>(lesson_view_.completed_runs() - today_session_.base_lesson_runs);
-    if (done_runs >= step.lesson_milestone_goal) {
+    const std::uint32_t cur_runs = lesson_view_.completed_runs();
+    if (cur_runs > today_session_.last_seen_step3_runs) {
+      today_session_.last_seen_step3_runs = cur_runs;
+      if (lesson_view_.last_run_accuracy() >= 0.85) {
+        ++today_session_.step3_clean_runs;
+      } else {
+        show_hud_toast("Aim for 85%+ accuracy to log this guided pass", now_ms);
+      }
+    }
+    if (today_session_.step3_clean_runs >= step.lesson_milestone_goal) {
       today_session_.step_goal_reached = true;
       today_session_.completed_steps[2] = true;
       today_session_.evidence_summary =
-          std::format("{} guided {} completed", done_runs, done_runs == 1 ? "pass" : "passes");
+          std::format("{} clean guided {} completed", today_session_.step3_clean_runs,
+                      today_session_.step3_clean_runs == 1 ? "pass" : "passes");
+      persist_profile_now();
     }
   } else if (today_session_.current_step_index == 3U) {
     if (step.step4_rotation == core::Step4Rotation::EarAndHarmony) {
@@ -760,9 +813,22 @@ void AppController::update_today_goal_progress(double now_ms, std::int64_t today
         persist_profile_now();
       }
     } else {
-      const int done_runs =
-          static_cast<int>(lesson_view_.completed_runs() - today_session_.base_lesson_runs);
-      if (done_runs >= step.lock_in_goal) {
+      const std::uint32_t cur_runs = lesson_view_.completed_runs();
+      if (cur_runs > today_session_.last_seen_step4_runs) {
+        today_session_.last_seen_step4_runs = cur_runs;
+        const bool is_mem = (step.step4_rotation == core::Step4Rotation::MemoryRecall);
+        const bool clean_pass = is_mem ? (lesson_view_.last_run_accuracy() >= 0.80 &&
+                                          lesson_view_.last_run_memory_peeks() <= 2U)
+                                       : (lesson_view_.last_run_accuracy() >= 0.80);
+        if (clean_pass) {
+          ++today_session_.step4_clean_runs;
+        } else if (is_mem) {
+          show_hud_toast("Aim for 80%+ recall with 2 or fewer peeks", now_ms);
+        } else {
+          show_hud_toast("Aim for 80%+ accuracy on your mini-performance", now_ms);
+        }
+      }
+      if (today_session_.step4_clean_runs >= step.lock_in_goal) {
         today_session_.step_goal_reached = true;
         today_session_.completed_steps[3] = true;
         today_session_.evidence_summary = "Lock-it-in playthrough complete";
@@ -780,6 +846,7 @@ void AppController::finish_today_step_and_advance(bool skip, double now_ms,
   }
   if (!skip) {
     today_session_.completed_steps[today_session_.current_step_index] = true;
+    persist_profile_now();
   }
   if (today_session_.current_step_index + 1U < 4U) {
     launch_today_step(today_session_.current_step_index + 1U, now_ms, today_epoch_day);
@@ -787,9 +854,14 @@ void AppController::finish_today_step_and_advance(bool skip, double now_ms,
     cleanup_stage_transitions(now_ms);
     today_session_.active = false;
     flush_free_practice_activity(today_epoch_day, true);
+    persist_profile_now();
     app_mode_ = AppMode::Home;
     sidebar_collapsed_ = false;
-    show_hud_toast("Today's practice complete!", now_ms);
+    if (!skip && !lesson_view_.engine().score().meta.id.empty()) {
+      open_session_closure(now_ms, today_epoch_day);
+    } else {
+      show_hud_toast("Today's practice complete!", now_ms);
+    }
   }
 }
 

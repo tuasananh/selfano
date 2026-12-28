@@ -68,7 +68,7 @@ OnboardingEngine::OnboardingEngine()
           OnboardingReadingPrompt{
               .label = "Bass Landmark F3", .expected_midi = {53}, .bass_clef = true},
           OnboardingReadingPrompt{
-              .label = "Step above C4 (E4)", .expected_midi = {64}, .bass_clef = false},
+              .label = "Step above C4 (D4)", .expected_midi = {62}, .bass_clef = false},
           OnboardingReadingPrompt{
               .label = "Harmonic 3rd (C4 + E4)", .expected_midi = {60, 64}, .bass_clef = false},
           OnboardingReadingPrompt{
@@ -77,6 +77,10 @@ OnboardingEngine::OnboardingEngine()
               .label = "C Major Triad", .expected_midi = {60, 64, 67}, .bass_clef = false},
           OnboardingReadingPrompt{
               .label = "A Minor Triad", .expected_midi = {57, 60, 64}, .bass_clef = false},
+          OnboardingReadingPrompt{
+              .label = "Treble Ledger Line A5", .expected_midi = {81}, .bass_clef = false},
+          OnboardingReadingPrompt{
+              .label = "Key of G Major (F#4)", .expected_midi = {66}, .bass_clef = false},
       },
       // Snippet A: Tier 2 Alberti LH + simple RH melody (8 Wait steps)
       snippet_a_{
@@ -102,6 +106,23 @@ OnboardingEngine::OnboardingEngine()
           OnboardingSnippetStep{.label = "F3 + A4", .expected_midi = {53, 69}, .bass_clef = false},
           OnboardingSnippetStep{
               .label = "A2 + E4 + A4", .expected_midi = {45, 64, 69}, .bass_clef = false},
+      },
+      // Snippet C: Tier 7/8 Romantic voicing & wide bass harmony (8 Wait steps)
+      snippet_c_{
+          OnboardingSnippetStep{
+              .label = "D3 + F#4 + A4 + D5", .expected_midi = {50, 66, 69, 74}, .bass_clef = false},
+          OnboardingSnippetStep{.label = "A3 + C#5", .expected_midi = {57, 73}, .bass_clef = false},
+          OnboardingSnippetStep{
+              .label = "B2 + F#4 + B4", .expected_midi = {47, 66, 71}, .bass_clef = false},
+          OnboardingSnippetStep{.label = "F#3 + D5", .expected_midi = {54, 74}, .bass_clef = false},
+          OnboardingSnippetStep{
+              .label = "G2 + B3 + G4 + B4", .expected_midi = {43, 59, 67, 71}, .bass_clef = false},
+          OnboardingSnippetStep{
+              .label = "A2 + G4 + C#5", .expected_midi = {45, 67, 73}, .bass_clef = false},
+          OnboardingSnippetStep{
+              .label = "A2 + E4 + G4 + C#5", .expected_midi = {45, 64, 67, 73}, .bass_clef = false},
+          OnboardingSnippetStep{
+              .label = "D3 + F#4 + A4 + D5", .expected_midi = {50, 66, 69, 74}, .bass_clef = false},
       },
       // Check 3: Basic Chords (G7 requires root+3rd+7th: G, B, F with optional 5th D)
       chord_prompts_{
@@ -273,9 +294,13 @@ void OnboardingEngine::finish_reading_check() {
   }
   snapshot_.reading_accuracy = acc;
   snapshot_.reading_median_rt_ms = median_rt;
-  if (acc < 0.75 || median_rt > 2500.0) {
+  if (acc < 0.70 || median_rt > 2500.0) {
     snapshot_.reading_level = 1;
-  } else if (acc >= 0.85 && median_rt < 1200.0) {
+  } else if (acc >= 0.90 && median_rt < 900.0) {
+    snapshot_.reading_level = 5;
+  } else if (acc >= 0.90 && median_rt < 1300.0) {
+    snapshot_.reading_level = 4;
+  } else if (acc >= 0.85 && median_rt < 1600.0) {
     snapshot_.reading_level = 3;
   } else {
     snapshot_.reading_level = 2;
@@ -320,9 +345,18 @@ void OnboardingEngine::finish_current_snippet() {
       snippet_misses_ = 0;
       return;
     }
-    snapshot_.course_tier = 1;
-  } else {
+    snapshot_.course_tier = (snapshot_.reading_accuracy < 0.50 && acc < 0.70) ? 0 : 1;
+  } else if (snippet_idx_ == 1) {
+    if (acc >= 0.90) {
+      snippet_idx_ = 2;
+      snippet_step_idx_ = 0U;
+      snippet_hits_ = 0;
+      snippet_misses_ = 0;
+      return;
+    }
     snapshot_.course_tier = (acc >= 0.85) ? 5 : 3;
+  } else {
+    snapshot_.course_tier = (acc >= 0.95) ? 8 : (acc >= 0.85 ? 7 : 6);
   }
   snapshot_.starting_lesson_id = default_lesson_id_for_tier(snapshot_.course_tier);
   checkin_stage_ = CheckInStage::BasicChords;
@@ -334,7 +368,13 @@ void OnboardingEngine::mark_snippet_feels_hard() {
   if (screen_ != OnboardingScreen::BenchCheckIn || checkin_stage_ != CheckInStage::PlayingFeel) {
     return;
   }
-  snapshot_.course_tier = (snippet_idx_ == 0) ? 1 : 3;
+  if (snippet_idx_ == 0) {
+    snapshot_.course_tier = (snapshot_.reading_accuracy < 0.50) ? 0 : 1;
+  } else if (snippet_idx_ == 1) {
+    snapshot_.course_tier = 3;
+  } else {
+    snapshot_.course_tier = 5;
+  }
   snapshot_.starting_lesson_id = default_lesson_id_for_tier(snapshot_.course_tier);
   checkin_stage_ = CheckInStage::BasicChords;
   chord_idx_ = 0U;
@@ -451,7 +491,13 @@ const OnboardingReadingPrompt& OnboardingEngine::current_reading_prompt() const 
 }
 
 const std::vector<OnboardingSnippetStep>& OnboardingEngine::current_snippet() const noexcept {
-  return (snippet_idx_ == 0) ? snippet_a_ : snippet_b_;
+  if (snippet_idx_ == 0) {
+    return snippet_a_;
+  }
+  if (snippet_idx_ == 1) {
+    return snippet_b_;
+  }
+  return snippet_c_;
 }
 
 const OnboardingChordPrompt& OnboardingEngine::current_chord_prompt() const noexcept {

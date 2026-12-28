@@ -83,8 +83,15 @@ struct TodaySessionState {
   std::uint32_t base_warmup_runs{0};
   std::uint32_t base_flashcard_attempts{0};
   std::uint32_t base_etude_bars{0};
+  std::uint32_t base_etude_hits{0};
+  std::uint32_t base_etude_misses{0};
   std::uint32_t base_lesson_runs{0};
+  std::uint32_t last_seen_step3_runs{0};
+  int step3_clean_runs{0};
+  std::uint32_t last_seen_step4_runs{0};
+  int step4_clean_runs{0};
   std::uint32_t base_ear_solved{0};
+  bool step2_acc_hint_shown{false};
 };
 
 class AppController {

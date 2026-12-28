@@ -111,6 +111,7 @@ public:
   [[nodiscard]] FoundationLessonId lesson_id() const noexcept { return lesson_id_; }
   [[nodiscard]] const FoundationLessonMeta& meta() const noexcept;
   [[nodiscard]] double bpm() const noexcept { return bpm_; }
+  [[nodiscard]] double rhythm_anchor_ms() const noexcept { return rhythm_anchor_ms_; }
   [[nodiscard]] const std::vector<FoundationStep>& steps() const noexcept { return steps_; }
   [[nodiscard]] std::size_t active_step_index() const noexcept { return step_idx_; }
   [[nodiscard]] bool is_complete() const noexcept { return step_idx_ >= steps_.size(); }
@@ -147,6 +148,8 @@ private:
   // Legato / Staccato / Rhythm / Pedal timing state
   std::optional<MidiPitch> prev_legato_midi_{};
   std::optional<MidiPitch> pending_overlap_release_midi_{};
+  std::optional<MidiPitch> pending_staccato_midi_{};
+  bool pending_staccato_from_hardware_{true};
   double prev_legato_release_ms_{-1.0};
   bool prev_legato_still_held_{false};
   double pending_overlap_next_onset_ms_{-1.0};

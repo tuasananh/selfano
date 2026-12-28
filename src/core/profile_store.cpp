@@ -442,6 +442,8 @@ std::string to_json_string(const UserProfile& profile) {
       {"reading_streak_for_promotion", profile.journey.reading_streak_for_promotion},
       {"step4_rotation_counter", profile.journey.step4_rotation_counter},
       {"seen_technique_checkpoints", profile.journey.seen_technique_checkpoints},
+      {"today_completed_epoch_day", profile.journey.today_completed_epoch_day},
+      {"today_completed_steps", profile.journey.today_completed_steps},
   };
 
   j["weekly_key"] = {
@@ -722,6 +724,22 @@ std::expected<UserProfile, std::string> from_json_string(std::string_view json_t
           return std::unexpected("Seen technique checkpoint ID must be a string");
         }
         p.journey.seen_technique_checkpoints.push_back(item.get<std::string>());
+      }
+    }
+    if (!read_int_field(jn, "today_completed_epoch_day", p.journey.today_completed_epoch_day,
+                        err)) {
+      return std::unexpected(err);
+    }
+    if (jn.contains("today_completed_steps")) {
+      const auto& arr = jn.at("today_completed_steps");
+      if (!arr.is_array()) {
+        return std::unexpected("Field 'journey.today_completed_steps' must be an array");
+      }
+      for (std::size_t i = 0; i < arr.size() && i < p.journey.today_completed_steps.size(); ++i) {
+        if (!arr[i].is_boolean()) {
+          return std::unexpected("Field 'journey.today_completed_steps' items must be booleans");
+        }
+        p.journey.today_completed_steps[i] = arr[i].get<bool>();
       }
     }
   }

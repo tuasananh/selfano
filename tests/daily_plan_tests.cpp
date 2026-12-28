@@ -151,13 +151,40 @@ TEST_CASE("DailyPlan handles Unit 0 beginners, validates pinned refreshers, requ
                                                "lessons"));
   const std::int64_t today = 20860;
 
-  SECTION("Brand-new beginner active_lesson_id u0_01 schedules u0_01 in Step 1") {
+  SECTION("Brand-new beginner active_lesson_id u0_01 schedules u0_01 in Step 1, suppresses Tier 1 "
+          "checkpoint, and bridges Step 3 to u0_02") {
     UserProfile profile = make_default_profile(today);
     profile.active_lesson_id = "u0_01";
     profile.onboarding.is_beginner_path = true;
     const auto plan = build_daily_plan(profile, library, today);
     REQUIRE(plan.steps[0].step1_focus == Step1Focus::PinnedRefresher);
     REQUIRE(plan.steps[0].target_lesson_id == "u0_01");
+    REQUIRE(plan.steps[0].due_technique_checkpoint_id.empty());
+    REQUIRE(plan.steps[2].target_lesson_id == "u0_02");
+  }
+
+  SECTION("Step 4 rotates across multiple Concert List pieces on subsequent cycles") {
+    UserProfile profile = make_default_profile(today);
+    profile.active_lesson_id = "t3_01";
+    profile.lesson_progress["t1_01"] = LessonProgress{
+        .status = LessonMasteryStatus::Mastered,
+        .best_accuracy = 0.96,
+        .review_due_epoch_day = today - 5,
+        .last_practiced_epoch_day = today - 12,
+    };
+    profile.lesson_progress["t1_02"] = LessonProgress{
+        .status = LessonMasteryStatus::Mastered,
+        .best_accuracy = 0.95,
+        .review_due_epoch_day = today - 2,
+        .last_practiced_epoch_day = today - 9,
+    };
+    profile.journey.step4_rotation_counter = 0U;
+    const auto p_cycle0 = build_daily_plan(profile, library, today);
+    profile.journey.step4_rotation_counter = 3U;
+    const auto p_cycle1 = build_daily_plan(profile, library, today);
+    REQUIRE(p_cycle0.steps[3].step4_rotation == Step4Rotation::MemoryRecall);
+    REQUIRE(p_cycle1.steps[3].step4_rotation == Step4Rotation::MemoryRecall);
+    REQUIRE(p_cycle0.steps[3].target_lesson_id != p_cycle1.steps[3].target_lesson_id);
   }
 
   SECTION("Invalid pinned_refresher_ids are skipped safely") {

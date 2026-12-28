@@ -235,4 +235,41 @@ TEST_CASE("FoundationsEngine regressions: overlapping finger legato, wrong-note 
     eng.on_note_off(stac, 0.0); // Duplicate release at t=0 must not double-count
     REQUIRE(eng.touch_metrics().staccato_notes == 1);
   }
+
+  SECTION("u0_05 enforces crisp legato gap and staccato release; u0_06 gates on syncopated pedal") {
+    FoundationsEngine eng;
+    eng.load_lesson(FoundationLessonId::ToneAndTouch, 60.0);
+    REQUIRE(eng.on_note_on(60, 76, true, 0.0));
+    eng.on_note_off(60, 200.0);
+    // 300ms detached gap -> rejected and steps back to C4 so player practices smooth connection
+    REQUIRE_FALSE(eng.on_note_on(62, 76, true, 500.0));
+    REQUIRE(eng.active_step_index() == 0U);
+
+    // Advance cleanly through all 4 legato steps
+    double t = 1000.0;
+    for (MidiPitch m : {MidiPitch{60}, MidiPitch{62}, MidiPitch{64}, MidiPitch{65}}) {
+      REQUIRE(eng.on_note_on(m, 76, true, t));
+      eng.on_note_off(m, t + 480.0);
+      t += 500.0;
+    }
+    REQUIRE(eng.active_step_index() == 4U);
+    // Long hold on staccato G4 (> 450ms) must NOT advance step
+    REQUIRE(eng.on_note_on(67, 76, true, t));
+    eng.on_note_off(67, t + 600.0);
+    REQUIRE(eng.active_step_index() == 4U);
+    // Crisp bounce (< 450ms) DOES advance step
+    t += 700.0;
+    REQUIRE(eng.on_note_on(67, 76, true, t));
+    eng.on_note_off(67, t + 150.0);
+    REQUIRE(eng.active_step_index() == 5U);
+
+    // u0_06 must hold step until syncopated pedal press lands
+    eng.load_lesson(FoundationLessonId::ChordsAndPedal, 72.0);
+    const std::vector<MidiPitch> c_maj{60, 64, 67};
+    const std::vector<std::uint8_t> vels{84, 84, 84};
+    REQUIRE(eng.on_played_chord(c_maj, vels, true, 1000.0));
+    REQUIRE(eng.active_step_index() == 0U);
+    eng.on_damper_pedal(true, 1100.0);
+    REQUIRE(eng.active_step_index() == 1U);
+  }
 }

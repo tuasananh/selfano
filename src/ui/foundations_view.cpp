@@ -31,6 +31,8 @@ namespace selfano::ui {
 void FoundationsView::load_lesson(core::FoundationLessonId id, std::string breadcrumb_origin) {
   engine_.load_lesson(id, 72.0);
   breadcrumb_origin_ = std::move(breadcrumb_origin);
+  pulse_clock_origin_ms_ = -1.0;
+  last_pulse_beat_index_ = -1;
 }
 
 void FoundationsView::on_note_on(core::MidiPitch midi, std::uint8_t velocity, bool from_hardware,
@@ -46,8 +48,12 @@ void FoundationsView::on_note_on(core::MidiPitch midi, std::uint8_t velocity, bo
   }
 }
 
-void FoundationsView::on_note_off(core::MidiPitch midi, double now_ms) {
+void FoundationsView::on_note_off(core::MidiPitch midi, double now_ms, bool* out_chime) {
+  const bool was_complete = engine_.is_complete();
   engine_.on_note_off(midi, now_ms);
+  if (out_chime != nullptr && !was_complete && engine_.is_complete()) {
+    *out_chime = true;
+  }
 }
 
 void FoundationsView::on_played_chord(const midi::PlayedChord& chord, double now_ms,
@@ -63,8 +69,39 @@ void FoundationsView::on_played_chord(const midi::PlayedChord& chord, double now
   }
 }
 
-void FoundationsView::on_damper_pedal(bool down, double now_ms) {
+void FoundationsView::on_damper_pedal(bool down, double now_ms, bool* out_chime) {
+  const bool was_complete = engine_.is_complete();
   engine_.on_damper_pedal(down, now_ms);
+  if (out_chime != nullptr && !was_complete && engine_.is_complete()) {
+    *out_chime = true;
+  }
+}
+
+bool FoundationsView::poll_pulse_click(double now_ms, bool& out_accent) {
+  out_accent = false;
+  if (engine_.lesson_id() != core::FoundationLessonId::PulseAndRhythm || engine_.is_complete()) {
+    pulse_clock_origin_ms_ = -1.0;
+    last_pulse_beat_index_ = -1;
+    return false;
+  }
+  const double beat_ms = 60000.0 / std::max(30.0, engine_.bpm());
+  if (pulse_clock_origin_ms_ < 0.0) {
+    pulse_clock_origin_ms_ = now_ms;
+    last_pulse_beat_index_ = -1;
+  }
+  const double anchor =
+      (engine_.rhythm_anchor_ms() >= 0.0) ? engine_.rhythm_anchor_ms() : pulse_clock_origin_ms_;
+  const double elapsed = now_ms - anchor;
+  if (elapsed < 0.0) {
+    return false;
+  }
+  const auto beat_idx = static_cast<std::int64_t>(std::floor(elapsed / beat_ms));
+  if (beat_idx != last_pulse_beat_index_) {
+    last_pulse_beat_index_ = beat_idx;
+    out_accent = ((beat_idx % 4) == 0);
+    return true;
+  }
+  return false;
 }
 
 std::vector<midi::ScheduledMidiNote>
@@ -247,8 +284,18 @@ FoundationsViewActions FoundationsView::draw(ImFont* smufl_font, ImFont* ui_font
       draw_landmarks_bridge_diagram(diag_w, cur_hi);
       break;
     case core::FoundationLessonId::PulseAndRhythm: {
-      const double beat_ms = 60000.0 / engine_.bpm();
-      const double phase = std::fmod(now_ms, beat_ms * 4.0) / (beat_ms * 4.0);
+      const double beat_ms = 60000.0 / std::max(30.0, engine_.bpm());
+      if (pulse_clock_origin_ms_ < 0.0) {
+        pulse_clock_origin_ms_ = now_ms;
+      }
+      const double anchor =
+          (engine_.rhythm_anchor_ms() >= 0.0) ? engine_.rhythm_anchor_ms() : pulse_clock_origin_ms_;
+      const double bar_ms = beat_ms * 4.0;
+      double rel = std::fmod(now_ms - anchor, bar_ms);
+      if (rel < 0.0) {
+        rel += bar_ms;
+      }
+      const double phase = rel / bar_ms;
       draw_beat_blocks_diagram(diag_w, engine_.active_step_index(), phase);
       break;
     }
