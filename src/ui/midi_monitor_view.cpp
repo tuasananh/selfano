@@ -58,28 +58,45 @@ namespace {
   }
 }
 
-void draw_pedal_meter(const char* name, const char* cc_tag, std::uint8_t val) {
+void draw_pedal_meter(const char* name, const char* short_name, const char* cc_tag,
+                      std::uint8_t val) {
   const auto& c = colors();
   const float scale = ImGui::GetStyle().FontScaleDpi;
   const bool down = (val >= 64U);
+  const std::string val_str =
+      std::format("{}  {:3}", down ? "DOWN" : "UP  ", static_cast<unsigned>(val));
 
+  float badge_w = 0.0f;
+  float cc_w = 0.0f;
+  {
+    ScopedFont cap(TypeStyle::Caption);
+    badge_w = ImGui::CalcTextSize("DOWN  127").x + 2.0f * scale;
+    cc_w = ImGui::CalcTextSize(std::format("({})", cc_tag).c_str()).x;
+  }
+  float full_name_w = 0.0f;
   {
     ScopedFont hf(TypeStyle::Subheadline);
-    ImGui::TextUnformatted(name);
+    full_name_w = ImGui::CalcTextSize(name).x;
   }
-  ImGui::SameLine(0.0f, 6.0f * scale);
+  const float row_avail = ImGui::GetContentRegionAvail().x;
+  const bool use_short = (full_name_w + 6.0f * scale + cc_w + 10.0f * scale + badge_w > row_avail);
+  const float row_y = ImGui::GetCursorPosY();
+  float sub_h = 0.0f;
+  {
+    ScopedFont hf(TypeStyle::Subheadline);
+    sub_h = ImGui::GetTextLineHeight();
+    ImGui::TextUnformatted(use_short ? short_name : name);
+  }
   {
     ScopedFont cap(TypeStyle::Caption);
+    const float cap_y = row_y + std::max(0.0f, (sub_h - ImGui::GetTextLineHeight()) * 0.5f);
+    ImGui::SameLine(0.0f, 6.0f * scale);
+    ImGui::SetCursorPosY(cap_y);
     ImGui::TextColored(c.text_tertiary, "(%s)", cc_tag);
-  }
-
-  const float badge_w = 88.0f * scale;
-  const float avail_end = ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x;
-  ImGui::SameLine(std::max(ImGui::GetCursorPosX() + 8.0f * scale, avail_end - badge_w));
-  {
-    ScopedFont cap(TypeStyle::Caption);
-    ImGui::TextColored(down ? c.success_text : c.text_tertiary, "%s  %3u", down ? "DOWN" : "UP  ",
-                       static_cast<unsigned>(val));
+    if (place_right_aligned_or_wrap(badge_w, 8.0f)) {
+      ImGui::SetCursorPosY(cap_y);
+    }
+    ImGui::TextColored(down ? c.success_text : c.text_tertiary, "%s", val_str.c_str());
   }
 
   progress_bar_capsule(static_cast<float>(val) / 127.0f, ImVec2(-1.0f, 6.0f * scale),
@@ -222,40 +239,76 @@ MidiMonitorActions MidiMonitorView::draw(midi::MidiEngine& midi_engine, midi::Au
   actions.test_channel = out_ch;
 
   // Slim Stage Header
+  const float hdr_y = ImGui::GetCursorPosY();
+  const float ctrl_h = 32.0f * scale;
+  const float pill_h = status_pill_height();
+  const float pill_y = hdr_y + std::max(0.0f, (ctrl_h - pill_h) * 0.5f);
   {
     ScopedFont tf(TypeStyle::Title);
-    ImGui::AlignTextToFramePadding();
+    ImGui::SetCursorPosY(hdr_y + std::max(0.0f, (ctrl_h - ImGui::GetTextLineHeight()) * 0.5f));
     ImGui::TextUnformatted("MIDI Monitor");
   }
-  ImGui::SameLine(0.0f, 12.0f * scale);
-  status_pill(midi_engine.is_input_open() ? midi_engine.active_input_name() : "No MIDI IN",
-              midi_engine.is_input_open() ? StatusTone::Success : StatusTone::Neutral, IconId::None,
-              true);
-  ImGui::SameLine(0.0f, 8.0f * scale);
-  status_pill("Piano Remote paused while inspecting", StatusTone::Neutral);
-
-  const float right_w = 342.0f * scale;
-  const float avail_end = ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x;
-  if (avail_end > right_w + 340.0f * scale) {
-    ImGui::SameLine(std::max(ImGui::GetCursorPosX() + 12.0f * scale, avail_end - right_w));
+  const std::string in_lbl =
+      midi_engine.is_input_open() ? midi_engine.active_input_name() : std::string("No MIDI IN");
+  if (same_line_or_wrap(measure_status_pill(in_lbl, IconId::None, true), 12.0f)) {
+    ImGui::SetCursorPosY(pill_y);
+  }
+  status_pill(in_lbl, midi_engine.is_input_open() ? StatusTone::Success : StatusTone::Neutral,
+              IconId::None, true);
+  if (same_line_or_wrap(measure_status_pill("Remote Paused"), 8.0f)) {
+    ImGui::SetCursorPosY(pill_y);
+  }
+  status_pill("Remote Paused", StatusTone::Neutral);
+  if (ImGui::IsItemHovered()) {
+    ImGui::SetTooltip("Piano Remote shortcuts are paused while inspecting raw MIDI events");
   }
 
-  if (pill_button("Key Map##mm_keymap", ButtonTone::SoftAccent, IconId::Piano, 32.0f)) {
+  const float km_w =
+      measure_pill_button("Key Map##mm_keymap", ButtonTone::SoftAccent, IconId::Piano, 0.0f, true);
+  const float ref_w = measure_icon_button(32.0f);
+  const float clr_w =
+      measure_pill_button("Clear##mm_clear", ButtonTone::Secondary, IconId::Trash, 0.0f, true);
+  const float pan_w =
+      measure_pill_button("Panic##mm_panic", ButtonTone::Destructive, IconId::Stop, 0.0f, true);
+  const float gap_w = 6.0f * scale;
+  const float right_w = km_w + gap_w + ref_w + gap_w + clr_w + gap_w + pan_w;
+  const bool right_inline = place_right_aligned_or_wrap(right_w, 12.0f);
+  if (right_inline) {
+    ImGui::SetCursorPosY(hdr_y);
+  }
+  const float act_y = ImGui::GetCursorPosY();
+
+  if (pill_button("Key Map##mm_keymap", ButtonTone::SoftAccent, IconId::Piano, 32.0f, 0.0f, true)) {
     actions.open_key_map = true;
   }
-  ImGui::SameLine(0.0f, 6.0f * scale);
+  if (right_inline) {
+    ImGui::SameLine(0.0f, gap_w);
+    ImGui::SetCursorPosY(act_y);
+  } else if (same_line_or_wrap(ref_w, 6.0f)) {
+    ImGui::SetCursorPosY(act_y);
+  }
   if (icon_button("##mm_refresh", IconId::Refresh, "Rescan MIDI Ports", false, 32.0f,
                   ButtonTone::Secondary)) {
     midi_engine.refresh_ports();
     status_banner = std::format("Scanned {} IN, {} OUT port(s)", midi_engine.input_ports().size(),
                                 midi_engine.output_ports().size());
   }
-  ImGui::SameLine(0.0f, 6.0f * scale);
-  if (pill_button("Clear##mm_clear", ButtonTone::Secondary, IconId::Trash, 32.0f)) {
+  if (right_inline) {
+    ImGui::SameLine(0.0f, gap_w);
+    ImGui::SetCursorPosY(act_y);
+  } else if (same_line_or_wrap(clr_w, 6.0f)) {
+    ImGui::SetCursorPosY(act_y);
+  }
+  if (pill_button("Clear##mm_clear", ButtonTone::Secondary, IconId::Trash, 32.0f, 0.0f, true)) {
     clear_log();
   }
-  ImGui::SameLine(0.0f, 6.0f * scale);
-  if (pill_button("Panic##mm_panic", ButtonTone::Destructive, IconId::Stop, 32.0f)) {
+  if (right_inline) {
+    ImGui::SameLine(0.0f, gap_w);
+    ImGui::SetCursorPosY(act_y);
+  } else if (same_line_or_wrap(pan_w, 6.0f)) {
+    ImGui::SetCursorPosY(act_y);
+  }
+  if (pill_button("Panic##mm_panic", ButtonTone::Destructive, IconId::Stop, 32.0f, 0.0f, true)) {
     actions.panic_triggered = true;
     clear_held_notes();
     status_banner = "All Notes Off (CC 123)";
@@ -263,11 +316,13 @@ MidiMonitorActions MidiMonitorView::draw(midi::MidiEngine& midi_engine, midi::Au
 
   ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
 
-  // Row 1: 3-Column Bento — Held Notes | Pedals & Controllers | MIDI OUT Tester
+  // Row 1: Responsive Bento — 3-Column (>= 880px) or 2+1 Stacked (< 880px)
   const float avail_w = ImGui::GetContentRegionAvail().x;
   const float col_gap = 12.0f * scale;
-  const float col_w = (avail_w - 2.0f * col_gap) / 3.0f;
-  const float bento_h = 228.0f * scale;
+  const bool three_col = (avail_w >= 880.0f * scale);
+  const float col_w =
+      three_col ? ((avail_w - 2.0f * col_gap) / 3.0f) : ((avail_w - col_gap) * 0.5f);
+  const float bento_h = three_col ? (228.0f * scale) : (214.0f * scale);
 
   // Card 1: Active Notes & Velocity
   begin_card("##mm_card_notes", ImVec2(col_w, bento_h), 16.0f, 14.0f, false, true);
@@ -295,18 +350,24 @@ MidiMonitorActions MidiMonitorView::draw(midi::MidiEngine& midi_engine, midi::Au
     ImGui::Spacing();
     if (active_notes.empty()) {
       ScopedFont sub(TypeStyle::Subheadline);
-      ImGui::TextColored(c.text_tertiary,
-                         "Press keys on your MIDI piano to inspect notes & velocity.");
+      text_wrapped_colored(c.text_tertiary,
+                           "Press keys on your MIDI piano to inspect notes & velocity.");
     } else {
-      const float max_x = ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x;
-      for (std::size_t i = 0; i < std::min<std::size_t>(active_notes.size(), 9U); ++i) {
+      constexpr std::size_t kMaxShown = 6U;
+      const std::size_t shown = std::min<std::size_t>(active_notes.size(), kMaxShown);
+      for (std::size_t i = 0; i < shown; ++i) {
         const std::uint8_t m = active_notes[i];
         const std::string pill_txt =
             std::format("{} #{} v{}", format_midi_pitch_name(m), m, held_velocities_[m]);
-        if (i > 0 && ImGui::GetItemRectMax().x + 96.0f * scale <= max_x) {
-          ImGui::SameLine(0.0f, 6.0f * scale);
+        if (i > 0U) {
+          (void)same_line_or_wrap(measure_status_pill(pill_txt), 6.0f);
         }
         status_pill(pill_txt, StatusTone::Accent);
+      }
+      if (active_notes.size() > kMaxShown) {
+        const std::string more_txt = std::format("+{} more", active_notes.size() - kMaxShown);
+        (void)same_line_or_wrap(measure_status_pill(more_txt), 6.0f);
+        status_pill(more_txt, StatusTone::Neutral);
       }
     }
 
@@ -336,11 +397,11 @@ MidiMonitorActions MidiMonitorView::draw(midi::MidiEngine& midi_engine, midi::Au
     section_kicker("PEDALS & CONTROLLERS");
     ImGui::Spacing();
 
-    draw_pedal_meter("Sustain (Damper)", "CC 64", sustain_cc_);
+    draw_pedal_meter("Sustain (Damper)", "Sustain", "CC 64", sustain_cc_);
     ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
-    draw_pedal_meter("Sostenuto", "CC 66", sostenuto_cc_);
+    draw_pedal_meter("Sostenuto", "Sostenuto", "CC 66", sostenuto_cc_);
     ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
-    draw_pedal_meter("Soft (Una Corda)", "CC 67", soft_cc_);
+    draw_pedal_meter("Soft (Una Corda)", "Soft", "CC 67", soft_cc_);
 
     ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
     ScopedFont cap(TypeStyle::Caption);
@@ -351,16 +412,21 @@ MidiMonitorActions MidiMonitorView::draw(midi::MidiEngine& midi_engine, midi::Au
     } else if (pitch_bend_seen_) {
       ImGui::TextColored(c.text_secondary, "Pitch Bend: %+d", pitch_bend_value_);
     } else {
-      ImGui::TextColored(c.text_tertiary,
-                         "Press any pedal to verify live CC 64 / 66 / 67 response.");
+      text_wrapped_colored(c.text_tertiary,
+                           "Press any pedal to verify live CC 64 / 66 / 67 response.");
     }
   }
   end_card();
 
-  ImGui::SameLine(0.0f, col_gap);
+  if (three_col) {
+    ImGui::SameLine(0.0f, col_gap);
+  } else {
+    ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
+  }
 
   // Card 3: MIDI OUT Tester & Port Picker
-  begin_card("##mm_card_out", ImVec2(col_w, bento_h), 16.0f, 14.0f, false, true);
+  begin_card("##mm_card_out", ImVec2(three_col ? col_w : avail_w, three_col ? bento_h : 0.0f),
+             16.0f, 14.0f, !three_col, true);
   {
     section_kicker("MIDI OUT TESTER");
     ImGui::Spacing();
@@ -368,7 +434,12 @@ MidiMonitorActions MidiMonitorView::draw(midi::MidiEngine& midi_engine, midi::Au
     const auto outputs = midi_engine.output_ports();
     const std::string out_lbl =
         midi_engine.is_output_open() ? midi_engine.active_output_name() : "Built-in Software Synth";
-    ImGui::SetNextItemWidth(-1.0f);
+    const float inner_w = ImGui::GetContentRegionAvail().x;
+    if (three_col) {
+      ImGui::SetNextItemWidth(-1.0f);
+    } else {
+      ImGui::SetNextItemWidth(inner_w * 0.44f);
+    }
     if (ImGui::BeginCombo("##mm_out_sel", out_lbl.c_str())) {
       if (ImGui::Selectable("Built-in Software Synth", !midi_engine.is_output_open())) {
         midi_engine.close_output_port();
@@ -391,18 +462,41 @@ MidiMonitorActions MidiMonitorView::draw(midi::MidiEngine& midi_engine, midi::Au
       ImGui::EndCombo();
     }
 
-    ImGui::Spacing();
-    const float inner_w = ImGui::GetContentRegionAvail().x;
-    ImGui::SetNextItemWidth(inner_w * 0.60f);
-    ImGui::SliderInt("##mm_vel", &test_velocity_, 1, 127, "Vel %d");
-    ImGui::SameLine(0.0f, 6.0f * scale);
-    ImGui::SetNextItemWidth(-1.0f);
-    ImGui::SliderInt("##mm_ch", &test_channel_, 1, 16, "Ch %d");
+    if (three_col) {
+      ImGui::Spacing();
+      ImGui::SetNextItemWidth(inner_w * 0.60f);
+      ImGui::SliderInt("##mm_vel", &test_velocity_, 1, 127, "Vel %d");
+      ImGui::SameLine(0.0f, 6.0f * scale);
+      ImGui::SetNextItemWidth(-1.0f);
+      ImGui::SliderInt("##mm_ch", &test_channel_, 1, 16, "Ch %d");
+    } else {
+      ImGui::SameLine(0.0f, 8.0f * scale);
+      ImGui::SetNextItemWidth(inner_w * 0.30f);
+      ImGui::SliderInt("##mm_vel", &test_velocity_, 1, 127, "Vel %d");
+      ImGui::SameLine(0.0f, 8.0f * scale);
+      ImGui::SetNextItemWidth(-1.0f);
+      ImGui::SliderInt("##mm_ch", &test_channel_, 1, 16, "Ch %d");
+    }
 
     ImGui::Spacing();
-    const float half_w = (inner_w - 6.0f * scale) * 0.5f / scale;
+    const float btn_gap = 6.0f * scale;
+    const float min_btn_w = three_col ? ((inner_w - btn_gap) * 0.5f / scale)
+                                      : ((inner_w - 3.0f * btn_gap) * 0.25f / scale);
+    const float w1 = measure_pill_button("C Maj Chord##mm_t_chord", ButtonTone::Primary,
+                                         IconId::VolumeOn, min_btn_w, true);
+    const float w2 = measure_pill_button("Middle C4##mm_t_c4", ButtonTone::SoftAccent, IconId::Play,
+                                         min_btn_w, true);
+    const float w3 = measure_pill_button("Octave Sweep##mm_t_scale", ButtonTone::Secondary,
+                                         IconId::Scale, min_btn_w, true);
+    const float w4 = measure_pill_button("Pulse Sustain##mm_t_cc64", ButtonTone::Secondary,
+                                         IconId::Sparkles, min_btn_w, true);
+    const bool use_min_w = three_col
+                               ? ((std::max(w1, w3) + btn_gap + std::max(w2, w4)) <= inner_w + 1.0f)
+                               : ((w1 + w2 + w3 + w4 + 3.0f * btn_gap) <= inner_w + 1.0f);
+    const float eff_min_w = use_min_w ? min_btn_w : 0.0f;
+
     if (pill_button("C Maj Chord##mm_t_chord", ButtonTone::Primary, IconId::VolumeOn, 30.0f,
-                    half_w)) {
+                    eff_min_w, true)) {
       const std::array<std::uint8_t, 4> notes{60, 64, 67, 72};
       double off = 0.0;
       for (const std::uint8_t n : notes) {
@@ -416,8 +510,11 @@ MidiMonitorActions MidiMonitorView::draw(midi::MidiEngine& midi_engine, midi::Au
         off += 55.0;
       }
     }
-    ImGui::SameLine(0.0f, 6.0f * scale);
-    if (pill_button("Middle C4##mm_t_c4", ButtonTone::SoftAccent, IconId::Play, 30.0f, half_w)) {
+    (void)same_line_or_wrap(measure_pill_button("Middle C4##mm_t_c4", ButtonTone::SoftAccent,
+                                                IconId::Play, eff_min_w, true),
+                            6.0f);
+    if (pill_button("Middle C4##mm_t_c4", ButtonTone::SoftAccent, IconId::Play, 30.0f, eff_min_w,
+                    true)) {
       out_playback_notes.push_back(midi::ScheduledMidiNote{
           .note = 60,
           .velocity = out_vel,
@@ -426,10 +523,15 @@ MidiMonitorActions MidiMonitorView::draw(midi::MidiEngine& midi_engine, midi::Au
           .channel = out_ch,
       });
     }
-
-    ImGui::Spacing();
+    if (three_col) {
+      ImGui::Spacing();
+    } else {
+      (void)same_line_or_wrap(measure_pill_button("Octave Sweep##mm_t_scale", ButtonTone::Secondary,
+                                                  IconId::Scale, eff_min_w, true),
+                              6.0f);
+    }
     if (pill_button("Octave Sweep##mm_t_scale", ButtonTone::Secondary, IconId::Scale, 30.0f,
-                    half_w)) {
+                    eff_min_w, true)) {
       const std::array<std::uint8_t, 8> scale_notes{60, 62, 64, 65, 67, 69, 71, 72};
       double off = 0.0;
       for (const std::uint8_t n : scale_notes) {
@@ -443,9 +545,11 @@ MidiMonitorActions MidiMonitorView::draw(midi::MidiEngine& midi_engine, midi::Au
         off += 150.0;
       }
     }
-    ImGui::SameLine(0.0f, 6.0f * scale);
+    (void)same_line_or_wrap(measure_pill_button("Pulse Sustain##mm_t_cc64", ButtonTone::Secondary,
+                                                IconId::Sparkles, eff_min_w, true),
+                            6.0f);
     if (pill_button("Pulse Sustain##mm_t_cc64", ButtonTone::Secondary, IconId::Sparkles, 30.0f,
-                    half_w)) {
+                    eff_min_w, true)) {
       actions.test_sustain_pulse = true;
     }
   }
@@ -476,9 +580,10 @@ MidiMonitorActions MidiMonitorView::draw(midi::MidiEngine& midi_engine, midi::Au
 
     if (log_.empty()) {
       ScopedFont sub(TypeStyle::Body);
-      ImGui::TextColored(c.text_tertiary,
-                         "Waiting for MIDI activity. Play keys, press pedals, or click a MIDI OUT "
-                         "test button above.");
+      text_wrapped_colored(
+          c.text_tertiary,
+          "Waiting for MIDI activity. Play keys, press pedals, or click a MIDI OUT "
+          "test button above.");
     } else if (ImGui::BeginTable("##mm_log_table", 7,
                                  static_cast<ImGuiTableFlags>(
                                      static_cast<unsigned>(ImGuiTableFlags_SizingStretchProp) |

@@ -59,7 +59,8 @@ private:
   std::array<char, 128> phrase_buf_{};
   std::array<char, 256> prog_buf_{};
   std::string parse_error_msg_{};
-  std::string status_banner_{"Keep eyes on your sheet music - play each bar's harmony naturally"};
+  std::string status_banner_{
+      "Keep eyes on your sheet music \xC2\xB7 play each bar's harmony naturally"};
 
   bool chime_enabled_{true};
   bool timer_running_{false};

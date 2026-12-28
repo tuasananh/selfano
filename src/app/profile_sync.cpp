@@ -94,6 +94,7 @@ void AppController::apply_profile_to_views(double now_ms) {
   foundations_view_.set_light_paper_theme(profile_.preferences.light_paper_staff);
   harmony_challenge_view_.set_light_paper_theme(profile_.preferences.light_paper_staff);
   staff_showcase_.set_light_paper_theme(profile_.preferences.light_paper_staff);
+  phase2_sandbox_.set_light_paper_theme(profile_.preferences.light_paper_staff);
 }
 
 void AppController::try_open_preferred_midi_ports() {

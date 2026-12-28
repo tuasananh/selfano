@@ -332,69 +332,111 @@ void EtudeView::draw(ImFont* smufl_font, ImFont* ui_font, bool& out_click, bool&
   const float scale = ImGui::GetStyle().FontScaleDpi;
 
   // Single Slim Stage Header
+  const float hdr_y = ImGui::GetCursorPosY();
+  const float ctrl_h = 32.0f * scale;
+  const float pill_h = status_pill_height();
+  const float pill_y = hdr_y + std::max(0.0f, (ctrl_h - pill_h) * 0.5f);
   {
     ScopedFont tf(TypeStyle::Title);
-    ImGui::AlignTextToFramePadding();
+    ImGui::SetCursorPosY(hdr_y + std::max(0.0f, (ctrl_h - ImGui::GetTextLineHeight()) * 0.5f));
     ImGui::TextUnformatted("Continuous Etudes");
   }
-  ImGui::SameLine(0.0f, 12.0f * scale);
-  status_pill(std::format("{:.0f} BPM", cfg.bpm), StatusTone::Accent, IconId::Metronome);
-  ImGui::SameLine(0.0f, 6.0f * scale);
-  status_pill(std::format("L{} \xC2\xB7 {}/{}", static_cast<int>(cfg.difficulty),
-                          engine_.active_system().time_signature.numerator,
-                          engine_.active_system().time_signature.denominator),
-              StatusTone::Neutral);
+  const std::string bpm_pill = std::format("{:.0f} BPM", cfg.bpm);
+  if (same_line_or_wrap(measure_status_pill(bpm_pill, IconId::Metronome), 12.0f)) {
+    ImGui::SetCursorPosY(pill_y);
+  }
+  status_pill(bpm_pill, StatusTone::Accent, IconId::Metronome);
+  const std::string tier_pill = std::format("L{} \xC2\xB7 {}/{}", static_cast<int>(cfg.difficulty),
+                                            engine_.active_system().time_signature.numerator,
+                                            engine_.active_system().time_signature.denominator);
+  if (same_line_or_wrap(measure_status_pill(tier_pill), 6.0f)) {
+    ImGui::SetCursorPosY(pill_y);
+  }
+  status_pill(tier_pill, StatusTone::Neutral);
   if (show_piano_key_hints()) {
-    ImGui::SameLine(0.0f, 5.0f * scale);
-    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 3.5f * scale);
+    if (same_line_or_wrap(measure_piano_key_hint_badge("C#7/D#7"), 5.0f)) {
+      ImGui::SetCursorPosY(hdr_y + std::max(0.0f, (ctrl_h - 19.0f * scale) * 0.5f));
+    }
     piano_key_hint_badge("C#7/D#7");
   }
 
-  ImGui::SameLine(0.0f, 10.0f * scale);
   static constexpr std::array<std::string_view, 2> kTimings{"Steady-Pulse", "Wait-for-Note"};
   int timing_idx = static_cast<int>(cfg.timing_mode);
+  const float timing_w =
+      measure_segmented_control(kTimings, 214.0f) +
+      (show_piano_key_hints() ? (5.0f * scale + measure_piano_key_hint_badge("B7")) : 0.0f);
+  const bool timing_inline = same_line_or_wrap(timing_w, 10.0f);
+  if (timing_inline) {
+    ImGui::SetCursorPosY(hdr_y + std::max(0.0f, (ctrl_h - 30.0f * scale) * 0.5f));
+  }
+  const float timing_row_y = ImGui::GetCursorPosY();
   if (segmented_control("##etude_timing_seg", &timing_idx, kTimings, 214.0f, 30.0f)) {
     engine_.set_timing_mode(static_cast<core::EtudeTimingMode>(timing_idx));
     cfg = engine_.config();
   }
   if (show_piano_key_hints()) {
     ImGui::SameLine(0.0f, 5.0f * scale);
-    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 6.5f * scale);
+    ImGui::SetCursorPosY(timing_row_y + std::max(0.0f, (30.0f * scale - 19.0f * scale) * 0.5f));
     piano_key_hint_badge("B7");
   }
 
   // Right-aligned Transport + Options Popover
-  const float right_w = (show_piano_key_hints() ? 360.0f : 276.0f) * scale;
-  const float avail_end = ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x;
-  if (avail_end > right_w + 320.0f * scale) {
-    ImGui::SameLine(std::max(ImGui::GetCursorPosX() + 12.0f * scale, avail_end - right_w));
-  }
-
   const auto st = engine_.playback_state();
   const bool running =
       (st == core::EtudePlaybackState::CountIn || st == core::EtudePlaybackState::Playing);
   const char* play_lbl =
       running ? "Pause##et_play"
               : (st == core::EtudePlaybackState::Paused ? "Resume##et_play" : "Start##et_play");
-  if (pill_button(play_lbl, running ? ButtonTone::Warning : ButtonTone::Primary,
-                  running ? IconId::Pause : IconId::Play, 32.0f,
-                  show_piano_key_hints() ? 116.0f : 96.0f, true, "F7")) {
+  const ButtonTone play_tone = running ? ButtonTone::Warning : ButtonTone::Primary;
+  const IconId play_icon = running ? IconId::Pause : IconId::Play;
+  const float play_w = measure_pill_button(play_lbl, play_tone, play_icon, 0.0f, true, "F7");
+  const float stop_w = measure_icon_button(32.0f, "G7");
+  const float regen_w = measure_icon_button(32.0f, "A7");
+  const float opts_w =
+      measure_pill_button("Options##et_opts", ButtonTone::Secondary, IconId::Sliders, 0.0f, true);
+  const float gap_w = 6.0f * scale;
+  const float right_w = play_w + gap_w + stop_w + gap_w + regen_w + gap_w + opts_w;
+  const bool right_inline = place_right_aligned_or_wrap(right_w, 12.0f);
+  if (right_inline) {
+    ImGui::SetCursorPosY(timing_inline ? hdr_y : timing_row_y);
+  }
+  const float act_y = ImGui::GetCursorPosY();
+
+  if (pill_button(play_lbl, play_tone, play_icon, 32.0f, 0.0f, true, "F7")) {
     toggle_play_pause(out_click, out_accent);
   }
-  ImGui::SameLine(0.0f, 6.0f * scale);
+  if (right_inline) {
+    ImGui::SameLine(0.0f, gap_w);
+    ImGui::SetCursorPosY(act_y);
+  } else if (same_line_or_wrap(stop_w, 6.0f)) {
+    ImGui::SetCursorPosY(act_y);
+  }
   if (icon_button("##et_stop", IconId::Stop, "Stop Playback", false, 32.0f, ButtonTone::Secondary,
                   "G7")) {
     engine_.stop();
   }
-  ImGui::SameLine(0.0f, 6.0f * scale);
+  if (right_inline) {
+    ImGui::SameLine(0.0f, gap_w);
+    ImGui::SetCursorPosY(act_y);
+  } else if (same_line_or_wrap(regen_w, 6.0f)) {
+    ImGui::SetCursorPosY(act_y);
+  }
   if (icon_button("##et_regen", IconId::Refresh, "Generate New Passage", false, 32.0f,
                   ButtonTone::Secondary, "A7")) {
     engine_.regenerate(cfg.seed + 1U);
     cfg = engine_.config();
   }
-  ImGui::SameLine(0.0f, 6.0f * scale);
-  if (pill_button("Options##et_opts", ButtonTone::Secondary, IconId::Sliders, 32.0f)) {
+  if (right_inline) {
+    ImGui::SameLine(0.0f, gap_w);
+    ImGui::SetCursorPosY(act_y);
+  } else if (same_line_or_wrap(opts_w, 6.0f)) {
+    ImGui::SetCursorPosY(act_y);
+  }
+  if (pill_button("Options##et_opts", ButtonTone::Secondary, IconId::Sliders, 32.0f, 0.0f, true)) {
     ImGui::OpenPopup("##etude_options_pop");
+  }
+  if (ImGui::IsItemHovered()) {
+    ImGui::SetTooltip("Tempo, hands, jump range, reading tier, and repertoire source");
   }
 
   if (ImGui::BeginPopup("##etude_options_pop")) {
@@ -495,6 +537,7 @@ void EtudeView::draw(ImFont* smufl_font, ImFont* ui_font, bool& out_click, bool&
   ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
 
   // Calm Transport Status Strip + 4-Beat Count-In Dots
+  const float st_row_y = ImGui::GetCursorPosY();
   const auto cur_state = engine_.playback_state();
   if (cur_state == core::EtudePlaybackState::CountIn) {
     const int beat = engine_.count_in_beat_number();
@@ -502,12 +545,12 @@ void EtudeView::draw(ImFont* smufl_font, ImFont* ui_font, bool& out_click, bool&
                 IconId::Metronome);
     ImGui::SameLine(0.0f, 10.0f * scale);
     const ImVec2 dpos = ImGui::GetCursorScreenPos();
-    ImGui::Dummy(ImVec2(64.0f * scale, 24.0f * scale));
+    ImGui::Dummy(ImVec2(64.0f * scale, pill_h));
     ImDrawList* dl = ImGui::GetWindowDrawList();
     for (int i = 0; i < 4; ++i) {
       const bool lit = (i < beat);
       dl->AddCircleFilled(ImVec2(dpos.x + 8.0f * scale + static_cast<float>(i) * 16.0f * scale,
-                                 dpos.y + 12.0f * scale),
+                                 dpos.y + pill_h * 0.5f),
                           4.5f * scale, to_u32(lit ? c.warning : c.control_bg), 12);
     }
   } else if (cur_state == core::EtudePlaybackState::Playing) {
@@ -526,13 +569,18 @@ void EtudeView::draw(ImFont* smufl_font, ImFont* ui_font, bool& out_click, bool&
                 StatusTone::Neutral, IconId::None, true);
   }
 
-  ImGui::SameLine(0.0f, 12.0f * scale);
+  const std::string stats_line = std::format(
+      "Bars: {}  \xC2\xB7  Hits: {}  \xC2\xB7  {:.0f}% accuracy", engine_.completed_bars(),
+      engine_.hit_targets(), engine_.accuracy_ratio() * 100.0);
   {
     ScopedFont sub(TypeStyle::Subheadline);
-    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 3.0f * scale);
-    ImGui::TextColored(c.text_secondary, "Bars: %u  \xC2\xB7  Hits: %u  \xC2\xB7  %.0f%% accuracy",
-                       engine_.completed_bars(), engine_.hit_targets(),
-                       engine_.accuracy_ratio() * 100.0);
+    const float sw = ImGui::CalcTextSize(stats_line.c_str()).x;
+    if (same_line_or_wrap(sw, 12.0f)) {
+      ImGui::SetCursorPosY(st_row_y + std::max(0.0f, (pill_h - ImGui::GetTextLineHeight()) * 0.5f));
+      ImGui::TextColored(c.text_secondary, "%s", stats_line.c_str());
+    } else {
+      text_wrapped_colored(c.text_secondary, stats_line);
+    }
   }
 
   ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
@@ -550,12 +598,14 @@ void EtudeView::draw(ImFont* smufl_font, ImFont* ui_font, bool& out_click, bool&
     wait_cursor = engine_.wait_target_index();
   }
 
+  const float canvas_w = std::max(80.0f, ImGui::GetContentRegionAvail().x);
   const float avail_y = ImGui::GetContentRegionAvail().y;
   const float staves_spaces = (view_mode == StaffViewMode::GrandStaff) ? (8.0f + 5.2f) : 4.0f;
   const float per_system_spaces = 5.4f + staves_spaces + 5.0f;
   const float reserved_label_h = 28.0f * scale;
-  const float computed_space = (avail_y - reserved_label_h) / (2.0f * per_system_spaces);
-  const float staff_space = std::clamp(computed_space, 9.5f, 15.0f);
+  const float space_by_h = (avail_y - reserved_label_h) / (2.0f * per_system_spaces);
+  const float space_by_w = (canvas_w / std::max(0.5f, scale)) / (11.5f * 4.0f + 12.0f);
+  const float staff_space = std::clamp(std::min(space_by_h, space_by_w), 9.5f, 15.0f);
 
   // System 1 (Top): Active 4 Bars
   const auto active_measures =
@@ -573,8 +623,6 @@ void EtudeView::draw(ImFont* smufl_font, ImFont* ui_font, bool& out_click, bool&
       engine_.playhead_beat() >= 0.0) {
     top_opts.playhead_beat = static_cast<float>(engine_.playhead_beat());
   }
-
-  const float canvas_w = std::max(460.0f, ImGui::GetContentRegionAvail().x);
 
   if (!engine_.active_system().source_label.empty()) {
     ScopedFont cap(TypeStyle::Caption);

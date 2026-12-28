@@ -32,6 +32,20 @@ void copy_to_buf(std::span<char> dst, std::string_view src) noexcept {
   dst[n] = '\0';
 }
 
+[[nodiscard]] std::string prettify_arrows(std::string_view text) {
+  std::string out;
+  out.reserve(text.size() + 8U);
+  for (std::size_t i = 0; i < text.size(); ++i) {
+    if (i + 1U < text.size() && text[i] == '-' && text[i + 1U] == '>') {
+      out += "\xE2\x86\x92";
+      ++i;
+    } else {
+      out.push_back(text[i]);
+    }
+  }
+  return out;
+}
+
 [[nodiscard]] std::string resolve_linked_lesson_id(const core::SrsCard& card,
                                                    const core::LessonLibrary* lib) {
   std::string cand = card.lesson_id;
@@ -109,23 +123,32 @@ SrsViewActions SrsView::draw(std::int64_t today_epoch_day,
   const auto due = deck_.due_cards(today_epoch_day);
 
   // Single Slim Stage Header
+  const float hdr_y = ImGui::GetCursorPosY();
+  const float ctrl_h = 32.0f * scale;
+  const float pill_h = status_pill_height();
+  const float pill_y = hdr_y + std::max(0.0f, (ctrl_h - pill_h) * 0.5f);
   {
     ScopedFont tf(TypeStyle::Title);
-    ImGui::AlignTextToFramePadding();
+    ImGui::SetCursorPosY(hdr_y + std::max(0.0f, (ctrl_h - ImGui::GetTextLineHeight()) * 0.5f));
     ImGui::TextUnformatted("Retention Deck");
   }
-  ImGui::SameLine(0.0f, 12.0f * scale);
-  status_pill(std::format("Due Today: {}", due.size()),
-              due.empty() ? StatusTone::Success : StatusTone::Warning);
-  ImGui::SameLine(0.0f, 8.0f * scale);
-  status_pill(std::format("Reviewed: {}", deck_.session_reviews()), StatusTone::Neutral);
-
-  const float add_w = 148.0f * scale;
-  const float avail_end = ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x;
-  if (avail_end > add_w + 260.0f * scale) {
-    ImGui::SameLine(std::max(ImGui::GetCursorPosX() + 12.0f * scale, avail_end - add_w));
+  const std::string due_lbl = std::format("Due Today: {}", due.size());
+  if (same_line_or_wrap(measure_status_pill(due_lbl), 12.0f)) {
+    ImGui::SetCursorPosY(pill_y);
   }
-  if (pill_button("Add Section##srs_add_btn", ButtonTone::Primary, IconId::Plus, 32.0f, 134.0f,
+  status_pill(due_lbl, due.empty() ? StatusTone::Success : StatusTone::Warning);
+  const std::string rev_lbl = std::format("Reviewed: {}", deck_.session_reviews());
+  if (same_line_or_wrap(measure_status_pill(rev_lbl), 8.0f)) {
+    ImGui::SetCursorPosY(pill_y);
+  }
+  status_pill(rev_lbl, StatusTone::Neutral);
+
+  const float add_w = measure_pill_button("Add Section##srs_add_btn", ButtonTone::Primary,
+                                          IconId::Plus, 0.0f, true);
+  if (place_right_aligned_or_wrap(add_w, 12.0f)) {
+    ImGui::SetCursorPosY(hdr_y);
+  }
+  if (pill_button("Add Section##srs_add_btn", ButtonTone::Primary, IconId::Plus, 32.0f, 0.0f,
                   true)) {
     clear_form();
     ImGui::OpenPopup("##srs_editor_popup");
@@ -140,12 +163,12 @@ SrsViewActions SrsView::draw(std::int64_t today_epoch_day,
     ImGui::Spacing();
     {
       ScopedFont tf(TypeStyle::Title);
-      ImGui::TextUnformatted("Every due repertoire section is reviewed for today");
+      ImGui::TextWrapped("Every due repertoire section is reviewed for today");
     }
     {
       ScopedFont sub(TypeStyle::Body);
-      ImGui::TextColored(c.text_secondary,
-                         "Add another section above or tap 'Review Now' on any card below.");
+      text_wrapped_colored(c.text_secondary,
+                           "Add another section above or tap 'Review' on any card below.");
     }
     end_card();
   } else {
@@ -155,12 +178,12 @@ SrsViewActions SrsView::draw(std::int64_t today_epoch_day,
     ImGui::Spacing();
     {
       ScopedFont lt(TypeStyle::LargeTitle);
-      ImGui::Text("%s  \xC2\xB7  %s", card.piece_name.c_str(), card.section_name.c_str());
+      ImGui::TextWrapped("%s  \xC2\xB7  %s", card.piece_name.c_str(), card.section_name.c_str());
     }
     {
       ScopedFont sub(TypeStyle::Body);
-      ImGui::TextColored(c.text_secondary,
-                         "Perform this section cleanly without looking at sheet music.");
+      text_wrapped_colored(c.text_secondary,
+                           "Perform this section cleanly without looking at sheet music.");
     }
     ImGui::Spacing();
     {
@@ -174,12 +197,13 @@ SrsViewActions SrsView::draw(std::int64_t today_epoch_day,
       ImGui::Spacing();
       if (pill_button(peek_chord_hint_ ? "Hide Chord Roadmap##srs_peek"
                                        : "Reveal Chord Roadmap##srs_peek",
-                      ButtonTone::Ghost, IconId::Eye, 28.0f, 0.0f, false, "B7")) {
+                      ButtonTone::Ghost, IconId::Eye, 28.0f, 0.0f, true, "B7")) {
         peek_chord_hint_ = !peek_chord_hint_;
       }
       if (peek_chord_hint_) {
-        ImGui::SameLine(0.0f, 10.0f * scale);
-        status_pill(card.chord_roadmap_hint, StatusTone::Warning);
+        const std::string pretty_hint = prettify_arrows(card.chord_roadmap_hint);
+        (void)same_line_or_wrap(measure_status_pill(pretty_hint), 10.0f);
+        status_pill(pretty_hint, StatusTone::Warning);
       }
     }
 
@@ -187,7 +211,7 @@ SrsViewActions SrsView::draw(std::int64_t today_epoch_day,
         !linked_id.empty()) {
       ImGui::Spacing();
       if (pill_button("Recall from Memory (MIDI)##srs_midi_recall", ButtonTone::Primary,
-                      IconId::Play, 34.0f, 224.0f, true)) {
+                      IconId::Play, 34.0f, 0.0f, true)) {
         actions.launch_memory_lesson_id = linked_id;
         actions.launch_memory_card_id = card.id;
       }
@@ -206,8 +230,12 @@ SrsViewActions SrsView::draw(std::int64_t today_epoch_day,
     const std::string hard_lbl = std::format("Hard  ({}d)##srs_hard", hard_d);
     const std::string good_lbl = std::format("Good  ({}d)##srs_good", good_d);
 
-    const float rate_min_w = show_piano_key_hints() ? 150.0f : 128.0f;
-    const float good_min_w = show_piano_key_hints() ? 166.0f : 140.0f;
+    const float rate_min_w = 128.0f;
+    const float good_min_w = 140.0f;
+    const float hard_w = measure_pill_button(hard_lbl.c_str(), ButtonTone::Warning, IconId::None,
+                                             rate_min_w, true, "G#7");
+    const float good_w = measure_pill_button(good_lbl.c_str(), ButtonTone::Success, IconId::Check,
+                                             good_min_w, true, "A#7");
 
     if (pill_button(again_lbl.c_str(), ButtonTone::Destructive, IconId::None, 38.0f, rate_min_w,
                     true, "F#7")) {
@@ -216,7 +244,7 @@ SrsViewActions SrsView::draw(std::int64_t today_epoch_day,
       status_banner_ =
           std::format("Rated '{}' Again \xC2\xB7 scheduled in {}d", card.section_name, again_d);
     }
-    ImGui::SameLine(0.0f, 10.0f * scale);
+    (void)same_line_or_wrap(hard_w, 10.0f);
     if (pill_button(hard_lbl.c_str(), ButtonTone::Warning, IconId::None, 38.0f, rate_min_w, true,
                     "G#7")) {
       (void)deck_.review_card_by_id(card.id, core::SrsRating::Hard, today_epoch_day);
@@ -224,7 +252,7 @@ SrsViewActions SrsView::draw(std::int64_t today_epoch_day,
       status_banner_ =
           std::format("Rated '{}' Hard \xC2\xB7 scheduled in {}d", card.section_name, hard_d);
     }
-    ImGui::SameLine(0.0f, 10.0f * scale);
+    (void)same_line_or_wrap(good_w, 10.0f);
     if (pill_button(good_lbl.c_str(), ButtonTone::Success, IconId::Check, 38.0f, good_min_w, true,
                     "A#7")) {
       (void)deck_.review_card_by_id(card.id, core::SrsRating::Good, today_epoch_day);
@@ -240,21 +268,41 @@ SrsViewActions SrsView::draw(std::int64_t today_epoch_day,
   // Deck Library Card (borderless Apple list)
   begin_card("##srs_deck_card", ImVec2(0.0f, 0.0f), 16.0f, 14.0f, true, true);
   section_kicker("DECK LIBRARY");
-  ImGui::SameLine(0.0f, 12.0f * scale);
   {
     ScopedFont cap(TypeStyle::Caption);
-    ImGui::TextColored(c.text_secondary, "%s", status_banner_.c_str());
+    const float sw = ImGui::CalcTextSize(status_banner_.c_str()).x;
+    if (same_line_or_wrap(sw, 12.0f)) {
+      ImGui::TextColored(c.text_secondary, "%s", status_banner_.c_str());
+    } else {
+      text_wrapped_colored(c.text_secondary, status_banner_);
+    }
   }
   ImGui::Spacing();
+
+  std::vector<core::SrsCard> snapshot(deck_.cards().begin(), deck_.cards().end());
+  bool any_linked = false;
+  for (const auto& card : snapshot) {
+    if (!resolve_linked_lesson_id(card, lesson_library).empty()) {
+      any_linked = true;
+      break;
+    }
+  }
+  const float midi_btn_w =
+      measure_pill_button("MIDI##row_midi", ButtonTone::Primary, IconId::Play, 0.0f, true);
+  const float rev_btn_w =
+      measure_pill_button("Review##row_due", ButtonTone::SoftAccent, IconId::None, 0.0f, true);
+  const float ico_btn_w = measure_icon_button(26.0f);
+  const float actions_col_w = (any_linked ? (midi_btn_w + 6.0f * scale) : 0.0f) + rev_btn_w +
+                              6.0f * scale + ico_btn_w + 4.0f * scale + ico_btn_w + 8.0f * scale;
 
   bool open_editor_now = false;
   if (ImGui::BeginTable("##srs_deck_table_apple", 5,
                         ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg)) {
-    ImGui::TableSetupColumn("Piece & Section", ImGuiTableColumnFlags_WidthStretch, 1.9f);
-    ImGui::TableSetupColumn("Chord Roadmap", ImGuiTableColumnFlags_WidthStretch, 1.4f);
-    ImGui::TableSetupColumn("Interval", ImGuiTableColumnFlags_WidthStretch, 0.8f);
-    ImGui::TableSetupColumn("Status", ImGuiTableColumnFlags_WidthStretch, 0.9f);
-    ImGui::TableSetupColumn("Actions", ImGuiTableColumnFlags_WidthStretch, 1.5f);
+    ImGui::TableSetupColumn("Piece & Section", ImGuiTableColumnFlags_WidthStretch, 2.0f);
+    ImGui::TableSetupColumn("Chord Roadmap", ImGuiTableColumnFlags_WidthStretch, 1.5f);
+    ImGui::TableSetupColumn("Interval", ImGuiTableColumnFlags_WidthFixed, 86.0f * scale);
+    ImGui::TableSetupColumn("Status", ImGuiTableColumnFlags_WidthFixed, 96.0f * scale);
+    ImGui::TableSetupColumn("Actions", ImGuiTableColumnFlags_WidthFixed, actions_col_w);
     {
       ScopedFont cap(TypeStyle::Caption);
       ImGui::PushStyleColor(ImGuiCol_Text, c.text_tertiary);
@@ -262,7 +310,6 @@ SrsViewActions SrsView::draw(std::int64_t today_epoch_day,
       ImGui::PopStyleColor();
     }
 
-    std::vector<core::SrsCard> snapshot(deck_.cards().begin(), deck_.cards().end());
     for (const auto& card : snapshot) {
       ImGui::TableNextRow(0, 36.0f * scale);
       ImGui::PushID(card.id.c_str());
@@ -271,14 +318,43 @@ SrsViewActions SrsView::draw(std::int64_t today_epoch_day,
       ImGui::AlignTextToFramePadding();
       {
         ScopedFont hf(TypeStyle::Headline);
-        ImGui::Text("%s \xC2\xB7 %s", card.piece_name.c_str(), card.section_name.c_str());
+        const std::string full_name =
+            std::format("{} \xC2\xB7 {}", card.piece_name, card.section_name);
+        const float col_avail = ImGui::GetContentRegionAvail().x;
+        std::string disp = full_name;
+        if (ImGui::CalcTextSize(disp.c_str()).x > col_avail && disp.size() > 8U) {
+          while (disp.size() > 5U &&
+                 ImGui::CalcTextSize((disp + "\xE2\x80\xA6").c_str()).x > col_avail) {
+            disp.pop_back();
+          }
+          disp += "\xE2\x80\xA6";
+        }
+        ImGui::TextUnformatted(disp.c_str());
+        if (disp != full_name && ImGui::IsItemHovered()) {
+          ImGui::SetTooltip("%s", full_name.c_str());
+        }
       }
 
       ImGui::TableSetColumnIndex(1);
       ImGui::AlignTextToFramePadding();
-      ImGui::TextColored(c.text_secondary, "%s",
-                         card.chord_roadmap_hint.empty() ? "\xE2\x80\x94"
-                                                         : card.chord_roadmap_hint.c_str());
+      {
+        const std::string roadmap_disp = card.chord_roadmap_hint.empty()
+                                             ? std::string("\xE2\x80\x94")
+                                             : prettify_arrows(card.chord_roadmap_hint);
+        const float col_avail = ImGui::GetContentRegionAvail().x;
+        std::string disp = roadmap_disp;
+        if (ImGui::CalcTextSize(disp.c_str()).x > col_avail && disp.size() > 8U) {
+          while (disp.size() > 5U &&
+                 ImGui::CalcTextSize((disp + "\xE2\x80\xA6").c_str()).x > col_avail) {
+            disp.pop_back();
+          }
+          disp += "\xE2\x80\xA6";
+        }
+        ImGui::TextColored(c.text_secondary, "%s", disp.c_str());
+        if (disp != roadmap_disp && ImGui::IsItemHovered()) {
+          ImGui::SetTooltip("%s", roadmap_disp.c_str());
+        }
+      }
 
       ImGui::TableSetColumnIndex(2);
       ImGui::AlignTextToFramePadding();
@@ -295,13 +371,13 @@ SrsViewActions SrsView::draw(std::int64_t today_epoch_day,
       ImGui::TableSetColumnIndex(4);
       if (const std::string row_linked = resolve_linked_lesson_id(card, lesson_library);
           !row_linked.empty()) {
-        if (pill_button("MIDI##row_midi", ButtonTone::Primary, IconId::Play, 26.0f)) {
+        if (pill_button("MIDI##row_midi", ButtonTone::Primary, IconId::Play, 26.0f, 0.0f, true)) {
           actions.launch_memory_lesson_id = row_linked;
           actions.launch_memory_card_id = card.id;
         }
         ImGui::SameLine(0.0f, 6.0f * scale);
       }
-      if (pill_button("Review##row_due", ButtonTone::SoftAccent, IconId::None, 26.0f)) {
+      if (pill_button("Review##row_due", ButtonTone::SoftAccent, IconId::None, 26.0f, 0.0f, true)) {
         core::SrsCard copy = card;
         copy.due_epoch_day = today_epoch_day;
         (void)deck_.update_card(copy);
@@ -315,7 +391,8 @@ SrsViewActions SrsView::draw(std::int64_t today_epoch_day,
         open_editor_now = true;
       }
       ImGui::SameLine(0.0f, 4.0f * scale);
-      if (icon_button("##row_del", IconId::Trash, "Delete Card", false, 26.0f)) {
+      if (icon_button("##row_del", IconId::Trash, "Delete Card", false, 26.0f,
+                      ButtonTone::DestructiveGhost)) {
         if (editing_card_id_ == card.id) {
           clear_form();
         }

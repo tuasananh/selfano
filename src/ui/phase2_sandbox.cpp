@@ -137,7 +137,7 @@ void Phase2Sandbox::on_played_chord(const midi::PlayedChord& chord, double now_m
     last_feedback_ = NoteFeedback::Incorrect;
     matched_at_ms_ = -1.0;
     correct_streak_ = 0;
-    feedback_summary_ = std::format("Mismatch - Target: {}  ->  Played: {}",
+    feedback_summary_ = std::format("Mismatch \xC2\xB7 Target: {}  \xE2\x86\x92  Played: {}",
                                     format_midi_set(prompt.target_midi, prompt.key),
                                     format_midi_set(chord.notes, prompt.key));
   }
@@ -168,7 +168,9 @@ void Phase2Sandbox::draw(ImFont* smufl_font, ImFont* ui_font,
 
   // Control strip
   const float scale = ImGui::GetStyle().FontScaleDpi;
-  ImGui::SetNextItemWidth(300.0f * scale);
+  const float avail_w = ImGui::GetContentRegionAvail().x;
+  const float combo_w = std::min(300.0f * scale, std::max(180.0f * scale, avail_w * 0.44f));
+  ImGui::SetNextItemWidth(combo_w);
   if (ImGui::BeginCombo("##prompt_sel", prompts_[prompt_index_].title.c_str())) {
     for (std::size_t i = 0; i < prompts_.size(); ++i) {
       if (ImGui::Selectable(prompts_[i].title.c_str(), i == prompt_index_)) {
@@ -178,25 +180,33 @@ void Phase2Sandbox::draw(ImFont* smufl_font, ImFont* ui_font,
     ImGui::EndCombo();
   }
 
-  ImGui::SameLine(0.0f, 8.0f * scale);
-  if (pill_button("Prev##sb_prev", ButtonTone::Secondary, IconId::None, 30.0f)) {
+  (void)same_line_or_wrap(
+      measure_pill_button("Prev##sb_prev", ButtonTone::Secondary, IconId::None, 0.0f, true), 8.0f);
+  if (pill_button("Prev##sb_prev", ButtonTone::Secondary, IconId::None, 30.0f, 0.0f, true)) {
     select_prompt(prompt_index_ == 0 ? prompts_.size() - 1 : prompt_index_ - 1);
   }
-  ImGui::SameLine(0.0f, 6.0f * scale);
-  if (pill_button("Next##sb_next", ButtonTone::Secondary, IconId::None, 30.0f)) {
+  (void)same_line_or_wrap(
+      measure_pill_button("Next##sb_next", ButtonTone::Secondary, IconId::None, 0.0f, true), 6.0f);
+  if (pill_button("Next##sb_next", ButtonTone::Secondary, IconId::None, 30.0f, 0.0f, true)) {
     select_prompt(prompt_index_ + 1);
   }
-  ImGui::SameLine(0.0f, 6.0f * scale);
-  if (pill_button("Hear Target##sb_hear", ButtonTone::SoftAccent, IconId::VolumeOn, 30.0f)) {
+  (void)same_line_or_wrap(measure_pill_button("Hear Target##sb_hear", ButtonTone::SoftAccent,
+                                              IconId::VolumeOn, 0.0f, true),
+                          6.0f);
+  if (pill_button("Hear Target##sb_hear", ButtonTone::SoftAccent, IconId::VolumeOn, 30.0f, 0.0f,
+                  true)) {
     const auto preview = build_prompt_preview(now_ms);
     out_playback_notes.insert(out_playback_notes.end(), preview.begin(), preview.end());
   }
-  ImGui::SameLine(0.0f, 10.0f * scale);
+  const float sw_w = 40.0f * scale;
+  const float auto_group_w = ImGui::CalcTextSize("Auto-Advance").x + 6.0f * scale + sw_w;
+  (void)same_line_or_wrap(auto_group_w, 10.0f);
   ImGui::AlignTextToFramePadding();
   ImGui::TextColored(colors().text_secondary, "Auto-Advance");
   ImGui::SameLine(0.0f, 6.0f * scale);
   toggle_switch("##sb_auto", &auto_advance_);
-  ImGui::SameLine(0.0f, 10.0f * scale);
+  const float paper_group_w = ImGui::CalcTextSize("Paper Staff").x + 6.0f * scale + sw_w;
+  (void)same_line_or_wrap(paper_group_w, 10.0f);
   ImGui::AlignTextToFramePadding();
   ImGui::TextColored(colors().text_secondary, "Paper Staff");
   ImGui::SameLine(0.0f, 6.0f * scale);
@@ -320,11 +330,11 @@ void Phase2Sandbox::draw(ImFont* smufl_font, ImFont* ui_font,
   StaffRenderOptions opts{};
   opts.key = prompt.key;
   opts.view_mode = StaffViewMode::GrandStaff;
-  opts.staff_space = 15.0f;
+  opts.staff_space = std::clamp(15.0f * scale, 11.0f, 20.0f);
   opts.grand_staff_gap_spaces = 6.5f;
   opts.light_paper_theme = light_paper_theme_;
 
-  const float canvas_w = std::max(500.0f, ImGui::GetContentRegionAvail().x);
+  const float canvas_w = std::max(80.0f, ImGui::GetContentRegionAvail().x);
 
   draw_staff_canvas("##phase2_staff", smufl_font, ui_font, canvas_w, measures, opts);
 
@@ -357,14 +367,22 @@ void Phase2Sandbox::draw(ImFont* smufl_font, ImFont* ui_font,
     }
   }
 
-  const float piano_avail_w = std::max(320.0f, ImGui::GetContentRegionAvail().x);
+  const float piano_avail_w = std::max(80.0f, ImGui::GetContentRegionAvail().x);
   const bool piano_88 =
       (piano_mode == VirtualPianoMode::Full88) ||
       (piano_mode == VirtualPianoMode::Auto && piano_avail_w >= VirtualPiano::kAutoFull88MinWidth);
-  ImGui::TextDisabled("Interactive Virtual Piano (%s) - Click/drag keys or use QWERTY A-L / W-P",
-                      piano_88 ? "88-Key A0..C8" : "4-Octave C2..C6");
+  {
+    ScopedFont cap(TypeStyle::Caption);
+    text_wrapped_colored(colors().text_tertiary,
+                         std::format("Interactive Virtual Piano ({}) \xC2\xB7 Click/drag keys or "
+                                     "use QWERTY A\xE2\x80\x93L / W\xE2\x80\x93P",
+                                     piano_88 ? "88-Key A0\xE2\x80\x93"
+                                                "C8"
+                                              : "4-Octave C2\xE2\x80\x93"
+                                                "C6"));
+  }
   virtual_piano_.draw("##phase2_virtual_piano", piano_mode, highlights, now_ms, out_virtual_events,
-                      118.0f);
+                      118.0f * scale);
 }
 
 } // namespace selfano::ui

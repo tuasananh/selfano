@@ -353,50 +353,80 @@ bool WarmUpView::draw(ImFont* smufl_font, ImFont* ui_font, double now_ms,
   const std::string cur_key_name = core::format_key_name(cfg.key);
 
   // Single Slim Stage Header
+  const float hdr_y = ImGui::GetCursorPosY();
+  const float ctrl_h = 32.0f * scale;
+  const float pill_h = status_pill_height();
   {
     ScopedFont tf(TypeStyle::Title);
-    ImGui::AlignTextToFramePadding();
+    ImGui::SetCursorPosY(hdr_y + std::max(0.0f, (ctrl_h - ImGui::GetTextLineHeight()) * 0.5f));
     ImGui::TextUnformatted("Key Warm-Up");
   }
-  ImGui::SameLine(0.0f, 10.0f * scale);
+  const float pill_y = hdr_y + std::max(0.0f, (ctrl_h - pill_h) * 0.5f);
+  if (same_line_or_wrap(measure_status_pill(cur_key_name), 10.0f)) {
+    ImGui::SetCursorPosY(pill_y);
+  }
   status_pill(cur_key_name, StatusTone::Accent);
   if (show_piano_key_hints()) {
-    ImGui::SameLine(0.0f, 6.0f * scale);
-    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 3.5f * scale);
+    if (same_line_or_wrap(measure_piano_key_hint_badge("C#7 / D#7"), 6.0f)) {
+      ImGui::SetCursorPosY(hdr_y + std::max(0.0f, (ctrl_h - 19.0f * scale) * 0.5f));
+    }
     piano_key_hint_badge("C#7 / D#7");
   }
-  ImGui::SameLine(0.0f, 8.0f * scale);
   const std::string pass_lbl =
       (engine_.pacing_mode() == core::WarmUpPacingMode::GuidedPulse)
           ? std::format("Pass {} \xC2\xB7 {:.0f} BPM", engine_.pass_number(), engine_.current_bpm())
           : std::format("Pass {} \xC2\xB7 Explore", engine_.pass_number());
+  if (same_line_or_wrap(measure_status_pill(pass_lbl, IconId::None, true), 8.0f)) {
+    ImGui::SetCursorPosY(pill_y);
+  }
   status_pill(pass_lbl,
               engine_.pacing_mode() == core::WarmUpPacingMode::GuidedPulse ? StatusTone::Success
                                                                            : StatusTone::Neutral,
               IconId::None, true);
 
   // Right-aligned Primary Actions + Options Popover
-  const float prev_end_x =
-      ImGui::GetItemRectMax().x - ImGui::GetWindowPos().x + ImGui::GetScrollX();
-  const float right_w = (show_piano_key_hints() ? 316.0f : 276.0f) * scale;
-  const float avail_end = ImGui::GetWindowContentRegionMax().x;
-  if (prev_end_x + 12.0f * scale + right_w <= avail_end) {
-    ImGui::SameLine(std::max(prev_end_x + 12.0f * scale, avail_end - right_w));
+  const float hear_w = measure_pill_button("Hear Step##wu_hear", ButtonTone::SoftAccent,
+                                           IconId::VolumeOn, 0.0f, true, "E7");
+  const float rst_w = measure_icon_button(32.0f, "G7");
+  const float opts_w =
+      measure_pill_button("Options##wu_opts", ButtonTone::Secondary, IconId::Sliders, 0.0f, true);
+  const float gap_w = 8.0f * scale;
+  const float right_w = hear_w + gap_w + rst_w + gap_w + opts_w;
+  const bool right_inline = place_right_aligned_or_wrap(right_w, 12.0f);
+  if (right_inline) {
+    ImGui::SetCursorPosY(hdr_y);
   }
+  const float act_y = ImGui::GetCursorPosY();
 
-  if (pill_button("Hear Step##wu_hear", ButtonTone::SoftAccent, IconId::VolumeOn, 32.0f, 0.0f,
-                  false, "E7")) {
+  if (pill_button("Hear Step##wu_hear", ButtonTone::SoftAccent, IconId::VolumeOn, 32.0f, 0.0f, true,
+                  "E7")) {
     const auto preview = build_current_step_preview(now_ms);
     out_playback_notes.insert(out_playback_notes.end(), preview.begin(), preview.end());
   }
-  ImGui::SameLine(0.0f, 8.0f * scale);
+  if (ImGui::IsItemHovered()) {
+    ImGui::SetTooltip("Play current warm-up step (Piano: E7)");
+  }
+  if (right_inline) {
+    ImGui::SameLine(0.0f, gap_w);
+    ImGui::SetCursorPosY(act_y);
+  } else if (same_line_or_wrap(rst_w, 8.0f)) {
+    ImGui::SetCursorPosY(act_y);
+  }
   if (icon_button("##wu_reset", IconId::Refresh, "Reset / Repeat Pass", false, 32.0f,
                   ButtonTone::Secondary, "G7")) {
     reset_pass();
   }
-  ImGui::SameLine(0.0f, 8.0f * scale);
-  if (pill_button("Options##wu_opts", ButtonTone::Secondary, IconId::Sliders, 32.0f)) {
+  if (right_inline) {
+    ImGui::SameLine(0.0f, gap_w);
+    ImGui::SetCursorPosY(act_y);
+  } else if (same_line_or_wrap(opts_w, 8.0f)) {
+    ImGui::SetCursorPosY(act_y);
+  }
+  if (pill_button("Options##wu_opts", ButtonTone::Secondary, IconId::Sliders, 32.0f, 0.0f, true)) {
     ImGui::OpenPopup("##warmup_options_pop");
+  }
+  if (ImGui::IsItemHovered()) {
+    ImGui::SetTooltip("Key, circuit preset, octaves, hands, and pacing options");
   }
 
   // Progressive Disclosure Options Popover
@@ -590,12 +620,12 @@ bool WarmUpView::draw(ImFont* smufl_font, ImFont* ui_font, double now_ms,
       } else if (is_active) {
         tone = StatusTone::Accent;
       }
-      if (!first_pill) {
-        ImGui::SameLine(0.0f, 6.0f * scale);
-      }
-      first_pill = false;
       const std::string pill_lbl =
           std::format("{}. {}", display_num++, core::warmup_station_name(st));
+      if (!first_pill) {
+        (void)same_line_or_wrap(measure_status_pill(pill_lbl, ico, true), 6.0f);
+      }
+      first_pill = false;
       status_pill(pill_lbl, tone, ico, true);
     }
   }
@@ -606,6 +636,7 @@ bool WarmUpView::draw(ImFont* smufl_font, ImFont* ui_font, double now_ms,
   const float progress =
       steps.empty() ? 0.0f : static_cast<float>(cur_step) / static_cast<float>(steps.size());
 
+  const float fb_row_y = ImGui::GetCursorPosY();
   if (engine_.phase_state() == core::WarmUpPhaseState::PassTransition) {
     const double rem_sec = engine_.transition_remaining_ms() / 1000.0;
     std::string trans_lbl = std::format("Starting next pass in {:.1f}s", rem_sec);
@@ -620,7 +651,9 @@ bool WarmUpView::draw(ImFont* smufl_font, ImFont* ui_font, double now_ms,
       }
     }
     status_pill(trans_lbl, StatusTone::Success, IconId::Sparkles, true);
-    ImGui::SameLine(0.0f, 8.0f * scale);
+    (void)same_line_or_wrap(measure_pill_button("Start Now##wu_skip_trans", ButtonTone::SoftAccent,
+                                                IconId::Play, 0.0f, true, "C8"),
+                            8.0f);
     if (pill_button("Start Now##wu_skip_trans", ButtonTone::SoftAccent, IconId::Play, 26.0f, 0.0f,
                     true, "C8")) {
       skip_transition_now();
@@ -640,7 +673,6 @@ bool WarmUpView::draw(ImFont* smufl_font, ImFont* ui_font, double now_ms,
     status_pill(status_banner_, fb_tone, IconId::None, true);
   }
 
-  ImGui::SameLine(0.0f, 12.0f * scale);
   std::string stats_lbl = std::format("Step {}/{}  \xC2\xB7  Runs: {}  \xC2\xB7  {:.0f}%",
                                       std::min(cur_step + 1, steps.size()), steps.size(),
                                       engine_.completed_runs(), engine_.accuracy_ratio() * 100.0);
@@ -650,18 +682,23 @@ bool WarmUpView::draw(ImFont* smufl_font, ImFont* ui_font, double now_ms,
   }
   {
     ScopedFont sub(TypeStyle::Subheadline);
-    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 3.0f * scale);
-    ImGui::TextColored(c.text_secondary, "%s", stats_lbl.c_str());
+    const float stats_w = ImGui::CalcTextSize(stats_lbl.c_str()).x;
+    if (same_line_or_wrap(stats_w, 12.0f)) {
+      ImGui::SetCursorPosY(fb_row_y + std::max(0.0f, (pill_h - ImGui::GetTextLineHeight()) * 0.5f));
+      ImGui::TextColored(c.text_secondary, "%s", stats_lbl.c_str());
+    } else {
+      text_wrapped_colored(c.text_secondary, stats_lbl);
+    }
   }
   if (engine_.tone_smoothness_available()) {
-    ImGui::SameLine(0.0f, 10.0f * scale);
-    if (engine_.pass_thumb_spikes() == 0U) {
-      status_pill(std::format("Smoothness {:.0f}%", engine_.pass_tone_smoothness_ratio() * 100.0),
-                  StatusTone::Success, IconId::None, true);
-    } else {
-      status_pill(std::format("Thumb spikes: {}", engine_.pass_thumb_spikes()), StatusTone::Warning,
-                  IconId::None, true);
-    }
+    const std::string smooth_lbl =
+        (engine_.pass_thumb_spikes() == 0U)
+            ? std::format("Smoothness {:.0f}%", engine_.pass_tone_smoothness_ratio() * 100.0)
+            : std::format("Thumb spikes: {}", engine_.pass_thumb_spikes());
+    const StatusTone smooth_tone =
+        (engine_.pass_thumb_spikes() == 0U) ? StatusTone::Success : StatusTone::Warning;
+    (void)same_line_or_wrap(measure_status_pill(smooth_lbl, IconId::None, true), 10.0f);
+    status_pill(smooth_lbl, smooth_tone, IconId::None, true);
   }
 
   ImGui::Spacing();
@@ -753,10 +790,14 @@ bool WarmUpView::draw(ImFont* smufl_font, ImFont* ui_font, double now_ms,
                        ? StaffViewMode::TrebleOnly
                        : ((cfg.hand == core::HandSelection::LeftOnly) ? StaffViewMode::BassOnly
                                                                       : StaffViewMode::GrandStaff);
+  const float canvas_w = std::max(80.0f, ImGui::GetContentRegionAvail().x);
   const float avail_y = ImGui::GetContentRegionAvail().y;
   const float staves_spaces = (opts.view_mode == StaffViewMode::GrandStaff) ? 14.5f : 4.0f;
   const float total_spaces = 10.4f + staves_spaces;
-  opts.staff_space = std::clamp((avail_y - 16.0f) / total_spaces, 12.0f, 20.0f);
+  const float space_by_h = (avail_y - 16.0f * scale) / total_spaces;
+  const float num_bars = static_cast<float>(std::max<std::size_t>(1U, measures.size()));
+  const float space_by_w = (canvas_w / std::max(0.5f, scale)) / (11.8f * num_bars + 11.0f);
+  opts.staff_space = std::clamp(std::min(space_by_h, space_by_w), 11.0f, 20.0f);
   opts.grand_staff_gap_spaces = 6.5f;
   opts.light_paper_theme = light_paper_theme_;
   opts.show_fingerings = show_fingerings_;
@@ -766,8 +807,6 @@ bool WarmUpView::draw(ImFont* smufl_font, ImFont* ui_font, double now_ms,
       opts.time_signature = core::TimeSignature{.numerator = 3, .denominator = 4};
     }
   }
-
-  const float canvas_w = std::max(460.0f, ImGui::GetContentRegionAvail().x);
 
   draw_staff_canvas("##warmup_staff", smufl_font, ui_font, canvas_w, measures, opts);
 

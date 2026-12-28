@@ -28,6 +28,7 @@ public:
   void on_played_chord(const midi::PlayedChord& chord, double now_ms);
   void on_soft_pedal(double now_ms);
   void reset_feedback();
+  void set_light_paper_theme(bool enabled) noexcept { light_paper_theme_ = enabled; }
   void release_virtual_piano(double now_ms, std::vector<midi::MidiNoteEvent>& out_events);
 
   [[nodiscard]] std::size_t expected_chord_cardinality() const noexcept;

@@ -190,14 +190,26 @@ void CompanionView::draw(ImFont* ui_font, double now_ms, bool& /*out_chime*/) {
   const float scale = ImGui::GetStyle().FontScaleDpi;
 
   // Single Slim Stage Header
+  const float hdr_y = ImGui::GetCursorPosY();
+  const float ctrl_h = 32.0f * scale;
+  const float pill_h = status_pill_height();
   {
     ScopedFont tf(TypeStyle::Title);
-    ImGui::AlignTextToFramePadding();
+    ImGui::SetCursorPosY(hdr_y + std::max(0.0f, (ctrl_h - ImGui::GetTextLineHeight()) * 0.5f));
     ImGui::TextUnformatted("Companion Mode");
   }
-  ImGui::SameLine(0.0f, 12.0f * scale);
 
-  ImGui::SetNextItemWidth(235.0f * scale);
+  const float combo_w =
+      std::min(235.0f * scale, std::max(150.0f * scale, ImGui::GetContentRegionAvail().x * 0.34f));
+  const float combo_group_w =
+      combo_w +
+      (show_piano_key_hints() ? (5.0f * scale + measure_piano_key_hint_badge("A7")) : 0.0f);
+  const bool combo_inline = same_line_or_wrap(combo_group_w, 12.0f);
+  if (combo_inline) {
+    ImGui::SetCursorPosY(hdr_y + std::max(0.0f, (ctrl_h - ImGui::GetFrameHeight()) * 0.5f));
+  }
+  const float combo_y = ImGui::GetCursorPosY();
+  ImGui::SetNextItemWidth(combo_w);
   const std::string preview_lbl =
       phrases_.empty() ? std::string("No phrases yet")
                        : std::format("{} \xC2\xB7 {}", phrases_[selected_index_].piece_name,
@@ -220,40 +232,70 @@ void CompanionView::draw(ImFont* ui_font, double now_ms, bool& /*out_chime*/) {
   }
   if (show_piano_key_hints()) {
     ImGui::SameLine(0.0f, 5.0f * scale);
-    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 5.5f * scale);
+    ImGui::SetCursorPosY(combo_y +
+                         std::max(0.0f, (ImGui::GetFrameHeight() - 19.0f * scale) * 0.5f));
     piano_key_hint_badge("A7");
   }
 
   // Right-aligned Chunk Timer + Edit + Options
   const int mins = static_cast<int>(chunk_remaining_sec_) / 60;
   const int secs = static_cast<int>(chunk_remaining_sec_) % 60;
-  const float right_w = (show_piano_key_hints() ? 376.0f : 340.0f) * scale;
-  const float avail_end = ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x;
-  if (avail_end > right_w + 350.0f * scale) {
-    ImGui::SameLine(std::max(ImGui::GetCursorPosX() + 12.0f * scale, avail_end - right_w));
-  }
+  const std::string timer_str = std::format("{:02d}:{:02d}", mins, secs);
+  const float timer_w = measure_status_pill(timer_str);
+  const float play_w = measure_icon_button(32.0f, "F7");
+  const float rst_w = measure_icon_button(32.0f, "G7");
+  const float edit_w =
+      measure_pill_button("Edit##comp_edit", ButtonTone::Secondary, IconId::Edit, 0.0f, true);
+  const float opts_w =
+      measure_pill_button("Options##comp_opts", ButtonTone::Secondary, IconId::Sliders, 0.0f, true);
+  const float gap_w = 6.0f * scale;
+  const float right_w = timer_w + gap_w + play_w + gap_w + rst_w + gap_w + edit_w + gap_w + opts_w;
+  const bool right_inline = place_right_aligned_or_wrap(right_w, 12.0f);
+  const float act_y = right_inline ? (combo_inline ? hdr_y : combo_y) : ImGui::GetCursorPosY();
+  const float timer_pill_y = act_y + std::max(0.0f, (ctrl_h - pill_h) * 0.5f);
+  ImGui::SetCursorPosY(timer_pill_y);
 
-  status_pill(std::format("{:02d}:{:02d}", mins, secs),
-              timer_running_ ? StatusTone::Accent : StatusTone::Neutral);
-  ImGui::SameLine(0.0f, 6.0f * scale);
+  status_pill(timer_str, timer_running_ ? StatusTone::Accent : StatusTone::Neutral);
+  if (right_inline) {
+    ImGui::SameLine(0.0f, gap_w);
+    ImGui::SetCursorPosY(act_y);
+  } else if (same_line_or_wrap(play_w, 6.0f)) {
+    ImGui::SetCursorPosY(act_y);
+  }
   if (icon_button("##comp_timer_play", timer_running_ ? IconId::Pause : IconId::Play,
                   timer_running_ ? "Pause 10:00 Chunk Timer" : "Start 10:00 Chunk Timer",
                   timer_running_, 32.0f, ButtonTone::Secondary, "F7")) {
     timer_running_ = !timer_running_;
   }
-  ImGui::SameLine(0.0f, 6.0f * scale);
+  if (right_inline) {
+    ImGui::SameLine(0.0f, gap_w);
+    ImGui::SetCursorPosY(act_y);
+  } else if (same_line_or_wrap(rst_w, 6.0f)) {
+    ImGui::SetCursorPosY(act_y);
+  }
   if (icon_button("##comp_timer_rst", IconId::Refresh, "Reset 10:00 Timer & Bar", false, 32.0f,
                   ButtonTone::Secondary, "G7")) {
     timer_running_ = false;
     chunk_remaining_sec_ = 600.0;
     reset_phrase(now_ms);
   }
-  ImGui::SameLine(0.0f, 6.0f * scale);
-  if (pill_button("Edit##comp_edit", ButtonTone::Secondary, IconId::Edit, 32.0f)) {
+  if (right_inline) {
+    ImGui::SameLine(0.0f, gap_w);
+    ImGui::SetCursorPosY(act_y);
+  } else if (same_line_or_wrap(edit_w, 6.0f)) {
+    ImGui::SetCursorPosY(act_y);
+  }
+  if (pill_button("Edit##comp_edit", ButtonTone::Secondary, IconId::Edit, 32.0f, 0.0f, true)) {
     ImGui::OpenPopup("##comp_edit_pop");
   }
-  ImGui::SameLine(0.0f, 6.0f * scale);
-  if (pill_button("Options##comp_opts", ButtonTone::Secondary, IconId::Sliders, 32.0f)) {
+  if (right_inline) {
+    ImGui::SameLine(0.0f, gap_w);
+    ImGui::SetCursorPosY(act_y);
+  } else if (same_line_or_wrap(opts_w, 6.0f)) {
+    ImGui::SetCursorPosY(act_y);
+  }
+  if (pill_button("Options##comp_opts", ButtonTone::Secondary, IconId::Sliders, 32.0f, 0.0f,
+                  true)) {
     ImGui::OpenPopup("##comp_opts_pop");
   }
 
@@ -307,7 +349,9 @@ void CompanionView::draw(ImFont* ui_font, double now_ms, bool& /*out_chime*/) {
       ImGui::Spacing();
       {
         ScopedFont sub(TypeStyle::Subheadline);
-        ImGui::TextColored(c.text_secondary, "Chord Progression (e.g. Dm -> Bb -> F -> C)");
+        ImGui::TextColored(
+            c.text_secondary,
+            "Chord Progression (e.g. Dm \xE2\x86\x92 Bb \xE2\x86\x92 F \xE2\x86\x92 C)");
       }
       ImGui::SetNextItemWidth(pop_w);
       if (ImGui::InputText("##comp_prog_in", prog_buf_.data(), prog_buf_.size())) {
@@ -370,17 +414,29 @@ void CompanionView::draw(ImFont* ui_font, double now_ms, bool& /*out_chime*/) {
   // Status & Clean Reps Pill Row
   const bool recently_completed =
       (last_rep_flash_ms_ >= 0.0) && ((now_ms - last_rep_flash_ms_) < 2200.0);
+  const float status_row_y = ImGui::GetCursorPosY();
+  const float row_h = std::max(pill_h, 26.0f * scale);
+  const float sp_y = status_row_y + std::max(0.0f, (row_h - pill_h) * 0.5f);
+  ImGui::SetCursorPosY(sp_y);
   status_pill(std::format("Clean Reps: {}", matcher_.completed_reps()),
               recently_completed ? StatusTone::Success : StatusTone::Accent, IconId::Sparkles);
-  ImGui::SameLine(0.0f, 10.0f * scale);
+  if (same_line_or_wrap(measure_status_pill(status_banner_), 10.0f)) {
+    ImGui::SetCursorPosY(sp_y);
+  }
   status_pill(status_banner_, recently_completed ? StatusTone::Success : StatusTone::Neutral);
-  ImGui::SameLine(0.0f, 10.0f * scale);
-  if (pill_button("Reset Bar##comp_rst_bar", ButtonTone::Ghost, IconId::Refresh, 26.0f, 0.0f, false,
+  if (same_line_or_wrap(measure_pill_button("Reset Bar##comp_rst_bar", ButtonTone::Ghost,
+                                            IconId::Refresh, 0.0f, true, "G7"),
+                        10.0f)) {
+    ImGui::SetCursorPosY(status_row_y + std::max(0.0f, (row_h - 26.0f * scale) * 0.5f));
+  }
+  if (pill_button("Reset Bar##comp_rst_bar", ButtonTone::Ghost, IconId::Refresh, 26.0f, 0.0f, true,
                   "G7")) {
     reset_phrase(now_ms);
   }
   if (show_piano_key_hints()) {
-    ImGui::SameLine(0.0f, 10.0f * scale);
+    if (same_line_or_wrap(measure_status_pill("Hold Soft Pedal + Key"), 10.0f)) {
+      ImGui::SetCursorPosY(sp_y);
+    }
     status_pill("Hold Soft Pedal + Key", StatusTone::Neutral);
   }
 
@@ -388,8 +444,9 @@ void CompanionView::draw(ImFont* ui_font, double now_ms, bool& /*out_chime*/) {
 
   // Hero Tactile Chord Progression Cards
   const auto prog = matcher_.progression();
-  const float avail_w = std::max(420.0f, ImGui::GetContentRegionAvail().x);
-  const float cards_h = std::clamp(ImGui::GetContentRegionAvail().y - 14.0f, 240.0f, 440.0f);
+  const float avail_w = std::max(80.0f, ImGui::GetContentRegionAvail().x);
+  const float cards_h =
+      std::clamp(ImGui::GetContentRegionAvail().y - 14.0f * scale, 220.0f * scale, 440.0f * scale);
   const ImVec2 origin = ImGui::GetCursorScreenPos();
   ImGui::InvisibleButton("##companion_cards", ImVec2(avail_w, cards_h));
   ImDrawList* dl = ImGui::GetWindowDrawList();
@@ -398,13 +455,15 @@ void CompanionView::draw(ImFont* ui_font, double now_ms, bool& /*out_chime*/) {
   ImFont* reg_font = (ds().fonts.ui_regular != nullptr) ? ds().fonts.ui_regular : ui_font;
 
   if (prog.empty()) {
-    draw_card_shadow(dl, origin, ImVec2(origin.x + avail_w, origin.y + cards_h), 16.0f, 1.0f);
+    draw_card_shadow(dl, origin, ImVec2(origin.x + avail_w, origin.y + cards_h), 16.0f * scale,
+                     1.0f);
     dl->AddRectFilled(origin, ImVec2(origin.x + avail_w, origin.y + cards_h), to_u32(c.card_bg),
-                      16.0f);
-    dl->AddRect(origin, ImVec2(origin.x + avail_w, origin.y + cards_h), to_u32(c.hairline), 16.0f,
-                0, 1.0f);
+                      16.0f * scale);
+    dl->AddRect(origin, ImVec2(origin.x + avail_w, origin.y + cards_h), to_u32(c.hairline),
+                16.0f * scale, 0, 1.0f);
     if (reg_font != nullptr) {
-      const char* msg = "Click Edit to add a chord progression (e.g. Dm -> Bb -> F -> C)";
+      const char* msg = "Click Edit to add a chord progression (e.g. Dm \xE2\x86\x92 Bb "
+                        "\xE2\x86\x92 F \xE2\x86\x92 C)";
       const float fs = draw_font_size(16.0f);
       const ImVec2 sz = reg_font->CalcTextSizeA(fs, FLT_MAX, 0.0f, msg);
       dl->AddText(reg_font, fs,
@@ -438,13 +497,15 @@ void CompanionView::draw(ImFont* ui_font, double now_ms, bool& /*out_chime*/) {
       border = to_u32(c.accent);
       border_w = 2.2f;
     } else if (is_done) {
-      bg = to_u32(is_dark_theme() ? ImVec4(0.12f, 0.21f, 0.16f, 1.0f)
-                                  : ImVec4(0.93f, 0.99f, 0.95f, 1.0f));
+      bg = to_u32(c.card_bg);
       border = with_alpha(c.success, 0.55f);
       border_w = 1.5f;
     }
 
     dl->AddRectFilled(c0, c1, bg, card_rad);
+    if (is_done) {
+      dl->AddRectFilled(c0, c1, with_alpha(c.success, is_dark_theme() ? 0.14f : 0.08f), card_rad);
+    }
     if (is_active) {
       // Subtle top accent bar
       dl->AddRectFilled(ImVec2(c0.x + 18.0f * scale, c0.y + 1.0f),

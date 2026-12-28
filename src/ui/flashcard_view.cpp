@@ -168,41 +168,81 @@ void FlashcardView::draw(ImFont* smufl_font, ImFont* ui_font, double now_ms,
   const float scale = ImGui::GetStyle().FontScaleDpi;
 
   // Single Slim Stage Header
+  const float hdr_y = ImGui::GetCursorPosY();
+  const float ctrl_h = 32.0f * scale;
+  const float pill_h = status_pill_height();
+  const float pill_y = hdr_y + std::max(0.0f, (ctrl_h - pill_h) * 0.5f);
   {
     ScopedFont tf(TypeStyle::Title);
-    ImGui::AlignTextToFramePadding();
+    ImGui::SetCursorPosY(hdr_y + std::max(0.0f, (ctrl_h - ImGui::GetTextLineHeight()) * 0.5f));
     ImGui::TextUnformatted("Flashcards");
   }
-  ImGui::SameLine(0.0f, 12.0f * scale);
-  status_pill(category_label(engine_.category()), StatusTone::Accent);
-  ImGui::SameLine(0.0f, 8.0f * scale);
-  status_pill(engine_.level() == core::FlashcardLevel::Romantic ? "Romantic" : "Foundation",
-              engine_.level() == core::FlashcardLevel::Romantic ? StatusTone::Success
-                                                                : StatusTone::Neutral);
-  ImGui::SameLine(0.0f, 8.0f * scale);
-  status_pill(core::format_key_name(engine_.key()), StatusTone::Neutral);
-
-  const float right_w = (show_piano_key_hints() ? 320.0f : 278.0f) * scale;
-  const float avail_end = ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x;
-  if (avail_end > right_w + 220.0f * scale) {
-    ImGui::SameLine(std::max(ImGui::GetCursorPosX() + 12.0f * scale, avail_end - right_w));
+  const char* cat_lbl = category_label(engine_.category());
+  if (same_line_or_wrap(measure_status_pill(cat_lbl), 12.0f)) {
+    ImGui::SetCursorPosY(pill_y);
   }
+  status_pill(cat_lbl, StatusTone::Accent);
+  const char* lvl_lbl =
+      engine_.level() == core::FlashcardLevel::Romantic ? "Romantic" : "Foundation";
+  if (same_line_or_wrap(measure_status_pill(lvl_lbl), 8.0f)) {
+    ImGui::SetCursorPosY(pill_y);
+  }
+  status_pill(lvl_lbl, engine_.level() == core::FlashcardLevel::Romantic ? StatusTone::Success
+                                                                         : StatusTone::Neutral);
+  const std::string key_lbl = core::format_key_name(engine_.key());
+  if (same_line_or_wrap(measure_status_pill(key_lbl), 8.0f)) {
+    ImGui::SetCursorPosY(pill_y);
+  }
+  status_pill(key_lbl, StatusTone::Neutral);
 
-  if (pill_button("Hear##fc_hear", ButtonTone::SoftAccent, IconId::VolumeOn, 32.0f, 0.0f, false,
+  const float hear_w = measure_pill_button("Hear##fc_hear", ButtonTone::SoftAccent,
+                                           IconId::VolumeOn, 0.0f, true, "E7");
+  const float skip_w = measure_pill_button("Skip##fc_skip", ButtonTone::Secondary,
+                                           IconId::SkipForward, 0.0f, true, "A7");
+  const float opts_w =
+      measure_pill_button("Options##fc_opts", ButtonTone::Secondary, IconId::Sliders, 0.0f, true);
+  const float gap_w = 8.0f * scale;
+  const float right_w = hear_w + gap_w + skip_w + gap_w + opts_w;
+  const bool right_inline = place_right_aligned_or_wrap(right_w, 12.0f);
+  if (right_inline) {
+    ImGui::SetCursorPosY(hdr_y);
+  }
+  const float act_y = ImGui::GetCursorPosY();
+
+  if (pill_button("Hear##fc_hear", ButtonTone::SoftAccent, IconId::VolumeOn, 32.0f, 0.0f, true,
                   "E7")) {
     const auto preview = build_current_prompt_preview(now_ms);
     out_playback_notes.insert(out_playback_notes.end(), preview.begin(), preview.end());
   }
-  ImGui::SameLine(0.0f, 8.0f * scale);
-  if (pill_button("Skip##fc_skip", ButtonTone::Secondary, IconId::SkipForward, 32.0f, 0.0f, false,
+  if (ImGui::IsItemHovered()) {
+    ImGui::SetTooltip("Hear target shape (Piano: E7)");
+  }
+  if (right_inline) {
+    ImGui::SameLine(0.0f, gap_w);
+    ImGui::SetCursorPosY(act_y);
+  } else if (same_line_or_wrap(skip_w, 8.0f)) {
+    ImGui::SetCursorPosY(act_y);
+  }
+  if (pill_button("Skip##fc_skip", ButtonTone::Secondary, IconId::SkipForward, 32.0f, 0.0f, true,
                   "A7")) {
     engine_.next_card(now_ms);
     last_feedback_ = NoteFeedback::Neutral;
     status_banner_ = "Play the displayed shape";
   }
-  ImGui::SameLine(0.0f, 8.0f * scale);
-  if (pill_button("Options##fc_opts", ButtonTone::Secondary, IconId::Sliders, 32.0f)) {
+  if (ImGui::IsItemHovered()) {
+    ImGui::SetTooltip("Skip to next card (Piano: A7)");
+  }
+  if (right_inline) {
+    ImGui::SameLine(0.0f, gap_w);
+    ImGui::SetCursorPosY(act_y);
+  } else if (same_line_or_wrap(opts_w, 8.0f)) {
+    ImGui::SetCursorPosY(act_y);
+  }
+  if (pill_button("Options##fc_opts", ButtonTone::Secondary, IconId::Sliders, 32.0f, 0.0f, true)) {
     ImGui::OpenPopup("##fc_options_pop");
+  }
+  if (ImGui::IsItemHovered()) {
+    ImGui::SetTooltip("Shape category, bank level, and staff paper options");
   }
 
   if (ImGui::BeginPopup("##fc_options_pop")) {
@@ -251,21 +291,29 @@ void FlashcardView::draw(ImFont* smufl_font, ImFont* ui_font, double now_ms,
   } else if (last_feedback_ == NoteFeedback::Incorrect) {
     fb_tone = StatusTone::Danger;
   }
+  const float rt_row_y = ImGui::GetCursorPosY();
   status_pill(status_banner_, fb_tone, IconId::None, true);
 
-  ImGui::SameLine(0.0f, 10.0f * scale);
   const std::string rt_str = std::format("{:.0f} ms", live_elapsed_ms);
+  if (same_line_or_wrap(measure_status_pill(rt_str, IconId::Bolt), 10.0f)) {
+    ImGui::SetCursorPosY(rt_row_y);
+  }
   status_pill(rt_str, live_elapsed_ms <= 1500.0 ? StatusTone::Success : StatusTone::Warning,
               IconId::Bolt);
 
-  ImGui::SameLine(0.0f, 12.0f * scale);
+  const std::string stats_line =
+      std::format("{}  \xC2\xB7  Session: {}/{} ({:.0f}%)  \xC2\xB7  Avg {:.0f} ms",
+                  prompt.display_name, engine_.session_correct(), engine_.session_attempts(),
+                  engine_.session_accuracy() * 100.0, engine_.session_avg_reaction_ms());
   {
     ScopedFont sub(TypeStyle::Subheadline);
-    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 3.0f * scale);
-    ImGui::TextColored(
-        c.text_secondary, "%s  \xC2\xB7  Session: %u/%u (%.0f%%)  \xC2\xB7  Avg %.0f ms",
-        prompt.display_name.c_str(), engine_.session_correct(), engine_.session_attempts(),
-        engine_.session_accuracy() * 100.0, engine_.session_avg_reaction_ms());
+    const float stats_w = ImGui::CalcTextSize(stats_line.c_str()).x;
+    if (same_line_or_wrap(stats_w, 12.0f)) {
+      ImGui::SetCursorPosY(rt_row_y + std::max(0.0f, (pill_h - ImGui::GetTextLineHeight()) * 0.5f));
+      ImGui::TextColored(c.text_secondary, "%s", stats_line.c_str());
+    } else {
+      text_wrapped_colored(c.text_secondary, stats_line);
+    }
   }
 
   ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
@@ -308,11 +356,11 @@ void FlashcardView::draw(ImFont* smufl_font, ImFont* ui_font, double now_ms,
   StaffRenderOptions opts{};
   opts.key = engine_.key();
   opts.view_mode = StaffViewMode::GrandStaff;
-  opts.staff_space = std::clamp(15.0f * scale, 11.0f, 22.0f);
-  opts.grand_staff_gap_spaces = 6.2f;
+  opts.staff_space = std::clamp(14.0f * scale, 11.0f, 20.0f);
+  opts.grand_staff_gap_spaces = 6.6f;
   opts.light_paper_theme = light_paper_theme_;
 
-  const float canvas_w = std::max(460.0f, ImGui::GetContentRegionAvail().x);
+  const float canvas_w = std::max(80.0f, ImGui::GetContentRegionAvail().x);
 
   draw_staff_canvas("##flashcard_staff", smufl_font, ui_font, canvas_w, measures, opts);
 
