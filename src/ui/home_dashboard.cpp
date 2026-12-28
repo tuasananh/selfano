@@ -77,7 +77,9 @@ bool draw_weekly_rhythm_pill(const core::WeeklyRhythmSummary& r, int& weekly_goa
     if (filled) {
       dl->AddCircleFilled(ImVec2(dx, cy), dot_r, to_u32(goal_met ? c.success : c.accent), 12);
     } else {
-      dl->AddCircle(ImVec2(dx, cy), dot_r, to_u32(c.hairline_strong), 12, 1.4f * scale);
+      const ImU32 hollow_col =
+          is_dark_theme() ? with_alpha(c.text_secondary, 0.55f) : to_u32(c.hairline_strong);
+      dl->AddCircle(ImVec2(dx, cy), dot_r, hollow_col, 12, 1.4f * scale);
     }
     dx += dot_r * 2.0f + dot_gap;
   }
@@ -190,16 +192,16 @@ HomeDashboardActions draw_home_dashboard(core::UserProfile& profile,
 
   ImGui::Dummy(ImVec2(0.0f, 12.0f * scale));
 
-  // Optional Fresh Start welcome banner (warm, zero guilt)
+  // Optional Fresh Start welcome banner (warm, elevated, zero guilt)
   if (core::is_fresh_start_return(profile, today_epoch_day)) {
-    begin_card("##today_fresh_start", ImVec2(max_w, 0.0f), 14.0f, 12.0f, true, false);
+    begin_card("##today_fresh_start", ImVec2(max_w, 0.0f), 14.0f, 12.0f, true, true, true);
     const float fs_y = ImGui::GetCursorPosY();
     const float fs_btn_h = 28.0f * scale;
     const float fs_btn_w = measure_pill_button("2-Min Quick Run##today_q2m", ButtonTone::SoftAccent,
                                                IconId::Play, 0.0f, true, "F7");
     const float card_right = content_right_x();
 
-    ImGui::SetCursorPosY(fs_y + std::max(0.0f, (fs_btn_h - status_pill_height()) * 0.5f));
+    ImGui::SetCursorPosY(row_center_y(fs_y, fs_btn_h, status_pill_height()));
     status_pill("Fresh Start", StatusTone::Accent, IconId::Sparkles, true);
     const float msg_x_end_max = card_right - fs_btn_w - 14.0f * scale;
     const char* msg = "Welcome back to the bench. Start gentle with a 2-minute run.";
@@ -212,24 +214,24 @@ HomeDashboardActions draw_home_dashboard(core::UserProfile& profile,
     if (single_row) {
       ImGui::SameLine(0.0f, 10.0f * scale);
       ScopedFont sf(TypeStyle::Subheadline);
-      ImGui::SetCursorPosY(fs_y + std::max(0.0f, (fs_btn_h - ImGui::GetTextLineHeight()) * 0.5f));
+      ImGui::SetCursorPosY(row_center_y(fs_y, fs_btn_h, ImGui::GetTextLineHeight()));
       ImGui::TextColored(c.text_secondary, "%s", msg);
       (void)place_right_aligned_or_wrap(fs_btn_w, 12.0f);
       ImGui::SetCursorPosY(fs_y);
     } else {
-      ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
+      vspace(4.0f);
       {
         ScopedFont sf(TypeStyle::Subheadline);
         text_wrapped_colored(c.text_secondary, msg);
       }
-      ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
+      vspace(6.0f);
     }
     if (pill_button("2-Min Quick Run##today_q2m", ButtonTone::SoftAccent, IconId::Play, 28.0f, 0.0f,
                     true, "F7")) {
       actions.quick_two_min_run = true;
     }
     end_card();
-    ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
+    vspace(10.0f);
   }
 
   // 2. Single Centered 4-Step Daily Plan Card
@@ -266,47 +268,56 @@ HomeDashboardActions draw_home_dashboard(core::UserProfile& profile,
       }
     }
 
-    ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
+    // Proportional 4-segment daily itinerary progress strip
+    {
+      vspace(4.0f);
+      const float bar_w = ImGui::GetContentRegionAvail().x;
+      const float bar_h = 5.0f * scale;
+      const float seg_gap = 5.0f * scale;
+      const ImVec2 bpos = ImGui::GetCursorScreenPos();
+      ImGui::Dummy(ImVec2(bar_w, bar_h));
+      ImDrawList* dl = ImGui::GetWindowDrawList();
+      int total_m = 0;
+      for (const auto& st : plan.steps) {
+        total_m += std::max(1, st.estimated_minutes);
+      }
+      const float usable_w =
+          std::max(40.0f, bar_w - seg_gap * static_cast<float>(plan.steps.size() - 1U));
+      float sx = bpos.x;
+      for (std::size_t i = 0; i < plan.steps.size(); ++i) {
+        const auto& st = plan.steps[i];
+        const bool is_next = (!plan.all_completed && i == plan.next_incomplete_index);
+        const float sw = usable_w * (static_cast<float>(std::max(1, st.estimated_minutes)) /
+                                     static_cast<float>(std::max(1, total_m)));
+        const ImU32 scol =
+            st.completed ? to_u32(c.success) : (is_next ? to_u32(c.accent) : to_u32(c.control_bg));
+        dl->AddRectFilled(ImVec2(sx, bpos.y), ImVec2(sx + sw, bpos.y + bar_h), scol, bar_h * 0.5f);
+        sx += sw + seg_gap;
+      }
+    }
+
+    vspace(10.0f);
 
     const float card_right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
     const float uniform_btn_w = std::max(
-        {measure_pill_button("Start##m", ButtonTone::SoftAccent, IconId::None, 76.0f, true),
-         measure_pill_button("Jump##m", ButtonTone::Secondary, IconId::None, 76.0f, true),
-         measure_pill_button("Replay##m", ButtonTone::Secondary, IconId::None, 76.0f, true)});
+        {measure_pill_button("Start##m", ButtonTone::SoftAccent, IconId::None, 78.0f, true),
+         measure_pill_button("Jump##m", ButtonTone::Secondary, IconId::None, 78.0f, true),
+         measure_pill_button("Replay##m", ButtonTone::Secondary, IconId::None, 78.0f, true)});
+    std::array<ImVec2, 4> circle_centers{};
+    const float circle_d = 28.0f * scale;
+    const float circle_r = circle_d * 0.5f;
+    ImDrawList* dl = ImGui::GetWindowDrawList();
     for (std::size_t i = 0; i < plan.steps.size(); ++i) {
       const auto& st = plan.steps[i];
       const bool is_next = (!plan.all_completed && i == plan.next_incomplete_index);
 
       ImGui::PushID(static_cast<int>(i));
       const float step_row_y = ImGui::GetCursorPosY();
+      const ImVec2 row_screen_start = ImGui::GetCursorScreenPos();
 
-      // Step Circle (1..4 or emerald checkmark)
-      const float circle_d = 28.0f * scale;
-      const ImVec2 cpos = ImGui::GetCursorScreenPos();
+      // Reserve circle column; draw circle after measuring 2-line group so it is optically centered
       ImGui::Dummy(ImVec2(circle_d, circle_d));
-      ImDrawList* dl = ImGui::GetWindowDrawList();
-      const ImVec2 center(cpos.x + circle_d * 0.5f, cpos.y + circle_d * 0.5f);
-      if (st.completed) {
-        dl->AddCircleFilled(center, circle_d * 0.5f, to_u32(c.success), 24);
-        draw_icon(dl, IconId::Check, center, 14.0f * scale, to_u32(c.text_on_accent), 2.0f);
-      } else if (is_next) {
-        dl->AddCircleFilled(center, circle_d * 0.5f, to_u32(c.accent), 24);
-        ScopedFont hf(TypeStyle::Headline);
-        const std::string num = std::to_string(i + 1U);
-        const ImVec2 nsz = ImGui::CalcTextSize(num.c_str());
-        dl->AddText(ImVec2(center.x - nsz.x * 0.5f, center.y - nsz.y * 0.5f),
-                    to_u32(c.text_on_accent), num.c_str());
-      } else {
-        dl->AddCircleFilled(center, circle_d * 0.5f, to_u32(c.control_bg), 24);
-        dl->AddCircle(center, circle_d * 0.5f, to_u32(c.hairline_strong), 24, 1.0f);
-        ScopedFont hf(TypeStyle::Headline);
-        const std::string num = std::to_string(i + 1U);
-        const ImVec2 nsz = ImGui::CalcTextSize(num.c_str());
-        dl->AddText(ImVec2(center.x - nsz.x * 0.5f, center.y - nsz.y * 0.5f),
-                    to_u32(c.text_secondary), num.c_str());
-      }
-
-      ImGui::SameLine(0.0f, 12.0f * scale);
+      ImGui::SameLine(0.0f, 14.0f * scale);
       const float btn_w = uniform_btn_w;
       const float text_max_w = std::max(140.0f * scale, card_right - ImGui::GetCursorScreenPos().x -
                                                             btn_w - 16.0f * scale);
@@ -327,11 +338,38 @@ HomeDashboardActions draw_home_dashboard(core::UserProfile& profile,
       ImGui::EndGroup();
       const float group_h = ImGui::GetItemRectSize().y;
       const float btn_h = 28.0f * scale;
+      const float row_h = std::max({group_h, btn_h, circle_d});
+
+      // Draw vertically centered step circle (+ soft active halo for next step)
+      const ImVec2 center(row_screen_start.x + circle_r, row_screen_start.y + row_h * 0.5f);
+      circle_centers[i] = center;
+      if (st.completed) {
+        dl->AddCircleFilled(center, circle_r, to_u32(c.success), 24);
+        draw_icon(dl, IconId::Check, center, 14.0f * scale, to_u32(c.text_on_accent), 2.0f);
+      } else if (is_next) {
+        dl->AddCircleFilled(center, circle_r + 3.5f * scale, with_alpha(c.accent, 0.16f), 28);
+        dl->AddCircleFilled(center, circle_r, to_u32(c.accent), 24);
+        ScopedFont hf(TypeStyle::Headline);
+        const std::string num = std::to_string(i + 1U);
+        const ImVec2 nsz = ImGui::CalcTextSize(num.c_str());
+        dl->AddText(
+            ImVec2(std::round(center.x - nsz.x * 0.5f), std::round(center.y - nsz.y * 0.5f)),
+            to_u32(c.text_on_accent), num.c_str());
+      } else {
+        dl->AddCircleFilled(center, circle_r, to_u32(c.control_bg), 24);
+        dl->AddCircle(center, circle_r, to_u32(c.hairline_strong), 24, 1.0f);
+        ScopedFont hf(TypeStyle::Headline);
+        const std::string num = std::to_string(i + 1U);
+        const ImVec2 nsz = ImGui::CalcTextSize(num.c_str());
+        dl->AddText(
+            ImVec2(std::round(center.x - nsz.x * 0.5f), std::round(center.y - nsz.y * 0.5f)),
+            to_u32(c.text_secondary), num.c_str());
+      }
 
       if (ImGui::GetItemRectMax().x + 12.0f * scale + btn_w <= card_right) {
         ImGui::SameLine(0.0f,
                         std::max(8.0f * scale, card_right - ImGui::GetItemRectMax().x - btn_w));
-        ImGui::SetCursorPosY(step_row_y + std::max(0.0f, (group_h - btn_h) * 0.5f));
+        ImGui::SetCursorPosY(row_center_y(step_row_y, row_h, btn_h));
       }
       const std::string row_btn = st.completed ? std::format("Replay##tstep_{}", i)
                                                : (is_next ? std::format("Start##tstep_{}", i)
@@ -340,15 +378,27 @@ HomeDashboardActions draw_home_dashboard(core::UserProfile& profile,
                       IconId::None, 28.0f, btn_w / scale, true)) {
         actions.launch_today_step = i;
       }
-      ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY(), step_row_y + std::max(group_h, btn_h)));
+      ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY(), step_row_y + row_h));
 
       if (i + 1U < plan.steps.size()) {
-        hairline_separator(10.0f);
+        hairline_separator(9.0f);
       }
       ImGui::PopID();
     }
 
-    ImGui::Dummy(ImVec2(0.0f, 16.0f * scale));
+    // Draw subtle vertical timeline spine connecting step circles 1 -> 4
+    for (std::size_t i = 0; i + 1U < plan.steps.size(); ++i) {
+      const float y0 = circle_centers[i].y + circle_r + 4.0f * scale;
+      const float y1 = circle_centers[i + 1U].y - circle_r - 4.0f * scale;
+      if (y1 > y0 + 2.0f) {
+        const ImU32 spine_col =
+            plan.steps[i].completed ? with_alpha(c.success, 0.55f) : to_u32(c.hairline_strong);
+        dl->AddLine(ImVec2(std::round(circle_centers[i].x), y0),
+                    ImVec2(std::round(circle_centers[i].x), y1), spine_col, 1.5f * scale);
+      }
+    }
+
+    vspace(14.0f);
 
     // Single Primary CTA
     if (plan.all_completed) {
@@ -373,15 +423,18 @@ HomeDashboardActions draw_home_dashboard(core::UserProfile& profile,
   end_card();
 
   // 3. Quiet Footer Link to Studio -> My Pieces
-  ImGui::Dummy(ImVec2(0.0f, 16.0f * scale));
+  vspace(14.0f);
+  const float foot_y = ImGui::GetCursorPosY();
+  const float foot_h = 28.0f * scale;
   {
     ScopedFont sf(TypeStyle::Subheadline);
-    ImGui::AlignTextToFramePadding();
+    ImGui::SetCursorPosY(row_center_y(foot_y, foot_h, ImGui::GetTextLineHeight()));
     ImGui::TextColored(c.text_secondary, "Want to play a song you like instead?");
   }
-  ImGui::SameLine(0.0f, 10.0f * scale);
-  if (pill_button("Open My Pieces \xE2\x86\x92##today_open_mp", ButtonTone::Ghost,
-                  IconId::MusicNote, 28.0f, 0.0f, true, "A7")) {
+  ImGui::SameLine(0.0f, 6.0f * scale);
+  ImGui::SetCursorPosY(foot_y);
+  if (pill_button("Open My Pieces##today_open_mp", ButtonTone::SoftAccent, IconId::ChevronRight,
+                  28.0f, 0.0f, true, "A7", true)) {
     actions.open_my_pieces = true;
   }
 

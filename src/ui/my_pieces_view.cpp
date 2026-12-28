@@ -124,8 +124,8 @@ MyPiecesActions MyPiecesView::draw(const core::LessonLibrary& library,
       if (score_guide_expanded_) {
         hairline_separator(10.0f);
         section_kicker("WHERE TO FIND PIANO SCORES (.MXL / .MUSICXML / .MID)");
-        ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
-        auto guide_row = [&](const char* heading, const char* body) {
+        vspace(4.0f);
+        auto guide_row = [&](const char* heading, const char* body, bool add_gap) {
           {
             ScopedFont hf(TypeStyle::Headline);
             ImGui::TextColored(c.text_primary, "%s", heading);
@@ -136,20 +136,25 @@ MyPiecesActions MyPiecesView::draw(const core::LessonLibrary& library,
             ImGui::TextWrapped("%s", body);
             ImGui::PopStyleColor();
           }
-          ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
+          if (add_gap) {
+            vspace(6.0f);
+          }
         };
         guide_row("1. Public-Domain Classical (.mxl / .musicxml)",
                   "OpenScore Piano Corpus & IMSLP host clean public-domain editions of Bach, "
                   "Mozart, Beethoven, Chopin, and Debussy. MusicXML preserves exact voices, "
-                  "fingerings, and dynamics.");
+                  "fingerings, and dynamics.",
+                  true);
         guide_row("2. Anime, Game & Film Arrangements (.mid / .mxl)",
                   "MuseScore community scores export cleanly to .mxl or .mid; BitMidi and "
-                  "VGMusic offer thousands of solo piano MIDI arrangements ready to drop in.");
+                  "VGMusic offer thousands of solo piano MIDI arrangements ready to drop in.",
+                  true);
         guide_row(
             "3. Quick Tip for Standard MIDI (.mid)",
             "Two-track solo piano MIDIs preserve LH/RH staves automatically. For single-track "
             "MIDIs, tune the Hand Split Point (G3\xE2\x80\x93G4) and Quantize Grid live in "
-            "the import preview before saving.");
+            "the import preview before saving.",
+            false);
       }
     }
     end_card();
@@ -211,7 +216,7 @@ MyPiecesActions MyPiecesView::draw(const core::LessonLibrary& library,
         const bool is_active = (score->meta.id == active_lesson_id);
 
         const std::string cid = std::format("##mp_card_{}", score->meta.id);
-        begin_card(cid.c_str(), ImVec2(max_w, 0.0f), 16.0f, 14.0f, true, true);
+        begin_card(cid.c_str(), ImVec2(max_w, 0.0f), 16.0f, 14.0f, true, true, is_active);
 
         const float card_row_y = ImGui::GetCursorPosY();
         const float btn_h = 30.0f * scale;
@@ -349,15 +354,6 @@ MyPiecesActions MyPiecesView::draw(const core::LessonLibrary& library,
             actions.delete_lesson_id = score->meta.id;
             pending_delete_id_.reset();
           }
-        }
-
-        if (is_active) {
-          const ImVec2 win_min = ImGui::GetWindowPos();
-          const ImVec2 win_size = ImGui::GetWindowSize();
-          ImGui::GetWindowDrawList()->AddRect(
-              ImVec2(win_min.x + 1.0f, win_min.y + 1.0f),
-              ImVec2(win_min.x + win_size.x - 1.0f, win_min.y + win_size.y - 1.0f),
-              with_alpha(c.accent, 0.45f), 14.0f * scale, 0, 1.5f * scale);
         }
 
         end_card();

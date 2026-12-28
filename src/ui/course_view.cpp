@@ -263,13 +263,14 @@ CourseViewActions CourseView::draw(const core::LessonLibrary& library,
     }
     auto draw_pillar_card = [&](const char* id, const char* kicker, const std::string& value,
                                 const std::string& detail, ImVec4 val_color, float min_h,
-                                float frac = -1.0f) -> float {
+                                float frac, int pip_filled = 0, int pip_total = 0,
+                                ImVec4 bar_color = ImVec4(0, 0, 0, 0)) -> float {
       if (min_h > 0.0f) {
         ImGui::SetNextWindowSizeConstraints(ImVec2(0.0f, min_h), ImVec2(1e6f, 1e6f));
       }
       begin_card(id, ImVec2(0.0f, 0.0f), 14.0f, 12.0f, true, true);
       section_kicker(kicker);
-      ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
+      vspace(3.0f);
       {
         ScopedFont tf(TypeStyle::Title);
         ImGui::TextColored(val_color, "%s", value.c_str());
@@ -280,17 +281,38 @@ CourseViewActions CourseView::draw(const core::LessonLibrary& library,
         ImGui::TextWrapped("%s", detail.c_str());
         ImGui::PopStyleColor();
       }
-      if (frac >= 0.0f) {
-        ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
-        const float bw = ImGui::GetContentRegionAvail().x;
-        const float bh = 5.0f * scale;
-        const ImVec2 p0 = ImGui::GetCursorScreenPos();
-        ImGui::Dummy(ImVec2(bw, bh));
-        ImDrawList* dl = ImGui::GetWindowDrawList();
-        dl->AddRectFilled(p0, ImVec2(p0.x + bw, p0.y + bh), to_u32(c.control_bg), bh * 0.5f);
+      // Pin footer micro-visual to the bottom of the card so all 4 pillars share one baseline
+      const float vis_h = 5.0f * scale;
+      if (min_h > 0.0f) {
+        const float rem = ImGui::GetContentRegionAvail().y - vis_h;
+        if (rem > 2.0f * scale) {
+          ImGui::SetCursorPosY(ImGui::GetCursorPosY() + rem);
+        } else {
+          vspace(6.0f);
+        }
+      } else {
+        vspace(8.0f);
+      }
+      const float bw = ImGui::GetContentRegionAvail().x;
+      const ImVec2 p0 = ImGui::GetCursorScreenPos();
+      ImGui::Dummy(ImVec2(bw, vis_h));
+      ImDrawList* dl = ImGui::GetWindowDrawList();
+      const ImVec4 fill_col = (bar_color.w > 0.0f) ? bar_color : c.accent;
+      if (pip_total > 0) {
+        const float gap = 4.0f * scale;
+        const float pw =
+            (bw - gap * static_cast<float>(pip_total - 1)) / static_cast<float>(pip_total);
+        for (int p = 0; p < pip_total; ++p) {
+          const float px = p0.x + static_cast<float>(p) * (pw + gap);
+          dl->AddRectFilled(ImVec2(px, p0.y), ImVec2(px + pw, p0.y + vis_h),
+                            to_u32(p < pip_filled ? fill_col : c.control_bg), vis_h * 0.5f);
+        }
+      } else {
+        dl->AddRectFilled(p0, ImVec2(p0.x + bw, p0.y + vis_h), to_u32(c.control_bg), vis_h * 0.5f);
         if (frac > 0.0f) {
-          dl->AddRectFilled(p0, ImVec2(p0.x + bw * std::clamp(frac, 0.0f, 1.0f), p0.y + bh),
-                            to_u32(c.accent), bh * 0.5f);
+          const float fw = std::max(vis_h, bw * std::clamp(frac, 0.0f, 1.0f));
+          dl->AddRectFilled(p0, ImVec2(p0.x + std::min(bw, fw), p0.y + vis_h), to_u32(fill_col),
+                            vis_h * 0.5f);
         }
       }
       end_card();
@@ -326,6 +348,13 @@ CourseViewActions CourseView::draw(const core::LessonLibrary& library,
                    ? std::format("{} due for a quick refresh", journey.concert_due_count)
                    : std::string("All repertoire fresh"));
 
+    const float p4_frac =
+        journey.concert_list.empty()
+            ? 0.0f
+            : static_cast<float>(journey.concert_list.size() -
+                                 std::min(journey.concert_due_count, journey.concert_list.size())) /
+                  static_cast<float>(journey.concert_list.size());
+
     ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2(6.0f * scale, 6.0f * scale));
     const int cols = two_by_two ? 2 : 4;
     if (ImGui::BeginTable("##course_pillars", cols,
@@ -334,24 +363,29 @@ CourseViewActions CourseView::draw(const core::LessonLibrary& library,
       float max_h = 0.0f;
       ImGui::TableNextRow();
       ImGui::TableSetColumnIndex(0);
-      max_h = std::max(max_h, draw_pillar_card("##cp_read", "READING LEVEL", p1_val, p1_det,
-                                               c.accent, pillar_min_h_));
+      max_h =
+          std::max(max_h, draw_pillar_card("##cp_read", "READING LEVEL", p1_val, p1_det,
+                                           c.accent_text, pillar_min_h_, 0.0f,
+                                           std::clamp(journey.reading_level, 1, 5), 5, c.accent));
       ImGui::TableSetColumnIndex(1);
-      max_h = std::max(max_h, draw_pillar_card("##cp_keys", "KEYS MASTERED", p2_val, p2_det,
-                                               c.text_primary, pillar_min_h_, p2_frac));
+      max_h =
+          std::max(max_h, draw_pillar_card("##cp_keys", "KEYS MASTERED", p2_val, p2_det,
+                                           c.text_primary, pillar_min_h_, p2_frac, 0, 0, c.teal));
       if (two_by_two) {
         ImGui::TableNextRow();
         ImGui::TableSetColumnIndex(0);
       } else {
         ImGui::TableSetColumnIndex(2);
       }
-      max_h = std::max(max_h, draw_pillar_card("##cp_prog", "COURSE PROGRESS", p3_val, p3_det,
-                                               c.text_primary, pillar_min_h_, p3_frac));
+      max_h =
+          std::max(max_h, draw_pillar_card("##cp_prog", "COURSE PROGRESS", p3_val, p3_det,
+                                           c.text_primary, pillar_min_h_, p3_frac, 0, 0, c.accent));
       ImGui::TableSetColumnIndex(two_by_two ? 1 : 3);
       max_h = std::max(
           max_h, draw_pillar_card("##cp_conc", "CONCERT LIST", p4_val, p4_det,
                                   journey.concert_due_count > 0U ? c.warning_text : c.success_text,
-                                  pillar_min_h_));
+                                  pillar_min_h_, p4_frac, 0, 0,
+                                  journey.concert_due_count > 0U ? c.warning : c.success));
       pillar_min_h_ = max_h;
       ImGui::EndTable();
     }
@@ -361,9 +395,11 @@ CourseViewActions CourseView::draw(const core::LessonLibrary& library,
 
     if (sub_view_ == CourseSubView::Roadmap) {
       const float pill_h = status_pill_height();
-      // Tier Filter Bar
+      // Tier Filter Bar (with subtle indicator dot under the user's current tier)
       auto draw_filter = [&](std::string_view label, int target_tier, float min_w, bool first) {
         const bool sel = (tier_filter_ == target_tier);
+        const bool is_cur = (target_tier >= 0 &&
+                             static_cast<std::uint8_t>(target_tier) == journey.current_course_tier);
         const std::string id = std::format("{}##cv_tf_{}", label, target_tier);
         const ButtonTone tone = sel ? ButtonTone::Primary : ButtonTone::Secondary;
         if (!first) {
@@ -377,6 +413,13 @@ CourseViewActions CourseView::draw(const core::LessonLibrary& library,
           if (target_tier >= 0) {
             expanded_tiers_.insert(static_cast<std::uint8_t>(target_tier));
           }
+        }
+        if (is_cur) {
+          const ImVec2 bmin = ImGui::GetItemRectMin();
+          const ImVec2 bmax = ImGui::GetItemRectMax();
+          ImGui::GetWindowDrawList()->AddCircleFilled(
+              ImVec2((bmin.x + bmax.x) * 0.5f, bmax.y + 4.5f * scale), 2.3f * scale,
+              to_u32(c.accent), 10);
         }
       };
       draw_filter("All", -1, 44.0f, true);
@@ -426,6 +469,7 @@ CourseViewActions CourseView::draw(const core::LessonLibrary& library,
         ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY(), u0_hdr_y + tog_h));
         {
           ScopedFont cf(TypeStyle::Caption);
+          ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 34.0f * scale);
           text_wrapped_colored(
               c.text_secondary,
               "Day-1 posture, 3 landmarks, pulse, accidentals, finger legato & pedal");
@@ -442,32 +486,42 @@ CourseViewActions CourseView::draw(const core::LessonLibrary& library,
             ImGui::PushID(m.id.c_str());
             const float r_y = ImGui::GetCursorPosY();
             const float r_h = 28.0f * scale;
-            ImGui::SetCursorPosY(r_y + std::max(0.0f, (r_h - pill_h) * 0.5f));
-            status_pill(mastered ? "Mastered" : (pinned ? "Pinned" : "New"),
-                        mastered ? StatusTone::Success
-                                 : (pinned ? StatusTone::Warning : StatusTone::Neutral),
-                        IconId::None, true);
-            ImGui::SameLine(0.0f, 10.0f * scale);
-            {
-              ScopedFont hf(TypeStyle::Headline);
-              ImGui::SetCursorPosY(r_y + std::max(0.0f, (r_h - ImGui::GetTextLineHeight()) * 0.5f));
-              ImGui::TextUnformatted(m.title.c_str());
-            }
             const std::string btn = std::format("Open##cv_u0_{}", ui);
             const ButtonTone u0_tone = pinned ? ButtonTone::Primary : ButtonTone::Secondary;
             const float btn_w =
                 measure_pill_button(btn.c_str(), u0_tone, IconId::ChevronRight, 0.0f, true);
-            if (place_right_aligned_or_wrap(btn_w, 12.0f)) {
-              ImGui::SetCursorPosY(r_y);
-            }
-            if (pill_button(btn.c_str(), u0_tone, IconId::ChevronRight, 28.0f, 0.0f, true)) {
-              actions.open_lesson_id = m.id;
+            const float left_max_w = std::max(
+                180.0f * scale, content_right_x() - ImGui::GetCursorPosX() - btn_w - 16.0f * scale);
+            ImGui::BeginGroup();
+            {
+              const float line1_y = ImGui::GetCursorPosY();
+              ImGui::SetCursorPosY(row_center_y(line1_y, pill_h, pill_h));
+              status_pill(mastered ? "Mastered" : (pinned ? "Pinned" : "New"),
+                          mastered ? StatusTone::Success
+                                   : (pinned ? StatusTone::Warning : StatusTone::Neutral),
+                          IconId::None, true);
+              ImGui::SameLine(0.0f, 10.0f * scale);
+              ScopedFont hf(TypeStyle::Headline);
+              ImGui::SetCursorPosY(row_center_y(line1_y, pill_h, ImGui::GetTextLineHeight()));
+              ImGui::TextUnformatted(m.title.c_str());
             }
             {
               ScopedFont sf(TypeStyle::Caption);
+              ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + left_max_w);
               text_wrapped_colored(c.text_secondary, std::format("{}  \xC2\xB7  ~{} min",
                                                                  m.subtitle, m.estimated_minutes));
+              ImGui::PopTextWrapPos();
             }
+            ImGui::EndGroup();
+            const float grp_h = ImGui::GetItemRectSize().y;
+            if (place_right_aligned_or_wrap(btn_w, 12.0f)) {
+              ImGui::SetCursorPosY(row_center_y(r_y, std::max(grp_h, r_h), r_h));
+            }
+            if (pill_button(btn.c_str(), u0_tone, IconId::ChevronRight, 28.0f, 0.0f, true, nullptr,
+                            true)) {
+              actions.open_lesson_id = m.id;
+            }
+            ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY(), r_y + std::max(grp_h, r_h)));
             if (ui + 1U < u0_catalog.size()) {
               hairline_separator(6.0f);
             }
@@ -500,7 +554,8 @@ CourseViewActions CourseView::draw(const core::LessonLibrary& library,
         const bool expanded = (tier_filter_ >= 0) || expanded_tiers_.contains(tier.tier);
         const bool is_current_tier = (tier.tier == journey.current_course_tier);
         const std::string tier_card_id = std::format("##cv_tier_{}", tier.tier);
-        begin_card(tier_card_id.c_str(), ImVec2(max_w, 0.0f), 14.0f, 12.0f, true, true);
+        begin_card(tier_card_id.c_str(), ImVec2(max_w, 0.0f), 14.0f, 12.0f, true, true,
+                   is_current_tier);
 
         // Tier Header Row
         const float th_y = ImGui::GetCursorPosY();
@@ -517,12 +572,18 @@ CourseViewActions CourseView::draw(const core::LessonLibrary& library,
         }
         ImGui::SameLine(0.0f, 8.0f * scale);
         {
+          // Normalize ASCII " - " separator to typographic em-dash " — " for editorial polish
+          std::string display_title = tier.title;
+          if (const std::size_t dash_pos = display_title.find(" - ");
+              dash_pos != std::string::npos) {
+            display_title.replace(dash_pos, 3U, " \xE2\x80\x94 ");
+          }
           ScopedFont hf(TypeStyle::Headline);
-          ImGui::SetCursorPosY(th_y + std::max(0.0f, (th_h - ImGui::GetTextLineHeight()) * 0.5f));
-          ImGui::TextUnformatted(tier.title.c_str());
+          ImGui::SetCursorPosY(row_center_y(th_y, th_h, ImGui::GetTextLineHeight()));
+          ImGui::TextUnformatted(display_title.c_str());
         }
         ImGui::SameLine(0.0f, 8.0f * scale);
-        ImGui::SetCursorPosY(th_y + std::max(0.0f, (th_h - pill_h) * 0.5f));
+        ImGui::SetCursorPosY(row_center_y(th_y, th_h, pill_h));
         status_pill(std::format("{} / {}", mastered_in_tier, lessons.size()),
                     mastered_in_tier == lessons.size() ? StatusTone::Success : StatusTone::Neutral);
 
@@ -541,6 +602,7 @@ CourseViewActions CourseView::draw(const core::LessonLibrary& library,
         }
         {
           ScopedFont cf(TypeStyle::Caption);
+          ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 34.0f * scale);
           text_wrapped_colored(c.text_secondary,
                                std::format("{}  \xC2\xB7  {}", tier.subtitle, tier.focus));
         }
@@ -559,38 +621,36 @@ CourseViewActions CourseView::draw(const core::LessonLibrary& library,
             ImGui::PushID(row_id.c_str());
             const float lr_y = ImGui::GetCursorPosY();
             const float lr_h = 28.0f * scale;
-            const float lp_y = lr_y + std::max(0.0f, (lr_h - pill_h) * 0.5f);
-            if (is_active) {
-              ImGui::SetCursorPosY(lp_y);
-              status_pill("Current", StatusTone::Accent, IconId::Play);
-              ImGui::SameLine(0.0f, 6.0f * scale);
-            }
-            ImGui::SetCursorPosY(lp_y);
-            status_pill(mastery_label(eff_st), mastery_tone(eff_st), IconId::None, true);
-
-            ImGui::SameLine(0.0f, 10.0f * scale);
-            {
-              ScopedFont hf(TypeStyle::Headline);
-              ImGui::SetCursorPosY(lr_y +
-                                   std::max(0.0f, (lr_h - ImGui::GetTextLineHeight()) * 0.5f));
-              ImGui::TextUnformatted(lesson->meta.title.c_str());
-            }
-
             const std::string open_lbl = is_active
                                              ? std::format("Continue##cv_open_{}", lesson->meta.id)
                                              : std::format("Open##cv_open_{}", lesson->meta.id);
             const ButtonTone open_tone = is_active ? ButtonTone::Primary : ButtonTone::Secondary;
+            const IconId open_icon = is_active ? IconId::Play : IconId::ChevronRight;
             const float btn_w =
-                measure_pill_button(open_lbl.c_str(), open_tone, IconId::ChevronRight, 0.0f, true);
-            if (place_right_aligned_or_wrap(btn_w, 12.0f)) {
-              ImGui::SetCursorPosY(lr_y);
-            }
-            if (pill_button(open_lbl.c_str(), open_tone, IconId::ChevronRight, 28.0f, 0.0f, true)) {
-              actions.open_lesson_id = lesson->meta.id;
-            }
+                measure_pill_button(open_lbl.c_str(), open_tone, open_icon, 0.0f, true);
+            const float left_max_w = std::max(
+                180.0f * scale, content_right_x() - ImGui::GetCursorPosX() - btn_w - 16.0f * scale);
 
+            ImGui::BeginGroup();
+            {
+              const float line1_y = ImGui::GetCursorPosY();
+              if (is_active) {
+                status_pill("Current", StatusTone::Accent, IconId::Play);
+                if (eff_st != core::LessonMasteryStatus::New) {
+                  ImGui::SameLine(0.0f, 6.0f * scale);
+                  status_pill(mastery_label(eff_st), mastery_tone(eff_st), IconId::None, true);
+                }
+              } else {
+                status_pill(mastery_label(eff_st), mastery_tone(eff_st), IconId::None, true);
+              }
+              ImGui::SameLine(0.0f, 10.0f * scale);
+              ScopedFont hf(TypeStyle::Headline);
+              ImGui::SetCursorPosY(row_center_y(line1_y, pill_h, ImGui::GetTextLineHeight()));
+              ImGui::TextUnformatted(lesson->meta.title.c_str());
+            }
             {
               ScopedFont sf(TypeStyle::Caption);
+              ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + left_max_w);
               text_wrapped_colored(
                   c.text_secondary,
                   std::format(
@@ -599,21 +659,25 @@ CourseViewActions CourseView::draw(const core::LessonLibrary& library,
                       lesson->meta.time_signature.numerator,
                       lesson->meta.time_signature.denominator, lesson->meta.target_bpm,
                       lesson->measures.size(), lesson->measures.size() == 1U ? "bar" : "bars"));
+              ImGui::PopTextWrapPos();
             }
+            ImGui::EndGroup();
+            const float grp_h = ImGui::GetItemRectSize().y;
+
+            if (place_right_aligned_or_wrap(btn_w, 12.0f)) {
+              ImGui::SetCursorPosY(row_center_y(lr_y, std::max(grp_h, lr_h), lr_h));
+            }
+            if (pill_button(open_lbl.c_str(), open_tone, open_icon, 28.0f, 0.0f, true, nullptr,
+                            !is_active)) {
+              actions.open_lesson_id = lesson->meta.id;
+            }
+            ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY(), lr_y + std::max(grp_h, lr_h)));
 
             if (li + 1U < lessons.size()) {
               hairline_separator(6.0f);
             }
             ImGui::PopID();
           }
-        }
-        if (is_current_tier) {
-          const ImVec2 win_min = ImGui::GetWindowPos();
-          const ImVec2 win_size = ImGui::GetWindowSize();
-          ImGui::GetWindowDrawList()->AddRect(
-              ImVec2(win_min.x + 1.0f, win_min.y + 1.0f),
-              ImVec2(win_min.x + win_size.x - 1.0f, win_min.y + win_size.y - 1.0f),
-              with_alpha(c.accent, 0.40f), 12.0f * scale, 0, 1.5f * scale);
         }
         end_card();
         ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
