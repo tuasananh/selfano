@@ -49,8 +49,9 @@ namespace {
 [[nodiscard]] std::vector<std::uint8_t> skeleton_pitch_classes(const ChordSymbol& chord) {
   std::vector<std::uint8_t> pcs;
   pcs.push_back(chord.root_pc);
-  for (int offset = 1; offset < 12; ++offset) {
-    const auto pc = static_cast<std::uint8_t>((chord.root_pc + offset) % 12U);
+  for (std::uint8_t offset = 1U; offset < 12U; ++offset) {
+    const auto pc =
+        static_cast<std::uint8_t>((static_cast<unsigned>(chord.root_pc) + offset) % 12U);
     if (chord.contains_pitch_class(pc)) {
       pcs.push_back(pc);
     }

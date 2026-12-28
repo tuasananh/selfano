@@ -7,6 +7,7 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <cstdint>
+#include <expected>
 #include <string>
 #include <vector>
 
@@ -218,11 +219,12 @@ TEST_CASE("MidiFileImporter handles non-UTF8 track names, mixed straight+triplet
 
     const auto res = import_midi_bytes(build_smf(0, 480, {trk}));
     REQUIRE(res.has_value());
+    std::expected<LessonScore, std::string> parsed = std::unexpected(std::string("unparsed"));
     REQUIRE_NOTHROW([&] {
       const std::string json = lesson_score_to_json(res->score);
-      const auto parsed = lesson_score_from_json(json);
-      REQUIRE(parsed.has_value());
+      parsed = lesson_score_from_json(json);
     }());
+    REQUIRE(parsed.has_value());
   }
 
   SECTION("Mixed straight 16th + eighth-triplet preserves all notes without dropping to rest") {

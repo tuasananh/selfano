@@ -1057,7 +1057,7 @@ std::expected<MusicXmlImportResult, std::string> import_midi_file(const std::fil
   }
   in.seekg(0, std::ios::beg);
   std::vector<std::uint8_t> buf(static_cast<std::size_t>(sz));
-  if (!in.read(reinterpret_cast<char*>(buf.data()), sz)) {
+  if (!in.read(reinterpret_cast<char*>(buf.data()), static_cast<std::streamsize>(sz))) {
     return std::unexpected(std::format("Failed reading MIDI file '{}'", path.string()));
   }
   if (options.fallback_title == "Imported MIDI" && path.has_stem()) {

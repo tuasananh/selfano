@@ -232,15 +232,15 @@ transform_dotted_voice(std::span<const LessonEvent> voice_events, int scale, boo
     return !te.is_rest && !te.is_grace && !te.tuplet.has_value() && te.tick_duration_override <= 0;
   };
 
-  const int target_pair_dur = (scale == 2) ? 240 : 240; // 16th*2 = 240, 8th*1 = 240
+  constexpr int kTargetPairDur = 240; // 16th*2 = 240, 8th*1 = 240
   bool altered = false;
   for (std::size_t i = 0; i + 1U < out.size();) {
     auto& a = out[i];
     auto& b = out[i + 1U];
-    if (can_dot_event(a) && can_dot_event(b) && a.duration_ticks == target_pair_dur &&
-        b.duration_ticks == target_pair_dur && a.start_tick + a.duration_ticks == b.start_tick) {
-      const int long_dur = (target_pair_dur * 3) / 2;
-      const int short_dur = target_pair_dur / 2;
+    if (can_dot_event(a) && can_dot_event(b) && a.duration_ticks == kTargetPairDur &&
+        b.duration_ticks == kTargetPairDur && a.start_tick + a.duration_ticks == b.start_tick) {
+      const int long_dur = (kTargetPairDur * 3) / 2;
+      const int short_dur = kTargetPairDur / 2;
       if (long_short) {
         a.duration_ticks = long_dur;
         b.start_tick = a.start_tick + long_dur;
@@ -613,7 +613,7 @@ void assign_blocked_fingers(std::vector<LessonNote>& notes, bool treble) {
     return;
   }
   if (n == 1U) {
-    notes[0].finger = treble ? 3U : 3U;
+    notes[0].finger = 3U;
     return;
   }
   if (n == 2U) {

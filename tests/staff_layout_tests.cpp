@@ -20,19 +20,19 @@ TEST_CASE("step_to_y maps diatonic steps linearly from staff bottom line", "[sta
   const float space = 10.0f; // half_space = 5.0f
 
   // Treble: E4(30) at bottom_y, G4(32) -10, B4(34) -20, F5(38) -40, C4(28) +10
-  REQUIRE_THAT(step_to_y(30, Clef::Treble, bottom_y, space), WithinAbs(200.0f, 1e-4f));
-  REQUIRE_THAT(step_to_y(32, Clef::Treble, bottom_y, space), WithinAbs(190.0f, 1e-4f));
-  REQUIRE_THAT(step_to_y(34, Clef::Treble, bottom_y, space), WithinAbs(180.0f, 1e-4f));
-  REQUIRE_THAT(step_to_y(38, Clef::Treble, bottom_y, space), WithinAbs(160.0f, 1e-4f));
-  REQUIRE_THAT(step_to_y(28, Clef::Treble, bottom_y, space), WithinAbs(210.0f, 1e-4f));
+  REQUIRE_THAT(step_to_y(30, Clef::Treble, bottom_y, space), WithinAbs(200.0, 1e-4));
+  REQUIRE_THAT(step_to_y(32, Clef::Treble, bottom_y, space), WithinAbs(190.0, 1e-4));
+  REQUIRE_THAT(step_to_y(34, Clef::Treble, bottom_y, space), WithinAbs(180.0, 1e-4));
+  REQUIRE_THAT(step_to_y(38, Clef::Treble, bottom_y, space), WithinAbs(160.0, 1e-4));
+  REQUIRE_THAT(step_to_y(28, Clef::Treble, bottom_y, space), WithinAbs(210.0, 1e-4));
 
   // Bass: G2(18) at bottom_y, D3(22) -20, F3(24) -30, A3(26) -40, E2(16) +10, C4(28) -50
-  REQUIRE_THAT(step_to_y(18, Clef::Bass, bottom_y, space), WithinAbs(200.0f, 1e-4f));
-  REQUIRE_THAT(step_to_y(22, Clef::Bass, bottom_y, space), WithinAbs(180.0f, 1e-4f));
-  REQUIRE_THAT(step_to_y(24, Clef::Bass, bottom_y, space), WithinAbs(170.0f, 1e-4f));
-  REQUIRE_THAT(step_to_y(26, Clef::Bass, bottom_y, space), WithinAbs(160.0f, 1e-4f));
-  REQUIRE_THAT(step_to_y(16, Clef::Bass, bottom_y, space), WithinAbs(210.0f, 1e-4f));
-  REQUIRE_THAT(step_to_y(28, Clef::Bass, bottom_y, space), WithinAbs(150.0f, 1e-4f));
+  REQUIRE_THAT(step_to_y(18, Clef::Bass, bottom_y, space), WithinAbs(200.0, 1e-4));
+  REQUIRE_THAT(step_to_y(22, Clef::Bass, bottom_y, space), WithinAbs(180.0, 1e-4));
+  REQUIRE_THAT(step_to_y(24, Clef::Bass, bottom_y, space), WithinAbs(170.0, 1e-4));
+  REQUIRE_THAT(step_to_y(26, Clef::Bass, bottom_y, space), WithinAbs(160.0, 1e-4));
+  REQUIRE_THAT(step_to_y(16, Clef::Bass, bottom_y, space), WithinAbs(210.0, 1e-4));
+  REQUIRE_THAT(step_to_y(28, Clef::Bass, bottom_y, space), WithinAbs(150.0, 1e-4));
 }
 
 TEST_CASE("compute_ledger_line_steps detects exact ledger lines above and below staff",
@@ -128,10 +128,12 @@ TEST_CASE("layout_chord computes stem direction, 2nd-interval offsets, and accid
     };
     const auto fg_layout = layout_chord(fg_up, Clef::Treble, w);
     REQUIRE(fg_layout.stem_direction == StemDirection::Up);
-    REQUIRE_THAT(fg_layout.noteheads[0].x_offset_spaces, WithinAbs(0.0f, 1e-4f));
-    REQUIRE_THAT(fg_layout.noteheads[1].x_offset_spaces, WithinAbs(expected_offset, 1e-4f));
-    REQUIRE_THAT(fg_layout.min_notehead_x_spaces, WithinAbs(0.0f, 1e-4f));
-    REQUIRE_THAT(fg_layout.max_notehead_x_spaces, WithinAbs(expected_offset + w, 1e-4f));
+    REQUIRE_THAT(fg_layout.noteheads[0].x_offset_spaces, WithinAbs(0.0, 1e-4));
+    REQUIRE_THAT(fg_layout.noteheads[1].x_offset_spaces,
+                 WithinAbs(static_cast<double>(expected_offset), 1e-4));
+    REQUIRE_THAT(fg_layout.min_notehead_x_spaces, WithinAbs(0.0, 1e-4));
+    REQUIRE_THAT(fg_layout.max_notehead_x_spaces,
+                 WithinAbs(static_cast<double>(expected_offset + w), 1e-4));
 
     // Stem-up 3-note cluster C4-D4-E4
     const std::array cde_up{
@@ -141,9 +143,10 @@ TEST_CASE("layout_chord computes stem direction, 2nd-interval offsets, and accid
     };
     const auto cde_layout = layout_chord(cde_up, Clef::Treble, w);
     REQUIRE(cde_layout.stem_direction == StemDirection::Up);
-    REQUIRE_THAT(cde_layout.noteheads[0].x_offset_spaces, WithinAbs(0.0f, 1e-4f));
-    REQUIRE_THAT(cde_layout.noteheads[1].x_offset_spaces, WithinAbs(expected_offset, 1e-4f));
-    REQUIRE_THAT(cde_layout.noteheads[2].x_offset_spaces, WithinAbs(0.0f, 1e-4f));
+    REQUIRE_THAT(cde_layout.noteheads[0].x_offset_spaces, WithinAbs(0.0, 1e-4));
+    REQUIRE_THAT(cde_layout.noteheads[1].x_offset_spaces,
+                 WithinAbs(static_cast<double>(expected_offset), 1e-4));
+    REQUIRE_THAT(cde_layout.noteheads[2].x_offset_spaces, WithinAbs(0.0, 1e-4));
 
     // Stem-down dyad C5-D5
     const std::array cd_down{
@@ -152,10 +155,12 @@ TEST_CASE("layout_chord computes stem direction, 2nd-interval offsets, and accid
     };
     const auto cd_layout = layout_chord(cd_down, Clef::Treble, w);
     REQUIRE(cd_layout.stem_direction == StemDirection::Down);
-    REQUIRE_THAT(cd_layout.noteheads[0].x_offset_spaces, WithinAbs(-expected_offset, 1e-4f));
-    REQUIRE_THAT(cd_layout.noteheads[1].x_offset_spaces, WithinAbs(0.0f, 1e-4f));
-    REQUIRE_THAT(cd_layout.min_notehead_x_spaces, WithinAbs(-expected_offset, 1e-4f));
-    REQUIRE_THAT(cd_layout.max_notehead_x_spaces, WithinAbs(w, 1e-4f));
+    REQUIRE_THAT(cd_layout.noteheads[0].x_offset_spaces,
+                 WithinAbs(static_cast<double>(-expected_offset), 1e-4));
+    REQUIRE_THAT(cd_layout.noteheads[1].x_offset_spaces, WithinAbs(0.0, 1e-4));
+    REQUIRE_THAT(cd_layout.min_notehead_x_spaces,
+                 WithinAbs(static_cast<double>(-expected_offset), 1e-4));
+    REQUIRE_THAT(cd_layout.max_notehead_x_spaces, WithinAbs(static_cast<double>(w), 1e-4));
 
     // Stem-down 3-note cluster C5-D5-E5
     const std::array cde_down{
@@ -165,9 +170,10 @@ TEST_CASE("layout_chord computes stem direction, 2nd-interval offsets, and accid
     };
     const auto cde_down_layout = layout_chord(cde_down, Clef::Treble, w);
     REQUIRE(cde_down_layout.stem_direction == StemDirection::Down);
-    REQUIRE_THAT(cde_down_layout.noteheads[0].x_offset_spaces, WithinAbs(0.0f, 1e-4f));
-    REQUIRE_THAT(cde_down_layout.noteheads[1].x_offset_spaces, WithinAbs(-expected_offset, 1e-4f));
-    REQUIRE_THAT(cde_down_layout.noteheads[2].x_offset_spaces, WithinAbs(0.0f, 1e-4f));
+    REQUIRE_THAT(cde_down_layout.noteheads[0].x_offset_spaces, WithinAbs(0.0, 1e-4));
+    REQUIRE_THAT(cde_down_layout.noteheads[1].x_offset_spaces,
+                 WithinAbs(static_cast<double>(-expected_offset), 1e-4));
+    REQUIRE_THAT(cde_down_layout.noteheads[2].x_offset_spaces, WithinAbs(0.0, 1e-4));
 
     // Non-adjacent C4-E4-G4 triad has zero offsets
     const std::array c_triad{
@@ -177,7 +183,7 @@ TEST_CASE("layout_chord computes stem direction, 2nd-interval offsets, and accid
     };
     const auto c_layout = layout_chord(c_triad, Clef::Treble, w);
     for (const auto& nh : c_layout.noteheads) {
-      REQUIRE_THAT(nh.x_offset_spaces, WithinAbs(0.0f, 1e-4f));
+      REQUIRE_THAT(nh.x_offset_spaces, WithinAbs(0.0, 1e-4));
     }
   }
 
@@ -647,7 +653,7 @@ TEST_CASE("Two-voice forced stem directions and collision offset avoidance work 
   REQUIRE(v1_f4.stem_direction == StemDirection::Down);
 
   // C5 vs F4 (5th apart) -> no horizontal shift
-  REQUIRE_THAT(resolve_two_voice_collision(v0_c5, v1_f4, w), WithinAbs(0.0f, 1e-5f));
+  REQUIRE_THAT(resolve_two_voice_collision(v0_c5, v1_f4, w), WithinAbs(0.0, 1e-5));
 
   // C5 vs B4 (2nd apart) -> shift voice 1 right
   const auto v1_b4 = layout_chord(high_b4, Clef::Treble, w, StemDirection::Down);

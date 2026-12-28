@@ -336,7 +336,7 @@ struct RomanTag {
   static constexpr std::array<double, 4> kToneWeights{1.15, 1.10, 0.90, 1.05};
 
   double in_score = 0.0;
-  for (int i = 0; i < qs.tone_count; ++i) {
+  for (std::size_t i = 0U; i < static_cast<std::size_t>(qs.tone_count); ++i) {
     const std::uint8_t pc = static_cast<std::uint8_t>((root_pc + qs.intervals[i]) % 12);
     in_chord[pc] = true;
     in_score += hist.pc_weights[pc] * inv_total * kToneWeights[i];

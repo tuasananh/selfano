@@ -1436,9 +1436,9 @@ StaffSystemLayout layout_staff(ImFont* smufl_font, ImFont* ui_font, float width,
     if (measures.empty() || (sl.treble ? !show_treble : !show_bass)) {
       continue;
     }
-    auto find_anchor = [&](std::size_t mi, int tick, bool treble) -> const SlurAnchorPoint* {
+    auto find_anchor = [&](std::size_t mi, int tick, bool is_treble) -> const SlurAnchorPoint* {
       for (const auto& ap : slur_anchors) {
-        if (ap.measure_idx == mi && ap.tick == tick && ap.treble == treble) {
+        if (ap.measure_idx == mi && ap.tick == tick && ap.treble == is_treble) {
           return &ap;
         }
       }

@@ -110,9 +110,10 @@ struct StaffFrame {
     int digits = 0;
     int stroke_triangles_checked = 0;
     for (char ch = '1'; ch <= '5'; ++ch) {
-      for (const auto& digit : glyphs(fonts.ui_font, 9.5f, ch)) {
+      for (const auto& digit :
+           glyphs(fonts.ui_font, 9.5f, static_cast<ImWchar>(static_cast<unsigned char>(ch)))) {
         ++digits;
-        CHECK(digit.min.y >= 0);
+        CHECK(digit.min.y >= 0.0f);
         CHECK(digit.max.y < size.y);
         // Solid stroke triangles cover the ink of ledgers, stems, ties and
         // sampled slurs. Glyph quads and the paper have different UVs or color.
@@ -338,8 +339,8 @@ TEST_CASE("A compact Ballade system gives adjacent bass events enough width", "[
   options.key = score->meta.key;
   options.time_signature = score->meta.time_signature;
   StaffFrame frame;
-  frame.render(measures, options, 690);
-  CHECK(frame.size.x > 690);
+  frame.render(measures, options, 690.0f);
+  CHECK(frame.size.x > 690.0f);
   const float size = 4 * options.staff_space * ui::kBravuraEmToPixelHeightScale;
   const auto heads = frame.glyphs(frame.fonts.smufl_font, size, 0xE0A4);
   const auto rests = frame.glyphs(frame.fonts.smufl_font, size, 0xE4E5);
@@ -351,8 +352,8 @@ TEST_CASE("A compact Ballade system gives adjacent bass events enough width", "[
       }
     }
   }
-  frame.render(measures, options, 1900);
-  CHECK(frame.size.x == 1900);
+  frame.render(measures, options, 1900.0f);
+  CHECK(frame.size.x == 1900.0f);
 }
 
 TEST_CASE("System-start measure numbers clear tempo and harmony labels and skip pickup bar 0",
@@ -380,7 +381,7 @@ TEST_CASE("System-start measure numbers clear tempo and harmony labels and skip 
       }
       frame.render(measures, options, 900.0f);
 
-      const char digit = (start == 0U) ? '1' : '5';
+      const ImWchar digit = (start == 0U) ? static_cast<ImWchar>('1') : static_cast<ImWchar>('5');
       const auto bar_nums = frame.glyphs(frame.fonts.ui_font, 10.5f, digit);
       REQUIRE(bar_nums.size() == 1U);
       const auto& bn = bar_nums.front();

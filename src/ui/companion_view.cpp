@@ -541,7 +541,7 @@ void CompanionView::draw(ImFont* ui_font, double now_ms, bool& /*out_chime*/) {
         }
       }
       const float tone_px = draw_font_size(12.0f);
-      const float pill_h = 22.0f * scale;
+      const float tone_pill_h = 22.0f * scale;
       const float pill_gap = 6.0f * scale;
       float row_w = 0.0f;
       std::vector<float> pill_ws;
@@ -566,13 +566,14 @@ void CompanionView::draw(ImFont* ui_font, double now_ms, bool& /*out_chime*/) {
              ((matched_pc & static_cast<std::uint16_t>(1U << static_cast<unsigned>(pc))) != 0U));
         const ImU32 pbg = to_u32(hit ? c.success_soft : c.control_bg);
         const ImU32 pfg = to_u32(hit ? c.success_text : c.text_secondary);
-        dl->AddRectFilled(ImVec2(px, py), ImVec2(px + pw, py + pill_h), pbg, pill_h * 0.5f);
+        dl->AddRectFilled(ImVec2(px, py), ImVec2(px + pw, py + tone_pill_h), pbg,
+                          tone_pill_h * 0.5f);
         const char* nm = pc_name(pc);
         const ImVec2 tsz = sb_font->CalcTextSizeA(tone_px, FLT_MAX, 0.0f, nm);
-        dl->AddText(
-            sb_font, tone_px,
-            ImVec2(std::round(px + (pw - tsz.x) * 0.5f), std::round(py + (pill_h - tsz.y) * 0.5f)),
-            pfg, nm);
+        dl->AddText(sb_font, tone_px,
+                    ImVec2(std::round(px + (pw - tsz.x) * 0.5f),
+                           std::round(py + (tone_pill_h - tsz.y) * 0.5f)),
+                    pfg, nm);
         px += pw + pill_gap;
       }
 

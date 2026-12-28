@@ -163,7 +163,7 @@ bool AppController::handle_imported_file_path(const std::filesystem::path& path,
     }
     in.seekg(0, std::ios::beg);
     std::vector<std::uint8_t> raw_bytes(static_cast<std::size_t>(sz));
-    if (!in.read(reinterpret_cast<char*>(raw_bytes.data()), sz)) {
+    if (!in.read(reinterpret_cast<char*>(raw_bytes.data()), static_cast<std::streamsize>(sz))) {
       report_import_err("Failed reading MIDI file: " + path.string());
       return false;
     }

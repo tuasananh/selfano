@@ -340,9 +340,10 @@ std::vector<MidiPitch> active_replay_midi_notes(const RecordedTake& take,
 std::string sanitize_take_filename(std::string_view lesson_id) {
   std::string out;
   out.reserve(lesson_id.size() + 5U);
-  for (const unsigned char ch : lesson_id) {
-    if (std::isalnum(ch) != 0 || ch == '_' || ch == '-') {
-      out.push_back(static_cast<char>(ch));
+  for (const char ch : lesson_id) {
+    const auto uch = static_cast<unsigned char>(ch);
+    if (std::isalnum(uch) != 0 || ch == '_' || ch == '-') {
+      out.push_back(ch);
     } else {
       out.push_back('_');
     }

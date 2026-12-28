@@ -178,7 +178,7 @@ std::optional<core::LessonScore> ImportLessonModal::draw() {
     {
       ScopedFont hf(TypeStyle::Headline);
       ImGui::AlignTextToFramePadding();
-      ImGui::Text("Target BPM: %.0f", bpm_buf_);
+      ImGui::Text("Target BPM: %.0f", static_cast<double>(bpm_buf_));
     }
 
     if (is_midi_import_ && !raw_midi_bytes_.empty()) {

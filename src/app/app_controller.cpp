@@ -703,8 +703,10 @@ bool AppController::init(const CliOptions& cli_opts) {
   if (main_scale <= 0.0f) {
     main_scale = 1.0f;
   }
-  const int init_w = static_cast<int>(cli_.window_width.value_or(1360) * main_scale);
-  const int init_h = static_cast<int>(cli_.window_height.value_or(860) * main_scale);
+  const int init_w =
+      static_cast<int>(static_cast<float>(cli_.window_width.value_or(1360)) * main_scale);
+  const int init_h =
+      static_cast<int>(static_cast<float>(cli_.window_height.value_or(860)) * main_scale);
   const SDL_WindowFlags window_flags =
       SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIDDEN | SDL_WINDOW_HIGH_PIXEL_DENSITY;
 #endif
