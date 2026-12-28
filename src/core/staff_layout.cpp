@@ -289,8 +289,8 @@ namespace {
       break;
     }
   }
-  const float stem_clear = has_32nd ? 3.25f : 2.65f;
-  const float ideal_clear = has_32nd ? 3.75f : 3.25f;
+  const float stem_clear = has_32nd ? 3.85f : 2.65f;
+  const float ideal_clear = has_32nd ? 4.25f : 3.25f;
 
   const float y_first_ideal =
       (out.stem_direction == StemDirection::Up)
@@ -380,11 +380,11 @@ namespace {
   };
 
   const float dir_sign = (out.stem_direction == StemDirection::Up) ? -1.0f : 1.0f;
-  add_secondary_level(2U, dir_sign * 0.72f, [](const BeamEventInput& ev) noexcept {
+  add_secondary_level(2U, dir_sign * 0.78f, [](const BeamEventInput& ev) noexcept {
     return ev.base_duration == NoteBaseDuration::Sixteenth ||
            ev.base_duration == NoteBaseDuration::ThirtySecond;
   });
-  add_secondary_level(3U, dir_sign * 1.40f, [](const BeamEventInput& ev) noexcept {
+  add_secondary_level(3U, dir_sign * 1.56f, [](const BeamEventInput& ev) noexcept {
     return ev.base_duration == NoteBaseDuration::ThirtySecond;
   });
 

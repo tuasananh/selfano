@@ -881,7 +881,7 @@ void StaffShowcase::draw_contents(ImFont* smufl_font, ImFont* ui_font) {
 
   ImGui::SameLine(0.0f, 10.0f * scale);
   int preset_idx = static_cast<int>(preset_);
-  ImGui::SetNextItemWidth(220.0f * scale);
+  ImGui::SetNextItemWidth(272.0f * scale);
   if (ImGui::Combo("##sc_preset", &preset_idx,
                    "Phase 1 Overview\0Scale & Cadence\0Ledger Extremes\0"
                    "2nds & Accidentals\0Classical Notation (6/8)\0"
@@ -890,8 +890,9 @@ void StaffShowcase::draw_contents(ImFont* smufl_font, ImFont* ui_font) {
     changed = true;
   }
 
-  ImGui::SameLine(0.0f, 10.0f * scale);
-  ImGui::SetNextItemWidth(130.0f * scale);
+  const float space_w = 130.0f * scale;
+  (void)same_line_or_wrap(space_w, 10.0f);
+  ImGui::SetNextItemWidth(space_w);
   const float prev_space = options_.staff_space;
   if (ImGui::SliderFloat("##sc_space", &options_.staff_space, 10.0f, 24.0f, "Space %.1fpx")) {
     if (!std::isfinite(options_.staff_space)) {
@@ -901,7 +902,8 @@ void StaffShowcase::draw_contents(ImFont* smufl_font, ImFont* ui_font) {
     }
   }
 
-  ImGui::SameLine(0.0f, 10.0f * scale);
+  const float paper_w = ImGui::CalcTextSize("Paper").x + 48.0f * scale;
+  (void)same_line_or_wrap(paper_w, 10.0f);
   ImGui::AlignTextToFramePadding();
   ImGui::TextColored(colors().text_secondary, "Paper");
   ImGui::SameLine(0.0f, 6.0f * scale);
@@ -914,14 +916,18 @@ void StaffShowcase::draw_contents(ImFont* smufl_font, ImFont* ui_font) {
   ImGui::Spacing();
 
   const ImVec2 avail = ImGui::GetContentRegionAvail();
-  const float canvas_w = std::max(320.0f, avail.x);
+  const float canvas_w = std::max(80.0f, avail.x);
 
   draw_staff_canvas("##StaffCanvas", smufl_font, ui_font, canvas_w, measures_, options_);
 
   ImGui::Spacing();
-  ImGui::TextDisabled(
-      "Legend: Black/White = Pending Target | Green = Matched MIDI | Red = Wrong Note "
-      "(Target -> Played)");
+  {
+    ScopedFont cf(TypeStyle::Caption);
+    text_wrapped_colored(
+        colors().text_tertiary,
+        "Legend: Black/White = Pending Target \xC2\xB7 Green = Matched MIDI \xC2\xB7 Red = Wrong "
+        "Note (Target \xE2\x86\x92 Played)");
+  }
 }
 
 } // namespace selfano::ui

@@ -82,7 +82,44 @@ inline constexpr const char* kGlyphDynamicMF = "\xEE\x94\xAD";             // U+
 inline constexpr const char* kGlyphDynamicFF = "\xEE\x94\xAF";             // U+E52F
 inline constexpr const char* kGlyphPedalPed = "\xEE\x99\x90";              // U+E650
 inline constexpr const char* kGlyphPedalRelease = "\xEE\x99\x95";          // U+E655
+inline constexpr const char* kGlyphTuplet0 = "\xEE\xA2\x80";               // U+E880
+inline constexpr const char* kGlyphTuplet1 = "\xEE\xA2\x81";               // U+E881
+inline constexpr const char* kGlyphTuplet2 = "\xEE\xA2\x82";               // U+E882
+inline constexpr const char* kGlyphTuplet3 = "\xEE\xA2\x83";               // U+E883
+inline constexpr const char* kGlyphTuplet4 = "\xEE\xA2\x84";               // U+E884
+inline constexpr const char* kGlyphTuplet5 = "\xEE\xA2\x85";               // U+E885
+inline constexpr const char* kGlyphTuplet6 = "\xEE\xA2\x86";               // U+E886
+inline constexpr const char* kGlyphTuplet7 = "\xEE\xA2\x87";               // U+E887
+inline constexpr const char* kGlyphTuplet8 = "\xEE\xA2\x88";               // U+E888
+inline constexpr const char* kGlyphTuplet9 = "\xEE\xA2\x89";               // U+E889
 inline constexpr const char* kGlyphWiggleArpeggiatoUp = "\xEE\xAA\xA9";    // U+EAA9
+
+[[nodiscard]] constexpr const char* tuplet_digit_glyph(std::uint8_t digit) noexcept {
+  switch (digit) {
+  case 0:
+    return kGlyphTuplet0;
+  case 1:
+    return kGlyphTuplet1;
+  case 2:
+    return kGlyphTuplet2;
+  case 3:
+    return kGlyphTuplet3;
+  case 4:
+    return kGlyphTuplet4;
+  case 5:
+    return kGlyphTuplet5;
+  case 6:
+    return kGlyphTuplet6;
+  case 7:
+    return kGlyphTuplet7;
+  case 8:
+    return kGlyphTuplet8;
+  case 9:
+    return kGlyphTuplet9;
+  default:
+    return kGlyphTuplet3;
+  }
+}
 
 [[nodiscard]] constexpr const char* dynamic_level_glyph(core::DynamicLevel level) noexcept {
   switch (level) {

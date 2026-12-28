@@ -464,9 +464,9 @@ TEST_CASE("Double augmentation dots, 32nd rests, and tuplet numerals render clea
   frame.render(staff, opts, 800.0f);
 
   const float size = 4 * opts.staff_space * ui::kBravuraEmToPixelHeightScale;
-  CHECK(frame.glyphs(frame.fonts.smufl_font, size, 0xE1E7).size() == 2U); // double dots
-  CHECK(frame.glyphs(frame.fonts.smufl_font, size, 0xE4E8).size() == 1U); // 32nd rest
-  CHECK(frame.glyphs(frame.fonts.ui_font, 10.5f, '3').size() == 1U);      // tuplet numeral 3
+  CHECK(frame.glyphs(frame.fonts.smufl_font, size, 0xE1E7).size() == 2U);         // double dots
+  CHECK(frame.glyphs(frame.fonts.smufl_font, size, 0xE4E8).size() == 1U);         // 32nd rest
+  CHECK(frame.glyphs(frame.fonts.smufl_font, size * 0.80f, 0xE883).size() == 1U); // italic tuplet 3
 }
 
 TEST_CASE("Grace notes, mid-piece clef changes, and 8va ottava brackets render cleanly",
@@ -675,4 +675,100 @@ TEST_CASE("measure_pill_button matches rendered pill_button width with and witho
     ImGui::EndFrame();
   }
   ui::set_show_piano_key_hints(false);
+}
+
+TEST_CASE("Pedal lane aligns horizontally across bars and active cursor encloses whole-note "
+          "accidentals",
+          "[staff_renderer][regression]") {
+  StaffFrame frame;
+
+  SECTION("Multiple pedal spans in a system share one horizontal baseline") {
+    std::array<ui::StaffMeasure, 2> ms{};
+    // Bar 1 has a high bass note (G3), Bar 2 has a very low bass note (C2)
+    ui::StaffChord c0{};
+    c0.tick_offset = 0;
+    c0.duration = ui::NoteDuration::Whole;
+    c0.notes.push_back(ui::StaffNote{
+        .note = {core::NoteLetter::G, core::Accidental::Natural, 3},
+        .clef = core::Clef::Bass,
+    });
+    ms[0].chords.push_back(c0);
+
+    ui::StaffChord c1{};
+    c1.tick_offset = 0;
+    c1.duration = ui::NoteDuration::Whole;
+    c1.notes.push_back(ui::StaffNote{
+        .note = {core::NoteLetter::C, core::Accidental::Natural, 2},
+        .clef = core::Clef::Bass,
+    });
+    ms[1].chords.push_back(c1);
+
+    ui::StaffRenderOptions opts{};
+    opts.view_mode = ui::StaffViewMode::GrandStaff;
+    opts.pedals = {
+        {.start_measure_idx = 0, .start_tick = 0, .end_measure_idx = 0, .end_tick = 1800},
+        {.start_measure_idx = 1, .start_tick = 0, .end_measure_idx = 1, .end_tick = 1800},
+    };
+    frame.render(ms, opts, 900.0f);
+    const float ped_sz = 4 * opts.staff_space * ui::kBravuraEmToPixelHeightScale * 0.85f;
+    const auto peds = frame.glyphs(frame.fonts.smufl_font, ped_sz, 0xE650);
+    REQUIRE(peds.size() == 2U);
+    CHECK(std::abs(peds[0].min.y - peds[1].min.y) <= 1.0f);
+  }
+
+  SECTION("Active cursor encloses whole-note accidental and high ledger note horizontally") {
+    ui::StaffMeasure m{};
+    ui::StaffChord c{};
+    c.tick_offset = 0;
+    c.duration = ui::NoteDuration::Whole;
+    c.is_active_cursor = true;
+    c.notes.push_back(ui::StaffNote{
+        .note = {core::NoteLetter::F, core::Accidental::Sharp, 6},
+        .clef = core::Clef::Treble,
+    });
+    m.chords.push_back(c);
+
+    ui::StaffRenderOptions opts{};
+    opts.view_mode = ui::StaffViewMode::TrebleOnly;
+    frame.render(std::span{&m, 1}, opts, 800.0f);
+    const auto pal = ui::detail::palette_for(opts.light_paper_theme, opts.dim_preview);
+    const auto cursor = frame.color_bounds(pal.cursor_fill);
+    REQUIRE(cursor.has_value());
+    const float sz = 4 * opts.staff_space * ui::kBravuraEmToPixelHeightScale;
+    const auto sharp = frame.glyphs(frame.fonts.smufl_font, sz, 0xE262);
+    const auto head = frame.glyphs(frame.fonts.smufl_font, sz, 0xE0A2);
+    REQUIRE(sharp.size() == 1U);
+    REQUIRE(head.size() == 1U);
+    CHECK(cursor->min.x <= sharp.front().min.x);
+    CHECK(cursor->max.x >= head.front().max.x);
+  }
+
+  SECTION("Same-system tie suppresses redundant accidental on continuation bar") {
+    std::array<ui::StaffMeasure, 2> ms{};
+    ui::StaffChord c0{};
+    c0.tick_offset = 0;
+    c0.duration = ui::NoteDuration::Whole;
+    c0.notes.push_back(ui::StaffNote{
+        .note = {core::NoteLetter::F, core::Accidental::Sharp, 4},
+        .clef = core::Clef::Treble,
+        .tie_start = true,
+    });
+    ms[0].chords.push_back(c0);
+
+    ui::StaffChord c1{};
+    c1.tick_offset = 0;
+    c1.duration = ui::NoteDuration::Whole;
+    c1.notes.push_back(ui::StaffNote{
+        .note = {core::NoteLetter::F, core::Accidental::Sharp, 4},
+        .clef = core::Clef::Treble,
+        .tie_stop = true,
+    });
+    ms[1].chords.push_back(c1);
+
+    ui::StaffRenderOptions opts{};
+    opts.view_mode = ui::StaffViewMode::TrebleOnly;
+    frame.render(ms, opts, 800.0f);
+    const float sz = 4 * opts.staff_space * ui::kBravuraEmToPixelHeightScale;
+    CHECK(frame.glyphs(frame.fonts.smufl_font, sz, 0xE262).size() == 1U);
+  }
 }
