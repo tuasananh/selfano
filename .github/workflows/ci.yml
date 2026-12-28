@@ -40,8 +40,8 @@ jobs:
           find src tests -type f \( -name '*.hpp' -o -name '*.cpp' \) -print0 | \
             xargs -0 clang-format --dry-run --Werror
 
-  include-cleaner:
-    name: Include Cleaner (clang-tidy)
+  static-analysis-clang-tidy:
+    name: Static Analysis (clang-tidy + clang-analyzer + include-cleaner)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -72,7 +72,16 @@ jobs:
             -DCMAKE_C_COMPILER=clang-23 \
             -DCMAKE_CXX_COMPILER=clang++-23
 
-      - name: Run misc-include-cleaner across src/ and tests/
+      - name: Run full .clang-tidy (bugprone, clang-analyzer, modernize, performance, readability, include-cleaner) on src/
+        run: |
+          /usr/lib/llvm-23/bin/run-clang-tidy \
+            -clang-tidy-binary /usr/bin/clang-tidy-23 \
+            -p build/native-debug \
+            -warnings-as-errors='*' \
+            -quiet -j "$(nproc)" \
+            "^${GITHUB_WORKSPACE}/src/"
+
+      - name: Run misc-include-cleaner on tests/
         run: |
           /usr/lib/llvm-23/bin/run-clang-tidy \
             -clang-tidy-binary /usr/bin/clang-tidy-23 \
@@ -80,7 +89,7 @@ jobs:
             -checks='-*,misc-include-cleaner' \
             -warnings-as-errors='misc-include-cleaner' \
             -quiet -j "$(nproc)" \
-            "^${GITHUB_WORKSPACE}/(src|tests)/"
+            "^${GITHUB_WORKSPACE}/tests/"
 
   cppcheck:
     name: Static Analysis (cppcheck)
@@ -94,33 +103,15 @@ jobs:
           sudo apt-get install -y --no-install-recommends cppcheck
           cppcheck --version
 
-      - name: Run cppcheck (hard error gate)
-        run: |
-          cppcheck \
-            --std=c++23 \
-            --template=gcc \
-            --inline-suppr \
-            --suppress=missingIncludeSystem \
-            --suppress=syntaxError \
-            --suppress=preprocessorErrorDirective \
-            --error-exitcode=2 \
-            -j "$(nproc)" \
-            -I src \
-            src/
-
-      - name: Run cppcheck (advisory style/performance/portability report)
+      - name: Run cppcheck across src/ (strict error gate)
         run: |
           cppcheck \
             --std=c++23 \
             --template=gcc \
             --enable=warning,performance,portability,style \
             --inline-suppr \
-            --suppress=missingIncludeSystem \
-            --suppress=unmatchedSuppression \
-            --suppress=passedByValue \
-            --suppress=knownConditionTrueFalse \
-            --suppress=syntaxError \
-            --suppress=preprocessorErrorDirective \
+            --suppressions-list=.cppcheck-suppressions \
+            --error-exitcode=2 \
             -j "$(nproc)" \
             -I src \
             src/

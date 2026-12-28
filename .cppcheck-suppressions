@@ -1,0 +1,38 @@
+# Selfano Cppcheck Suppressions
+# Used by both cmake/StaticAnalyzers.cmake and .github/workflows/ci.yml.
+
+# Infrastructure / third-party headers
+missingIncludeSystem
+unmatchedSuppression
+cppcheckError
+internalAstError
+syntaxError
+preprocessorErrorDirective
+*:*/_deps/*
+*:*/.fetchcontent/*
+
+# Style/convention suppressions incompatible with C++23 aggregates / idioms
+# - useStlAlgorithm: prefers std::accumulate/any_of over clearer range-for loops
+# - uninitMemberVarNoCtor: plain C++23 aggregate structs initialized via designated initializers
+# - shadowFunction: setter parameters matching getter names (e.g. set_bpm(double bpm))
+# - passedByValue: small value types / sink parameters moved into members
+# - knownConditionTrueFalse: constexpr/platform guards & defensive bounds checks
+useStlAlgorithm
+uninitMemberVarNoCtor
+shadowFunction
+passedByValue
+knownConditionTrueFalse
+
+# C++20/23 parser false positives in cppcheck 2.13–2.23
+# - std::ranges::unique(v).begin() returns a subrange of v, not a different container
+mismatchingContainerExpression
+# - Thread-safe mutex-locked getter intentionally returns std::string by value
+returnByReference:src/midi/midi_engine.hpp
+# - Cppcheck misses that `return WarmUpEvalResult{..., .played_midi = std::move(normalized)}` exits
+accessMoved:src/core/warmup_engine.cpp
+# - Cppcheck mis-models std::span returned from flashcard_shape_bank() as a scalar address
+objectIndex:src/core/flashcard_engine.cpp
+# - Bounds-checked ternary `(idx + 1U < ordered.size()) ? ordered[idx + 1U].start_tick : win.ticks`
+containerOutOfBounds:src/core/midi_file_importer.cpp
+# - Already guarded by `held_notes != nullptr && ...` on the same short-circuiting expression
+nullPointer:src/ui/pedagogy_diagrams.cpp

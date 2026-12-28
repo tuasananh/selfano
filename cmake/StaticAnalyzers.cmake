@@ -38,17 +38,7 @@ function(selfano_configure_static_analyzers warnings_as_errors)
           --template=${_cppcheck_template}
           --enable=style,performance,warning,portability
           --inline-suppr
-          --inconclusive
-          --suppress=cppcheckError
-          --suppress=internalAstError
-          --suppress=unmatchedSuppression
-          --suppress=passedByValue
-          --suppress=syntaxError
-          --suppress=preprocessorErrorDirective
-          --suppress=knownConditionTrueFalse
-          --suppress=missingIncludeSystem
-          --suppress=*:${CMAKE_BINARY_DIR}/_deps/*
-          --suppress=*:${CMAKE_SOURCE_DIR}/.fetchcontent/*
+          --suppressions-list=${CMAKE_SOURCE_DIR}/.cppcheck-suppressions
       )
       if(CMAKE_CXX_STANDARD)
         list(APPEND _cppcheck_cmd --std=c++${CMAKE_CXX_STANDARD})
