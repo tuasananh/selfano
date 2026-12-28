@@ -162,6 +162,8 @@ TEST_CASE("chord_symbol_voicing_pitches and classify_harmonic_function support v
 
   REQUIRE(classify_harmonic_function("C", c_maj) == HarmonicFunction::Tonic);
   REQUIRE(classify_harmonic_function("F", c_maj) == HarmonicFunction::Predominant);
+  REQUIRE(classify_harmonic_function("F Major", c_maj) == HarmonicFunction::Predominant);
+  REQUIRE(classify_harmonic_function("F Minor", c_maj) == HarmonicFunction::Chromatic);
   REQUIRE(classify_harmonic_function("G7", c_maj) == HarmonicFunction::Dominant);
   REQUIRE(classify_harmonic_function("D7", c_maj) == HarmonicFunction::Chromatic);
   REQUIRE(classify_harmonic_function("Fm", c_maj) == HarmonicFunction::Chromatic);

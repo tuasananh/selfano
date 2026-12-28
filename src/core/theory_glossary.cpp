@@ -671,10 +671,52 @@ HarmonyExplanation explain_harmony(std::string_view roman_in, std::string_view c
   return out;
 }
 
+namespace {
+
+[[nodiscard]] std::optional<ChordSymbol>
+parse_chord_label_relaxed(std::string_view label) noexcept {
+  const std::string_view trimmed = trim_view(label);
+  if (const auto exact = parse_chord_symbol(trimmed); exact.has_value()) {
+    return *exact;
+  }
+  // Normalize descriptive labels used in Harmony Lab (e.g. "F Major", "D Minor", "C Major/E")
+  if (const std::size_t sp = trimmed.find(' '); sp != std::string_view::npos) {
+    const std::string_view root = trimmed.substr(0U, sp);
+    const std::string_view rest = trim_view(trimmed.substr(sp + 1U));
+    std::array<char, 32> buf{};
+    std::size_t len = 0U;
+    auto append = [&](std::string_view s) noexcept {
+      for (const char ch : s) {
+        if (len < buf.size()) {
+          buf[len++] = ch;
+        }
+      }
+    };
+    append(root);
+    if (rest.starts_with("Minor") || rest.starts_with("minor")) {
+      append("m");
+    } else if (rest.starts_with("Half-Dim") || rest.starts_with("half-dim")) {
+      append("m7b5");
+    } else if (rest.starts_with("Dim") || rest.starts_with("dim")) {
+      append("dim");
+    }
+    if (const std::size_t slash = rest.find('/'); slash != std::string_view::npos) {
+      append(rest.substr(slash));
+    }
+    if (const auto normalized = parse_chord_symbol(std::string_view(buf.data(), len));
+        normalized.has_value()) {
+      return *normalized;
+    }
+  }
+  return std::nullopt;
+}
+
+} // namespace
+
 std::vector<MidiPitch> chord_symbol_voicing_pitches(std::string_view chord_symbol,
                                                     KeySignature key) {
   (void)key;
-  const auto parsed = parse_chord_symbol(trim_view(chord_symbol));
+  const auto parsed = parse_chord_label_relaxed(chord_symbol);
   if (!parsed.has_value()) {
     return {};
   }
@@ -697,7 +739,7 @@ std::vector<MidiPitch> chord_symbol_voicing_pitches(std::string_view chord_symbo
 
 HarmonicFunction classify_harmonic_function(std::string_view chord_symbol,
                                             KeySignature key) noexcept {
-  const auto parsed = parse_chord_symbol(trim_view(chord_symbol));
+  const auto parsed = parse_chord_label_relaxed(chord_symbol);
   if (!parsed.has_value()) {
     return HarmonicFunction::Tonic;
   }

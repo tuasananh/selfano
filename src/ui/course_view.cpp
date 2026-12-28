@@ -514,38 +514,40 @@ CourseViewActions CourseView::draw(const core::LessonLibrary& library,
                       2.0f * scale);
         }
 
-        ScopedFont cf(TypeStyle::Caption);
-        for (std::size_t ni = 0; ni < nodes.size(); ++ni) {
-          const auto& nd = nodes[ni];
-          const float cx = rp0.x + r + 2.0f * scale + static_cast<float>(ni) * step_x;
-          const ImVec2 center(cx, cy);
-          const ImVec2 h0(cx - r - 2.0f * scale, cy - r - 2.0f * scale);
-          const ImVec2 h1(cx + r + 2.0f * scale, cy + r + 2.0f * scale);
-          const bool sel = (tier_filter_ == nd.tier_id);
-          const bool is_cur =
-              (static_cast<std::uint8_t>(nd.tier_id) == journey.current_course_tier);
-          const bool hov = ImGui::IsMouseHoveringRect(h0, h1);
-          if (hov) {
-            ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
-            ImGui::SetTooltip("%s (%zu/%zu mastered)", nd.title.c_str(), nd.done, nd.total);
-            if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
-              tier_filter_ = nd.tier_id;
-              expanded_tiers_.insert(static_cast<std::uint8_t>(nd.tier_id));
+        {
+          ScopedFont cf(TypeStyle::Caption);
+          for (std::size_t ni = 0; ni < nodes.size(); ++ni) {
+            const auto& nd = nodes[ni];
+            const float cx = rp0.x + r + 2.0f * scale + static_cast<float>(ni) * step_x;
+            const ImVec2 center(cx, cy);
+            const ImVec2 h0(cx - r - 2.0f * scale, cy - r - 2.0f * scale);
+            const ImVec2 h1(cx + r + 2.0f * scale, cy + r + 2.0f * scale);
+            const bool sel = (tier_filter_ == nd.tier_id);
+            const bool is_cur =
+                (static_cast<std::uint8_t>(nd.tier_id) == journey.current_course_tier);
+            const bool hov = ImGui::IsMouseHoveringRect(h0, h1);
+            if (hov) {
+              ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+              ImGui::SetTooltip("%s (%zu/%zu mastered)", nd.title.c_str(), nd.done, nd.total);
+              if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+                tier_filter_ = nd.tier_id;
+                expanded_tiers_.insert(static_cast<std::uint8_t>(nd.tier_id));
+              }
             }
-          }
 
-          const float frac = static_cast<float>(nd.done) / static_cast<float>(nd.total);
-          dl->AddCircleFilled(center, r,
-                              to_u32(sel ? c.accent : (hov ? c.control_hover_bg : c.card_bg)), 20);
-          progress_ring(dl, center, r, 2.8f * scale, frac, to_u32(c.control_bg),
-                        to_u32(frac >= 0.999f ? c.success : (sel ? c.text_on_accent : c.accent)));
-          if (is_cur) {
-            dl->AddCircleFilled(ImVec2(cx, cy + r + 5.0f * scale), 2.3f * scale, to_u32(c.accent),
-                                10);
+            const float frac = static_cast<float>(nd.done) / static_cast<float>(nd.total);
+            dl->AddCircleFilled(
+                center, r, to_u32(sel ? c.accent : (hov ? c.control_hover_bg : c.card_bg)), 20);
+            progress_ring(dl, center, r, 2.8f * scale, frac, to_u32(c.control_bg),
+                          to_u32(frac >= 0.999f ? c.success : (sel ? c.text_on_accent : c.accent)));
+            if (is_cur) {
+              dl->AddCircleFilled(ImVec2(cx, cy + r + 5.0f * scale), 2.3f * scale, to_u32(c.accent),
+                                  10);
+            }
+            const ImVec2 lsz = ImGui::CalcTextSize(nd.label.c_str());
+            dl->AddText(ImVec2(std::round(cx - lsz.x * 0.5f), std::round(cy - lsz.y * 0.5f)),
+                        to_u32(sel ? c.text_on_accent : c.text_primary), nd.label.c_str());
           }
-          const ImVec2 lsz = ImGui::CalcTextSize(nd.label.c_str());
-          dl->AddText(ImVec2(std::round(cx - lsz.x * 0.5f), std::round(cy - lsz.y * 0.5f)),
-                      to_u32(sel ? c.text_on_accent : c.text_primary), nd.label.c_str());
         }
         end_card();
       }

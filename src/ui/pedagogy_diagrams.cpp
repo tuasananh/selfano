@@ -314,7 +314,7 @@ std::optional<std::size_t> draw_harmonic_arc_strip(const char* id, float width,
   }
   const auto& c = colors();
   const float scale = ImGui::GetStyle().FontScaleDpi;
-  const float h = 64.0f * scale;
+  const float h = 78.0f * scale;
   const float w = std::max(120.0f * scale, width);
   const ImVec2 p0 = ImGui::GetCursorScreenPos();
   ImGui::InvisibleButton(id, ImVec2(w, h));
@@ -366,7 +366,7 @@ std::optional<std::size_t> draw_harmonic_arc_strip(const char* id, float width,
       break;
     }
     const float cx = p0.x + pad_x + (static_cast<float>(i) + 0.5f) * slot_w;
-    const float cy = p0.y + h - 20.0f * scale - elev;
+    const float cy = p0.y + h - 30.0f * scale - elev;
     nodes.push_back(Node{.center = ImVec2(cx, cy), .col = col, .fn = fn});
   }
 
@@ -416,7 +416,7 @@ std::optional<std::size_t> draw_harmonic_arc_strip(const char* id, float width,
                        display_lbl.c_str());
     dl->PopClipRect();
   }
-  draw_centered_text(dl, cap_f, cap_px, ImVec2(p0.x + w * 0.5f, p0.y + h - 7.0f * scale),
+  draw_centered_text(dl, cap_f, cap_px, ImVec2(p0.x + w * 0.5f, p0.y + h - 9.0f * scale),
                      to_u32(c.text_tertiary), "Click any chord to audition its harmonic pull");
   dl->PopClipRect();
   return clicked_idx;
