@@ -29,6 +29,7 @@ public:
   FoundationsView() = default;
 
   void load_lesson(core::FoundationLessonId id, std::string breadcrumb_origin = "Course");
+  void set_light_paper_theme(bool light) noexcept { light_paper_theme_ = light; }
   void on_note_on(core::MidiPitch midi, std::uint8_t velocity, bool from_hardware, double now_ms,
                   bool& out_chime);
   void on_note_off(core::MidiPitch midi, double now_ms);
@@ -55,6 +56,7 @@ private:
 
   core::FoundationsEngine engine_{};
   std::string breadcrumb_origin_{"Course"};
+  bool light_paper_theme_{true};
 };
 
 } // namespace selfano::ui

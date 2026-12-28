@@ -135,7 +135,7 @@ void FoundationsView::draw_step_staff(ImFont* smufl_font, ImFont* ui_font, float
   StaffRenderOptions opts{};
   opts.key = key;
   opts.staff_space = 13.0f;
-  opts.light_paper_theme = true;
+  opts.light_paper_theme = light_paper_theme_;
   opts.show_time_signature_4_4 = false;
   const std::array<StaffMeasure, 1> arr{measure};
   draw_staff_canvas("##u0_staff", smufl_font, ui_font, width, arr, opts);
@@ -159,6 +159,9 @@ FoundationsViewActions FoundationsView::draw(ImFont* smufl_font, ImFont* ui_font
     ImGui::PushItemWidth(max_w);
 
     // Header Row (suppress duplicate back button when TodayRunnerBar already shows <- Today)
+    const float hdr_y = ImGui::GetCursorPosY();
+    const float hdr_h = 28.0f * scale;
+    const float pill_y = hdr_y + std::max(0.0f, (hdr_h - status_pill_height()) * 0.5f);
     if (!in_today_session) {
       const std::string back_lbl = std::format("\xE2\x86\x90 {}##u0_back", breadcrumb_origin_);
       if (pill_button(back_lbl.c_str(), ButtonTone::Ghost, IconId::None, 28.0f, 0.0f, true, "A0")) {
@@ -166,11 +169,12 @@ FoundationsViewActions FoundationsView::draw(ImFont* smufl_font, ImFont* ui_font
       }
       ImGui::SameLine(0.0f, 8.0f * scale);
     }
+    ImGui::SetCursorPosY(pill_y);
     status_pill("Unit 0", StatusTone::Accent, IconId::Sparkles, true);
     ImGui::SameLine(0.0f, 8.0f * scale);
     {
       ScopedFont hf(TypeStyle::Headline);
-      ImGui::AlignTextToFramePadding();
+      ImGui::SetCursorPosY(hdr_y + std::max(0.0f, (hdr_h - ImGui::GetTextLineHeight()) * 0.5f));
       ImGui::TextUnformatted(meta.title.c_str());
     }
 
@@ -181,18 +185,23 @@ FoundationsViewActions FoundationsView::draw(ImFont* smufl_font, ImFont* ui_font
                           6.0f * scale +
                           measure_pill_button("Restart##u0_rst", ButtonTone::Secondary,
                                               IconId::Refresh, 0.0f, true, "G7");
-    if (ImGui::GetItemRectMax().x + 12.0f * scale + right_w <= col_right) {
+    const bool right_inline = (ImGui::GetItemRectMax().x + 12.0f * scale + right_w <= col_right);
+    if (right_inline) {
       ImGui::SameLine(0.0f,
                       std::max(8.0f * scale, col_right - ImGui::GetItemRectMax().x - right_w));
+      ImGui::SetCursorPosY(pill_y);
     }
+    const float r_row_y = right_inline ? hdr_y : ImGui::GetCursorPosY();
     status_pill(step_progress_lbl,
                 engine_.is_complete() ? StatusTone::Success : StatusTone::Neutral, IconId::None,
                 true);
     ImGui::SameLine(0.0f, 6.0f * scale);
+    ImGui::SetCursorPosY(r_row_y);
     if (pill_button("Restart##u0_rst", ButtonTone::Secondary, IconId::Refresh, 28.0f, 0.0f, true,
                     "G7")) {
       engine_.reset();
     }
+    ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY(), r_row_y + hdr_h));
 
     ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
 
@@ -232,7 +241,7 @@ FoundationsViewActions FoundationsView::draw(ImFont* smufl_font, ImFont* ui_font
     ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
     for (const auto& b : meta.bullets) {
       ScopedFont sf(TypeStyle::Subheadline);
-      ImGui::TextColored(c.text_secondary, "\xE2\x80\xA2  %s", b.c_str());
+      text_wrapped_colored(c.text_secondary, std::format("\xE2\x80\xA2  {}", b));
     }
     end_card();
 
@@ -241,12 +250,14 @@ FoundationsViewActions FoundationsView::draw(ImFont* smufl_font, ImFont* ui_font
     // Interactive Prompt / Completion Card
     begin_card("##u0_prompt_card", ImVec2(max_w, 0.0f), 14.0f, 12.0f, true, true);
     if (engine_.is_complete()) {
+      const float p_y = ImGui::GetCursorPosY();
+      const float ph = status_pill_height();
       status_pill("Mini-Lesson Complete", StatusTone::Success, IconId::Check, true);
       ImGui::SameLine(0.0f, 10.0f * scale);
       {
         ScopedFont hf(TypeStyle::Headline);
-        ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted(engine_.feedback().c_str());
+        ImGui::SetCursorPosY(p_y + std::max(0.0f, (ph - ImGui::GetTextLineHeight()) * 0.5f));
+        ImGui::TextWrapped("%s", engine_.feedback().c_str());
       }
       ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
       if (pill_button("Save & Continue \xE2\x86\x92##u0_done", ButtonTone::Primary, IconId::Check,
@@ -255,7 +266,10 @@ FoundationsViewActions FoundationsView::draw(ImFont* smufl_font, ImFont* ui_font
       }
       const int cur_ord = static_cast<int>(engine_.lesson_id());
       if (!in_today_session && cur_ord < 5) {
-        ImGui::SameLine(0.0f, 8.0f * scale);
+        const float next_w =
+            measure_pill_button("Next Unit 0 Lesson \xE2\x86\x92##u0_next", ButtonTone::SoftAccent,
+                                IconId::ChevronRight, 0.0f, true, "A7");
+        (void)same_line_or_wrap(next_w, 8.0f);
         if (pill_button("Next Unit 0 Lesson \xE2\x86\x92##u0_next", ButtonTone::SoftAccent,
                         IconId::ChevronRight, 34.0f, 0.0f, true, "A7")) {
           actions.lesson_completed_and_continue = true;
@@ -264,11 +278,13 @@ FoundationsViewActions FoundationsView::draw(ImFont* smufl_font, ImFont* ui_font
       }
     } else {
       const auto& st = engine_.steps()[engine_.active_step_index()];
+      const float p_y = ImGui::GetCursorPosY();
+      const float ph = status_pill_height();
       status_pill(st.label, StatusTone::Accent, IconId::Play, true);
       ImGui::SameLine(0.0f, 10.0f * scale);
       {
         ScopedFont hf(TypeStyle::Headline);
-        ImGui::AlignTextToFramePadding();
+        ImGui::SetCursorPosY(p_y + std::max(0.0f, (ph - ImGui::GetTextLineHeight()) * 0.5f));
         ImGui::TextWrapped("%s", st.instruction.c_str());
       }
       if (!engine_.feedback().empty() && engine_.feedback() != st.instruction) {

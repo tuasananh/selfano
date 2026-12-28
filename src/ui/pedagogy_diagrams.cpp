@@ -42,13 +42,21 @@ void draw_panel_box(ImDrawList* dl, ImVec2 p0, ImVec2 p1, float radius) {
 
 void draw_mini_keyboard(ImDrawList* dl, ImVec2 p0, float w, float h, int start_octave, int octaves,
                         const std::array<bool, 128>* held_notes, core::MidiPitch highlight_midi,
-                        bool show_c_f_brackets, bool show_finger_numbers, float scale) {
+                        bool show_c_f_brackets, bool show_finger_numbers, float scale,
+                        const std::array<bool, 128>* spotlight_notes = nullptr) {
   const auto& c = colors();
   ImFont* cap_f = font_for_style(TypeStyle::Caption);
   const float cap_px = draw_font_size(10.5f);
   const int num_white = octaves * 7;
   const float kw = w / static_cast<float>(num_white);
   const float kh = h;
+
+  // High-contrast ink colors specifically calibrated for opaque white piano keys across Light/Dark
+  constexpr ImU32 kWhiteKeyFill = IM_COL32(252, 252, 254, 255);
+  constexpr ImU32 kWhiteKeyHiFill = IM_COL32(204, 229, 255, 255);
+  constexpr ImU32 kWhiteKeySpotFill = IM_COL32(255, 236, 202, 255);
+  constexpr ImU32 kWhiteKeyCInk = IM_COL32(0, 96, 212, 255);
+  constexpr ImU32 kWhiteKeyFingerInk = IM_COL32(18, 120, 48, 255);
 
   static constexpr std::array<int, 7> kWhiteSemi{0, 2, 4, 5, 7, 9, 11};
   static constexpr std::array<bool, 7> kHasBlackAfter{true, true, false, true, true, true, false};
@@ -60,20 +68,23 @@ void draw_mini_keyboard(ImDrawList* dl, ImVec2 p0, float w, float h, int start_o
     const int midi = (oct + 1) * 12 + kWhiteSemi[static_cast<std::size_t>(deg)];
     const bool is_held = held_notes != nullptr && midi >= 0 && midi < 128 &&
                          (*held_notes)[static_cast<std::size_t>(midi)];
+    const bool is_spot = spotlight_notes != nullptr && midi >= 0 && midi < 128 &&
+                         (*spotlight_notes)[static_cast<std::size_t>(midi)];
     const bool is_hi = (highlight_midi > 0U && midi == static_cast<int>(highlight_midi));
 
     const ImVec2 k0(p0.x + static_cast<float>(i) * kw, p0.y);
     const ImVec2 k1(k0.x + kw - 1.0f, p0.y + kh);
-    const ImU32 fill = is_held ? to_u32(c.success)
-                       : is_hi ? to_u32(c.accent_soft)
-                               : IM_COL32(252, 252, 254, 255);
+    const ImU32 fill = is_held   ? to_u32(c.success)
+                       : is_hi   ? kWhiteKeyHiFill
+                       : is_spot ? kWhiteKeySpotFill
+                                 : kWhiteKeyFill;
     dl->AddRectFilled(k0, k1, fill, 3.0f * scale, ImDrawFlags_RoundCornersBottom);
     dl->AddRect(k0, k1, IM_COL32(150, 155, 168, 190), 3.0f * scale, ImDrawFlags_RoundCornersBottom,
                 1.0f);
 
     if (deg == 0 || deg == 3) {
       const char* lbl = (deg == 0) ? (oct == 4 ? "C4" : "C") : "F";
-      const ImU32 tcol = (deg == 0) ? to_u32(c.accent) : IM_COL32(90, 95, 110, 255);
+      const ImU32 tcol = (deg == 0) ? kWhiteKeyCInk : IM_COL32(90, 95, 110, 255);
       draw_centered_text(dl, cap_f, cap_px, ImVec2((k0.x + k1.x) * 0.5f, k1.y - 10.0f * scale),
                          tcol, lbl);
     }
@@ -90,7 +101,7 @@ void draw_mini_keyboard(ImDrawList* dl, ImVec2 p0, float w, float h, int start_o
       }
       if (fnum != nullptr) {
         draw_centered_text(dl, cap_f, cap_px, ImVec2((k0.x + k1.x) * 0.5f, k1.y - 23.0f * scale),
-                           to_u32(c.success_text), fnum);
+                           kWhiteKeyFingerInk, fnum);
       }
     }
   }
@@ -107,14 +118,17 @@ void draw_mini_keyboard(ImDrawList* dl, ImVec2 p0, float w, float h, int start_o
     const int midi = (oct + 1) * 12 + kWhiteSemi[static_cast<std::size_t>(deg)] + 1;
     const bool is_held = held_notes != nullptr && midi >= 0 && midi < 128 &&
                          (*held_notes)[static_cast<std::size_t>(midi)];
+    const bool is_spot = spotlight_notes != nullptr && midi >= 0 && midi < 128 &&
+                         (*spotlight_notes)[static_cast<std::size_t>(midi)];
     const bool is_hi = (highlight_midi > 0U && midi == static_cast<int>(highlight_midi));
 
     const float cx = p0.x + static_cast<float>(i + 1) * kw;
     const ImVec2 b0(cx - bw * 0.5f, p0.y);
     const ImVec2 b1(cx + bw * 0.5f, p0.y + bh);
-    const ImU32 fill = is_held ? to_u32(c.success)
-                       : is_hi ? to_u32(c.accent)
-                               : IM_COL32(28, 30, 36, 255);
+    const ImU32 fill = is_held   ? to_u32(c.success)
+                       : is_hi   ? to_u32(c.accent)
+                       : is_spot ? to_u32(c.warning)
+                                 : IM_COL32(28, 30, 36, 255);
     dl->AddRectFilled(b0, b1, fill, 2.5f * scale, ImDrawFlags_RoundCornersBottom);
   }
 
@@ -285,7 +299,7 @@ void draw_posture_and_keyboard_diagram(float width, const std::array<bool, 128>&
 void draw_landmarks_bridge_diagram(float width, core::MidiPitch highlight_midi) {
   const auto& c = colors();
   const float scale = ImGui::GetStyle().FontScaleDpi;
-  const float h = 166.0f * scale;
+  const float h = 156.0f * scale;
   const ImVec2 p0 = ImGui::GetCursorScreenPos();
   ImGui::Dummy(ImVec2(width, h));
   ImDrawList* dl = ImGui::GetWindowDrawList();
@@ -301,13 +315,15 @@ void draw_landmarks_bridge_diagram(float width, core::MidiPitch highlight_midi) 
     const ImVec2 a0 = p0;
     const ImVec2 a1(p0.x + w_left, p0.y + h);
     draw_panel_box(dl, a0, a1, r);
-    draw_centered_text(dl, cap_f, cap_px, ImVec2((a0.x + a1.x) * 0.5f, a0.y + 14.0f * scale),
+    dl->PushClipRect(ImVec2(a0.x + 4.0f * scale, a0.y + 2.0f * scale),
+                     ImVec2(a1.x - 4.0f * scale, a1.y - 2.0f * scale), true);
+    draw_centered_text(dl, cap_f, cap_px, ImVec2((a0.x + a1.x) * 0.5f, a0.y + 13.0f * scale),
                        to_u32(c.text_secondary), "3 GRAND STAFF LANDMARKS -> KEYBOARD");
 
     const float pad = 18.0f * scale;
     const float kb_w = w_left - pad * 2.0f;
-    const float kb_y = a1.y - 68.0f * scale;
-    draw_mini_keyboard(dl, ImVec2(a0.x + pad, kb_y), kb_w, 54.0f * scale, 3, 2, nullptr,
+    const float kb_y = a1.y - 64.0f * scale;
+    draw_mini_keyboard(dl, ImVec2(a0.x + pad, kb_y), kb_w, 52.0f * scale, 3, 2, nullptr,
                        highlight_midi, false, false, scale);
 
     // Draw 3 landmark badges above keyboard aligned directly over F3 (idx 3), C4 (idx 7), G4 (idx
@@ -321,13 +337,13 @@ void draw_landmarks_bridge_diagram(float width, core::MidiPitch highlight_midi) 
     };
     const std::array<LandmarkTag, 3> tags{{
         {3, "Bass F3", "Line 4 (Bass)", c.indigo},
-        {7, "Middle C4", "Floating Ledger", c.accent},
+        {7, "Middle C4", "Floating Ledger", c.accent_text},
         {11, "Treble G4", "Line 2 (Treble)", c.success},
     }};
     const float half_badge_w = std::min(56.0f * scale, std::max(34.0f * scale, kw * 1.80f));
     for (const auto& t : tags) {
       const float cx = a0.x + pad + (static_cast<float>(t.white_idx) + 0.5f) * kw;
-      const float by = a0.y + 34.0f * scale;
+      const float by = a0.y + 28.0f * scale;
       const ImVec2 b0(cx - half_badge_w, by);
       const ImVec2 b1(cx + half_badge_w, by + 34.0f * scale);
       dl->AddRectFilled(b0, b1, with_alpha(t.col, 0.16f), 8.0f * scale);
@@ -337,10 +353,12 @@ void draw_landmarks_bridge_diagram(float width, core::MidiPitch highlight_midi) 
       draw_centered_text(dl, cap_f, draw_font_size(9.5f), ImVec2(cx, by + 24.0f * scale),
                          to_u32(c.text_secondary), t.where);
       dl->PopClipRect();
-      // Connecting bridge arrow down to exact key
-      dl->AddLine(ImVec2(cx, b1.y), ImVec2(cx, kb_y - 2.0f * scale), to_u32(t.col), 1.8f * scale);
-      dl->AddCircleFilled(ImVec2(cx, kb_y + 10.0f * scale), 4.0f * scale, to_u32(t.col), 12);
+      // Connecting bridge down into lower open white-key apron (clear of black keys)
+      const float dot_y = kb_y + 34.0f * scale;
+      dl->AddLine(ImVec2(cx, b1.y), ImVec2(cx, dot_y - 4.0f * scale), to_u32(t.col), 1.8f * scale);
+      dl->AddCircleFilled(ImVec2(cx, dot_y), 4.0f * scale, to_u32(t.col), 12);
     }
+    dl->PopClipRect();
   }
 
   // Right: Step (line->space) vs Skip (line->line) geometry card
@@ -395,6 +413,8 @@ void draw_beat_blocks_diagram(float width, std::size_t active_step_idx, double p
   const float cap_px = draw_font_size(11.0f);
 
   draw_panel_box(dl, p0, ImVec2(p0.x + width, p0.y + h), 10.0f * scale);
+  dl->PushClipRect(ImVec2(p0.x + 4.0f * scale, p0.y + 2.0f * scale),
+                   ImVec2(p0.x + width - 4.0f * scale, p0.y + h - 2.0f * scale), true);
   draw_centered_text(dl, cap_f, cap_px, ImVec2(p0.x + width * 0.5f, p0.y + 14.0f * scale),
                      to_u32(c.text_secondary),
                      "PROPORTIONAL BEAT BLOCKS  (1  &  2  &  3  &  4  &)");
@@ -408,13 +428,15 @@ void draw_beat_blocks_diagram(float width, std::size_t active_step_idx, double p
   struct RowSpec {
     int blocks;
     const char* label;
+    const char* short_label;
+    const char* tiny_label;
     ImVec4 col;
   };
   const std::array<RowSpec, 4> rows{{
-      {1, "Whole (4 beats)", c.indigo},
-      {2, "Half (2 beats)", c.accent},
-      {4, "Quarter (1 beat)", c.success},
-      {8, "Eighth (1/2 beat)", c.warning},
+      {1, "Whole (4 beats)", "Whole", "4", c.indigo},
+      {2, "Half (2 beats)", "Half", "2", c.accent},
+      {4, "Quarter (1 beat)", "Quarter", "1", c.success},
+      {8, "Eighth (1/2 beat)", "Eighth", "1/2", c.warning},
   }};
 
   const int active_row = (active_step_idx == 0U)                            ? 0
@@ -422,21 +444,32 @@ void draw_beat_blocks_diagram(float width, std::size_t active_step_idx, double p
                          : (active_step_idx == 5U || active_step_idx == 6U) ? 3
                                                                             : 2;
 
+  const float blk_px = draw_font_size(10.0f);
   for (int r = 0; r < 4; ++r) {
     const float ry = start_y + static_cast<float>(r) * (row_h + row_gap);
-    const float bw = inner_w / static_cast<float>(rows[static_cast<std::size_t>(r)].blocks);
+    const auto& spec = rows[static_cast<std::size_t>(r)];
+    const float bw = inner_w / static_cast<float>(spec.blocks);
     const bool is_cur_row = (r == active_row);
-    for (int b = 0; b < rows[static_cast<std::size_t>(r)].blocks; ++b) {
+    for (int b = 0; b < spec.blocks; ++b) {
       const ImVec2 b0(p0.x + pad + static_cast<float>(b) * bw + 2.0f * scale, ry);
       const ImVec2 b1(p0.x + pad + static_cast<float>(b + 1) * bw - 2.0f * scale, ry + row_h);
-      const ImVec4 col = rows[static_cast<std::size_t>(r)].col;
+      const ImVec4 col = spec.col;
       dl->AddRectFilled(b0, b1, with_alpha(col, is_cur_row ? 0.28f : 0.12f), 5.0f * scale);
       dl->AddRect(b0, b1, with_alpha(col, is_cur_row ? 0.95f : 0.45f), 5.0f * scale, 0,
                   is_cur_row ? 1.6f * scale : 1.0f);
       if (b == 0) {
-        draw_centered_text(dl, cap_f, draw_font_size(10.0f),
-                           ImVec2((b0.x + b1.x) * 0.5f, (b0.y + b1.y) * 0.5f),
-                           to_u32(c.text_primary), rows[static_cast<std::size_t>(r)].label);
+        const float box_avail = (b1.x - b0.x) - 8.0f * scale;
+        const char* chosen = spec.label;
+        if (cap_f != nullptr && cap_f->CalcTextSizeA(blk_px, FLT_MAX, 0.0f, chosen).x > box_avail) {
+          chosen = spec.short_label;
+          if (cap_f->CalcTextSizeA(blk_px, FLT_MAX, 0.0f, chosen).x > box_avail) {
+            chosen = spec.tiny_label;
+          }
+        }
+        dl->PushClipRect(b0, b1, true);
+        draw_centered_text(dl, cap_f, blk_px, ImVec2((b0.x + b1.x) * 0.5f, (b0.y + b1.y) * 0.5f),
+                           to_u32(c.text_primary), chosen);
+        dl->PopClipRect();
       }
     }
   }
@@ -447,6 +480,7 @@ void draw_beat_blocks_diagram(float width, std::size_t active_step_idx, double p
   dl->AddLine(ImVec2(p0.x + pad, py), ImVec2(p0.x + pad + inner_w, py), to_u32(c.hairline_strong),
               2.0f * scale);
   dl->AddCircleFilled(ImVec2(px, py), 5.0f * scale, to_u32(c.accent), 14);
+  dl->PopClipRect();
 }
 
 void draw_accidentals_spotlight_diagram(float width, core::MidiPitch highlight_midi) {
@@ -460,6 +494,8 @@ void draw_accidentals_spotlight_diagram(float width, core::MidiPitch highlight_m
   const float cap_px = draw_font_size(11.0f);
 
   draw_panel_box(dl, p0, ImVec2(p0.x + width, p0.y + h), 10.0f * scale);
+  dl->PushClipRect(ImVec2(p0.x + 4.0f * scale, p0.y + 2.0f * scale),
+                   ImVec2(p0.x + width - 4.0f * scale, p0.y + h - 2.0f * scale), true);
   draw_centered_text(
       dl, cap_f, cap_px, ImVec2(p0.x + width * 0.5f, p0.y + 14.0f * scale),
       to_u32(c.text_secondary),
@@ -475,55 +511,62 @@ void draw_accidentals_spotlight_diagram(float width, core::MidiPitch highlight_m
   const float kb_y = p0.y + 56.0f * scale;
   const float kb_h = h - 72.0f * scale;
 
-  // Glow F#4 (66) and Bb4 (70) black keys simultaneously as visual reference alongside highlight.
+  // Highlight F#4 (66) and Bb4 (70) as secondary amber reference spotlights so active blue target
+  // highlight_midi always takes visual precedence.
   std::array<bool, 128> spotlight_keys{};
   spotlight_keys[66] = true; // F#4
   spotlight_keys[70] = true; // Bb4
-  draw_mini_keyboard(dl, ImVec2(kb_x, kb_y), kb_w, kb_h, 4, 1, &spotlight_keys, highlight_midi,
-                     false, false, scale);
+  draw_mini_keyboard(dl, ImVec2(kb_x, kb_y), kb_w, kb_h, 4, 1, nullptr, highlight_midi, false,
+                     false, scale, &spotlight_keys);
 
   const float kw = kb_w / 7.0f;
   // Arrow F -> F# (+1 right)
   const float f_cx = kb_x + 3.5f * kw;
   const float fs_cx = kb_x + 4.0f * kw;
-  dl->AddLine(ImVec2(f_cx, kb_y - 16.0f * scale), ImVec2(fs_cx, kb_y - 16.0f * scale),
-              to_u32(c.accent), 2.2f * scale);
+  const float arr_y = kb_y - 14.0f * scale;
+  dl->AddLine(ImVec2(f_cx, arr_y), ImVec2(fs_cx, arr_y), to_u32(c.accent), 2.2f * scale);
+  dl->AddTriangleFilled(ImVec2(fs_cx + 2.0f * scale, arr_y),
+                        ImVec2(fs_cx - 4.5f * scale, arr_y - 3.5f * scale),
+                        ImVec2(fs_cx - 4.5f * scale, arr_y + 3.5f * scale), to_u32(c.accent));
   draw_centered_text(dl, cap_f, cap_px, ImVec2((f_cx + fs_cx) * 0.5f, kb_y - 26.0f * scale),
-                     to_u32(c.accent), "F -> F# (+1)");
+                     to_u32(c.accent_text), "F \xE2\x86\x92 F# (+1)");
 
   // Arrow B -> Bb (-1 left)
   const float b_cx = kb_x + 6.5f * kw;
   const float bb_cx = kb_x + 6.0f * kw;
-  dl->AddLine(ImVec2(b_cx, kb_y - 16.0f * scale), ImVec2(bb_cx, kb_y - 16.0f * scale),
-              to_u32(c.warning), 2.2f * scale);
+  dl->AddLine(ImVec2(b_cx, arr_y), ImVec2(bb_cx, arr_y), to_u32(c.warning), 2.2f * scale);
+  dl->AddTriangleFilled(ImVec2(bb_cx - 2.0f * scale, arr_y),
+                        ImVec2(bb_cx + 4.5f * scale, arr_y - 3.5f * scale),
+                        ImVec2(bb_cx + 4.5f * scale, arr_y + 3.5f * scale), to_u32(c.warning));
   draw_centered_text(dl, cap_f, cap_px, ImVec2((b_cx + bb_cx) * 0.5f, kb_y - 26.0f * scale),
-                     to_u32(c.warning_text), "B -> Bb (-1)");
+                     to_u32(c.warning_text), "B \xE2\x86\x92 Bb (-1)");
 
   // Mini G-Major key signature staff showing persistent F# on top line
   if (show_staff_card) {
-    const ImVec2 s0(kb_x + kb_w + inner_gap, p0.y + 34.0f * scale);
-    const ImVec2 s1(s0.x + staff_box_w, p0.y + h - 14.0f * scale);
+    const ImVec2 s0(kb_x + kb_w + inner_gap, p0.y + 32.0f * scale);
+    const ImVec2 s1(s0.x + staff_box_w, p0.y + h - 12.0f * scale);
     dl->AddRectFilled(s0, s1, to_u32(c.control_bg), 8.0f * scale);
     dl->AddRect(s0, s1, to_u32(c.hairline), 8.0f * scale, 0, 1.0f);
     draw_centered_text(dl, cap_f, draw_font_size(10.0f),
-                       ImVec2((s0.x + s1.x) * 0.5f, s0.y + 12.0f * scale), to_u32(c.accent),
+                       ImVec2((s0.x + s1.x) * 0.5f, s0.y + 12.0f * scale), to_u32(c.accent_text),
                        "G MAJOR KEY SIG");
     const float sx0 = s0.x + 16.0f * scale;
     const float sx1 = s1.x - 16.0f * scale;
     const float sp = 10.0f * scale;
-    const float sy0 = s0.y + 30.0f * scale;
+    const float sy0 = s0.y + 35.0f * scale;
     for (int l = 0; l < 5; ++l) {
       const float y = sy0 + static_cast<float>(l) * sp;
       dl->AddLine(ImVec2(sx0, y), ImVec2(sx1, y), to_u32(c.hairline_strong), 1.2f);
     }
     // Glowing sharp badge on top line (F5)
     const ImVec2 f_pos(sx0 + (sx1 - sx0) * 0.45f, sy0);
-    dl->AddCircleFilled(f_pos, 10.0f * scale, with_alpha(c.accent, 0.22f), 16);
-    draw_centered_text(dl, cap_f, draw_font_size(13.0f), f_pos, to_u32(c.accent), "#");
+    dl->AddCircleFilled(f_pos, 9.0f * scale, with_alpha(c.accent, 0.22f), 16);
+    draw_centered_text(dl, cap_f, draw_font_size(13.0f), f_pos, to_u32(c.accent_text), "#");
     draw_centered_text(dl, cap_f, draw_font_size(10.0f),
-                       ImVec2((s0.x + s1.x) * 0.5f, s1.y - 12.0f * scale), to_u32(c.text_secondary),
-                       "Every F -> F#");
+                       ImVec2((s0.x + s1.x) * 0.5f, s1.y - 11.0f * scale), to_u32(c.text_secondary),
+                       "Every F \xE2\x86\x92 F#");
   }
+  dl->PopClipRect();
 }
 
 void draw_touch_and_dynamics_diagram(float width, const core::FoundationsEngine& engine) {
@@ -638,14 +681,9 @@ void draw_touch_and_dynamics_diagram(float width, const core::FoundationsEngine&
     constexpr float kPi = std::numbers::pi_v<float>;
 
     auto draw_arc_seg = [&](float t0, float t1, ImU32 col, float thickness) {
-      const int segs = 16;
-      for (int i = 0; i < segs; ++i) {
-        const float a = kPi + (t0 + (t1 - t0) * (static_cast<float>(i) / segs)) * kPi;
-        const float b = kPi + (t0 + (t1 - t0) * (static_cast<float>(i + 1) / segs)) * kPi;
-        dl->AddLine(ImVec2(center.x + std::cos(a) * rad, center.y + std::sin(a) * rad),
-                    ImVec2(center.x + std::cos(b) * rad, center.y + std::sin(b) * rad), col,
-                    thickness);
-      }
+      dl->PathClear();
+      dl->PathArcTo(center, rad, kPi + t0 * kPi, kPi + t1 * kPi, 24);
+      dl->PathStroke(col, 0, thickness);
     };
 
     // p zone (0..62/127), mf neutral (62..82), f zone (82..127)
@@ -653,15 +691,17 @@ void draw_touch_and_dynamics_diagram(float width, const core::FoundationsEngine&
     draw_arc_seg(62.0f / 127.0f, 82.0f / 127.0f, to_u32(c.hairline_strong), 6.0f * scale);
     draw_arc_seg(82.0f / 127.0f, 1.0f, to_u32(c.warning), 8.0f * scale);
 
-    // Needle for live velocity
+    // Needle for live velocity (dimmed at rest until first note is played)
     const std::uint8_t vel = engine.touch_metrics().last_velocity;
-    const float frac = static_cast<float>(vel) / 127.0f;
+    const float frac = (vel > 0U) ? (static_cast<float>(vel) / 127.0f) : 0.5f;
     const float ang = kPi + frac * kPi;
+    const ImU32 needle_col =
+        (vel > 0U) ? to_u32(c.text_primary) : with_alpha(c.text_tertiary, 0.45f);
     dl->AddLine(center,
-                ImVec2(center.x + std::cos(ang) * (rad - 6.0f * scale),
-                       center.y + std::sin(ang) * (rad - 6.0f * scale)),
-                to_u32(c.text_primary), 2.8f * scale);
-    dl->AddCircleFilled(center, 5.0f * scale, to_u32(c.text_primary), 14);
+                ImVec2(center.x + std::cos(ang) * (rad - 8.0f * scale),
+                       center.y + std::sin(ang) * (rad - 8.0f * scale)),
+                needle_col, 2.6f * scale);
+    dl->AddCircleFilled(center, 5.0f * scale, needle_col, 14);
 
     draw_centered_text(dl, cap_f, cap_px, ImVec2(center.x - rad * 0.85f, center.y + 12.0f * scale),
                        to_u32(c.accent), "p (<62)");
@@ -684,11 +724,16 @@ void draw_syncopated_pedal_wave_diagram(float width, const core::FoundationsEngi
   const float cap_px = draw_font_size(11.0f);
 
   draw_panel_box(dl, p0, ImVec2(p0.x + width, p0.y + h), 10.0f * scale);
+  dl->PushClipRect(ImVec2(p0.x + 4.0f * scale, p0.y + 2.0f * scale),
+                   ImVec2(p0.x + width - 4.0f * scale, p0.y + h - 2.0f * scale), true);
   draw_centered_text(dl, cap_f, cap_px, ImVec2(p0.x + width * 0.5f, p0.y + 14.0f * scale),
                      to_u32(c.text_secondary),
                      "SYNCOPATED PEDAL TIMING  (HANDS PLAY -> FOOT CATCHES -> LIFT ON NEXT CHORD)");
 
-  const float pad_l = 86.0f * scale;
+  const float foot_lbl_w = cap_f != nullptr
+                               ? cap_f->CalcTextSizeA(cap_px, FLT_MAX, 0.0f, "FOOT (CC 64)").x
+                               : 68.0f * scale;
+  const float pad_l = std::max(96.0f * scale, foot_lbl_w + 28.0f * scale);
   const float pad_r = 20.0f * scale;
   const float lane_w = std::max(120.0f * scale, width - pad_l - pad_r);
   const float hands_y = p0.y + 42.0f * scale;
@@ -744,6 +789,7 @@ void draw_syncopated_pedal_wave_diagram(float width, const core::FoundationsEngi
   draw_centered_text(dl, cap_f, cap_px, ImVec2(p0.x + width * 0.5f, p0.y + h - 13.0f * scale),
                      to_u32(engine.damper_pedal_down() ? c.success_text : c.text_secondary),
                      ped_status.c_str());
+  dl->PopClipRect();
 }
 
 void draw_technique_checkpoint_diagram(float width, core::TechniqueCheckpointId id) {
@@ -839,12 +885,13 @@ void draw_technique_checkpoint_diagram(float width, core::TechniqueCheckpointId 
     break;
   }
   case core::TechniqueCheckpointId::RelaxedOctaves: {
-    // Drop-and-bounce wave across 3 octave impacts
+    // Drop-and-bounce wave across 3 symmetrically centered octave impacts
     const float span = std::min(width - 120.0f * scale, 320.0f * scale);
     const float x0 = cx - span * 0.5f;
+    const float step = span * 0.5f;
     for (int i = 0; i < 3; ++i) {
-      const float xa = x0 + static_cast<float>(i) * (span / 2.5f);
-      const float xb = xa + (span / 2.5f);
+      const float xa = x0 + static_cast<float>(i) * step;
+      const float xb = xa + step;
       dl->AddCircleFilled(ImVec2(xa, kb_y), 6.0f * scale, to_u32(c.accent), 16);
       if (i < 2) {
         dl->AddBezierQuadratic(ImVec2(xa, kb_y - 4.0f * scale),

@@ -32,6 +32,7 @@ public:
     engine_.select_preset(core::recommended_harmony_preset_for_tier(tier));
   }
   void set_breadcrumb_origin(std::string origin) { breadcrumb_origin_ = std::move(origin); }
+  void set_light_paper_theme(bool light) noexcept { light_paper_theme_ = light; }
 
   void on_played_chord(const midi::PlayedChord& chord, bool& out_chime);
 
@@ -55,6 +56,7 @@ public:
 private:
   core::HarmonyChallengeEngine engine_{};
   std::string breadcrumb_origin_{"Studio"};
+  bool light_paper_theme_{true};
 };
 
 } // namespace selfano::ui

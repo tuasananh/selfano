@@ -91,6 +91,8 @@ void AppController::apply_profile_to_views(double now_ms) {
   ear_trainer_view_.load_progress(profile_.ear_progress);
   ear_trainer_view_.set_light_paper_theme(profile_.preferences.light_paper_staff);
   onboarding_view_.set_light_paper_theme(profile_.preferences.light_paper_staff);
+  foundations_view_.set_light_paper_theme(profile_.preferences.light_paper_staff);
+  harmony_challenge_view_.set_light_paper_theme(profile_.preferences.light_paper_staff);
   staff_showcase_.set_light_paper_theme(profile_.preferences.light_paper_staff);
 }
 

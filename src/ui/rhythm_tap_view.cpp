@@ -78,18 +78,20 @@ void RhythmTapView::draw_beat_lane(float width) const {
 
   // Vertical beat grid & barlines
   const int n_beats = preset.beats_per_bar * preset.total_bars;
+  const ImU32 beat_line_col =
+      is_dark_theme() ? with_alpha(c.hairline_strong, 0.60f) : to_u32(c.hairline);
   for (int b = 0; b <= n_beats; ++b) {
     const float x = beat_to_x(static_cast<double>(b));
     const bool is_barline = (b % preset.beats_per_bar) == 0;
     dl->AddLine(ImVec2(x, p0.y + 18.0f * scale), ImVec2(x, p0.y + h - 18.0f * scale),
-                to_u32(is_barline ? c.hairline_strong : c.hairline),
+                is_barline ? to_u32(c.hairline_strong) : beat_line_col,
                 (is_barline ? 1.8f : 1.0f) * scale);
     if (b < n_beats) {
       const int beat_in_bar = (b % preset.beats_per_bar) + 1;
       const std::string lbl = std::format("{}", beat_in_bar);
       const ImVec2 sz = cap_f->CalcTextSizeA(cap_px, 1e6f, 0.0f, lbl.c_str());
       dl->AddText(cap_f, cap_px, ImVec2(x - sz.x * 0.5f, p0.y + 4.0f * scale),
-                  to_u32(is_barline ? c.text_primary : c.text_tertiary), lbl.c_str());
+                  to_u32(is_barline ? c.text_primary : c.text_secondary), lbl.c_str());
     }
   }
 
@@ -163,8 +165,7 @@ RhythmTapViewActions RhythmTapView::draw() {
   const auto& c = colors();
   const float scale = ImGui::GetStyle().FontScaleDpi;
 
-  if (ImGui::BeginChild("##rhythm_tap_scroll", ImVec2(0.0f, 0.0f), 0,
-                        ImGuiWindowFlags_AlwaysVerticalScrollbar)) {
+  if (ImGui::BeginChild("##rhythm_tap_scroll", ImVec2(0.0f, 0.0f))) {
     const float avail_w = std::max(340.0f * scale, ImGui::GetContentRegionAvail().x - 6.0f * scale);
     const float max_w = std::min(1020.0f * scale, avail_w);
     const float pad_x = std::max(0.0f, (avail_w - max_w) * 0.5f);
@@ -176,6 +177,8 @@ RhythmTapViewActions RhythmTapView::draw() {
     ImGui::PushItemWidth(max_w);
 
     // Header breadcrumb
+    const float hdr_y = ImGui::GetCursorPosY();
+    const float hdr_h = 28.0f * scale;
     const std::string back_lbl = std::format("\xE2\x86\x90 {}##rt_back", breadcrumb_origin_);
     if (pill_button(back_lbl.c_str(), ButtonTone::Ghost, IconId::None, 28.0f, 0.0f, true, "A0")) {
       engine_.stop();
@@ -184,29 +187,31 @@ RhythmTapViewActions RhythmTapView::draw() {
     ImGui::SameLine(0.0f, 10.0f * scale);
     {
       ScopedFont tf(TypeStyle::Title);
-      ImGui::AlignTextToFramePadding();
+      ImGui::SetCursorPosY(hdr_y + std::max(0.0f, (hdr_h - ImGui::GetTextLineHeight()) * 0.5f));
       ImGui::TextUnformatted("Rhythm Tap");
     }
     ImGui::SameLine(0.0f, 10.0f * scale);
+    ImGui::SetCursorPosY(hdr_y + std::max(0.0f, (hdr_h - status_pill_height()) * 0.5f));
     status_pill(std::format("{}/{}  \xC2\xB7  {:.0f} BPM", engine_.preset().beats_per_bar,
                             engine_.preset().beat_unit, engine_.bpm()),
                 StatusTone::Accent);
+    ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY(), hdr_y + hdr_h));
 
     ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
 
-    // Preset pills
+    // Preset pills (exact width measurement)
     const auto& presets = core::rhythm_tap_presets();
     const float col_right = ImGui::GetCursorScreenPos().x + max_w;
     for (std::size_t i = 0U; i < presets.size(); ++i) {
       const auto& p = presets[i];
       const std::string lbl = std::format("T{} {}##rt_pre_{}", p.min_tier, p.title, i);
-      const float est_w = ImGui::CalcTextSize(p.title.c_str()).x + 48.0f * scale;
-      if (i > 0U && ImGui::GetItemRectMax().x + 6.0f * scale + est_w <= col_right) {
+      const ButtonTone tone =
+          (i == engine_.preset_index()) ? ButtonTone::Primary : ButtonTone::Secondary;
+      const float btn_w = measure_pill_button(lbl.c_str(), tone, IconId::None, 0.0f, true);
+      if (i > 0U && ImGui::GetItemRectMax().x + 6.0f * scale + btn_w <= col_right) {
         ImGui::SameLine(0.0f, 6.0f * scale);
       }
-      if (pill_button(lbl.c_str(),
-                      i == engine_.preset_index() ? ButtonTone::Primary : ButtonTone::Secondary,
-                      IconId::None, 28.0f, 0.0f, true)) {
+      if (pill_button(lbl.c_str(), tone, IconId::None, 28.0f, 0.0f, true)) {
         engine_.select_preset(i);
       }
     }
@@ -221,14 +226,14 @@ RhythmTapViewActions RhythmTapView::draw() {
     }
     {
       ScopedFont bf(TypeStyle::Subheadline);
-      ImGui::PushStyleColor(ImGuiCol_Text, c.text_secondary);
-      ImGui::TextWrapped("%s", engine_.preset().subtitle.c_str());
-      ImGui::PopStyleColor();
+      text_wrapped_colored(c.text_secondary, engine_.preset().subtitle);
     }
 
     ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
 
-    // Controls row: Start/Stop + BPM -5 / +5 + live status
+    // Controls row: Start/Stop + BPM -5 / +5 + live status (overflow-safe & vertically centered)
+    const float ctrl_y = ImGui::GetCursorPosY();
+    const float ctrl_h = 32.0f * scale;
     const bool active = (engine_.state() == core::RhythmPlaybackState::CountIn ||
                          engine_.state() == core::RhythmPlaybackState::Running);
     if (pill_button(active ? "Stop##rt_start" : "Start Pulse##rt_start",
@@ -240,29 +245,49 @@ RhythmTapViewActions RhythmTapView::draw() {
         engine_.start();
       }
     }
-    ImGui::SameLine(0.0f, 8.0f * scale);
+    const float dec_w = measure_pill_button("-5 BPM##rt_dec", ButtonTone::Secondary, IconId::None,
+                                            0.0f, true, "C#7");
+    if (same_line_or_wrap(dec_w, 8.0f)) {
+      ImGui::SetCursorPosY(ctrl_y);
+    }
     if (pill_button("-5 BPM##rt_dec", ButtonTone::Secondary, IconId::None, 32.0f, 0.0f, true,
                     "C#7")) {
       engine_.set_bpm(engine_.bpm() - 5.0);
     }
-    ImGui::SameLine(0.0f, 4.0f * scale);
+    const float inc_w = measure_pill_button("+5 BPM##rt_inc", ButtonTone::Secondary, IconId::None,
+                                            0.0f, true, "D#7");
+    if (same_line_or_wrap(inc_w, 4.0f)) {
+      ImGui::SetCursorPosY(ctrl_y);
+    }
     if (pill_button("+5 BPM##rt_inc", ButtonTone::Secondary, IconId::None, 32.0f, 0.0f, true,
                     "D#7")) {
       engine_.set_bpm(engine_.bpm() + 5.0);
     }
-    ImGui::SameLine(0.0f, 12.0f * scale);
+
+    std::string status_txt;
+    StatusTone status_tone = StatusTone::Neutral;
+    IconId status_icon = IconId::None;
+    bool status_dot = false;
     if (engine_.state() == core::RhythmPlaybackState::CountIn) {
-      status_pill(std::format("Count-in: {}", engine_.count_in_beats_remaining()),
-                  StatusTone::Warning, IconId::Metronome, true);
+      status_txt = std::format("Count-in: {}", engine_.count_in_beats_remaining());
+      status_tone = StatusTone::Warning;
+      status_icon = IconId::Metronome;
+      status_dot = true;
     } else if (engine_.state() == core::RhythmPlaybackState::Completed) {
-      status_pill(std::format("{:.0f}% steady ({}/{})", engine_.accuracy() * 100.0,
-                              engine_.hit_count(), engine_.targets().size()),
-                  engine_.accuracy() >= 0.80 ? StatusTone::Success : StatusTone::Warning,
-                  IconId::Check, true);
+      status_txt = std::format("{:.0f}% steady ({}/{})", engine_.accuracy() * 100.0,
+                               engine_.hit_count(), engine_.targets().size());
+      status_tone = engine_.accuracy() >= 0.80 ? StatusTone::Success : StatusTone::Warning;
+      status_icon = IconId::Check;
+      status_dot = true;
     } else {
-      status_pill(std::format("Tolerance: \xC2\xB1{:.0f} ms", engine_.tolerance_ms()),
-                  StatusTone::Neutral);
+      status_txt = std::format("Tolerance: \xC2\xB1{:.0f} ms", engine_.tolerance_ms());
     }
+    const float status_w = measure_status_pill(status_txt, status_icon, status_dot);
+    if (same_line_or_wrap(status_w, 12.0f)) {
+      ImGui::SetCursorPosY(ctrl_y + std::max(0.0f, (ctrl_h - status_pill_height()) * 0.5f));
+    }
+    status_pill(status_txt, status_tone, status_icon, status_dot);
+    ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY(), ctrl_y + ctrl_h));
 
     ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
     const float lane_w = std::max(280.0f * scale, ImGui::GetContentRegionAvail().x);
@@ -271,8 +296,7 @@ RhythmTapViewActions RhythmTapView::draw() {
     ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
     {
       ScopedFont sf(TypeStyle::Subheadline);
-      ImGui::TextColored(c.text_secondary, "%.*s", static_cast<int>(engine_.last_feedback().size()),
-                         engine_.last_feedback().data());
+      text_wrapped_colored(c.text_secondary, engine_.last_feedback());
     }
     end_card();
 
