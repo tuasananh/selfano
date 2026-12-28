@@ -97,9 +97,9 @@ SessionClosureActions SessionClosureModal::draw() {
   const auto& c = colors();
   const bool show_encore =
       gains_.encore_phrase_index.has_value() && !encore_already_done_ && !encore_skipped_;
-  const float est_h = 252.0f + (show_encore ? 116.0f : 0.0f) +
-                      (!gains_.musicality_highlight.empty() ? 32.0f : 0.0f) +
-                      (!gains_.bars_after.empty() ? 58.0f : 0.0f);
+  const float est_h = 376.0f + (show_encore ? 132.0f : 0.0f) +
+                      (!gains_.musicality_highlight.empty() ? 38.0f : 0.0f) +
+                      (!gains_.bars_after.empty() ? 74.0f : 0.0f);
   if (!begin_modal_sheet("##closure_dim_bg", "##session_closure_modal", open_, 560.0f, est_h)) {
     return actions;
   }

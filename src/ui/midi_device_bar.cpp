@@ -269,9 +269,10 @@ MidiDeviceBarActions draw_midi_audio_popover(const char* popup_id, midi::MidiEng
       if (segmented_control("##piano_seg_pop", &mode_idx, kPianoSegs, body_w / scale, 30.0f)) {
         state.piano_mode = static_cast<VirtualPianoMode>(std::clamp(mode_idx, 0, 2));
       }
-      if (settings_toggle_row(
-              "Hands-free piano remote", "##pop_pr_sw", &state.piano_remote_enabled,
-              "Control app from A0-B0 & C7-C8 (hold Soft Pedal in Companion Mode)")) {
+      if (settings_toggle_row("Hands-free piano remote", "##pop_pr_sw", &state.piano_remote_enabled,
+                              "Control app from A0\xE2\x80\x93"
+                              "B0 & C7\xE2\x80\x93"
+                              "C8 (hold Soft Pedal in Companion Mode)")) {
         actions.piano_remote_changed = true;
       }
       {

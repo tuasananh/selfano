@@ -19,7 +19,7 @@ bool draw_piano_remote_overlay(bool& is_open, bool& piano_remote_enabled,
                                std::optional<core::AutopilotStage> active_stage,
                                bool shift_guard_active) {
   if (!begin_modal_sheet("##pr_dim_backdrop", "##piano_remote_overlay_win", is_open, 760.0f,
-                         550.0f)) {
+                         650.0f)) {
     return false;
   }
 

@@ -306,10 +306,10 @@ void FoundationsEngine::build_steps_for_lesson(FoundationLessonId id) {
          .expected_midi = {53},
          .bass_clef = true},
         {.label = "Step Up (A4)",
-         .instruction = "Step (line -> space) up from G4 to A4",
+         .instruction = "Step (line \xE2\x86\x92 space) up from G4 to A4",
          .expected_midi = {69}},
         {.label = "Skip Up (B4)",
-         .instruction = "Skip (line -> line) up from G4 to B4",
+         .instruction = "Skip (line \xE2\x86\x92 line) up from G4 to B4",
          .expected_midi = {71}},
         {.label = "Step Down (E3)",
          .instruction = "Step down from Bass F3 to E3",
@@ -431,20 +431,28 @@ void FoundationsEngine::build_steps_for_lesson(FoundationLessonId id) {
     break;
   case FoundationLessonId::ChordsAndPedal:
     steps_ = {
-        {.label = "I · C Major",
-         .instruction = "Play C Major (C4-E4-G4), then gently press sustain pedal",
+        {.label = "I \xC2\xB7 C Major",
+         .instruction = "Play C Major (C4\xE2\x80\x93"
+                        "E4\xE2\x80\x93"
+                        "G4), then gently press sustain pedal",
          .expected_midi = {60, 64, 67},
          .require_syncopated_pedal = true},
-        {.label = "IV · F Major",
-         .instruction = "Lift pedal cleanly as you play F Major (C4-F4-A4), then re-press",
+        {.label = "IV \xC2\xB7 F Major",
+         .instruction = "Lift pedal cleanly as you play F Major (C4\xE2\x80\x93"
+                        "F4\xE2\x80\x93"
+                        "A4), then re-press",
          .expected_midi = {60, 65, 69},
          .require_syncopated_pedal = true},
-        {.label = "V · G Major",
-         .instruction = "Lift cleanly as you play G Major (B3-D4-G4), then re-press",
+        {.label = "V \xC2\xB7 G Major",
+         .instruction = "Lift cleanly as you play G Major (B3\xE2\x80\x93"
+                        "D4\xE2\x80\x93"
+                        "G4), then re-press",
          .expected_midi = {59, 62, 67},
          .require_syncopated_pedal = true},
-        {.label = "I · C Major",
-         .instruction = "Resolve cleanly to C Major (C4-E4-G4)",
+        {.label = "I \xC2\xB7 C Major",
+         .instruction = "Resolve cleanly to C Major (C4\xE2\x80\x93"
+                        "E4\xE2\x80\x93"
+                        "G4)",
          .expected_midi = {60, 64, 67},
          .require_syncopated_pedal = true},
     };
