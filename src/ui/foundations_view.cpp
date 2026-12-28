@@ -161,10 +161,11 @@ FoundationsViewActions FoundationsView::draw(ImFont* smufl_font, ImFont* ui_font
     // Header Row (suppress duplicate back button when TodayRunnerBar already shows <- Today)
     const float hdr_y = ImGui::GetCursorPosY();
     const float hdr_h = 28.0f * scale;
-    const float pill_y = hdr_y + std::max(0.0f, (hdr_h - status_pill_height()) * 0.5f);
+    const float pill_y = row_center_y(hdr_y, hdr_h, status_pill_height());
     if (!in_today_session) {
-      const std::string back_lbl = std::format("\xE2\x86\x90 {}##u0_back", breadcrumb_origin_);
-      if (pill_button(back_lbl.c_str(), ButtonTone::Ghost, IconId::None, 28.0f, 0.0f, true, "A0")) {
+      const std::string back_lbl = std::format("{}##u0_back", breadcrumb_origin_);
+      if (pill_button(back_lbl.c_str(), ButtonTone::Ghost, IconId::ChevronLeft, 28.0f, 0.0f, true,
+                      "A0")) {
         actions.back_requested = true;
       }
       ImGui::SameLine(0.0f, 8.0f * scale);
@@ -174,14 +175,18 @@ FoundationsViewActions FoundationsView::draw(ImFont* smufl_font, ImFont* ui_font
     ImGui::SameLine(0.0f, 8.0f * scale);
     {
       ScopedFont hf(TypeStyle::Headline);
-      ImGui::SetCursorPosY(hdr_y + std::max(0.0f, (hdr_h - ImGui::GetTextLineHeight()) * 0.5f));
+      ImGui::SetCursorPosY(row_center_y(hdr_y, hdr_h, ImGui::GetTextLineHeight()));
       ImGui::TextUnformatted(meta.title.c_str());
     }
 
-    const std::string step_progress_lbl =
-        std::format("{}/{}", std::min(engine_.active_step_index(), engine_.steps().size()),
-                    engine_.steps().size());
-    const float right_w = measure_status_pill(step_progress_lbl, IconId::None, true) +
+    const std::size_t total_steps = engine_.steps().size();
+    const std::size_t done_steps = std::min(engine_.active_step_index(), total_steps);
+    const std::string step_progress_lbl = std::format("{}/{}", done_steps, total_steps);
+    const float pips_w = (total_steps > 0U && total_steps <= 12U)
+                             ? (static_cast<float>(total_steps) * 8.0f * scale +
+                                static_cast<float>(total_steps - 1U) * 3.0f * scale + 8.0f * scale)
+                             : 0.0f;
+    const float right_w = pips_w + measure_status_pill(step_progress_lbl, IconId::None, false) +
                           6.0f * scale +
                           measure_pill_button("Restart##u0_rst", ButtonTone::Secondary,
                                               IconId::Refresh, 0.0f, true, "G7");
@@ -189,12 +194,33 @@ FoundationsViewActions FoundationsView::draw(ImFont* smufl_font, ImFont* ui_font
     if (right_inline) {
       ImGui::SameLine(0.0f,
                       std::max(8.0f * scale, col_right - ImGui::GetItemRectMax().x - right_w));
-      ImGui::SetCursorPosY(pill_y);
+      ImGui::SetCursorPosY(hdr_y);
     }
     const float r_row_y = right_inline ? hdr_y : ImGui::GetCursorPosY();
+    if (pips_w > 0.0f) {
+      const ImVec2 ppos = ImGui::GetCursorScreenPos();
+      ImGui::Dummy(ImVec2(pips_w - 8.0f * scale, hdr_h));
+      ImDrawList* dl = ImGui::GetWindowDrawList();
+      const float cy = ppos.y + hdr_h * 0.5f;
+      const float pr = 3.2f * scale;
+      for (std::size_t si = 0; si < total_steps; ++si) {
+        const float cx = ppos.x + pr + static_cast<float>(si) * (pr * 2.0f + 4.5f * scale);
+        const bool is_done = engine_.is_complete() || si < done_steps;
+        const bool is_cur = !engine_.is_complete() && si == done_steps;
+        if (is_done) {
+          dl->AddCircleFilled(ImVec2(cx, cy), pr, to_u32(c.success), 12);
+        } else if (is_cur) {
+          dl->AddCircleFilled(ImVec2(cx, cy), pr + 0.8f * scale, to_u32(c.accent), 12);
+        } else {
+          dl->AddCircleFilled(ImVec2(cx, cy), pr, to_u32(c.control_hover_bg), 12);
+        }
+      }
+      ImGui::SameLine(0.0f, 8.0f * scale);
+    }
+    ImGui::SetCursorPosY(row_center_y(r_row_y, hdr_h, status_pill_height()));
     status_pill(step_progress_lbl,
                 engine_.is_complete() ? StatusTone::Success : StatusTone::Neutral, IconId::None,
-                true);
+                false);
     ImGui::SameLine(0.0f, 6.0f * scale);
     ImGui::SetCursorPosY(r_row_y);
     if (pill_button("Restart##u0_rst", ButtonTone::Secondary, IconId::Refresh, 28.0f, 0.0f, true,
@@ -260,18 +286,18 @@ FoundationsViewActions FoundationsView::draw(ImFont* smufl_font, ImFont* ui_font
         ImGui::TextWrapped("%s", engine_.feedback().c_str());
       }
       ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
-      if (pill_button("Save & Continue \xE2\x86\x92##u0_done", ButtonTone::Primary, IconId::Check,
-                      34.0f, 0.0f, true, "C8")) {
+      if (pill_button("Save & Continue##u0_done", ButtonTone::Primary, IconId::Check, 34.0f, 0.0f,
+                      true, "C8")) {
         actions.lesson_completed_and_continue = true;
       }
       const int cur_ord = static_cast<int>(engine_.lesson_id());
       if (!in_today_session && cur_ord < 5) {
         const float next_w =
-            measure_pill_button("Next Unit 0 Lesson \xE2\x86\x92##u0_next", ButtonTone::SoftAccent,
+            measure_pill_button("Next Unit 0 Lesson##u0_next", ButtonTone::SoftAccent,
                                 IconId::ChevronRight, 0.0f, true, "A7");
         (void)same_line_or_wrap(next_w, 8.0f);
-        if (pill_button("Next Unit 0 Lesson \xE2\x86\x92##u0_next", ButtonTone::SoftAccent,
-                        IconId::ChevronRight, 34.0f, 0.0f, true, "A7")) {
+        if (pill_button("Next Unit 0 Lesson##u0_next", ButtonTone::SoftAccent, IconId::ChevronRight,
+                        34.0f, 0.0f, true, "A7", true)) {
           actions.lesson_completed_and_continue = true;
           actions.select_next_unit0 = static_cast<core::FoundationLessonId>(cur_ord + 1);
         }
@@ -279,39 +305,32 @@ FoundationsViewActions FoundationsView::draw(ImFont* smufl_font, ImFont* ui_font
     } else {
       const auto& st = engine_.steps()[engine_.active_step_index()];
       const float p_y = ImGui::GetCursorPosY();
-      const float ph = status_pill_height();
-      status_pill(st.label, StatusTone::Accent, IconId::Play, true);
+      const float row_h = 28.0f * scale;
+      const float hear_w = !st.expected_midi.empty()
+                               ? measure_pill_button("Hear Target##u0_hear", ButtonTone::SoftAccent,
+                                                     IconId::Headphones, 0.0f, true, "E7")
+                               : 0.0f;
+      ImGui::SetCursorPosY(row_center_y(p_y, row_h, status_pill_height()));
+      status_pill(st.label, StatusTone::Accent, IconId::None, true);
       ImGui::SameLine(0.0f, 10.0f * scale);
+      const float card_right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
+      const float text_max_w =
+          std::max(160.0f * scale, card_right - ImGui::GetCursorScreenPos().x -
+                                       (hear_w > 0.0f ? (hear_w + 14.0f * scale) : 0.0f));
+      ImGui::BeginGroup();
+      ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + text_max_w);
       {
         ScopedFont hf(TypeStyle::Headline);
-        ImGui::SetCursorPosY(p_y + std::max(0.0f, (ph - ImGui::GetTextLineHeight()) * 0.5f));
+        ImGui::SetCursorPosY(row_center_y(p_y, row_h, ImGui::GetTextLineHeight()));
         ImGui::TextWrapped("%s", st.instruction.c_str());
       }
-      if (!engine_.feedback().empty() && engine_.feedback() != st.instruction) {
-        ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
-        status_pill(engine_.feedback(),
-                    engine_.last_feedback_positive() ? StatusTone::Success : StatusTone::Warning,
-                    IconId::None, true);
-      }
-      const float card_right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
-      bool drew_action_row_btn = false;
-      if (engine_.lesson_id() == core::FoundationLessonId::ChordsAndPedal &&
-          !engine_.touch_metrics().pedal_skipped) {
-        ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
-        if (pill_button("No pedal connected \xE2\x80\x94 skip pedal check##u0_skip_ped",
-                        ButtonTone::Secondary, IconId::None, 28.0f, 0.0f, true, "B7")) {
-          engine_.skip_pedal_requirement();
-        }
-        drew_action_row_btn = true;
-      }
+      ImGui::PopTextWrapPos();
+      ImGui::EndGroup();
+      const float grp_h = ImGui::GetItemRectSize().y;
+
       if (!st.expected_midi.empty()) {
-        const float hear_w = measure_pill_button("Hear Target##u0_hear", ButtonTone::SoftAccent,
-                                                 IconId::Headphones, 0.0f, true, "E7");
-        if (drew_action_row_btn &&
-            ImGui::GetItemRectMax().x + 8.0f * scale + hear_w <= card_right) {
-          ImGui::SameLine(0.0f, 8.0f * scale);
-        } else {
-          ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
+        if (place_right_aligned_or_wrap(hear_w, 10.0f)) {
+          ImGui::SetCursorPosY(row_center_y(p_y, std::max(row_h, grp_h), row_h));
         }
         if (pill_button("Hear Target##u0_hear", ButtonTone::SoftAccent, IconId::Headphones, 28.0f,
                         0.0f, true, "E7")) {
@@ -326,14 +345,34 @@ FoundationsViewActions FoundationsView::draw(ImFont* smufl_font, ImFont* ui_font
           }
         }
       }
+      ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY(), p_y + std::max(row_h, grp_h)));
+
+      if (!engine_.feedback().empty() && engine_.feedback() != st.instruction) {
+        vspace(4.0f);
+        status_pill(engine_.feedback(),
+                    engine_.last_feedback_positive() ? StatusTone::Success : StatusTone::Warning,
+                    IconId::None, true);
+      }
+      if (engine_.lesson_id() == core::FoundationLessonId::ChordsAndPedal &&
+          !engine_.touch_metrics().pedal_skipped) {
+        vspace(6.0f);
+        if (pill_button("No pedal connected \xE2\x80\x94 skip pedal check##u0_skip_ped",
+                        ButtonTone::Secondary, IconId::None, 28.0f, 0.0f, true, "B7")) {
+          engine_.skip_pedal_requirement();
+        }
+      }
     }
     end_card();
 
-    // Staff preview for reading/touch/chord lessons
+    // Staff preview for reading/touch/chord lessons (framed calmly for single-note prompts)
     if (engine_.lesson_id() != core::FoundationLessonId::PostureAndMap &&
         engine_.lesson_id() != core::FoundationLessonId::PulseAndRhythm) {
-      ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
-      draw_step_staff(smufl_font, ui_font, max_w);
+      vspace(10.0f);
+      const float staff_w = std::min(max_w, 640.0f * scale);
+      if (max_w > staff_w + 2.0f) {
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (max_w - staff_w) * 0.5f);
+      }
+      draw_step_staff(smufl_font, ui_font, staff_w);
     }
 
     ImGui::PopItemWidth();

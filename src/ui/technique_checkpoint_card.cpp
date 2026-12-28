@@ -51,9 +51,11 @@ draw_technique_checkpoint_card(const core::TechniqueCheckpoint& checkpoint, floa
   {
     ScopedFont bf(TypeStyle::Body);
     for (const auto& cue : checkpoint.cues) {
-      ImGui::TextColored(c.accent, "\xE2\x80\xA2");
+      ImGui::TextColored(c.accent_text, "\xE2\x80\xA2");
       ImGui::SameLine(0.0f, 8.0f * scale);
+      ImGui::BeginGroup();
       ImGui::TextWrapped("%s", cue.c_str());
+      ImGui::EndGroup();
     }
   }
 
@@ -80,9 +82,11 @@ draw_technique_checkpoint_card(const core::TechniqueCheckpoint& checkpoint, floa
                       32.0f, 0.0f, true, "C8")) {
         actions.acknowledged = true;
       }
-      ImGui::SameLine(0.0f, 8.0f * scale);
-      if (pill_button("Remind me later##tcp_later", ButtonTone::Ghost, IconId::None, 32.0f, 0.0f,
-                      true, "D7")) {
+      const float later_w = measure_pill_button("Remind me later##tcp_later", ButtonTone::Secondary,
+                                                IconId::None, 0.0f, true, "D7");
+      (void)same_line_or_wrap(later_w, 8.0f);
+      if (pill_button("Remind me later##tcp_later", ButtonTone::Secondary, IconId::None, 32.0f,
+                      0.0f, true, "D7")) {
         actions.dismissed = true;
       }
     }

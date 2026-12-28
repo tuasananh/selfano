@@ -43,13 +43,18 @@ void draw_panel_box(ImDrawList* dl, ImVec2 p0, ImVec2 p1, float radius) {
 void draw_mini_keyboard(ImDrawList* dl, ImVec2 p0, float w, float h, int start_octave, int octaves,
                         const std::array<bool, 128>* held_notes, core::MidiPitch highlight_midi,
                         bool show_c_f_brackets, bool show_finger_numbers, float scale,
-                        const std::array<bool, 128>* spotlight_notes = nullptr) {
+                        const std::array<bool, 128>* spotlight_notes = nullptr,
+                        bool show_b_and_black_labels = false) {
   const auto& c = colors();
   ImFont* cap_f = font_for_style(TypeStyle::Caption);
   const float cap_px = draw_font_size(10.5f);
   const int num_white = octaves * 7;
   const float kw = w / static_cast<float>(num_white);
   const float kh = h;
+
+  // Subtle crimson felt hinge strip along the top of the keybed
+  dl->AddRectFilled(ImVec2(p0.x, p0.y - 2.5f * scale), ImVec2(p0.x + w, p0.y + 0.5f * scale),
+                    IM_COL32(138, 32, 42, 230), 1.0f);
 
   // High-contrast ink colors specifically calibrated for opaque white piano keys across Light/Dark
   constexpr ImU32 kWhiteKeyFill = IM_COL32(252, 252, 254, 255);
@@ -82,9 +87,9 @@ void draw_mini_keyboard(ImDrawList* dl, ImVec2 p0, float w, float h, int start_o
     dl->AddRect(k0, k1, IM_COL32(150, 155, 168, 190), 3.0f * scale, ImDrawFlags_RoundCornersBottom,
                 1.0f);
 
-    if (deg == 0 || deg == 3) {
-      const char* lbl = (deg == 0) ? (oct == 4 ? "C4" : "C") : "F";
-      const ImU32 tcol = (deg == 0) ? kWhiteKeyCInk : IM_COL32(90, 95, 110, 255);
+    if (deg == 0 || deg == 3 || (show_b_and_black_labels && deg == 6)) {
+      const char* lbl = (deg == 0) ? (oct == 4 ? "C4" : "C") : (deg == 3 ? "F" : "B");
+      const ImU32 tcol = (deg == 0) ? kWhiteKeyCInk : IM_COL32(78, 82, 94, 255);
       draw_centered_text(dl, cap_f, cap_px, ImVec2((k0.x + k1.x) * 0.5f, k1.y - 10.0f * scale),
                          tcol, lbl);
     }
@@ -104,6 +109,16 @@ void draw_mini_keyboard(ImDrawList* dl, ImVec2 p0, float w, float h, int start_o
                            kWhiteKeyFingerInk, fnum);
       }
     }
+  }
+  if (show_finger_numbers && octaves >= 2) {
+    draw_centered_text(dl, cap_f, draw_font_size(9.5f),
+                       ImVec2(p0.x + kw * 2.5f, p0.y + kh + 9.0f * scale), to_u32(c.text_secondary),
+                       "LH (5\xE2\x80\x93"
+                       "1)");
+    draw_centered_text(dl, cap_f, draw_font_size(9.5f),
+                       ImVec2(p0.x + kw * 9.5f, p0.y + kh + 9.0f * scale), to_u32(c.text_secondary),
+                       "RH (1\xE2\x80\x93"
+                       "5)");
   }
 
   // Black keys
@@ -130,14 +145,20 @@ void draw_mini_keyboard(ImDrawList* dl, ImVec2 p0, float w, float h, int start_o
                        : is_spot ? to_u32(c.warning)
                                  : IM_COL32(28, 30, 36, 255);
     dl->AddRectFilled(b0, b1, fill, 2.5f * scale, ImDrawFlags_RoundCornersBottom);
+    if (show_b_and_black_labels && (deg == 3 || deg == 5)) {
+      const char* blbl = (deg == 3) ? "F\xE2\x99\xAF" : "B\xE2\x99\xAD";
+      const ImU32 bfg = (is_spot && !is_hi && !is_held) ? IM_COL32(28, 25, 23, 255)
+                                                        : IM_COL32(255, 255, 255, 245);
+      draw_centered_text(dl, cap_f, draw_font_size(9.5f), ImVec2(cx, b1.y - 10.0f * scale), bfg,
+                         blbl);
+    }
   }
 
-  // Group-of-2 (-> C) & Group-of-3 (-> F) visual brackets above keys
+  // Group-of-2 (C <- 2) & Group-of-3 (F <- 3) visual brackets above keys (C and F sit to the LEFT!)
   if (show_c_f_brackets && octaves >= 1) {
     const float by = p0.y - 12.0f * scale;
     for (int o = 0; o < octaves; ++o) {
       const float ox = p0.x + static_cast<float>(o * 7) * kw;
-      // Group of 2 black keys sits over white keys 0..2
       const float g2_x0 = ox + kw * 0.7f;
       const float g2_x1 = ox + kw * 2.3f;
       dl->AddLine(ImVec2(g2_x0, by), ImVec2(g2_x1, by), to_u32(c.accent), 2.0f * scale);
@@ -146,9 +167,8 @@ void draw_mini_keyboard(ImDrawList* dl, ImVec2 p0, float w, float h, int start_o
       dl->AddLine(ImVec2(g2_x1, by), ImVec2(g2_x1, by + 5.0f * scale), to_u32(c.accent),
                   1.8f * scale);
       draw_centered_text(dl, cap_f, cap_px, ImVec2((g2_x0 + g2_x1) * 0.5f, by - 9.0f * scale),
-                         to_u32(c.accent), "2 \xE2\x86\x92 C");
+                         to_u32(c.accent_text), "C \xE2\x86\x90 2");
 
-      // Group of 3 black keys sits over white keys 3..6
       const float g3_x0 = ox + kw * 3.7f;
       const float g3_x1 = ox + kw * 6.3f;
       dl->AddLine(ImVec2(g3_x0, by), ImVec2(g3_x1, by), to_u32(c.warning), 2.0f * scale);
@@ -157,7 +177,7 @@ void draw_mini_keyboard(ImDrawList* dl, ImVec2 p0, float w, float h, int start_o
       dl->AddLine(ImVec2(g3_x1, by), ImVec2(g3_x1, by + 5.0f * scale), to_u32(c.warning),
                   1.8f * scale);
       draw_centered_text(dl, cap_f, cap_px, ImVec2((g3_x0 + g3_x1) * 0.5f, by - 9.0f * scale),
-                         to_u32(c.warning_text), "3 \xE2\x86\x92 F");
+                         to_u32(c.warning_text), "F \xE2\x86\x90 3");
     }
   }
 }
@@ -191,51 +211,56 @@ void draw_posture_and_keyboard_diagram(float width, const std::array<bool, 128>&
                        to_u32(c.text_secondary), "BENCH & POSTURE");
 
     const float floor_y = a1.y - 24.0f * scale;
-    const float bench_x = a0.x + w_left * 0.24f;
-    const float bench_y = floor_y - 38.0f * scale;
-    const float key_x = a0.x + w_left * 0.72f;
-    const float key_y = bench_y - 24.0f * scale;
+    const float bench_x = a0.x + w_left * 0.30f;
+    const float bench_y = floor_y - 36.0f * scale;
+    const float key_x = a0.x + w_left * 0.65f;
+    const float key_y = bench_y - 20.0f * scale;
     const ImU32 ink = to_u32(c.text_primary);
     const ImU32 acc = to_u32(c.accent);
 
     // Floor & Piano keybed
     dl->AddLine(ImVec2(a0.x + 12.0f * scale, floor_y), ImVec2(a1.x - 12.0f * scale, floor_y),
                 to_u32(c.hairline_strong), 1.5f * scale);
-    dl->AddRectFilled(ImVec2(key_x, key_y), ImVec2(a1.x - 14.0f * scale, key_y + 10.0f * scale),
+    dl->AddRectFilled(ImVec2(key_x, key_y), ImVec2(a1.x - 14.0f * scale, key_y + 9.0f * scale),
                       to_u32(c.control_active_bg), 3.0f * scale);
-    dl->AddLine(ImVec2(key_x + 4.0f * scale, key_y + 10.0f * scale),
-                ImVec2(key_x + 4.0f * scale, floor_y), to_u32(c.hairline_strong), 2.0f * scale);
+    dl->AddRectFilled(ImVec2(key_x, key_y), ImVec2(key_x + 14.0f * scale, key_y + 3.5f * scale),
+                      IM_COL32(252, 252, 250, 220), 1.5f * scale);
+    dl->AddLine(ImVec2(key_x + 5.0f * scale, key_y + 9.0f * scale),
+                ImVec2(key_x + 5.0f * scale, floor_y), to_u32(c.hairline_strong), 2.0f * scale);
 
     // Bench
-    dl->AddRectFilled(ImVec2(bench_x - 18.0f * scale, bench_y),
-                      ImVec2(bench_x + 18.0f * scale, bench_y + 7.0f * scale),
+    dl->AddRectFilled(ImVec2(bench_x - 17.0f * scale, bench_y),
+                      ImVec2(bench_x + 17.0f * scale, bench_y + 6.5f * scale),
                       to_u32(c.text_tertiary), 2.5f * scale);
-    dl->AddLine(ImVec2(bench_x - 12.0f * scale, bench_y + 7.0f * scale),
-                ImVec2(bench_x - 12.0f * scale, floor_y), to_u32(c.text_tertiary), 2.0f * scale);
-    dl->AddLine(ImVec2(bench_x + 12.0f * scale, bench_y + 7.0f * scale),
-                ImVec2(bench_x + 12.0f * scale, floor_y), to_u32(c.text_tertiary), 2.0f * scale);
+    dl->AddLine(ImVec2(bench_x - 11.0f * scale, bench_y + 6.5f * scale),
+                ImVec2(bench_x - 11.0f * scale, floor_y), to_u32(c.text_tertiary), 2.0f * scale);
+    dl->AddLine(ImVec2(bench_x + 11.0f * scale, bench_y + 6.5f * scale),
+                ImVec2(bench_x + 11.0f * scale, floor_y), to_u32(c.text_tertiary), 2.0f * scale);
 
-    // Seated silhouette (front half of bench, tall spine, level forearm)
-    const ImVec2 hip(bench_x + 10.0f * scale, bench_y - 2.0f * scale);
-    const ImVec2 shoulder(hip.x - 2.0f * scale, hip.y - 42.0f * scale);
-    const ImVec2 head(shoulder.x + 2.0f * scale, shoulder.y - 14.0f * scale);
-    const ImVec2 elbow(shoulder.x + 16.0f * scale, key_y - 1.0f * scale);
-    const ImVec2 hand(key_x + 6.0f * scale, key_y + 1.0f * scale);
-    const ImVec2 knee(hip.x + 26.0f * scale, bench_y + 4.0f * scale);
-    const ImVec2 foot(knee.x + 4.0f * scale, floor_y - 2.0f * scale);
+    // Proportioned seated figure (front half of bench, tall spine, level forearm)
+    const ImVec2 hip(bench_x + 8.0f * scale, bench_y - 2.0f * scale);
+    const ImVec2 shoulder(hip.x - 1.0f * scale, hip.y - 36.0f * scale);
+    const ImVec2 head(shoulder.x + 2.0f * scale, shoulder.y - 12.0f * scale);
+    const ImVec2 elbow(shoulder.x + 8.0f * scale, key_y - 1.0f * scale);
+    const ImVec2 hand(key_x + 6.0f * scale, key_y + 0.5f * scale);
+    const ImVec2 knee(hip.x + 22.0f * scale, bench_y + 4.0f * scale);
+    const ImVec2 foot(knee.x + 3.0f * scale, floor_y - 2.0f * scale);
 
-    dl->AddCircleFilled(head, 8.0f * scale, acc, 20);
-    dl->AddLine(hip, shoulder, ink, 3.0f * scale);
-    dl->AddLine(shoulder, elbow, ink, 2.6f * scale);
-    dl->AddLine(elbow, hand, acc, 3.0f * scale); // Highlighted level forearm
+    dl->AddLine(ImVec2(elbow.x - 6.0f * scale, key_y), ImVec2(key_x + 14.0f * scale, key_y),
+                with_alpha(c.accent, 0.24f), 5.0f * scale);
+    dl->AddCircleFilled(head, 7.2f * scale, acc, 20);
+    dl->AddLine(hip, shoulder, ink, 3.2f * scale);
+    dl->AddLine(shoulder, elbow, ink, 2.8f * scale);
+    dl->AddLine(elbow, hand, acc, 3.0f * scale);
+    dl->AddCircleFilled(elbow, 2.8f * scale, acc, 12);
     dl->AddLine(hip, knee, ink, 2.8f * scale);
     dl->AddLine(knee, foot, ink, 2.8f * scale);
-    dl->AddLine(foot, ImVec2(foot.x + 10.0f * scale, floor_y - 2.0f * scale), ink, 2.8f * scale);
+    dl->AddLine(foot, ImVec2(foot.x + 9.0f * scale, floor_y - 2.0f * scale), ink, 2.8f * scale);
 
     const char* posture_lbl =
-        (w_left < 200.0f * scale) ? "Level forearms" : "Front half · Level forearms";
+        (w_left < 200.0f * scale) ? "Level forearms" : "Front half \xC2\xB7 Level forearms";
     draw_centered_text(dl, cap_f, cap_px, ImVec2((a0.x + a1.x) * 0.5f, a1.y - 11.0f * scale),
-                       to_u32(c.accent), posture_lbl);
+                       to_u32(c.accent_text), posture_lbl);
     dl->PopClipRect();
   }
 
@@ -488,7 +513,7 @@ void draw_beat_blocks_diagram(float width, std::size_t active_step_idx, double p
 void draw_accidentals_spotlight_diagram(float width, core::MidiPitch highlight_midi) {
   const auto& c = colors();
   const float scale = ImGui::GetStyle().FontScaleDpi;
-  const float h = 158.0f * scale;
+  const float h = 186.0f * scale;
   const ImVec2 p0 = ImGui::GetCursorScreenPos();
   ImGui::Dummy(ImVec2(width, h));
   ImDrawList* dl = ImGui::GetWindowDrawList();
@@ -499,74 +524,79 @@ void draw_accidentals_spotlight_diagram(float width, core::MidiPitch highlight_m
   dl->PushClipRect(ImVec2(p0.x + 4.0f * scale, p0.y + 2.0f * scale),
                    ImVec2(p0.x + width - 4.0f * scale, p0.y + h - 2.0f * scale), true);
   draw_centered_text(
-      dl, cap_f, cap_px, ImVec2(p0.x + width * 0.5f, p0.y + 14.0f * scale),
+      dl, cap_f, cap_px, ImVec2(p0.x + width * 0.5f, p0.y + 15.0f * scale),
       to_u32(c.text_secondary),
-      "SHARP (# = +1 KEY RIGHT)  \xC2\xB7  FLAT (b = -1 KEY LEFT)  \xC2\xB7  G MAJOR = F#");
+      "SHARP (\xE2\x99\xAF = +1 KEY RIGHT)  \xC2\xB7  FLAT (\xE2\x99\xAD = -1 KEY LEFT)  "
+      "\xC2\xB7  G MAJOR = F\xE2\x99\xAF");
 
   const float pad = 20.0f * scale;
   const bool show_staff_card = (width >= 560.0f * scale);
-  const float staff_box_w = show_staff_card ? 156.0f * scale : 0.0f;
-  const float inner_gap = show_staff_card ? 14.0f * scale : 0.0f;
-  const float kb_w = std::min(480.0f * scale, width - pad * 2.0f - staff_box_w - inner_gap);
+  const float staff_box_w = show_staff_card ? 172.0f * scale : 0.0f;
+  const float inner_gap = show_staff_card ? 18.0f * scale : 0.0f;
+  const float kb_w = std::min(364.0f * scale, width - pad * 2.0f - staff_box_w - inner_gap);
   const float total_w = kb_w + inner_gap + staff_box_w;
   const float kb_x = p0.x + (width - total_w) * 0.5f;
-  const float kb_y = p0.y + 56.0f * scale;
-  const float kb_h = h - 72.0f * scale;
+  const float kb_y = p0.y + 68.0f * scale;
+  const float kb_h = h - 82.0f * scale;
 
-  // Highlight F#4 (66) and Bb4 (70) as secondary amber reference spotlights so active blue target
-  // highlight_midi always takes visual precedence.
   std::array<bool, 128> spotlight_keys{};
   spotlight_keys[66] = true; // F#4
   spotlight_keys[70] = true; // Bb4
   draw_mini_keyboard(dl, ImVec2(kb_x, kb_y), kb_w, kb_h, 4, 1, nullptr, highlight_midi, false,
-                     false, scale, &spotlight_keys);
+                     false, scale, &spotlight_keys, true);
 
   const float kw = kb_w / 7.0f;
-  // Arrow F -> F# (+1 right)
+  const float arr_y = kb_y - 14.0f * scale;
+  const float lbl_y = kb_y - 29.0f * scale;
   const float f_cx = kb_x + 3.5f * kw;
   const float fs_cx = kb_x + 4.0f * kw;
-  const float arr_y = kb_y - 14.0f * scale;
   dl->AddLine(ImVec2(f_cx, arr_y), ImVec2(fs_cx, arr_y), to_u32(c.accent), 2.2f * scale);
   dl->AddTriangleFilled(ImVec2(fs_cx + 2.0f * scale, arr_y),
                         ImVec2(fs_cx - 4.5f * scale, arr_y - 3.5f * scale),
                         ImVec2(fs_cx - 4.5f * scale, arr_y + 3.5f * scale), to_u32(c.accent));
-  draw_centered_text(dl, cap_f, cap_px, ImVec2((f_cx + fs_cx) * 0.5f, kb_y - 26.0f * scale),
-                     to_u32(c.accent_text), "F \xE2\x86\x92 F# (+1)");
+  draw_centered_text(dl, cap_f, cap_px, ImVec2((f_cx + fs_cx) * 0.5f, lbl_y), to_u32(c.accent_text),
+                     "F \xE2\x86\x92 F\xE2\x99\xAF (+1)");
 
-  // Arrow B -> Bb (-1 left)
   const float b_cx = kb_x + 6.5f * kw;
   const float bb_cx = kb_x + 6.0f * kw;
   dl->AddLine(ImVec2(b_cx, arr_y), ImVec2(bb_cx, arr_y), to_u32(c.warning), 2.2f * scale);
   dl->AddTriangleFilled(ImVec2(bb_cx - 2.0f * scale, arr_y),
                         ImVec2(bb_cx + 4.5f * scale, arr_y - 3.5f * scale),
                         ImVec2(bb_cx + 4.5f * scale, arr_y + 3.5f * scale), to_u32(c.warning));
-  draw_centered_text(dl, cap_f, cap_px, ImVec2((b_cx + bb_cx) * 0.5f, kb_y - 26.0f * scale),
-                     to_u32(c.warning_text), "B \xE2\x86\x92 Bb (-1)");
+  draw_centered_text(dl, cap_f, cap_px, ImVec2((b_cx + bb_cx) * 0.5f, lbl_y),
+                     to_u32(c.warning_text), "B \xE2\x86\x92 B\xE2\x99\xAD (-1)");
 
-  // Mini G-Major key signature staff showing persistent F# on top line
   if (show_staff_card) {
-    const ImVec2 s0(kb_x + kb_w + inner_gap, p0.y + 32.0f * scale);
-    const ImVec2 s1(s0.x + staff_box_w, p0.y + h - 12.0f * scale);
-    dl->AddRectFilled(s0, s1, to_u32(c.control_bg), 8.0f * scale);
+    const ImVec2 s0(kb_x + kb_w + inner_gap, p0.y + 38.0f * scale);
+    const ImVec2 s1(s0.x + staff_box_w, p0.y + h - 14.0f * scale);
+    dl->AddRectFilled(s0, s1, to_u32(c.card_nested_bg), 8.0f * scale);
     dl->AddRect(s0, s1, to_u32(c.hairline), 8.0f * scale, 0, 1.0f);
     draw_centered_text(dl, cap_f, draw_font_size(10.0f),
-                       ImVec2((s0.x + s1.x) * 0.5f, s0.y + 12.0f * scale), to_u32(c.accent_text),
+                       ImVec2((s0.x + s1.x) * 0.5f, s0.y + 13.0f * scale), to_u32(c.accent_text),
                        "G MAJOR KEY SIG");
-    const float sx0 = s0.x + 16.0f * scale;
-    const float sx1 = s1.x - 16.0f * scale;
-    const float sp = 10.0f * scale;
-    const float sy0 = s0.y + 35.0f * scale;
+    const float sx0 = s0.x + 14.0f * scale;
+    const float sx1 = s1.x - 14.0f * scale;
+    const float sp = 10.5f * scale;
+    const float sy0 = s0.y + 42.0f * scale;
+    const ImU32 staff_line_col =
+        is_dark_theme() ? with_alpha(c.text_secondary, 0.55f) : to_u32(c.hairline_strong);
     for (int l = 0; l < 5; ++l) {
       const float y = sy0 + static_cast<float>(l) * sp;
-      dl->AddLine(ImVec2(sx0, y), ImVec2(sx1, y), to_u32(c.hairline_strong), 1.2f);
+      dl->AddLine(ImVec2(sx0, y), ImVec2(sx1, y), staff_line_col, 1.2f);
     }
-    // Glowing sharp badge on top line (F5)
-    const ImVec2 f_pos(sx0 + (sx1 - sx0) * 0.45f, sy0);
-    dl->AddCircleFilled(f_pos, 9.0f * scale, with_alpha(c.accent, 0.22f), 16);
-    draw_centered_text(dl, cap_f, draw_font_size(13.0f), f_pos, to_u32(c.accent_text), "#");
-    draw_centered_text(dl, cap_f, draw_font_size(10.0f),
-                       ImVec2((s0.x + s1.x) * 0.5f, s1.y - 11.0f * scale), to_u32(c.text_secondary),
-                       "Every F \xE2\x86\x92 F#");
+    if (ImFont* smufl = ds().fonts.smufl_font; smufl != nullptr) {
+      const float clef_px = sp * 4.0f;
+      const ImVec2 g_line(sx0 + 6.0f * scale, sy0 + sp * 3.0f);
+      dl->AddText(smufl, clef_px, ImVec2(g_line.x, g_line.y - clef_px * 0.50f),
+                  to_u32(c.text_primary), "\xEE\x81\x90");
+    }
+    const ImVec2 f_pos(sx0 + (sx1 - sx0) * 0.58f, sy0);
+    dl->AddCircleFilled(f_pos, 10.0f * scale, with_alpha(c.accent, 0.22f), 16);
+    draw_centered_text(dl, cap_f, draw_font_size(13.5f), f_pos, to_u32(c.accent_text),
+                       "\xE2\x99\xAF");
+    draw_centered_text(dl, cap_f, draw_font_size(10.5f),
+                       ImVec2((s0.x + s1.x) * 0.5f, s1.y - 12.0f * scale), to_u32(c.text_secondary),
+                       "Every F \xE2\x86\x92 F\xE2\x99\xAF");
   }
   dl->PopClipRect();
 }
@@ -808,6 +838,8 @@ void draw_technique_checkpoint_diagram(float width, core::TechniqueCheckpointId 
   const float cap_px = draw_font_size(11.0f);
 
   draw_panel_box(dl, p0, ImVec2(p0.x + width, p0.y + h), 10.0f * scale);
+  dl->PushClipRect(ImVec2(p0.x + 4.0f * scale, p0.y + 2.0f * scale),
+                   ImVec2(p0.x + width - 4.0f * scale, p0.y + h - 2.0f * scale), true);
   const float cx = p0.x + width * 0.5f;
   const float kb_y = p0.y + h - 28.0f * scale;
   dl->AddLine(ImVec2(p0.x + 28.0f * scale, kb_y), ImVec2(p0.x + width - 28.0f * scale, kb_y),
@@ -852,14 +884,14 @@ void draw_technique_checkpoint_diagram(float width, core::TechniqueCheckpointId 
                        to_u32(c.text_secondary), "5 (Low)");
     draw_centered_text(dl, cap_f, cap_px, ImVec2(pivot.x + r + 48.0f * scale, pivot.y),
                        to_u32(c.text_secondary), "1 (Thumb)");
-    draw_centered_text(dl, cap_f, cap_px, ImVec2(cx, p0.y + 16.0f * scale), to_u32(c.accent),
+    draw_centered_text(dl, cap_f, cap_px, ImVec2(cx, p0.y + 16.0f * scale), to_u32(c.accent_text),
                        "GENTLE DOORKNOB FOREARM ROTATION  (NO FINGER STRAIN)");
     break;
   }
   case core::TechniqueCheckpointId::ArmWeightVoicing: {
-    // Tilted balance bar leaning arm weight gently onto finger 5 (melody)
-    const float x_l = cx - 90.0f * scale;
-    const float x_r = cx + 90.0f * scale;
+    const float half_span = std::min(90.0f * scale, std::max(44.0f * scale, width * 0.25f));
+    const float x_l = cx - half_span;
+    const float x_r = cx + half_span;
     dl->AddLine(ImVec2(x_l, kb_y - 34.0f * scale), ImVec2(x_r, kb_y - 16.0f * scale),
                 to_u32(c.accent), 3.4f * scale);
     dl->AddCircleFilled(ImVec2(x_l, kb_y - 34.0f * scale), 6.0f * scale, to_u32(c.text_tertiary),
@@ -874,9 +906,9 @@ void draw_technique_checkpoint_diagram(float width, core::TechniqueCheckpointId 
     break;
   }
   case core::TechniqueCheckpointId::LhStrideArc: {
-    // Low shallow rainbow arc from Bass to Chord vs tall stiff jump
-    const float x_bass = cx - 120.0f * scale;
-    const float x_chd = cx + 120.0f * scale;
+    const float half_span = std::min(120.0f * scale, std::max(56.0f * scale, width * 0.30f));
+    const float x_bass = cx - half_span;
+    const float x_chd = cx + half_span;
     dl->AddCircleFilled(ImVec2(x_bass, kb_y), 7.0f * scale, to_u32(c.indigo), 16);
     dl->AddCircleFilled(ImVec2(x_chd, kb_y), 7.0f * scale, to_u32(c.success), 16);
     dl->AddBezierQuadratic(ImVec2(x_bass, kb_y - 4.0f * scale), ImVec2(cx, kb_y - 36.0f * scale),
@@ -885,12 +917,11 @@ void draw_technique_checkpoint_diagram(float width, core::TechniqueCheckpointId 
                        to_u32(c.text_primary), "Bass Note");
     draw_centered_text(dl, cap_f, cap_px, ImVec2(x_chd, kb_y + 14.0f * scale),
                        to_u32(c.success_text), "Touch Chord Silently");
-    draw_centered_text(dl, cap_f, cap_px, ImVec2(cx, p0.y + 16.0f * scale), to_u32(c.accent),
-                       "LOW SHALLOW RAINBOW ARC — SWEEP EARLY, LAND SOFT");
+    draw_centered_text(dl, cap_f, cap_px, ImVec2(cx, p0.y + 16.0f * scale), to_u32(c.accent_text),
+                       "LOW SHALLOW RAINBOW ARC \xE2\x80\x94 SWEEP EARLY, LAND SOFT");
     break;
   }
   case core::TechniqueCheckpointId::RelaxedOctaves: {
-    // Drop-and-bounce wave across 3 symmetrically centered octave impacts
     const float span = std::min(width - 120.0f * scale, 320.0f * scale);
     const float x0 = cx - span * 0.5f;
     const float step = span * 0.5f;
@@ -912,6 +943,7 @@ void draw_technique_checkpoint_diagram(float width, core::TechniqueCheckpointId 
     break;
   }
   }
+  dl->PopClipRect();
 }
 
 } // namespace selfano::ui
