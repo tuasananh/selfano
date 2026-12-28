@@ -103,7 +103,6 @@ struct FlashcardEvalResult {
 };
 
 [[nodiscard]] double compute_shape_weight(const ShapeTelemetry& telemetry) noexcept;
-[[nodiscard]] std::span<const FlashcardShapeMeta> flashcard_shape_bank() noexcept;
 [[nodiscard]] std::span<const FlashcardShapeMeta>
 flashcard_shape_bank(FlashcardLevel level) noexcept;
 

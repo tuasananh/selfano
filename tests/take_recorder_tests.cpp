@@ -83,14 +83,16 @@ TEST_CASE("TakeRecorder extends note durations with CC 64 damper pedal and track
   REQUIRE(notes[2].duration_ms == Approx(200.0));
 
   // Replay cursor queries: during pedal sustain (400 ms), both 48 and 60 are active.
-  const auto mid_sustain = active_replay_midi_notes(take, 400.0);
+  const auto mid_sustain =
+      active_replay_midi_notes(std::span<const LessonPlaybackNote>(notes), 400.0);
   REQUIRE(mid_sustain == std::vector<MidiPitch>{48, 60});
 
   // In the gap between pedal lift (600 ms) and retrigger (680 ms), no notes are active.
-  REQUIRE(active_replay_midi_notes(take, 640.0).empty());
+  REQUIRE(active_replay_midi_notes(std::span<const LessonPlaybackNote>(notes), 640.0).empty());
 
   // During retrigger (750 ms), only 60 is active.
-  REQUIRE(active_replay_midi_notes(take, 750.0) == std::vector<MidiPitch>{60});
+  REQUIRE(active_replay_midi_notes(std::span<const LessonPlaybackNote>(notes), 750.0) ==
+          std::vector<MidiPitch>{60});
 }
 
 TEST_CASE("TakeRecorder JSON and atomic file persistence round-trip cleanly",

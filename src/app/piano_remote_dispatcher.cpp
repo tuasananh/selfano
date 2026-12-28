@@ -31,6 +31,7 @@
 #include <format>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace selfano::app {
@@ -121,9 +122,6 @@ void AppController::trigger_replay_for_active_view(double now_ms) {
           .channel = n.channel,
       });
     }
-  } else if (app_mode_ == AppMode::DevTools) {
-    phase2_sandbox_.on_soft_pedal(now_ms);
-    preview = phase2_sandbox_.build_prompt_preview(now_ms);
   } else if (app_mode_ == AppMode::CompanionTool) {
     companion_view_.reset_phrase(now_ms);
   } else if (const auto stage = active_practice_stage(); stage.has_value()) {
@@ -524,14 +522,23 @@ void AppController::execute_piano_remote_action(core::PianoRemoteAction action, 
   const auto stage = active_practice_stage();
 
   auto cycle_free_stage = [&](int delta) {
-    constexpr std::size_t kCount = core::kAutopilotBlocks.size();
-    if (kCount == 0U) {
-      return;
-    }
+    struct StageEntry {
+      core::AutopilotStage stage;
+      std::string_view title;
+    };
+    static constexpr std::array<StageEntry, 6> kStages{{
+        {core::AutopilotStage::Stage1WarmUp, "Key & Harmony Warm-Up"},
+        {core::AutopilotStage::Stage2AFlashcards, "Adaptive Flashcards"},
+        {core::AutopilotStage::Stage2BEtudes, "Sight-Reading"},
+        {core::AutopilotStage::Stage3Lessons, "Guided Lessons"},
+        {core::AutopilotStage::Stage4ASrs, "Memory Review"},
+        {core::AutopilotStage::Stage4BEarTrainer, "Ear Training"},
+    }};
+    constexpr std::size_t kCount = kStages.size();
     std::size_t idx = 0;
     if (app_mode_ == AppMode::FreePractice) {
       for (std::size_t i = 0; i < kCount; ++i) {
-        if (core::kAutopilotBlocks[i].stage == free_stage_) {
+        if (kStages[i].stage == free_stage_) {
           idx = i;
           break;
         }
@@ -541,9 +548,9 @@ void AppController::execute_piano_remote_action(core::PianoRemoteAction action, 
       idx = (delta < 0) ? (kCount - 1U) : 0U;
     }
     cleanup_stage_transitions(now_ms);
-    free_stage_ = core::kAutopilotBlocks[idx].stage;
+    free_stage_ = kStages[idx].stage;
     app_mode_ = AppMode::FreePractice;
-    show_hud_toast(std::string(core::kAutopilotBlocks[idx].title), now_ms);
+    show_hud_toast(std::string(kStages[idx].title), now_ms);
   };
 
   auto shift_weekly_key = [&](int delta) {
@@ -565,9 +572,6 @@ void AppController::execute_piano_remote_action(core::PianoRemoteAction action, 
   case A::GoHome:
     cleanup_stage_transitions(now_ms);
     today_session_.active = false;
-    if (app_mode_ == AppMode::Autopilot) {
-      autopilot_.reset_to_idle();
-    }
     app_mode_ = AppMode::Home;
     sidebar_collapsed_ = false;
     show_hud_toast("Today", now_ms);
@@ -576,18 +580,18 @@ void AppController::execute_piano_remote_action(core::PianoRemoteAction action, 
     show_piano_remote_overlay_ = !show_piano_remote_overlay_;
     break;
   case A::ToggleAutopilot:
-    if (app_mode_ != AppMode::Autopilot || autopilot_.state() == core::AutopilotState::Idle ||
-        autopilot_.state() == core::AutopilotState::Completed) {
-      start_autopilot_session(now_ms);
-      show_hud_toast(
-          std::format("{}-Min Guided Session Started",
-                      core::autopilot_preset_minutes(profile_.preferences.autopilot_duration)),
-          now_ms);
+    if (!today_session_.active) {
+      const auto plan = core::build_daily_plan(profile_, lesson_library_, today_epoch_day,
+                                               today_session_.completed_steps);
+      launch_today_step(plan.all_completed ? 0U : plan.next_incomplete_index, now_ms,
+                        today_epoch_day);
+      show_hud_toast("Today's Guided Plan Started", now_ms);
     } else {
-      autopilot_.toggle_pause();
-      show_hud_toast(autopilot_.state() == core::AutopilotState::Paused ? "Session Paused"
-                                                                        : "Session Resumed",
-                     now_ms);
+      cleanup_stage_transitions(now_ms);
+      today_session_.active = false;
+      app_mode_ = AppMode::Home;
+      sidebar_collapsed_ = false;
+      show_hud_toast("Returned to Today", now_ms);
     }
     break;
   case A::PrevStage:
@@ -601,25 +605,6 @@ void AppController::execute_piano_remote_action(core::PianoRemoteAction action, 
   case A::NextStageOrSkipBlock:
     if (today_session_.active) {
       finish_today_step_and_advance(true, now_ms, today_epoch_day);
-    } else if (app_mode_ == AppMode::Autopilot) {
-      if (autopilot_.state() == core::AutopilotState::TransitionBanner) {
-        autopilot_.dismiss_transition();
-        cleanup_stage_transitions(now_ms);
-        on_autopilot_stage_entered(now_ms, today_epoch_day);
-        show_hud_toast("Next Block", now_ms);
-      } else {
-        const auto res = autopilot_.skip_block();
-        cleanup_stage_transitions(now_ms);
-        if (res.stage_changed) {
-          on_autopilot_stage_entered(now_ms, today_epoch_day);
-        }
-        if (res.session_completed) {
-          finalize_autopilot_recap(today_epoch_day);
-          show_hud_toast("Session Complete", now_ms);
-        } else {
-          show_hud_toast("Skipped Block", now_ms);
-        }
-      }
     } else if (stage == S::Stage3Lessons) {
       const std::string lbl = lesson_view_.step_phrase(+1);
       show_hud_toast(lbl, now_ms);
@@ -673,11 +658,6 @@ void AppController::execute_piano_remote_action(core::PianoRemoteAction action, 
     } else if (app_mode_ == AppMode::CompanionTool) {
       const bool running = companion_view_.toggle_timer();
       show_hud_toast(running ? "Chunk Timer Started" : "Chunk Timer Paused", now_ms);
-    } else if (app_mode_ == AppMode::Autopilot) {
-      autopilot_.toggle_pause();
-      show_hud_toast(autopilot_.state() == core::AutopilotState::Paused ? "Session Paused"
-                                                                        : "Session Resumed",
-                     now_ms);
     } else if (app_mode_ == AppMode::Home) {
       const auto plan = core::build_daily_plan(profile_, lesson_library_, today_epoch_day,
                                                today_session_.completed_steps);
@@ -719,9 +699,6 @@ void AppController::execute_piano_remote_action(core::PianoRemoteAction action, 
     } else if (app_mode_ == AppMode::CompanionTool) {
       companion_view_.reset_phrase(now_ms);
       show_hud_toast("Phrase Reset to Bar 1", now_ms);
-    } else if (app_mode_ == AppMode::Autopilot) {
-      autopilot_.repeat_block();
-      show_hud_toast("Block Timer Reset", now_ms);
     } else if (stage == S::Stage4BEarTrainer) {
       ear_trainer_view_.trigger_replay(now_ms, pending_playback_);
       show_hud_toast("Ear Melody Replayed", now_ms);
@@ -778,13 +755,7 @@ void AppController::execute_piano_remote_action(core::PianoRemoteAction action, 
     }
     break;
   case A::ConfirmOrGood:
-    if (app_mode_ == AppMode::Autopilot &&
-        autopilot_.state() == core::AutopilotState::TransitionBanner) {
-      autopilot_.dismiss_transition();
-      cleanup_stage_transitions(now_ms);
-      on_autopilot_stage_entered(now_ms, today_epoch_day);
-      show_hud_toast("Continuing Session", now_ms);
-    } else if (stage == S::Stage3Lessons) {
+    if (stage == S::Stage3Lessons) {
       if (lesson_view_.active_tab() == ui::LessonViewTab::Learn) {
         ui::LessonViewActions act{};
         lesson_view_.start_practicing(profile_, act);

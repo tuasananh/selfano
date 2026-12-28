@@ -70,8 +70,6 @@ bool parse_tab_arg(std::string_view arg, CliOptions& opts) noexcept {
   } else if (arg == "free-tools" || arg == "tools") {
     opts.initial_mode = AppMode::Studio;
     opts.initial_studio_free_tools = true;
-  } else if (arg == "autopilot") {
-    opts.initial_mode = AppMode::Autopilot;
   } else if (arg == "skill-lab" || arg == "skilllab" || arg == "warmup") {
     opts.initial_mode = AppMode::FreePractice;
     opts.initial_free_stage = S::Stage1WarmUp;
@@ -106,12 +104,8 @@ bool parse_tab_arg(std::string_view arg, CliOptions& opts) noexcept {
     opts.initial_free_stage = S::Stage4BEarTrainer;
   } else if (arg == "midi" || arg == "monitor") {
     opts.initial_mode = AppMode::MidiMonitor;
-  } else if (arg == "devtools" || arg == "sandbox") {
+  } else if (arg == "devtools" || arg == "showcase") {
     opts.initial_mode = AppMode::DevTools;
-    opts.initial_dev_subtab = 0;
-  } else if (arg == "showcase") {
-    opts.initial_mode = AppMode::DevTools;
-    opts.initial_dev_subtab = 1;
   } else {
     return false;
   }
@@ -541,23 +535,6 @@ CliOptions parse_cli(int argc, char* argv[]) {
         opts.ear_mode_override = core::EarDrillMode::Progression;
       } else {
         opts.parse_error = std::format("Invalid --ear-mode value: '{}'", *val);
-        return opts;
-      }
-    } else if (arg == "--autopilot-preset") {
-      const auto val = require_value(i, arg);
-      if (!val.has_value()) {
-        return opts;
-      }
-      const auto mins = parse_strict_int(*val);
-      if (mins.has_value() && *mins == 30) {
-        opts.autopilot_preset_override = core::AutopilotDurationPreset::Standard30;
-      } else if (mins.has_value() && *mins == 45) {
-        opts.autopilot_preset_override = core::AutopilotDurationPreset::Focused45;
-      } else if (mins.has_value() && *mins == 60) {
-        opts.autopilot_preset_override = core::AutopilotDurationPreset::Conservatory60;
-      } else {
-        opts.parse_error =
-            std::format("Invalid --autopilot-preset value: '{}' (expected 30|45|60)", *val);
         return opts;
       }
     } else {

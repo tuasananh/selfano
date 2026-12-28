@@ -1,6 +1,5 @@
 #include "core/profile_store.hpp"
 
-#include "core/autopilot.hpp"
 #include "core/companion_matcher.hpp"
 #include "core/ear_trainer.hpp"
 #include "core/etude_engine.hpp"
@@ -175,43 +174,6 @@ std::string format_epoch_day_iso(std::int64_t epoch_day) {
   return std::format("{:04d}-{:02d}-{:02d}", year, m, d);
 }
 
-int compute_practice_streak_days(std::span<const PracticeHistoryEntry> history,
-                                 std::int64_t today_epoch_day) noexcept {
-  if (history.empty()) {
-    return 0;
-  }
-  std::set<std::int64_t> days;
-  for (const auto& entry : history) {
-    if (entry.epoch_day <= today_epoch_day) {
-      days.insert(entry.epoch_day);
-    }
-  }
-  if (days.empty()) {
-    return 0;
-  }
-
-  std::int64_t cursor = today_epoch_day;
-  if (!days.contains(cursor)) {
-    if (today_epoch_day == std::numeric_limits<std::int64_t>::min()) {
-      return 0;
-    }
-    cursor = today_epoch_day - 1;
-    if (!days.contains(cursor)) {
-      return 0;
-    }
-  }
-
-  int streak = 0;
-  while (days.contains(cursor)) {
-    ++streak;
-    if (cursor == std::numeric_limits<std::int64_t>::min()) {
-      break;
-    }
-    --cursor;
-  }
-  return streak;
-}
-
 WeeklyRhythmSummary compute_weekly_rhythm(std::span<const PracticeHistoryEntry> history,
                                           std::int64_t today_epoch_day,
                                           int weekly_goal_days) noexcept {
@@ -304,11 +266,6 @@ void record_practice_activity(UserProfile& profile, const PracticeHistoryEntry& 
   }
 
   profile.practice_history.push_back(std::move(normalized));
-}
-
-bool should_offer_practice_ritual(const UserProfile& profile) noexcept {
-  return profile.practice_history.size() >= 2U && profile.practice_ritual.cue_text.empty() &&
-         !profile.practice_ritual.dismissed_prompt;
 }
 
 bool is_fresh_start_return(const UserProfile& profile, std::int64_t today_epoch_day) noexcept {
@@ -648,7 +605,6 @@ std::string to_json_string(const UserProfile& profile) {
       {"flashcard_level", static_cast<int>(profile.preferences.flashcard_level)},
       {"etude_level", static_cast<int>(profile.preferences.etude_level)},
       {"etude_source_mode", static_cast<int>(profile.preferences.etude_source_mode)},
-      {"autopilot_duration", static_cast<int>(profile.preferences.autopilot_duration)},
   };
 
   return j.dump(2);
@@ -1068,7 +1024,6 @@ std::expected<UserProfile, std::string> from_json_string(std::string_view json_t
     int fcl_int = static_cast<int>(p.preferences.flashcard_level);
     int etl_int = static_cast<int>(p.preferences.etude_level);
     int ets_int = static_cast<int>(p.preferences.etude_source_mode);
-    int apd_int = static_cast<int>(p.preferences.autopilot_duration);
     if (!read_double_field(pref, "default_bpm", p.preferences.default_bpm, err) ||
         !read_double_field(pref, "chord_window_ms", p.preferences.chord_window_ms, err) ||
         !read_string_field(pref, "preferred_midi_in", p.preferences.preferred_midi_in, err) ||
@@ -1097,8 +1052,7 @@ std::expected<UserProfile, std::string> from_json_string(std::string_view json_t
                          err) ||
         !read_int_field(pref, "flashcard_level", fcl_int, err) ||
         !read_int_field(pref, "etude_level", etl_int, err) ||
-        !read_int_field(pref, "etude_source_mode", ets_int, err) ||
-        !read_int_field(pref, "autopilot_duration", apd_int, err)) {
+        !read_int_field(pref, "etude_source_mode", ets_int, err)) {
       return std::unexpected(err);
     }
     p.preferences.default_bpm = std::clamp(p.preferences.default_bpm, 40.0, 120.0);
@@ -1119,8 +1073,6 @@ std::expected<UserProfile, std::string> from_json_string(std::string_view json_t
     p.preferences.flashcard_level = static_cast<FlashcardLevel>(std::clamp(fcl_int, 0, 1));
     p.preferences.etude_level = static_cast<EtudeDifficultyLevel>(std::clamp(etl_int, 1, 5));
     p.preferences.etude_source_mode = static_cast<EtudeSourceMode>(std::clamp(ets_int, 0, 1));
-    p.preferences.autopilot_duration =
-        static_cast<AutopilotDurationPreset>(std::clamp(apd_int, 0, 4));
   }
 
   return p;

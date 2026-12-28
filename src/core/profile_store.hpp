@@ -1,6 +1,5 @@
 #pragma once
 
-#include "core/autopilot.hpp"
 #include "core/companion_matcher.hpp"
 #include "core/ear_trainer.hpp"
 #include "core/etude_engine.hpp"
@@ -69,7 +68,6 @@ struct UserPreferences {
   FlashcardLevel flashcard_level{FlashcardLevel::Foundation};
   EtudeDifficultyLevel etude_level{EtudeDifficultyLevel::Level1Foundations};
   EtudeSourceMode etude_source_mode{EtudeSourceMode::Procedural};
-  AutopilotDurationPreset autopilot_duration{AutopilotDurationPreset::Standard30};
 
   bool operator==(const UserPreferences&) const = default;
 };
@@ -162,14 +160,11 @@ struct UserProfile {
 
 [[nodiscard]] UserProfile make_default_profile(std::int64_t today_epoch_day);
 [[nodiscard]] std::string format_epoch_day_iso(std::int64_t epoch_day);
-[[nodiscard]] int compute_practice_streak_days(std::span<const PracticeHistoryEntry> history,
-                                               std::int64_t today_epoch_day) noexcept;
 [[nodiscard]] WeeklyRhythmSummary
 compute_weekly_rhythm(std::span<const PracticeHistoryEntry> history, std::int64_t today_epoch_day,
                       int weekly_goal_days = 4) noexcept;
 void record_practice_activity(UserProfile& profile, const PracticeHistoryEntry& entry);
 
-[[nodiscard]] bool should_offer_practice_ritual(const UserProfile& profile) noexcept;
 [[nodiscard]] bool is_fresh_start_return(const UserProfile& profile,
                                          std::int64_t today_epoch_day) noexcept;
 [[nodiscard]] NextSessionBookmark suggest_next_session_bookmark(const LessonScore& score,

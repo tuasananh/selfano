@@ -62,9 +62,6 @@ private:
 
 [[nodiscard]] std::vector<LessonPlaybackNote> build_playback_notes(const RecordedTake& take);
 
-[[nodiscard]] std::vector<MidiPitch> active_replay_midi_notes(const RecordedTake& take,
-                                                              double replay_elapsed_ms);
-
 [[nodiscard]] std::vector<MidiPitch>
 active_replay_midi_notes(std::span<const LessonPlaybackNote> prebuilt_notes,
                          double replay_elapsed_ms);

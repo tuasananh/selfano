@@ -94,7 +94,6 @@ void AppController::apply_profile_to_views(double now_ms) {
   foundations_view_.set_light_paper_theme(profile_.preferences.light_paper_staff);
   harmony_challenge_view_.set_light_paper_theme(profile_.preferences.light_paper_staff);
   staff_showcase_.set_light_paper_theme(profile_.preferences.light_paper_staff);
-  phase2_sandbox_.set_light_paper_theme(profile_.preferences.light_paper_staff);
 }
 
 void AppController::try_open_preferred_midi_ports() {
@@ -251,30 +250,6 @@ void AppController::autosave_if_dirty(double now_ms) {
   }
 }
 
-core::SessionSummary AppController::compute_session_summary() const {
-  core::SessionSummary s{};
-  s.weekly_key_name = core::format_key_name(core::weekly_key_at(profile_.weekly_key.key_index));
-  s.warmup_runs = warmup_view_.engine().completed_runs() - session_baselines_.warmup_runs;
-  s.flashcard_accuracy = flashcard_view_.engine().session_accuracy();
-  s.flashcard_avg_rt_ms = flashcard_view_.engine().session_avg_reaction_ms();
-  if (session_baselines_.flashcard_avg_rt_ms > 0.0 && s.flashcard_avg_rt_ms > 0.0) {
-    s.flashcard_rt_delta_ms = s.flashcard_avg_rt_ms - session_baselines_.flashcard_avg_rt_ms;
-  }
-  const std::uint32_t dh = etude_view_.engine().hit_targets() - session_baselines_.etude_hits;
-  const std::uint32_t dm = etude_view_.engine().missed_targets() - session_baselines_.etude_misses;
-  s.etude_accuracy = (dh + dm) == 0 ? 0.0 : static_cast<double>(dh) / static_cast<double>(dh + dm);
-  s.etude_bars_read = etude_view_.engine().completed_bars() - session_baselines_.etude_bars;
-  s.lesson_runs_completed = lesson_view_.completed_runs() - session_baselines_.lesson_runs;
-  s.lesson_revisions_completed =
-      lesson_view_.completed_revisions() - session_baselines_.lesson_revisions;
-  s.active_lesson_title = lesson_view_.engine().score().meta.title;
-  s.companion_reps = companion_view_.matcher().completed_reps() - session_baselines_.companion_reps;
-  s.srs_cards_reviewed = srs_view_.deck().session_reviews() - session_baselines_.srs_reviews;
-  s.ear_melodies_solved =
-      ear_trainer_view_.engine().melodies_solved() - session_baselines_.ear_solved;
-  return s;
-}
-
 void AppController::snapshot_free_practice_baselines() {
   free_practice_baselines_ = SessionBaselines{
       .warmup_runs = warmup_view_.engine().completed_runs(),
@@ -292,9 +267,6 @@ void AppController::snapshot_free_practice_baselines() {
 }
 
 void AppController::flush_free_practice_activity(std::int64_t today_epoch_day, bool force_flush) {
-  if (app_mode_ == AppMode::Autopilot) {
-    return;
-  }
   const std::uint32_t d_warmup =
       warmup_view_.engine().completed_runs() - free_practice_baselines_.warmup_runs;
   const std::uint32_t d_etude_bars =
@@ -367,77 +339,6 @@ void AppController::flush_free_practice_activity(std::int64_t today_epoch_day, b
                 });
   snapshot_free_practice_baselines();
   persist_profile_now();
-}
-
-void AppController::finalize_autopilot_recap(std::int64_t today_day) {
-  if (session_recap_persisted_) {
-    return;
-  }
-  session_recap_persisted_ = true;
-  autopilot_.update_metrics(compute_session_summary());
-  const auto& sum = autopilot_.summary();
-  core::record_practice_activity(profile_,
-                                 core::PracticeHistoryEntry{
-                                     .epoch_day = today_day,
-                                     .date_iso = core::format_epoch_day_iso(today_day),
-                                     .duration_sec = sum.duration_sec,
-                                     .key_name = sum.weekly_key_name,
-                                     .flashcard_accuracy = sum.flashcard_accuracy,
-                                     .flashcard_avg_rt_ms = sum.flashcard_avg_rt_ms,
-                                     .etude_accuracy = sum.etude_accuracy,
-                                     .lesson_runs_completed = sum.lesson_runs_completed,
-                                     .lesson_revisions_completed = sum.lesson_revisions_completed,
-                                     .active_lesson_title = sum.active_lesson_title,
-                                     .companion_reps = sum.companion_reps,
-                                     .srs_cards_reviewed = sum.srs_cards_reviewed,
-                                     .ear_melodies_solved = sum.ear_melodies_solved,
-                                     .session_kind = "guided",
-                                     .active_lesson_id = profile_.active_lesson_id,
-                                 });
-  persist_profile_now();
-}
-
-void AppController::start_autopilot_session(double now_ms) {
-  cleanup_stage_transitions(now_ms);
-  session_baselines_ = SessionBaselines{
-      .warmup_runs = warmup_view_.engine().completed_runs(),
-      .etude_bars = etude_view_.engine().completed_bars(),
-      .etude_hits = etude_view_.engine().hit_targets(),
-      .etude_misses = etude_view_.engine().missed_targets(),
-      .lesson_runs = lesson_view_.completed_runs(),
-      .lesson_revisions = lesson_view_.completed_revisions(),
-      .companion_reps = companion_view_.matcher().completed_reps(),
-      .srs_reviews = srs_view_.deck().session_reviews(),
-      .ear_solved = ear_trainer_view_.engine().melodies_solved(),
-      .flashcard_avg_rt_ms = flashcard_view_.engine().session_avg_reaction_ms(),
-  };
-  session_recap_persisted_ = false;
-  app_mode_ = AppMode::Autopilot;
-  sidebar_collapsed_ = true;
-  int active_tier = 1;
-  if (const auto* active_score = lesson_library_.find_lesson(profile_.active_lesson_id);
-      active_score != nullptr) {
-    active_tier = active_score->meta.tier;
-  }
-  double avg_fc_rt_ms = flashcard_view_.engine().session_avg_reaction_ms();
-  if (avg_fc_rt_ms <= 0.0 && !profile_.flashcard_telemetry.empty()) {
-    double sum_rt = 0.0;
-    std::size_t rt_count = 0;
-    for (const auto& [shape_id, tel] : profile_.flashcard_telemetry) {
-      (void)shape_id;
-      if (tel.attempts > 0 && tel.ema_reaction_ms > 0.0) {
-        sum_rt += tel.ema_reaction_ms;
-        ++rt_count;
-      }
-    }
-    if (rt_count > 0U) {
-      avg_fc_rt_ms = sum_rt / static_cast<double>(rt_count);
-    }
-  }
-  const auto schedule = core::build_autopilot_schedule(profile_.preferences.autopilot_duration,
-                                                       active_tier, avg_fc_rt_ms, false);
-  autopilot_.start(core::format_key_name(core::weekly_key_at(profile_.weekly_key.key_index)),
-                   schedule, profile_.preferences.autopilot_duration);
 }
 
 void AppController::launch_today_step(std::size_t step_index, double now_ms,
@@ -885,26 +786,6 @@ void AppController::finish_today_step_and_advance(bool skip, double now_ms,
   }
 }
 
-void AppController::enter_stage3_autopilot_block(std::int64_t today_epoch_day, double now_ms) {
-  stage3_plan_ = core::plan_stage3_session(profile_.lesson_progress, profile_.active_lesson_id,
-                                           today_epoch_day);
-  stage3_subphase_elapsed_sec_ = 0.0;
-  if (stage3_plan_.has_revision) {
-    if (const auto* rev = lesson_library_.find_lesson(stage3_plan_.revision_lesson_id);
-        rev != nullptr) {
-      auto progress = profile_.lesson_progress.at(rev->meta.id);
-      progress.brief_read = true;
-      lesson_view_.load_lesson(*rev, progress);
-      lesson_view_.set_revision_context(true, rev->meta.id);
-      stage3_revision_active_ = true;
-      show_hud_toast("Stage 3A: Guided Revision (" + rev->meta.title + ")", now_ms);
-      return;
-    }
-  }
-  stage3_revision_active_ = false;
-  (void)select_active_lesson(stage3_plan_.active_lesson_id, now_ms, false);
-}
-
 void AppController::promote_lesson_to_srs(std::string_view lesson_id, std::int64_t today_epoch_day,
                                           double now_ms) {
   const auto* score = lesson_library_.find_lesson(lesson_id);
@@ -956,9 +837,7 @@ void AppController::launch_trouble_spot_drill(std::size_t queue_index, double no
       (it != profile_.lesson_progress.end()) ? it->second : core::LessonProgress{};
   lesson_view_.launch_trouble_spot_drill(*score, prog, card);
   free_stage_ = core::AutopilotStage::Stage3Lessons;
-  if (app_mode_ != AppMode::Autopilot) {
-    app_mode_ = AppMode::FreePractice;
-  }
+  app_mode_ = AppMode::FreePractice;
   persist_profile_now();
   show_hud_toast(std::format("Focus spot: {} (Bars {}-{})", score->meta.title,
                              card.start_bar_index + 1U, card.end_bar_index + 1U),

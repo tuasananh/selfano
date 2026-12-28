@@ -281,12 +281,6 @@ TEST_CASE("EtudeEngine Wait-for-Note mode holds playhead on error and promotes c
 
 TEST_CASE("Phase 30: 5-tier multi-meter EtudeEngine and HybridClassical SightReadingCorpus",
           "[etude][phase30]") {
-  REQUIRE(suggested_etude_level_for_tier(1) == EtudeDifficultyLevel::Level1Foundations);
-  REQUIRE(suggested_etude_level_for_tier(2) == EtudeDifficultyLevel::Level2EighthsAndWaltz);
-  REQUIRE(suggested_etude_level_for_tier(4) == EtudeDifficultyLevel::Level3CompoundAndDotted);
-  REQUIRE(suggested_etude_level_for_tier(6) == EtudeDifficultyLevel::Level4AlbertiAndAccidentals);
-  REQUIRE(suggested_etude_level_for_tier(9) == EtudeDifficultyLevel::Level5RomanticTextures);
-
   SECTION("All 5 difficulty levels produce valid multi-meter systems and targets") {
     const std::array<std::pair<EtudeDifficultyLevel, TimeSignature>, 5> kExpected{{
         {EtudeDifficultyLevel::Level1Foundations, {.numerator = 4, .denominator = 4}},

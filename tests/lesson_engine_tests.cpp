@@ -15,7 +15,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
-#include <map>
 #include <optional>
 #include <string>
 #include <utility>
@@ -256,20 +255,6 @@ TEST_CASE("LessonEngine mastery graduation, SM-2 revision, and Stage 3 split pla
   REQUIRE(effective_mastery_status(prog, 20000) == LessonMasteryStatus::Mastered);
   REQUIRE(effective_mastery_status(prog, prog.review_due_epoch_day) ==
           LessonMasteryStatus::NeedsReview);
-
-  // Stage 3 split planner picks overdue mastered lesson for 180s revision + 420s active lesson
-  std::map<std::string, LessonProgress> map;
-  map.emplace("sample_01", prog);
-  const auto no_due = plan_stage3_session(map, "t1_02", 20000);
-  REQUIRE_FALSE(no_due.has_revision);
-  REQUIRE(no_due.active_duration_sec == 600.0);
-
-  const auto with_due = plan_stage3_session(map, "t1_02", prog.review_due_epoch_day);
-  REQUIRE(with_due.has_revision);
-  REQUIRE(with_due.revision_lesson_id == "sample_01");
-  REQUIRE(with_due.revision_duration_sec == 180.0);
-  REQUIRE(with_due.active_lesson_id == "t1_02");
-  REQUIRE(with_due.active_duration_sec == 420.0);
 }
 
 TEST_CASE("LessonEngine aligns SteadyPulse count-in and demo playback on pickup measures",

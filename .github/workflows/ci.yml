@@ -205,7 +205,7 @@ jobs:
         run: |
           PROFILE_PATH="/tmp/selfano_smoke_profile.json"
           rm -f "$PROFILE_PATH"
-          for tab in home autopilot warmup flashcards etude lessons companion srs ear devtools; do
+          for tab in home course studio foundations rhythm harmony warmup flashcards etude lessons companion srs ear showcase; do
             echo "Smoke testing tab: $tab"
             SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy \
               ./build/native-release/selfano --smoke-frames 5 --tab "$tab" --profile "$PROFILE_PATH"

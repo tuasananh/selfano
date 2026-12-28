@@ -18,7 +18,7 @@ using namespace selfano::core;
 
 TEST_CASE("flashcard_shape_bank covers landmarks, intervals, and triad inversions across clefs",
           "[flashcards]") {
-  const auto bank = flashcard_shape_bank();
+  const auto bank = flashcard_shape_bank(FlashcardLevel::Foundation);
   REQUIRE(bank.size() == 40);
 
   std::size_t landmarks = 0;
@@ -96,7 +96,7 @@ TEST_CASE("compute_shape_weight and sampler strongly favor <85% accuracy and >15
 
   // Set all 40 shapes to strong mastery except 2 weak shapes (1 low accuracy, 1 slow RT).
   std::map<std::string, ShapeTelemetry> telemetry;
-  for (const auto& meta : flashcard_shape_bank()) {
+  for (const auto& meta : flashcard_shape_bank(FlashcardLevel::Foundation)) {
     telemetry[std::string(meta.shape_id)] = strong;
   }
   const std::string weak_acc_id = "interval:treble:harmonic:6th";

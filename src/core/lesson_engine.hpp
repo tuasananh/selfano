@@ -283,16 +283,6 @@ struct LessonProgressUpdateResult {
   SrsRating suggested_rating{SrsRating::Good};
 };
 
-struct Stage3SessionPlan {
-  bool has_revision{false};
-  std::string revision_lesson_id{};
-  double revision_duration_sec{0.0};
-  std::string active_lesson_id{};
-  double active_duration_sec{600.0};
-
-  bool operator==(const Stage3SessionPlan&) const = default;
-};
-
 [[nodiscard]] double compute_ladder_bpm(double target_bpm, TempoLadderStep step,
                                         double custom_bpm = 0.0) noexcept;
 
@@ -325,10 +315,6 @@ step_phrase_index(std::optional<std::size_t> current, std::size_t phrase_count, 
 
 void rate_guided_revision(LessonProgress& prog, SrsRating rating,
                           std::int64_t today_epoch_day) noexcept;
-
-[[nodiscard]] Stage3SessionPlan
-plan_stage3_session(const std::map<std::string, LessonProgress>& progress_map,
-                    std::string_view active_lesson_id, std::int64_t today_epoch_day);
 
 [[nodiscard]] GuidedPracticeStep suggest_next_practice_step(const LessonScore& score,
                                                             const LessonProgress& prog);

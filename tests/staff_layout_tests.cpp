@@ -784,18 +784,4 @@ TEST_CASE("Ottava display transposition and active clef helpers work accurately"
   CHECK(active_clef_at(changes, Clef::Bass, false, 0) == Clef::Bass);
   CHECK(active_clef_at(changes, Clef::Bass, false, 960) == Clef::Treble);
   CHECK(active_clef_at(changes, Clef::Treble, true, 960) == Clef::Treble);
-
-  const std::vector<OttavaSpan> spans{
-      {.start_bar = 0,
-       .start_tick = 480,
-       .end_bar = 1,
-       .end_tick = 960,
-       .treble = true,
-       .octave_shift = 1},
-  };
-  CHECK(active_ottava_shift_at(spans, 0, 0, true) == 0);
-  CHECK(active_ottava_shift_at(spans, 0, 480, true) == 1);
-  CHECK(active_ottava_shift_at(spans, 1, 0, true) == 1);
-  CHECK(active_ottava_shift_at(spans, 1, 960, true) == 0);
-  CHECK(active_ottava_shift_at(spans, 0, 480, false) == 0);
 }

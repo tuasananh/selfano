@@ -30,23 +30,6 @@ enum class EtudeSourceMode : std::uint8_t {
   HybridClassical = 1,
 };
 
-[[nodiscard]] constexpr EtudeDifficultyLevel
-suggested_etude_level_for_tier(int curriculum_tier) noexcept {
-  if (curriculum_tier <= 1) {
-    return EtudeDifficultyLevel::Level1Foundations;
-  }
-  if (curriculum_tier == 2) {
-    return EtudeDifficultyLevel::Level2EighthsAndWaltz;
-  }
-  if (curriculum_tier <= 4) {
-    return EtudeDifficultyLevel::Level3CompoundAndDotted;
-  }
-  if (curriculum_tier <= 6) {
-    return EtudeDifficultyLevel::Level4AlbertiAndAccidentals;
-  }
-  return EtudeDifficultyLevel::Level5RomanticTextures;
-}
-
 enum class EtudeHandMode : std::uint8_t {
   RightHand = 0,
   LeftHand = 1,

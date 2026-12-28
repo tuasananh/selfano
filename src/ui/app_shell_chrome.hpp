@@ -17,17 +17,16 @@ namespace selfano::ui {
 
 enum class ShellSection : std::uint8_t {
   Home = 0,
-  Autopilot = 1,
-  FreePractice = 2,
-  CompanionTool = 3,
-  MidiMonitor = 4,
-  DevTools = 5,
-  Course = 6,
-  Studio = 7,
-  Onboarding = 8,
-  Foundations = 9,
-  RhythmTap = 10,
-  HarmonyLab = 11,
+  FreePractice = 1,
+  CompanionTool = 2,
+  MidiMonitor = 3,
+  DevTools = 4,
+  Course = 5,
+  Studio = 6,
+  Onboarding = 7,
+  Foundations = 8,
+  RhythmTap = 9,
+  HarmonyLab = 10,
 };
 
 struct SidebarViewState {
@@ -35,6 +34,7 @@ struct SidebarViewState {
   core::AutopilotStage active_free_stage{core::AutopilotStage::Stage1WarmUp};
   bool active_lesson_is_imported{false};
   bool in_today_session{false};
+  std::size_t today_step_index{0};
   bool show_piano_dock{true};
   bool show_piano_remote_hints{false};
   std::size_t imported_pieces_count{0};
@@ -46,7 +46,6 @@ struct SidebarViewState {
 struct ShellChromeActions {
   std::optional<ShellSection> switch_section{};
   std::optional<core::AutopilotStage> switch_free_stage{};
-  std::optional<int> switch_dev_subtab{};
   bool collapse_sidebar{false};
   bool expand_sidebar{false};
   bool toggle_piano_dock{false};
@@ -58,10 +57,10 @@ struct ShellChromeActions {
 };
 
 [[nodiscard]] ShellChromeActions
-draw_sidebar(const SidebarViewState& state, const core::AutopilotSession& autopilot,
-             midi::MidiEngine& midi_engine, midi::AudioSynth& audio_synth,
-             midi::PolyphonicChordGrouper& chord_grouper, MidiDeviceBarState& midi_bar_state,
-             int qwerty_base_octave, double now_ms, float sidebar_w);
+draw_sidebar(const SidebarViewState& state, midi::MidiEngine& midi_engine,
+             midi::AudioSynth& audio_synth, midi::PolyphonicChordGrouper& chord_grouper,
+             MidiDeviceBarState& midi_bar_state, int qwerty_base_octave, double now_ms,
+             float sidebar_w);
 
 [[nodiscard]] ShellChromeActions
 draw_focus_mode_strip(bool show_piano_dock, midi::MidiEngine& midi_engine,

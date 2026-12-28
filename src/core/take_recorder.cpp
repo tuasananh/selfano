@@ -326,15 +326,6 @@ std::vector<MidiPitch> active_replay_midi_notes(std::span<const LessonPlaybackNo
   return active;
 }
 
-std::vector<MidiPitch> active_replay_midi_notes(const RecordedTake& take,
-                                                double replay_elapsed_ms) {
-  if (!std::isfinite(replay_elapsed_ms) || replay_elapsed_ms < 0.0 || take.events.empty()) {
-    return {};
-  }
-  const auto notes = build_playback_notes(take);
-  return active_replay_midi_notes(std::span<const LessonPlaybackNote>(notes), replay_elapsed_ms);
-}
-
 std::string sanitize_take_filename(std::string_view lesson_id) {
   std::string out;
   out.reserve(lesson_id.size() + 5U);

@@ -57,8 +57,8 @@ inline constexpr std::array<PianoRemoteBinding, 16> kPianoRemoteBindings{{
      .key_name = "B0",
      .is_black_key = false,
      .action = PianoRemoteAction::ToggleAutopilot,
-     .title = "Guided Session",
-     .detail = "Start or pause Guided Session"},
+     .title = "Today's Plan",
+     .detail = "Start or exit Today's 4-step guided plan"},
 
     // Right extreme octave (C7 - C8)
     {.midi_note = 96,

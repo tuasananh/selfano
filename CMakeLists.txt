@@ -184,7 +184,6 @@ add_library(piano_core STATIC
   src/core/companion_matcher.cpp
   src/core/srs_deck.cpp
   src/core/ear_trainer.cpp
-  src/core/autopilot.cpp
   src/core/file_io.cpp
   src/core/profile_store.cpp
   src/core/journey_summary.cpp
@@ -260,9 +259,7 @@ add_library(piano_ui STATIC
   src/ui/midi_device_bar.cpp
   src/ui/midi_monitor_view.cpp
   src/ui/piano_remote_overlay.cpp
-  src/ui/autopilot_chrome.cpp
   src/ui/app_shell_chrome.cpp
-  src/ui/phase2_sandbox.cpp
   src/ui/warmup_view.cpp
   src/ui/flashcard_view.cpp
   src/ui/etude_view.cpp
@@ -374,7 +371,6 @@ if(SELFANO_BUILD_TESTS AND NOT EMSCRIPTEN)
     tests/companion_tests.cpp
     tests/srs_tests.cpp
     tests/ear_trainer_tests.cpp
-    tests/autopilot_tests.cpp
     tests/profile_store_tests.cpp
     tests/journey_summary_tests.cpp
     tests/daily_plan_tests.cpp

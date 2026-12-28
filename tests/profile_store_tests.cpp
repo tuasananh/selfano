@@ -1,4 +1,3 @@
-#include "core/autopilot.hpp"
 #include "core/ear_trainer.hpp"
 #include "core/etude_engine.hpp"
 #include "core/flashcard_engine.hpp"
@@ -43,27 +42,9 @@ TEST_CASE("make_default_profile seeds starter repertoire and due SRS cards", "[p
   }
 }
 
-TEST_CASE("format_epoch_day_iso and compute_practice_streak_days handle calendar & streaks",
-          "[profile_store]") {
+TEST_CASE("format_epoch_day_iso formats calendar dates accurately", "[profile_store]") {
   REQUIRE(format_epoch_day_iso(0) == "1970-01-01");
   REQUIRE(format_epoch_day_iso(20779) == "2026-11-22");
-
-  std::vector<PracticeHistoryEntry> history;
-  REQUIRE(compute_practice_streak_days(history, 20779) == 0);
-
-  // Practiced day 20776, 20777, 20778 (yesterday) -> active 3-day streak
-  history.push_back(PracticeHistoryEntry{.epoch_day = 20776, .date_iso = "2026-11-19"});
-  history.push_back(PracticeHistoryEntry{.epoch_day = 20777, .date_iso = "2026-11-20"});
-  history.push_back(PracticeHistoryEntry{.epoch_day = 20778, .date_iso = "2026-11-21"});
-  REQUIRE(compute_practice_streak_days(history, 20779) == 3);
-
-  // Practiced today too -> 4-day streak (with duplicate same-day entry ignored)
-  history.push_back(PracticeHistoryEntry{.epoch_day = 20779, .date_iso = "2026-11-22"});
-  history.push_back(PracticeHistoryEntry{.epoch_day = 20779, .date_iso = "2026-11-22"});
-  REQUIRE(compute_practice_streak_days(history, 20779) == 4);
-
-  // Gap of >1 day breaks streak
-  REQUIRE(compute_practice_streak_days(history, 20781) == 0);
 }
 
 TEST_CASE("UserProfile JSON round-trip, missing fields, empty arrays, and malformed rejection",
@@ -299,24 +280,22 @@ TEST_CASE("save_profile_file and load_profile_file perform atomic disk round-tri
   std::filesystem::remove_all(temp_dir, ec);
 }
 
-TEST_CASE("UserProfile round-trips Phase 31 ear drill_mode and autopilot_duration with v1 defaults",
+TEST_CASE("UserProfile round-trips Phase 31 ear drill_mode and ignores legacy autopilot_duration",
           "[profile_store]") {
   UserProfile profile = make_default_profile(20500);
   profile.ear_progress.drill_mode = EarDrillMode::Progression;
-  profile.preferences.autopilot_duration = AutopilotDurationPreset::Focused45;
 
   const std::string json = to_json_string(profile);
   const auto parsed = from_json_string(json);
   REQUIRE(parsed.has_value());
   REQUIRE(parsed->ear_progress.drill_mode == EarDrillMode::Progression);
-  REQUIRE(parsed->preferences.autopilot_duration == AutopilotDurationPreset::Focused45);
 
-  // Minimal v2 JSON lacking Phase 31 fields defaults safely
-  const std::string minimal_json = R"({"schema_version":2,"preferences":{"default_bpm":72}})";
-  const auto minimal_parsed = from_json_string(minimal_json);
-  REQUIRE(minimal_parsed.has_value());
-  REQUIRE(minimal_parsed->ear_progress.drill_mode == EarDrillMode::Melody);
-  REQUIRE(minimal_parsed->preferences.autopilot_duration == AutopilotDurationPreset::Standard30);
+  // Legacy v1/v2 JSON carrying deprecated autopilot_duration parses cleanly without error
+  const std::string legacy_json =
+      R"({"schema_version":2,"preferences":{"default_bpm":72,"autopilot_duration":1}})";
+  const auto legacy_parsed = from_json_string(legacy_json);
+  REQUIRE(legacy_parsed.has_value());
+  REQUIRE(legacy_parsed->ear_progress.drill_mode == EarDrillMode::Melody);
 }
 
 TEST_CASE("Phase 37: record_practice_activity, compute_weekly_rhythm, and v1 round-trip",
@@ -418,8 +397,7 @@ TEST_CASE("Phase 37: record_practice_activity, compute_weekly_rhythm, and v1 rou
   REQUIRE(clamped->preferences.weekly_goal_days == 7);
 }
 
-TEST_CASE("Phase 38: NextSessionBookmark and 10m/15m preferences round-trip",
-          "[profile_store][phase38]") {
+TEST_CASE("Phase 38: NextSessionBookmark round-trips cleanly", "[profile_store][phase38]") {
   UserProfile profile = make_default_profile(20800);
   REQUIRE_FALSE(profile.next_session_bookmark.has_value());
 
@@ -432,7 +410,6 @@ TEST_CASE("Phase 38: NextSessionBookmark and 10m/15m preferences round-trip",
       .target_bpm = 76.0,
       .summary_label = "Phrase 2 (Bars 9-16) · Right hand",
   };
-  profile.preferences.autopilot_duration = AutopilotDurationPreset::Compact15;
 
   const std::string json_text = to_json_string(profile);
   const auto loaded = from_json_string(json_text);
@@ -443,15 +420,10 @@ TEST_CASE("Phase 38: NextSessionBookmark and 10m/15m preferences round-trip",
   REQUIRE(loaded->next_session_bookmark->phrase_index == 1U);
   REQUIRE(loaded->next_session_bookmark->custom_bar_range == std::pair{8U, 15U});
   REQUIRE(loaded->next_session_bookmark->target_bpm == 76.0);
-  REQUIRE(loaded->preferences.autopilot_duration == AutopilotDurationPreset::Compact15);
 
-  // Minimal v2 JSON preserves Standard30 (0), Focused45 (1), Conservatory60 (2) and nullopt
-  // bookmark
-  const auto minimal =
-      from_json_string(R"({"schema_version":2,"preferences":{"autopilot_duration":1}})");
+  const auto minimal = from_json_string(R"({"schema_version":2,"preferences":{}})");
   REQUIRE(minimal.has_value());
   REQUIRE_FALSE(minimal->next_session_bookmark.has_value());
-  REQUIRE(minimal->preferences.autopilot_duration == AutopilotDurationPreset::Focused45);
 }
 
 TEST_CASE("Phase 40: LessonProgress bar_mastery round-trips cleanly with v1 backward compat",
@@ -486,8 +458,7 @@ TEST_CASE("Phase 41: PracticeRitual, FreshStart detector, and SessionGainsSummar
   const std::int64_t day0 = 20820;
   UserProfile profile = make_default_profile(day0);
 
-  // 1. Ritual is NEVER offered during onboarding (0 or 1 sessions)
-  REQUIRE_FALSE(should_offer_practice_ritual(profile));
+  // 1. Fresh start detector starts false with no history
   REQUIRE_FALSE(is_fresh_start_return(profile, day0));
 
   record_practice_activity(profile, PracticeHistoryEntry{
@@ -499,9 +470,7 @@ TEST_CASE("Phase 41: PracticeRitual, FreshStart detector, and SessionGainsSummar
                                         .session_kind = "free",
                                         .active_lesson_id = "t1_01",
                                     });
-  REQUIRE_FALSE(should_offer_practice_ritual(profile));
 
-  // 2. Offered starting at 2+ sessions, until saved or dismissed
   record_practice_activity(profile, PracticeHistoryEntry{
                                         .epoch_day = day0 + 1,
                                         .duration_sec = 420,
@@ -511,19 +480,17 @@ TEST_CASE("Phase 41: PracticeRitual, FreshStart detector, and SessionGainsSummar
                                         .session_kind = "free",
                                         .active_lesson_id = "t1_01",
                                     });
-  REQUIRE(should_offer_practice_ritual(profile));
 
   // Fresh start detector: 3 days away -> false; 4+ days away -> true
   REQUIRE_FALSE(is_fresh_start_return(profile, day0 + 4)); // 3 days since day0 + 1
   REQUIRE(is_fresh_start_return(profile, day0 + 5));       // 4 days since day0 + 1
 
-  // Saving cue hides prompt; JSON round-trips cleanly with v1 backward compat
+  // PracticeRitual JSON round-trips cleanly with backward compat
   profile.practice_ritual = PracticeRitual{
       .cue_text = "After dinner",
       .target_minutes = 15,
       .dismissed_prompt = false,
   };
-  REQUIRE_FALSE(should_offer_practice_ritual(profile));
 
   const std::string json_text = to_json_string(profile);
   const auto loaded = from_json_string(json_text);
@@ -535,11 +502,6 @@ TEST_CASE("Phase 41: PracticeRitual, FreshStart detector, and SessionGainsSummar
   REQUIRE(minimal->practice_ritual.cue_text.empty());
   REQUIRE(minimal->practice_ritual.target_minutes == 10);
   REQUIRE_FALSE(minimal->practice_ritual.dismissed_prompt);
-
-  // Dismissed prompt also suppresses offering
-  profile.practice_ritual.cue_text.clear();
-  profile.practice_ritual.dismissed_prompt = true;
-  REQUIRE_FALSE(should_offer_practice_ritual(profile));
 
   // 3. compute_session_gains & suggest_next_session_bookmark
   LessonScore score{};
@@ -667,8 +629,6 @@ TEST_CASE("ProfileStore regressions: reject negative uints, sanitize NaN, preser
     const auto r2 = compute_weekly_rhythm(hist, std::numeric_limits<std::int64_t>::min(), 4);
     REQUIRE(r2.total_sessions == 1);
     REQUIRE(r2.days_since_last_session == 0);
-
-    REQUIRE(compute_practice_streak_days(hist, std::numeric_limits<std::int64_t>::min()) == 1);
   }
 
   SECTION("backup_profile_file preserves original file and avoids clobbering existing backups") {

@@ -529,10 +529,6 @@ double compute_shape_weight(const ShapeTelemetry& telemetry) noexcept {
   return weight;
 }
 
-std::span<const FlashcardShapeMeta> flashcard_shape_bank() noexcept {
-  return kShapeBank;
-}
-
 std::span<const FlashcardShapeMeta> flashcard_shape_bank(FlashcardLevel level) noexcept {
   return (level == FlashcardLevel::Romantic)
              ? std::span<const FlashcardShapeMeta>(kRomanticShapeBank)

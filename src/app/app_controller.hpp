@@ -31,7 +31,6 @@
 #include "ui/midi_monitor_view.hpp"
 #include "ui/my_pieces_view.hpp"
 #include "ui/onboarding_view.hpp"
-#include "ui/phase2_sandbox.hpp"
 #include "ui/rhythm_tap_view.hpp"
 #include "ui/session_closure_modal.hpp"
 #include "ui/srs_view.hpp"
@@ -105,7 +104,6 @@ private:
   void flush_and_route_chords(double now_ms, std::int64_t today_epoch_day);
   void route_played_chord(const midi::PlayedChord& chord, double now_ms,
                           std::int64_t today_epoch_day);
-  void update_autopilot(double dt_ms, double now_ms, std::int64_t today_epoch_day);
   void update_active_stage(double dt_ms, double now_ms, std::int64_t today_epoch_day);
   void render_ui(double now_ms, std::int64_t today_epoch_day);
   void draw_stage_body(core::AutopilotStage stage, double now_ms, std::int64_t today_epoch_day);
@@ -121,7 +119,6 @@ private:
                                  bool is_note_on, double now_ms);
   void panic_and_schedule_playback(std::span<const midi::ScheduledMidiNote> notes, double now_ms);
   void apply_zoom_change(float delta, bool reset, double now_ms);
-  void on_autopilot_stage_entered(double now_ms, std::int64_t today_epoch_day);
   void handle_shell_chrome_actions(const ui::ShellChromeActions& act, double now_ms);
   void handle_midi_popover_actions(const ui::MidiDeviceBarActions& bar_actions, double now_ms);
   void handle_session_closure_actions(const ui::SessionClosureActions& closure_act, double now_ms,
@@ -146,11 +143,8 @@ private:
   void persist_profile_now();
   void autosave_if_dirty(double now_ms);
   void try_open_preferred_midi_ports();
-  [[nodiscard]] core::SessionSummary compute_session_summary() const;
   void snapshot_free_practice_baselines();
   void flush_free_practice_activity(std::int64_t today_epoch_day, bool force_flush = false);
-  void finalize_autopilot_recap(std::int64_t today_day);
-  void start_autopilot_session(double now_ms);
   void launch_today_step(std::size_t step_index, double now_ms, std::int64_t today_epoch_day);
   void launch_unit0_lesson(core::FoundationLessonId id, std::string origin, double now_ms);
   void complete_unit0_lesson(core::FoundationLessonId id, std::int64_t today_epoch_day,
@@ -163,7 +157,6 @@ private:
   void sync_take_ui_state(double now_ms);
   void update_today_goal_progress(double now_ms, std::int64_t today_epoch_day);
   void finish_today_step_and_advance(bool skip, double now_ms, std::int64_t today_epoch_day);
-  void enter_stage3_autopilot_block(std::int64_t today_epoch_day, double now_ms);
   void promote_lesson_to_srs(std::string_view lesson_id, std::int64_t today_epoch_day,
                              double now_ms);
   void launch_trouble_spot_drill(std::size_t queue_index, double now_ms);
@@ -218,7 +211,6 @@ private:
   ui::SrsView srs_view_;
   ui::EarTrainerView ear_trainer_view_;
   ui::MidiMonitorView midi_monitor_view_;
-  ui::Phase2Sandbox phase2_sandbox_;
   ui::StaffShowcase staff_showcase_;
   ui::VirtualPiano shared_piano_dock_;
 
@@ -265,7 +257,6 @@ private:
   bool sidebar_collapsed_{false};
   bool show_piano_remote_overlay_{false};
   bool drag_drop_hover_{false};
-  int dev_subtab_{0};
   std::string hud_toast_text_;
   double hud_toast_ms_{-10000.0};
   std::array<bool, 128> remote_suppressed_notes_{};
@@ -278,15 +269,9 @@ private:
   AppMode app_mode_{AppMode::Home};
   core::AutopilotStage free_stage_{core::AutopilotStage::Stage1WarmUp};
 
-  core::AutopilotSession autopilot_{3.0};
   TodaySessionState today_session_{};
-  SessionBaselines session_baselines_{};
   SessionBaselines free_practice_baselines_{};
   double free_practice_elapsed_sec_{0.0};
-  bool session_recap_persisted_{false};
-  core::Stage3SessionPlan stage3_plan_{};
-  bool stage3_revision_active_{false};
-  double stage3_subphase_elapsed_sec_{0.0};
 
   std::vector<midi::MidiNoteEvent> frame_events_;
   std::vector<midi::MidiNoteEvent> virtual_events_;

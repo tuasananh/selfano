@@ -35,7 +35,6 @@ struct CliOptions {
   std::string import_lesson_path;
   AppMode initial_mode{AppMode::Home};
   core::AutopilotStage initial_free_stage{core::AutopilotStage::Stage1WarmUp};
-  int initial_dev_subtab{0};
   bool initial_studio_free_tools{false};
   bool initial_course_concert_list{false};
   bool force_studio_tools{false};
@@ -83,7 +82,6 @@ struct CliOptions {
   std::optional<core::EtudeDifficultyLevel> etude_level_override;
   std::optional<core::EtudeSourceMode> etude_source_override;
   std::optional<core::EarDrillMode> ear_mode_override;
-  std::optional<core::AutopilotDurationPreset> autopilot_preset_override;
 };
 
 [[nodiscard]] CliOptions parse_cli(int argc, char* argv[]);

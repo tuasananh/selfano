@@ -9,7 +9,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <format>
-#include <map>
 #include <optional>
 #include <span>
 #include <string>
@@ -255,31 +254,6 @@ void rate_guided_revision(LessonProgress& prog, SrsRating rating,
   prog.review_ease_factor = updated.ease_factor;
   prog.review_repetitions = updated.repetitions;
   prog.review_due_epoch_day = updated.due_epoch_day;
-}
-
-Stage3SessionPlan plan_stage3_session(const std::map<std::string, LessonProgress>& progress_map,
-                                      std::string_view active_lesson_id,
-                                      std::int64_t today_epoch_day) {
-  Stage3SessionPlan plan{};
-  plan.active_lesson_id = std::string(active_lesson_id);
-  plan.active_duration_sec = 600.0;
-
-  std::optional<std::pair<std::int64_t, std::string>> most_overdue;
-  for (const auto& [id, prog] : progress_map) {
-    if (effective_mastery_status(prog, today_epoch_day) == LessonMasteryStatus::NeedsReview) {
-      if (!most_overdue.has_value() || prog.review_due_epoch_day < most_overdue->first) {
-        most_overdue = {prog.review_due_epoch_day, id};
-      }
-    }
-  }
-
-  if (most_overdue.has_value()) {
-    plan.has_revision = true;
-    plan.revision_lesson_id = most_overdue->second;
-    plan.revision_duration_sec = 180.0;
-    plan.active_duration_sec = 420.0;
-  }
-  return plan;
 }
 
 GuidedPracticeStep suggest_next_practice_step(const LessonScore& score,

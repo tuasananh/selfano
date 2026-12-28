@@ -24,9 +24,8 @@
 
 namespace selfano::ui {
 
-ShellChromeActions draw_sidebar(const SidebarViewState& state,
-                                const core::AutopilotSession& autopilot,
-                                midi::MidiEngine& midi_engine, midi::AudioSynth& audio_synth,
+ShellChromeActions draw_sidebar(const SidebarViewState& state, midi::MidiEngine& midi_engine,
+                                midi::AudioSynth& audio_synth,
                                 midi::PolyphonicChordGrouper& chord_grouper,
                                 MidiDeviceBarState& midi_bar_state, int qwerty_base_octave,
                                 double now_ms, float sidebar_w) {
@@ -78,19 +77,12 @@ ShellChromeActions draw_sidebar(const SidebarViewState& state,
 
     // 3 Unmistakable Destinations: Today, Course, Studio
     // 1. Today (Daily 4-step guided piano session)
-    const bool ap_active = (autopilot.state() == core::AutopilotState::Running ||
-                            autopilot.state() == core::AutopilotState::Paused);
-    std::string today_badge;
-    if (ap_active) {
-      const int tot_rem = static_cast<int>(
-          std::ceil(std::max(0.0, autopilot.total_duration_sec() - autopilot.total_elapsed_sec())));
-      today_badge = std::format("{:02d}:{:02d}", tot_rem / 60, tot_rem % 60);
-    }
-    const bool in_today =
-        (state.active_section == ShellSection::Home ||
-         state.active_section == ShellSection::Autopilot || state.in_today_session);
+    const std::string today_badge =
+        state.in_today_session ? std::format("{}/4", state.today_step_index + 1U) : std::string{};
+    const bool in_today = (state.active_section == ShellSection::Home || state.in_today_session);
     if (sidebar_nav_item("##nav_today", "Today", IconId::Home, in_today,
-                         today_badge.empty() ? nullptr : today_badge.c_str(), ap_active, "A0")) {
+                         today_badge.empty() ? nullptr : today_badge.c_str(),
+                         state.in_today_session, "A0")) {
       actions.switch_section = ShellSection::Home;
     }
 
@@ -201,13 +193,8 @@ ShellChromeActions draw_sidebar(const SidebarViewState& state,
       hairline_separator(6.0f);
       section_kicker("DEVELOPER TOOLS");
       ImGui::Spacing();
-      if (ImGui::MenuItem("Live MIDI Sandbox")) {
-        actions.switch_section = ShellSection::DevTools;
-        actions.switch_dev_subtab = 0;
-      }
       if (ImGui::MenuItem("Grand Staff Showcase")) {
         actions.switch_section = ShellSection::DevTools;
-        actions.switch_dev_subtab = 1;
       }
       hairline_separator(6.0f);
       section_kicker("DISPLAY ZOOM (CTRL +/-/0)");
