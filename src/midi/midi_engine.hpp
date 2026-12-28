@@ -7,7 +7,9 @@
 #include <expected>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace selfano::midi {
@@ -15,7 +17,18 @@ namespace selfano::midi {
 struct MidiPortInfo {
   std::string display_name;
   std::string port_name;
+  bool is_hardware{false};
 };
+
+// Returns true for OS-provided virtual/loopback ports (e.g. ALSA Midi Through, macOS IAC Driver)
+// that should not be auto-selected as a user's physical MIDI keyboard.
+[[nodiscard]] bool is_loopback_or_virtual_port_name(std::string_view name) noexcept;
+
+// Picks the best physical hardware MIDI input port to auto-connect on startup or hotplug.
+// Prefers ports explicitly tagged as hardware, falls back to non-loopback ports (for backends
+// such as WebMIDI or WinMM that do not expose transport flags), and ignores loopback ports.
+[[nodiscard]] std::optional<std::size_t>
+select_auto_connect_input_port(std::span<const MidiPortInfo> ports) noexcept;
 
 // Bidirectional real-time MIDI engine wrapping libremidi behind a PIMPL.
 // Input callbacks are strictly lock-free and allocation-free via an internal SPSC ring buffer.

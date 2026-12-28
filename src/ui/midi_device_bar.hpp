@@ -15,6 +15,7 @@ struct MidiDeviceBarState {
   bool monitor_midi_in{false}; // Default OFF so Korg LP-380 built-in speakers aren't doubled
   bool synth_muted{false};
   bool piano_remote_enabled{true};
+  bool user_selected_virtual_input{false};
   VirtualPianoMode piano_mode{VirtualPianoMode::Auto};
   std::string status_banner{};
   double last_soft_pedal_ms{-10000.0};

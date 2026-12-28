@@ -10,6 +10,7 @@
 #include "core/warmup_engine.hpp"
 #include "core/weekly_key.hpp"
 
+#include "midi/midi_engine.hpp"
 #include "midi/midi_scheduler.hpp"
 
 #include "ui/design_system.hpp"
@@ -92,19 +93,33 @@ void AppController::apply_profile_to_views(double now_ms) {
 }
 
 void AppController::try_open_preferred_midi_ports() {
-  if (!profile_.preferences.preferred_midi_in.empty()) {
+  if (!midi_engine_.is_input_open() && !midi_bar_state_.user_selected_virtual_input) {
     const auto in_ports = midi_engine_.input_ports();
-    for (std::size_t i = 0; i < in_ports.size(); ++i) {
-      if (in_ports[i].port_name == profile_.preferences.preferred_midi_in ||
-          in_ports[i].display_name == profile_.preferences.preferred_midi_in) {
-        if (const auto res = midi_engine_.open_input_port(i); !res.has_value()) {
-          std::cerr << "Warning: failed to open preferred MIDI input port: " << res.error() << '\n';
+    if (!profile_.preferences.preferred_midi_in.empty()) {
+      for (std::size_t i = 0; i < in_ports.size(); ++i) {
+        if (in_ports[i].port_name == profile_.preferences.preferred_midi_in ||
+            in_ports[i].display_name == profile_.preferences.preferred_midi_in) {
+          if (const auto res = midi_engine_.open_input_port(i); res.has_value()) {
+            midi_bar_state_.status_banner = "Connected: " + in_ports[i].display_name;
+          } else {
+            std::cerr << "Warning: failed to open preferred MIDI input port: " << res.error()
+                      << '\n';
+          }
+          break;
         }
-        break;
+      }
+    }
+    if (!midi_engine_.is_input_open()) {
+      if (const auto idx = midi::select_auto_connect_input_port(in_ports); idx.has_value()) {
+        if (const auto res = midi_engine_.open_input_port(*idx); res.has_value()) {
+          midi_bar_state_.status_banner = "Connected: " + in_ports[*idx].display_name;
+        } else {
+          std::cerr << "Warning: failed to auto-connect MIDI input port: " << res.error() << '\n';
+        }
       }
     }
   }
-  if (!profile_.preferences.preferred_midi_out.empty()) {
+  if (!midi_engine_.is_output_open() && !profile_.preferences.preferred_midi_out.empty()) {
     const auto out_ports = midi_engine_.output_ports();
     for (std::size_t i = 0; i < out_ports.size(); ++i) {
       if (out_ports[i].port_name == profile_.preferences.preferred_midi_out ||

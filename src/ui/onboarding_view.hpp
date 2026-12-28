@@ -3,15 +3,17 @@
 #include "core/onboarding.hpp"
 #include "core/profile_store.hpp"
 
+#include "midi/audio_synth.hpp"
 #include "midi/chord_grouper.hpp"
 #include "midi/midi_engine.hpp"
 #include "midi/midi_event.hpp"
 #include "midi/midi_scheduler.hpp"
 
+#include "ui/midi_device_bar.hpp"
 #include "ui/virtual_piano.hpp"
 
-#include <array>
 #include <cstddef>
+#include <string>
 #include <vector>
 
 struct ImFont;
@@ -22,6 +24,7 @@ struct OnboardingViewActions {
   bool play_test_chord{false};
   bool completed_and_apply{false};
   bool play_correct_chime{false};
+  MidiDeviceBarActions midi_bar_actions{};
 };
 
 class OnboardingView {
@@ -41,11 +44,11 @@ public:
   [[nodiscard]] const core::OnboardingEngine& engine() const noexcept { return engine_; }
   [[nodiscard]] core::OnboardingEngine& mutable_engine() noexcept { return engine_; }
 
-  [[nodiscard]] OnboardingViewActions draw(ImFont* smufl_font, ImFont* ui_font,
-                                           const midi::MidiEngine& midi_engine,
-                                           const std::array<bool, 128>& held_notes,
-                                           VirtualPianoMode piano_mode, double now_ms,
-                                           std::vector<midi::MidiNoteEvent>& out_virtual_events);
+  [[nodiscard]] OnboardingViewActions
+  draw(ImFont* smufl_font, ImFont* ui_font, midi::MidiEngine& midi_engine,
+       midi::AudioSynth& audio_synth, midi::PolyphonicChordGrouper& chord_grouper,
+       MidiDeviceBarState& midi_bar_state, int qwerty_base_octave, double now_ms,
+       std::vector<midi::MidiNoteEvent>& out_virtual_events);
 
 private:
   void draw_reading_staff(ImFont* smufl_font, ImFont* ui_font) const;

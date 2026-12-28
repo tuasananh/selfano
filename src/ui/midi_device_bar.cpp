@@ -43,9 +43,22 @@ void draw_midi_devices(midi::MidiEngine& midi_engine, midi::AudioSynth& synth,
   if (pill_button("Rescan##midi_refresh", ButtonTone::Ghost, IconId::Refresh, 26.0f,
                   rescan_width)) {
     midi_engine.refresh_ports();
-    state.status_banner =
-        std::format("MIDI ports found · {} in, {} out", midi_engine.input_ports().size(),
-                    midi_engine.output_ports().size());
+    bool auto_connected = false;
+    if (!midi_engine.is_input_open()) {
+      const auto inputs = midi_engine.input_ports();
+      if (const auto idx = midi::select_auto_connect_input_port(inputs); idx.has_value()) {
+        if (const auto res = midi_engine.open_input_port(*idx); res.has_value()) {
+          state.user_selected_virtual_input = false;
+          state.status_banner = "Connected: " + inputs[*idx].display_name;
+          auto_connected = true;
+        }
+      }
+    }
+    if (!auto_connected) {
+      state.status_banner =
+          std::format("MIDI ports found · {} in, {} out", midi_engine.input_ports().size(),
+                      midi_engine.output_ports().size());
+    }
   }
 
   draw_device_picker_label("Input", scale);
@@ -57,6 +70,7 @@ void draw_midi_devices(midi::MidiEngine& midi_engine, midi::AudioSynth& synth,
       midi_engine.close_input_port();
       grouper.clear();
       synth.all_notes_off();
+      state.user_selected_virtual_input = true;
       state.status_banner = "Switched to Virtual Piano / QWERTY";
     }
     const auto inputs = midi_engine.input_ports();
@@ -65,6 +79,7 @@ void draw_midi_devices(midi::MidiEngine& midi_engine, midi::AudioSynth& synth,
       const bool selected = active_in.has_value() && *active_in == i;
       const std::string label = std::format("{}##in_{}", inputs[i].display_name, i);
       if (ImGui::Selectable(label.c_str(), selected)) {
+        state.user_selected_virtual_input = false;
         const auto res = midi_engine.open_input_port(i);
         state.status_banner =
             res.has_value() ? ("Connected: " + inputs[i].display_name) : res.error();

@@ -4,12 +4,14 @@
 #include "core/onboarding.hpp"
 #include "core/pitch.hpp"
 
+#include "midi/audio_synth.hpp"
 #include "midi/chord_grouper.hpp"
 #include "midi/midi_engine.hpp"
 #include "midi/midi_event.hpp"
 
 #include "ui/design_system.hpp"
 #include "ui/icons.hpp"
+#include "ui/midi_device_bar.hpp"
 #include "ui/staff_renderer.hpp"
 #include "ui/virtual_piano.hpp"
 #include "ui/widgets.hpp"
@@ -18,6 +20,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cfloat>
 #include <cstddef>
 #include <format>
 #include <string>
@@ -167,14 +170,16 @@ void OnboardingView::draw_snippet_staff(ImFont* smufl_font, ImFont* ui_font) con
                     measures, opts);
 }
 
-OnboardingViewActions OnboardingView::draw(ImFont* smufl_font, ImFont* ui_font,
-                                           const midi::MidiEngine& midi_engine,
-                                           const std::array<bool, 128>& held_notes,
-                                           VirtualPianoMode piano_mode, double now_ms,
-                                           std::vector<midi::MidiNoteEvent>& out_virtual_events) {
+OnboardingViewActions
+OnboardingView::draw(ImFont* smufl_font, ImFont* ui_font, midi::MidiEngine& midi_engine,
+                     midi::AudioSynth& audio_synth, midi::PolyphonicChordGrouper& chord_grouper,
+                     MidiDeviceBarState& midi_bar_state, int qwerty_base_octave, double now_ms,
+                     std::vector<midi::MidiNoteEvent>& out_virtual_events) {
   OnboardingViewActions actions{};
   const auto& c = colors();
   const float scale = ImGui::GetStyle().FontScaleDpi;
+  const auto& held_notes = chord_grouper.held_notes();
+  const VirtualPianoMode piano_mode = midi_bar_state.piano_mode;
 
   if (ImGui::BeginChild("##onboarding_scroll", ImVec2(0.0f, 0.0f))) {
     const float avail_w = ImGui::GetContentRegionAvail().x;
@@ -183,10 +188,11 @@ OnboardingViewActions OnboardingView::draw(ImFont* smufl_font, ImFont* ui_font,
 
     ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
     ImGui::SetCursorPosX(ImGui::GetCursorPosX() + left_pad);
+    const float header_right = ImGui::GetCursorScreenPos().x + max_w;
     ImGui::BeginGroup();
     ImGui::PushItemWidth(max_w);
 
-    // Top Brand + 4-Step Progress Indicator
+    // Top Brand + 4-Step Progress Indicator + Compact Audio & MIDI Trigger
     {
       ScopedFont tf(TypeStyle::Title2);
       ImGui::AlignTextToFramePadding();
@@ -207,6 +213,23 @@ OnboardingViewActions OnboardingView::draw(ImFont* smufl_font, ImFont* ui_font,
                   (i < cur_s) ? IconId::Check : IconId::None, true);
     }
 
+    {
+      const bool hw_connected = midi_engine.is_input_open();
+      constexpr float midi_btn_w = 134.0f;
+      if (ImGui::GetItemRectMax().x + 12.0f * scale + midi_btn_w * scale <= header_right) {
+        ImGui::SameLine(0.0f, std::max(8.0f * scale, header_right - ImGui::GetItemRectMax().x -
+                                                         midi_btn_w * scale));
+      }
+      if (pill_button("Audio & MIDI##ob_hdr_midi",
+                      hw_connected ? ButtonTone::SoftAccent : ButtonTone::Secondary,
+                      IconId::MidiPlug, 28.0f, midi_btn_w, true)) {
+        ImGui::OpenPopup("##ob_midi_popover");
+      }
+      actions.midi_bar_actions =
+          draw_midi_audio_popover("##ob_midi_popover", midi_engine, audio_synth, chord_grouper,
+                                  midi_bar_state, qwerty_base_octave, now_ms);
+    }
+
     ImGui::Dummy(ImVec2(0.0f, 14.0f * scale));
 
     switch (engine_.screen()) {
@@ -221,10 +244,173 @@ OnboardingViewActions OnboardingView::draw(ImFont* smufl_font, ImFont* ui_font,
       {
         ScopedFont bf(TypeStyle::Body);
         ImGui::PushStyleColor(ImGuiCol_Text, c.text_secondary);
-        ImGui::TextWrapped("Press any key on your MIDI keyboard to see it light up, and play a "
-                           "quick test chord to check your sound.");
+        ImGui::TextWrapped("Select your MIDI keyboard below or press any key to see it light up, "
+                           "and play a quick test chord to check your sound.");
         ImGui::PopStyleColor();
       }
+
+      ImGui::Dummy(ImVec2(0.0f, 12.0f * scale));
+
+      // Interactive MIDI Input / Sound Output Device Selector
+      begin_card("##ob_midi_picker", ImVec2(0.0f, 0.0f), 14.0f, 12.0f, true, false);
+      {
+        section_kicker("MIDI & SOUND DEVICES");
+        const float box_right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
+        constexpr float rescan_w = 96.0f;
+        if (ImGui::GetItemRectMax().x + 8.0f * scale + rescan_w * scale <= box_right) {
+          ImGui::SameLine(0.0f, std::max(8.0f * scale,
+                                         box_right - ImGui::GetItemRectMax().x - rescan_w * scale));
+        }
+        if (pill_button("Rescan##ob_midi_rescan", ButtonTone::Ghost, IconId::Refresh, 26.0f,
+                        rescan_w, true)) {
+          midi_engine.refresh_ports();
+          bool auto_connected = false;
+          if (!midi_engine.is_input_open()) {
+            const auto inputs = midi_engine.input_ports();
+            if (const auto idx = midi::select_auto_connect_input_port(inputs); idx.has_value()) {
+              if (const auto res = midi_engine.open_input_port(*idx); res.has_value()) {
+                midi_bar_state.user_selected_virtual_input = false;
+                midi_bar_state.status_banner = "Connected: " + inputs[*idx].display_name;
+                auto_connected = true;
+              }
+            }
+          }
+          if (!auto_connected) {
+            midi_bar_state.status_banner =
+                std::format("MIDI ports found \xC2\xB7 {} in, {} out",
+                            midi_engine.input_ports().size(), midi_engine.output_ports().size());
+          }
+        }
+
+        ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
+
+        auto draw_input_label = [&]() {
+          ScopedFont sf(TypeStyle::Subheadline);
+          ImGui::TextColored(c.text_secondary, "MIDI Input");
+        };
+
+        auto draw_input_combo = [&]() {
+          ImGui::SetNextItemWidth(-FLT_MIN);
+          const std::string in_preview = midi_engine.is_input_open()
+                                             ? midi_engine.active_input_name()
+                                             : "Virtual Piano & QWERTY";
+          if (ImGui::BeginCombo("##ob_midi_in", in_preview.c_str())) {
+            if (ImGui::Selectable("Virtual Piano & QWERTY", !midi_engine.is_input_open())) {
+              midi_engine.close_input_port();
+              chord_grouper.clear();
+              audio_synth.all_notes_off();
+              midi_bar_state.user_selected_virtual_input = true;
+              midi_bar_state.status_banner = "Switched to Virtual Piano / QWERTY";
+            }
+            const auto inputs = midi_engine.input_ports();
+            const auto active_in = midi_engine.active_input_index();
+            for (std::size_t i = 0; i < inputs.size(); ++i) {
+              const bool selected = active_in.has_value() && *active_in == i;
+              const std::string label = std::format("{}##ob_in_{}", inputs[i].display_name, i);
+              if (ImGui::Selectable(label.c_str(), selected)) {
+                midi_bar_state.user_selected_virtual_input = false;
+                const auto res = midi_engine.open_input_port(i);
+                midi_bar_state.status_banner =
+                    res.has_value() ? ("Connected: " + inputs[i].display_name) : res.error();
+              }
+            }
+            ImGui::EndCombo();
+          }
+        };
+
+        auto draw_output_label = [&]() {
+          ScopedFont sf(TypeStyle::Subheadline);
+          ImGui::TextColored(c.text_secondary, "Sound Output");
+        };
+
+        auto draw_output_combo = [&]() {
+          ImGui::SetNextItemWidth(-FLT_MIN);
+          const std::string out_preview = midi_engine.is_output_open()
+                                              ? midi_engine.active_output_name()
+                                              : "Built-in Software Synth";
+          if (ImGui::BeginCombo("##ob_midi_out", out_preview.c_str())) {
+            if (ImGui::Selectable("Built-in Software Synth", !midi_engine.is_output_open())) {
+              midi_engine.close_output_port();
+              midi_bar_state.status_banner = "Routed audio to Built-in Software Synth";
+            }
+            const auto outputs = midi_engine.output_ports();
+            const auto active_out = midi_engine.active_output_index();
+            for (std::size_t i = 0; i < outputs.size(); ++i) {
+              const bool selected = active_out.has_value() && *active_out == i;
+              const std::string label = std::format("{}##ob_out_{}", outputs[i].display_name, i);
+              if (ImGui::Selectable(label.c_str(), selected)) {
+                const auto res = midi_engine.open_output_port(i);
+                if (res.has_value()) {
+                  audio_synth.all_notes_off();
+                  midi_bar_state.status_banner = "Connected OUT: " + outputs[i].display_name;
+                } else {
+                  midi_bar_state.status_banner = res.error();
+                }
+              }
+            }
+            ImGui::EndCombo();
+          }
+        };
+
+        ImGui::PushStyleColor(ImGuiCol_FrameBg, c.card_bg);
+        ImGui::PushStyleColor(ImGuiCol_Border, c.hairline_strong);
+        ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 1.0f);
+        if (max_w < 560.0f * scale) {
+          draw_input_label();
+          draw_input_combo();
+          ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
+          draw_output_label();
+          draw_output_combo();
+        } else {
+          ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2(6.0f * scale, 2.0f * scale));
+          if (ImGui::BeginTable("##ob_midi_tbl", 2,
+                                ImGuiTableFlags_SizingStretchSame | ImGuiTableFlags_NoPadOuterX)) {
+            ImGui::TableNextRow();
+            ImGui::TableSetColumnIndex(0);
+            draw_input_label();
+            ImGui::TableSetColumnIndex(1);
+            draw_output_label();
+            ImGui::TableNextRow();
+            ImGui::TableSetColumnIndex(0);
+            draw_input_combo();
+            ImGui::TableSetColumnIndex(1);
+            draw_output_combo();
+            ImGui::EndTable();
+          }
+          ImGui::PopStyleVar();
+        }
+        ImGui::PopStyleVar();
+        ImGui::PopStyleColor(2);
+
+        const std::string midi_err = midi_engine.last_error();
+        if (!midi_err.empty()) {
+          ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
+          ScopedFont cf(TypeStyle::Caption);
+          ImGui::PushStyleColor(ImGuiCol_Text, c.warning_text);
+          ImGui::TextWrapped("%s", midi_err.c_str());
+          ImGui::PopStyleColor();
+        } else if (!midi_bar_state.status_banner.empty()) {
+          ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
+          ScopedFont cf(TypeStyle::Caption);
+          ImGui::PushStyleColor(ImGuiCol_Text,
+                                midi_engine.is_input_open() ? c.success_text : c.text_secondary);
+          ImGui::TextWrapped("%s", midi_bar_state.status_banner.c_str());
+          ImGui::PopStyleColor();
+        } else if (!midi_engine.is_input_open()) {
+          ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
+          const auto inputs = midi_engine.input_ports();
+          const bool hw_avail = midi::select_auto_connect_input_port(inputs).has_value();
+          ScopedFont cf(TypeStyle::Caption);
+          ImGui::PushStyleColor(ImGuiCol_Text, c.text_secondary);
+          ImGui::TextWrapped(
+              "%s", hw_avail
+                        ? "MIDI keyboard detected \xE2\x80\x94 choose it from MIDI Input above."
+                        : "No MIDI keyboard detected yet \xE2\x80\x94 plug in USB/MIDI and click "
+                          "Rescan, or practice with Virtual Piano below.");
+          ImGui::PopStyleColor();
+        }
+      }
+      end_card();
 
       ImGui::Dummy(ImVec2(0.0f, 12.0f * scale));
 

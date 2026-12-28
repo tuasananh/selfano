@@ -1190,6 +1190,9 @@ void AppController::handle_web_viewport_and_idbfs(double now_ms, std::int64_t to
 
 void AppController::poll_midi_hotplug(double now_ms) {
   if (midi_engine_.poll_hotplug()) {
+    if (!midi_engine_.is_input_open() || !midi_engine_.is_output_open()) {
+      try_open_preferred_midi_ports();
+    }
     const bool now_in_open = midi_engine_.is_input_open();
     if (prev_midi_in_open_ && !now_in_open) {
       chord_grouper_.clear();
@@ -2109,8 +2112,12 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
 
       if (app_mode_ == AppMode::Onboarding) {
         const auto ob_act = onboarding_view_.draw(
-            fonts_.smufl_font, fonts_.ui_font, midi_engine_, chord_grouper_.held_notes(),
-            midi_bar_state_.piano_mode, now_ms, virtual_events_);
+            fonts_.smufl_font, fonts_.ui_font, midi_engine_, audio_synth_, chord_grouper_,
+            midi_bar_state_, qwerty_mapper_.base_octave(), now_ms, virtual_events_);
+        handle_midi_popover_actions(ob_act.midi_bar_actions, now_ms);
+        if (ob_act.midi_bar_actions.test_chord_triggered) {
+          onboarding_view_.mutable_engine().confirm_audio_heard();
+        }
         if (ob_act.play_test_chord) {
           const std::array<midi::ScheduledMidiNote, 4> test_notes{{
               {.note = 60,

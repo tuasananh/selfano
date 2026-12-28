@@ -1,5 +1,6 @@
 #include "midi/audio_synth.hpp"
 #include "midi/chord_grouper.hpp"
+#include "midi/midi_engine.hpp"
 #include "midi/midi_event.hpp"
 #include "midi/midi_scheduler.hpp"
 #include "midi/qwerty_mapper.hpp"
@@ -507,4 +508,75 @@ TEST_CASE("QwertyMapper maps keys to MIDI notes, suppresses repeats, and avoids 
   REQUIRE(released.size() == 1);
   REQUIRE(released[0].note == 72);
   REQUIRE_FALSE(released[0].is_note_on);
+}
+
+TEST_CASE("select_auto_connect_input_port prefers hardware devices and ignores loopback ports",
+          "[midi][auto-connect]") {
+  SECTION("Empty port list returns nullopt") {
+    const std::vector<MidiPortInfo> empty{};
+    REQUIRE_FALSE(select_auto_connect_input_port(empty).has_value());
+  }
+
+  SECTION("Linux ALSA Midi Through alone is not auto-selected") {
+    const std::vector<MidiPortInfo> ports{
+        MidiPortInfo{
+            .display_name = "Midi Through Port-0",
+            .port_name = "Midi Through Port-0",
+            .is_hardware = false,
+        },
+        MidiPortInfo{
+            .display_name = "IAC Driver Bus 1",
+            .port_name = "IAC Driver Bus 1",
+            .is_hardware = false,
+        },
+    };
+    REQUIRE(is_loopback_or_virtual_port_name("Midi Through Port-0"));
+    REQUIRE(is_loopback_or_virtual_port_name("IAC Driver Bus 1"));
+    REQUIRE_FALSE(select_auto_connect_input_port(ports).has_value());
+  }
+
+  SECTION("Hardware USB-MIDI adapter is chosen over virtual/loopback ports") {
+    const std::vector<MidiPortInfo> ports{
+        MidiPortInfo{
+            .display_name = "Midi Through Port-0",
+            .port_name = "Midi Through Port-0",
+            .is_hardware = false,
+        },
+        MidiPortInfo{
+            .display_name = "FluidSynth Virtual",
+            .port_name = "FluidSynth Virtual",
+            .is_hardware = false,
+        },
+        MidiPortInfo{
+            .display_name = "DOREMiDi MIDI 1",
+            .port_name = "DOREMiDi MIDI 1",
+            .is_hardware = true,
+        },
+    };
+    const auto idx = select_auto_connect_input_port(ports);
+    REQUIRE(idx.has_value());
+    if (idx.has_value()) {
+      REQUIRE(*idx == 2U);
+    }
+  }
+
+  SECTION("Backends without transport_type (e.g. WebMIDI) still select non-loopback devices") {
+    const std::vector<MidiPortInfo> ports{
+        MidiPortInfo{
+            .display_name = "Midi Through Port-0",
+            .port_name = "Midi Through Port-0",
+            .is_hardware = false,
+        },
+        MidiPortInfo{
+            .display_name = "DOREMiDi MIDI 1",
+            .port_name = "DOREMiDi MIDI 1",
+            .is_hardware = false,
+        },
+    };
+    const auto idx = select_auto_connect_input_port(ports);
+    REQUIRE(idx.has_value());
+    if (idx.has_value()) {
+      REQUIRE(*idx == 1U);
+    }
+  }
 }
