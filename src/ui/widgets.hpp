@@ -85,6 +85,9 @@ void piano_key_hint_badge(std::string_view key_text, bool force_show = false);
 
 // Exact vertical spacer (advances cursor by exact px * scale without double ItemSpacing inflation).
 void vspace(float px);
+// Safely advances cursor Y to at least `min_y` using an item-backed Dummy (never triggers
+// ImGui v1.93 ErrorCheckUsingSetCursorPosToExtendParentBoundaries at card/window end).
+void ensure_cursor_y(float min_y);
 // Computes vertically centered Y position for an item of `item_h` within a row `[row_y,
 // row_y+row_h]`.
 [[nodiscard]] float row_center_y(float row_y, float row_h, float item_h) noexcept;

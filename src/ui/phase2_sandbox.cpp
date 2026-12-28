@@ -17,6 +17,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -218,29 +219,34 @@ void Phase2Sandbox::draw(ImFont* smufl_font, ImFont* ui_font,
     out_playback_notes.insert(out_playback_notes.end(), preview.begin(), preview.end());
   }
   const float sw_w = 40.0f * scale;
+  auto draw_centered_lbl = [&](const char* text) {
+    const ImVec2 tsz = ImGui::CalcTextSize(text);
+    const ImVec2 tp = ImGui::GetCursorScreenPos();
+    ImGui::Dummy(ImVec2(tsz.x, ctrl_h));
+    ImGui::GetWindowDrawList()->AddText(ImVec2(tp.x, std::round(tp.y + (ctrl_h - tsz.y) * 0.5f)),
+                                        to_u32(colors().text_secondary), text);
+  };
   const float auto_group_w = ImGui::CalcTextSize("Auto-Advance").x + 6.0f * scale + sw_w;
   if (same_line_or_wrap(auto_group_w, 12.0f)) {
-    ImGui::SetCursorPosY(row_center_y(row_y, ctrl_h, ImGui::GetTextLineHeight()));
+    ImGui::SetCursorPosY(row_y);
   } else {
     row_y = ImGui::GetCursorPosY();
-    ImGui::SetCursorPosY(row_center_y(row_y, ctrl_h, ImGui::GetTextLineHeight()));
   }
-  ImGui::TextColored(colors().text_secondary, "Auto-Advance");
+  draw_centered_lbl("Auto-Advance");
   ImGui::SameLine(0.0f, 6.0f * scale);
   ImGui::SetCursorPosY(row_center_y(row_y, ctrl_h, sw_h));
   toggle_switch("##sb_auto", &auto_advance_);
   const float paper_group_w = ImGui::CalcTextSize("Paper Staff").x + 6.0f * scale + sw_w;
   if (same_line_or_wrap(paper_group_w, 12.0f)) {
-    ImGui::SetCursorPosY(row_center_y(row_y, ctrl_h, ImGui::GetTextLineHeight()));
+    ImGui::SetCursorPosY(row_y);
   } else {
     row_y = ImGui::GetCursorPosY();
-    ImGui::SetCursorPosY(row_center_y(row_y, ctrl_h, ImGui::GetTextLineHeight()));
   }
-  ImGui::TextColored(colors().text_secondary, "Paper Staff");
+  draw_centered_lbl("Paper Staff");
   ImGui::SameLine(0.0f, 6.0f * scale);
   ImGui::SetCursorPosY(row_center_y(row_y, ctrl_h, sw_h));
   toggle_switch("##sb_paper", &light_paper_theme_);
-  ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY(), row_y + ctrl_h));
+  ensure_cursor_y(row_y + ctrl_h);
 
   // Bind active prompt AFTER selection controls so switching never lags by 1 frame.
   const auto& prompt = prompts_[prompt_index_];

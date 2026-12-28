@@ -823,7 +823,20 @@ void piano_key_hint_badge(std::string_view key_text, bool force_show) {
 
 void vspace(float px) {
   const float scale = ImGui::GetStyle().FontScaleDpi;
-  ImGui::SetCursorPosY(ImGui::GetCursorPosY() + px * scale);
+  const float dy = px * scale;
+  if (dy <= 0.0f) {
+    return;
+  }
+  ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 0.0f));
+  ImGui::Dummy(ImVec2(0.0f, dy));
+  ImGui::PopStyleVar();
+}
+
+void ensure_cursor_y(float min_y) {
+  const float cur_y = ImGui::GetCursorPosY();
+  if (min_y > cur_y) {
+    ImGui::Dummy(ImVec2(0.0f, min_y - cur_y));
+  }
 }
 
 float row_center_y(float row_y, float row_h, float item_h) noexcept {

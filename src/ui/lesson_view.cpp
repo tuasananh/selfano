@@ -26,6 +26,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cfloat>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -1688,14 +1689,14 @@ void LessonView::draw_practice_prompt(const core::LessonProgress& /*progress*/,
       first_ctrl = false;
       return;
     }
-    (void)same_line_or_wrap(exact_w, 8.0f);
+    (void)same_line_or_wrap(exact_w, 6.0f);
   };
 
   // 1. Direct Hands Segmented Pill [LH | RH | Both]
   static constexpr std::array<std::string_view, 3> kHandLabels{"LH", "RH", "Both"};
-  place_ctrl(measure_segmented_control(kHandLabels, 116.0f));
+  place_ctrl(measure_segmented_control(kHandLabels, 114.0f));
   int hand_ui = (cfg.hand_mode == Hand::LeftHand) ? 0 : (cfg.hand_mode == Hand::RightHand) ? 1 : 2;
-  if (segmented_control("##dock_hand", &hand_ui, kHandLabels, 116.0f, 28.0f)) {
+  if (segmented_control("##dock_hand", &hand_ui, kHandLabels, 114.0f, 28.0f)) {
     const Hand next_hand = (hand_ui == 0)   ? Hand::LeftHand
                            : (hand_ui == 1) ? Hand::RightHand
                                             : Hand::HandsTogether;
@@ -1709,15 +1710,15 @@ void LessonView::draw_practice_prompt(const core::LessonProgress& /*progress*/,
     ImGui::SetTooltip("Hands: 1=LH, 2=RH, 3=Both (Piano: G#7)");
   }
 
-  // 2. Direct Mode Segmented Pill [Wait | Steady | Rubato | Chord Map]
+  // 2. Direct Mode Segmented Pill [Wait | Steady | Rubato | Chords]
   static constexpr std::array<std::string_view, 4> kModeLabels{"Wait", "Steady", "Rubato",
-                                                               "Chord Map"};
-  place_ctrl(measure_segmented_control(kModeLabels, 248.0f));
+                                                               "Chords"};
+  place_ctrl(measure_segmented_control(kModeLabels, 212.0f));
   int mode_ui = (cfg.practice_mode == Mode::WaitForNote)    ? 0
                 : (cfg.practice_mode == Mode::SteadyPulse)  ? 1
                 : (cfg.practice_mode == Mode::RubatoFollow) ? 2
                                                             : 3;
-  if (segmented_control("##dock_mode", &mode_ui, kModeLabels, 248.0f, 28.0f)) {
+  if (segmented_control("##dock_mode", &mode_ui, kModeLabels, 212.0f, 28.0f)) {
     const Mode next_mode = (mode_ui == 0)   ? Mode::WaitForNote
                            : (mode_ui == 1) ? Mode::SteadyPulse
                            : (mode_ui == 2) ? Mode::RubatoFollow
@@ -2710,25 +2711,25 @@ void LessonView::draw_bar_heatmap_strip(const core::LessonProgress& prog,
     float alpha = base_col.w;
     switch (rec.level) {
     case core::BarMasteryLevel::Unplayed:
-      base_col = c.control_bg;
+      base_col = is_dark_theme() ? ImVec4(1.0f, 1.0f, 1.0f, 0.10f) : c.control_bg;
       alpha = base_col.w;
       break;
     case core::BarMasteryLevel::WaitClean:
       base_col = c.accent;
-      alpha = 0.58f;
+      alpha = is_dark_theme() ? 0.68f : 0.84f;
       break;
     case core::BarMasteryLevel::SlowClean:
       base_col = c.warning;
-      alpha = 0.74f;
+      alpha = is_dark_theme() ? 0.78f : 0.88f;
       break;
     case core::BarMasteryLevel::FluentAtTempo:
       base_col = c.success;
-      alpha = 0.84f;
+      alpha = is_dark_theme() ? 0.82f : 0.88f;
       break;
     }
     const bool in_slice = (i >= slice_s && i <= slice_e);
     if (!in_slice) {
-      alpha *= 0.55f;
+      alpha *= (rec.level == core::BarMasteryLevel::Unplayed) ? 0.85f : 0.72f;
     }
     dl->AddRectFilled(ImVec2(x0, y0), ImVec2(x1, y1), with_alpha(base_col, alpha), radius);
     if (i == active_bar) {
@@ -2741,7 +2742,7 @@ void LessonView::draw_bar_heatmap_strip(const core::LessonProgress& prog,
       const std::string bn = std::to_string(measures[i].bar_number);
       const ImVec2 tsz = ImGui::CalcTextSize(bn.c_str());
       const ImVec4 txt_col =
-          (rec.level == core::BarMasteryLevel::Unplayed) ? c.text_tertiary : c.text_on_accent;
+          (rec.level == core::BarMasteryLevel::Unplayed) ? c.text_secondary : c.text_on_accent;
       dl->AddText(ImVec2(x0 + (x1 - x0 - tsz.x) * 0.5f, y0 + (y1 - y0 - tsz.y) * 0.5f),
                   to_u32(txt_col), bn.c_str());
     }
@@ -2841,14 +2842,15 @@ void LessonView::draw_pull_lenses_strip(const core::UserProfile& profile,
 
   ImGui::PushStyleVar(ImGuiStyleVar_Alpha, ImGui::GetStyle().Alpha * dock_alpha_);
   begin_card("##lv_pull_lenses", {}, 6.0f, 10.0f, true);
-  const float lens_y = ImGui::GetCursorPosY();
   const float lens_h = 26.0f * ImGui::GetStyle().FontScaleDpi;
   {
     ScopedFont cf(TypeStyle::Caption);
-    ImGui::SetCursorPosY(row_center_y(lens_y, lens_h, ImGui::GetTextLineHeight()));
-    ImGui::TextColored(c.text_tertiary, "LENSES");
+    const ImVec2 lsz = ImGui::CalcTextSize("LENSES");
+    const ImVec2 lp = ImGui::GetCursorScreenPos();
+    ImGui::Dummy(ImVec2(lsz.x, lens_h));
+    ImGui::GetWindowDrawList()->AddText(ImVec2(lp.x, std::round(lp.y + (lens_h - lsz.y) * 0.5f)),
+                                        to_u32(c.text_tertiary), "LENSES");
   }
-  ImGui::SetCursorPosY(lens_y);
 
   // 1. 90s {Key} Warm-Up
   const std::string wu_lbl = std::format("90s {} Warm-Up##pl_wu", key_name);

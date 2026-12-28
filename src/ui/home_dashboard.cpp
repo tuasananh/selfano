@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -187,7 +188,7 @@ HomeDashboardActions draw_home_dashboard(core::UserProfile& profile,
     if (draw_weekly_rhythm_pill(rhythm, profile.preferences.weekly_goal_days)) {
       actions.profile_dirty = true;
     }
-    ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY(), hdr_y + std::max(title_h, ctrl_h)));
+    ensure_cursor_y(hdr_y + std::max(title_h, ctrl_h));
   }
 
   ImGui::Dummy(ImVec2(0.0f, 12.0f * scale));
@@ -378,7 +379,7 @@ HomeDashboardActions draw_home_dashboard(core::UserProfile& profile,
                       IconId::None, 28.0f, btn_w / scale, true)) {
         actions.launch_today_step = i;
       }
-      ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY(), step_row_y + row_h));
+      ensure_cursor_y(step_row_y + row_h);
 
       if (i + 1U < plan.steps.size()) {
         hairline_separator(9.0f);

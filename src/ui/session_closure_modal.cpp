@@ -205,14 +205,34 @@ SessionClosureActions SessionClosureModal::draw() {
       vspace(8.0f);
       const float hdr_y = ImGui::GetCursorPosY();
       section_kicker("BAR MASTERY CHANGE (BEFORE \xE2\x86\x92 AFTER)");
-      // Quiet right-aligned legend: Wait · Slow · Fluent
+      // Quiet right-aligned color-coded legend: Wait · Slow · Fluent
       {
         ScopedFont cf(TypeStyle::Caption);
-        const char* leg = "Wait  \xC2\xB7  Slow  \xC2\xB7  Fluent";
-        const float leg_w = ImGui::CalcTextSize(leg).x;
+        const float r = 3.5f * scale;
+        const float sw_w = r * 2.0f + 4.0f * scale;
+        const float leg_w = (sw_w + ImGui::CalcTextSize("Wait").x) + 10.0f * scale +
+                            (sw_w + ImGui::CalcTextSize("Slow").x) + 10.0f * scale +
+                            (sw_w + ImGui::CalcTextSize("Fluent").x);
         if (place_right_aligned_or_wrap(leg_w, 8.0f)) {
           ImGui::SetCursorPosY(hdr_y);
-          ImGui::TextColored(c.text_tertiary, "%s", leg);
+          ImDrawList* dl = ImGui::GetWindowDrawList();
+          auto draw_swatch = [&](const char* lbl, ImVec4 col) {
+            const ImVec2 p = ImGui::GetCursorScreenPos();
+            const float cy = p.y + ImGui::GetTextLineHeight() * 0.5f;
+            dl->AddRectFilled(ImVec2(p.x, cy - r), ImVec2(p.x + r * 2.0f, cy + r), to_u32(col),
+                              2.0f * scale);
+            ImGui::Dummy(ImVec2(sw_w, 1.0f));
+            ImGui::SameLine(0.0f, 0.0f);
+            ImGui::SetCursorPosY(hdr_y);
+            ImGui::TextColored(c.text_tertiary, "%s", lbl);
+          };
+          draw_swatch("Wait", c.accent);
+          ImGui::SameLine(0.0f, 10.0f * scale);
+          ImGui::SetCursorPosY(hdr_y);
+          draw_swatch("Slow", c.warning);
+          ImGui::SameLine(0.0f, 10.0f * scale);
+          ImGui::SetCursorPosY(hdr_y);
+          draw_swatch("Fluent", c.success);
         }
       }
 

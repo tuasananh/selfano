@@ -159,7 +159,7 @@ AutopilotBarActions draw_autopilot_bar(const core::AutopilotSession& autopilot,
   if (pill_button("End##ap_end", ButtonTone::Destructive, IconId::None, 30.0f, 48.0f, true)) {
     actions.end_early = true;
   }
-  ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY(), ctrl_y + row_h));
+  ensure_cursor_y(ctrl_y + row_h);
 
   // Row 2: 6-Segment proportional progress timeline
   ImGui::Spacing();

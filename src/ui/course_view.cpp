@@ -418,7 +418,7 @@ CourseViewActions CourseView::draw(const core::LessonLibrary& library,
           const ImVec2 bmin = ImGui::GetItemRectMin();
           const ImVec2 bmax = ImGui::GetItemRectMax();
           ImGui::GetWindowDrawList()->AddCircleFilled(
-              ImVec2((bmin.x + bmax.x) * 0.5f, bmax.y + 4.5f * scale), 2.3f * scale,
+              ImVec2((bmin.x + bmax.x) * 0.5f, bmax.y + 6.5f * scale), 2.3f * scale,
               to_u32(c.accent), 10);
         }
       };
@@ -466,7 +466,7 @@ CourseViewActions CourseView::draw(const core::LessonLibrary& library,
         ImGui::SetCursorPosY(u0_hdr_y + std::max(0.0f, (tog_h - pill_h) * 0.5f));
         status_pill(std::format("{} / 6", u0_done),
                     u0_done == 6U ? StatusTone::Success : StatusTone::Neutral);
-        ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY(), u0_hdr_y + tog_h));
+        ensure_cursor_y(u0_hdr_y + tog_h);
         {
           ScopedFont cf(TypeStyle::Caption);
           ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 34.0f * scale);
@@ -521,7 +521,7 @@ CourseViewActions CourseView::draw(const core::LessonLibrary& library,
                             true)) {
               actions.open_lesson_id = m.id;
             }
-            ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY(), r_y + std::max(grp_h, r_h)));
+            ensure_cursor_y(r_y + std::max(grp_h, r_h));
             if (ui + 1U < u0_catalog.size()) {
               hairline_separator(6.0f);
             }
@@ -598,7 +598,7 @@ CourseViewActions CourseView::draw(const core::LessonLibrary& library,
             active_guide_tier_ = tier.tier;
           }
         } else {
-          ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY(), th_y + th_h));
+          ensure_cursor_y(th_y + th_h);
         }
         {
           ScopedFont cf(TypeStyle::Caption);
@@ -671,7 +671,7 @@ CourseViewActions CourseView::draw(const core::LessonLibrary& library,
                             !is_active)) {
               actions.open_lesson_id = lesson->meta.id;
             }
-            ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY(), lr_y + std::max(grp_h, lr_h)));
+            ensure_cursor_y(lr_y + std::max(grp_h, lr_h));
 
             if (li + 1U < lessons.size()) {
               hairline_separator(6.0f);

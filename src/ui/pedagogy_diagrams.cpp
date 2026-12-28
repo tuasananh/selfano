@@ -146,7 +146,7 @@ void draw_mini_keyboard(ImDrawList* dl, ImVec2 p0, float w, float h, int start_o
                                  : IM_COL32(28, 30, 36, 255);
     dl->AddRectFilled(b0, b1, fill, 2.5f * scale, ImDrawFlags_RoundCornersBottom);
     if (show_b_and_black_labels && (deg == 3 || deg == 5)) {
-      const char* blbl = (deg == 3) ? "F\xE2\x99\xAF" : "B\xE2\x99\xAD";
+      const char* blbl = (deg == 3) ? "F#" : "Bb";
       const ImU32 bfg = (is_spot && !is_hi && !is_held) ? IM_COL32(28, 25, 23, 255)
                                                         : IM_COL32(255, 255, 255, 245);
       draw_centered_text(dl, cap_f, draw_font_size(9.5f), ImVec2(cx, b1.y - 10.0f * scale), bfg,
@@ -187,7 +187,7 @@ void draw_mini_keyboard(ImDrawList* dl, ImVec2 p0, float w, float h, int start_o
 void draw_posture_and_keyboard_diagram(float width, const std::array<bool, 128>& held_notes) {
   const auto& c = colors();
   const float scale = ImGui::GetStyle().FontScaleDpi;
-  const float h = 166.0f * scale;
+  const float h = 180.0f * scale;
   const ImVec2 p0 = ImGui::GetCursorScreenPos();
   ImGui::Dummy(ImVec2(width, h));
   ImDrawList* dl = ImGui::GetWindowDrawList();
@@ -210,7 +210,7 @@ void draw_posture_and_keyboard_diagram(float width, const std::array<bool, 128>&
     draw_centered_text(dl, cap_f, cap_px, ImVec2((a0.x + a1.x) * 0.5f, a0.y + 14.0f * scale),
                        to_u32(c.text_secondary), "BENCH & POSTURE");
 
-    const float floor_y = a1.y - 24.0f * scale;
+    const float floor_y = a1.y - 28.0f * scale;
     const float bench_x = a0.x + w_left * 0.30f;
     const float bench_y = floor_y - 36.0f * scale;
     const float key_x = a0.x + w_left * 0.65f;
@@ -259,7 +259,7 @@ void draw_posture_and_keyboard_diagram(float width, const std::array<bool, 128>&
 
     const char* posture_lbl =
         (w_left < 200.0f * scale) ? "Level forearms" : "Front half \xC2\xB7 Level forearms";
-    draw_centered_text(dl, cap_f, cap_px, ImVec2((a0.x + a1.x) * 0.5f, a1.y - 11.0f * scale),
+    draw_centered_text(dl, cap_f, cap_px, ImVec2((a0.x + a1.x) * 0.5f, a1.y - 14.0f * scale),
                        to_u32(c.accent_text), posture_lbl);
     dl->PopClipRect();
   }
@@ -290,13 +290,13 @@ void draw_posture_and_keyboard_diagram(float width, const std::array<bool, 128>&
                        to_u32(c.success_text), dome_lbl);
 
     // Bad collapsed wrist (bottom)
-    const float bad_y = b1.y - 34.0f * scale;
+    const float bad_y = b1.y - 38.0f * scale;
     const ImVec2 x0(b0.x + pad, bad_y + 8.0f * scale);
     const ImVec2 x1(b0.x + w_mid * 0.45f, bad_y + 14.0f * scale);
     const ImVec2 x2(b0.x + w_mid * 0.75f, bad_y - 2.0f * scale);
     const ImVec2 x3(b1.x - pad, bad_y - 4.0f * scale);
     dl->AddBezierCubic(x0, x1, x2, x3, to_u32(c.danger), 2.5f * scale, 16);
-    draw_centered_text(dl, cap_f, cap_px, ImVec2((b0.x + b1.x) * 0.5f, b1.y - 11.0f * scale),
+    draw_centered_text(dl, cap_f, cap_px, ImVec2((b0.x + b1.x) * 0.5f, b1.y - 14.0f * scale),
                        to_u32(c.danger_text), "Avoid collapsed wrist");
     dl->PopClipRect();
   }
@@ -316,8 +316,8 @@ void draw_posture_and_keyboard_diagram(float width, const std::array<bool, 128>&
                        to_u32(c.text_secondary), kb_title);
 
     const float pad = 14.0f * scale;
-    const ImVec2 kb_p0(c0.x + pad, c0.y + 58.0f * scale);
-    draw_mini_keyboard(dl, kb_p0, w_right - pad * 2.0f, h - 70.0f * scale, 3, 2, &held_notes, 60,
+    const ImVec2 kb_p0(c0.x + pad, c0.y + 56.0f * scale);
+    draw_mini_keyboard(dl, kb_p0, w_right - pad * 2.0f, h - 84.0f * scale, 3, 2, &held_notes, 60,
                        true, true, scale);
     dl->PopClipRect();
   }
@@ -523,11 +523,10 @@ void draw_accidentals_spotlight_diagram(float width, core::MidiPitch highlight_m
   draw_panel_box(dl, p0, ImVec2(p0.x + width, p0.y + h), 10.0f * scale);
   dl->PushClipRect(ImVec2(p0.x + 4.0f * scale, p0.y + 2.0f * scale),
                    ImVec2(p0.x + width - 4.0f * scale, p0.y + h - 2.0f * scale), true);
-  draw_centered_text(
-      dl, cap_f, cap_px, ImVec2(p0.x + width * 0.5f, p0.y + 15.0f * scale),
-      to_u32(c.text_secondary),
-      "SHARP (\xE2\x99\xAF = +1 KEY RIGHT)  \xC2\xB7  FLAT (\xE2\x99\xAD = -1 KEY LEFT)  "
-      "\xC2\xB7  G MAJOR = F\xE2\x99\xAF");
+  draw_centered_text(dl, cap_f, cap_px, ImVec2(p0.x + width * 0.5f, p0.y + 15.0f * scale),
+                     to_u32(c.text_secondary),
+                     "SHARP (# = +1 KEY RIGHT)  \xC2\xB7  FLAT (b = -1 KEY LEFT)  "
+                     "\xC2\xB7  G MAJOR = F#");
 
   const float pad = 20.0f * scale;
   const bool show_staff_card = (width >= 560.0f * scale);
@@ -555,7 +554,7 @@ void draw_accidentals_spotlight_diagram(float width, core::MidiPitch highlight_m
                         ImVec2(fs_cx - 4.5f * scale, arr_y - 3.5f * scale),
                         ImVec2(fs_cx - 4.5f * scale, arr_y + 3.5f * scale), to_u32(c.accent));
   draw_centered_text(dl, cap_f, cap_px, ImVec2((f_cx + fs_cx) * 0.5f, lbl_y), to_u32(c.accent_text),
-                     "F \xE2\x86\x92 F\xE2\x99\xAF (+1)");
+                     "F \xE2\x86\x92 F# (+1)");
 
   const float b_cx = kb_x + 6.5f * kw;
   const float bb_cx = kb_x + 6.0f * kw;
@@ -564,7 +563,7 @@ void draw_accidentals_spotlight_diagram(float width, core::MidiPitch highlight_m
                         ImVec2(bb_cx + 4.5f * scale, arr_y - 3.5f * scale),
                         ImVec2(bb_cx + 4.5f * scale, arr_y + 3.5f * scale), to_u32(c.warning));
   draw_centered_text(dl, cap_f, cap_px, ImVec2((b_cx + bb_cx) * 0.5f, lbl_y),
-                     to_u32(c.warning_text), "B \xE2\x86\x92 B\xE2\x99\xAD (-1)");
+                     to_u32(c.warning_text), "B \xE2\x86\x92 Bb (-1)");
 
   if (show_staff_card) {
     const ImVec2 s0(kb_x + kb_w + inner_gap, p0.y + 38.0f * scale);
@@ -592,11 +591,17 @@ void draw_accidentals_spotlight_diagram(float width, core::MidiPitch highlight_m
     }
     const ImVec2 f_pos(sx0 + (sx1 - sx0) * 0.58f, sy0);
     dl->AddCircleFilled(f_pos, 10.0f * scale, with_alpha(c.accent, 0.22f), 16);
-    draw_centered_text(dl, cap_f, draw_font_size(13.5f), f_pos, to_u32(c.accent_text),
-                       "\xE2\x99\xAF");
+    if (ImFont* smufl = ds().fonts.smufl_font; smufl != nullptr) {
+      const float sharp_px = sp * 3.2f;
+      const ImVec2 ssz = smufl->CalcTextSizeA(sharp_px, FLT_MAX, 0.0f, "\xEE\x89\xA2");
+      dl->AddText(smufl, sharp_px, ImVec2(f_pos.x - ssz.x * 0.5f, f_pos.y - sharp_px * 0.50f),
+                  to_u32(c.accent_text), "\xEE\x89\xA2");
+    } else {
+      draw_centered_text(dl, cap_f, draw_font_size(13.5f), f_pos, to_u32(c.accent_text), "#");
+    }
     draw_centered_text(dl, cap_f, draw_font_size(10.5f),
                        ImVec2((s0.x + s1.x) * 0.5f, s1.y - 12.0f * scale), to_u32(c.text_secondary),
-                       "Every F \xE2\x86\x92 F\xE2\x99\xAF");
+                       "Every F \xE2\x86\x92 F#");
   }
   dl->PopClipRect();
 }

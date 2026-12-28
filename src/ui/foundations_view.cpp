@@ -227,7 +227,7 @@ FoundationsViewActions FoundationsView::draw(ImFont* smufl_font, ImFont* ui_font
                     "G7")) {
       engine_.reset();
     }
-    ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY(), r_row_y + hdr_h));
+    ensure_cursor_y(r_row_y + hdr_h);
 
     ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
 
@@ -345,7 +345,7 @@ FoundationsViewActions FoundationsView::draw(ImFont* smufl_font, ImFont* ui_font
           }
         }
       }
-      ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY(), p_y + std::max(row_h, grp_h)));
+      ensure_cursor_y(p_y + std::max(row_h, grp_h));
 
       if (!engine_.feedback().empty() && engine_.feedback() != st.instruction) {
         vspace(4.0f);

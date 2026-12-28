@@ -79,7 +79,7 @@ StudioViewActions StudioView::draw(MyPiecesView& my_pieces_view, const core::Les
       }
     }
 
-    ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY(), hdr_y + std::max(title_h, ctrl_h)));
+    ensure_cursor_y(hdr_y + std::max(title_h, ctrl_h));
     vspace(10.0f);
 
     if (sub_tab_ == StudioSubTab::MyPieces) {
@@ -241,7 +241,7 @@ StudioViewActions StudioView::draw(MyPiecesView& my_pieces_view, const core::Les
               }
               status_pill(t.badge, StatusTone::Warning, IconId::None, true);
             }
-            ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY(), top_y + med));
+            ensure_cursor_y(top_y + med);
             vspace(10.0f);
             {
               ScopedFont hf(TypeStyle::Headline);

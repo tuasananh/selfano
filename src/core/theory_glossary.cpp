@@ -228,22 +228,22 @@ struct ParsedRoman {
 [[nodiscard]] std::string degree_ordinal_name(int degree, std::string_view core) {
   switch (degree) {
   case 1:
-    return "Tonic (I)";
+    return "Tonic";
   case 2:
     if (core == "bII") {
-      return "Neapolitan (bII)";
+      return "Neapolitan";
     }
-    return "Supertonic (ii)";
+    return "Supertonic";
   case 3:
-    return "Mediant (III)";
+    return "Mediant";
   case 4:
-    return "Subdominant (IV)";
+    return "Subdominant";
   case 5:
-    return "Dominant (V)";
+    return "Dominant";
   case 6:
-    return "Submediant (VI)";
+    return "Submediant";
   case 7:
-    return "Leading-Tone (vii)";
+    return "Leading-Tone";
   default:
     return "Scale Harmony";
   }

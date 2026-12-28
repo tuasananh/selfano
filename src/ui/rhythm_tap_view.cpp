@@ -202,7 +202,7 @@ RhythmTapViewActions RhythmTapView::draw(bool show_back_button) {
     status_pill(std::format("{}/{}  \xC2\xB7  {:.0f} BPM", engine_.preset().beats_per_bar,
                             engine_.preset().beat_unit, engine_.bpm()),
                 StatusTone::Accent);
-    ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY(), hdr_y + hdr_h));
+    ensure_cursor_y(hdr_y + hdr_h);
 
     vspace(8.0f);
 
@@ -215,6 +215,10 @@ RhythmTapViewActions RhythmTapView::draw(bool show_back_button) {
       if (short_title.size() > 22U) {
         if (const std::size_t sp = short_title.find(' ', 14U); sp != std::string::npos) {
           short_title = short_title.substr(0U, sp);
+        }
+        while (!short_title.empty() && (short_title.back() == '&' || short_title.back() == ',' ||
+                                        short_title.back() == ' ' || short_title.back() == '-')) {
+          short_title.pop_back();
         }
       }
       const std::string lbl = std::format("T{} {}##rt_pre_{}", p.min_tier, short_title, i);
@@ -309,7 +313,7 @@ RhythmTapViewActions RhythmTapView::draw(bool show_back_button) {
       ctrl_y = ImGui::GetCursorPosY();
     }
     status_pill(status_txt, status_tone, status_icon, status_dot);
-    ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY(), ctrl_y + ctrl_h));
+    ensure_cursor_y(ctrl_y + ctrl_h);
 
     ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
     const float lane_w = std::max(80.0f, ImGui::GetContentRegionAvail().x);

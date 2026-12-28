@@ -98,8 +98,8 @@ float g_frame_dt_sec{1.0f / 60.0f};
       .accent = rgba(46, 139, 255, 1.0f), // #2E8BFF luminous studio cobalt
       .accent_hover = rgba(72, 154, 255, 1.0f),
       .accent_active = rgba(26, 118, 235, 1.0f),
-      .accent_text = rgba(116, 184, 255, 1.0f), // #74B8FF (>= 7.4:1 on dark)
-      .accent_soft = rgba(46, 139, 255, 0.19f),
+      .accent_text = rgba(132, 196, 255, 1.0f), // #84C4FF (>= 8.3:1 on dark, crisp on SoftAccent)
+      .accent_soft = rgba(46, 139, 255, 0.24f),
 
       .success = rgba(48, 209, 88, 1.0f),
       .success_btn = rgba(34, 158, 70, 1.0f),

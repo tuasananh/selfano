@@ -102,7 +102,7 @@ HarmonyChallengeViewActions HarmonyChallengeView::draw(ImFont* smufl_font, ImFon
                     "G7")) {
       engine_.reset();
     }
-    ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY(), act_y + hdr_h));
+    ensure_cursor_y(act_y + hdr_h);
 
     vspace(8.0f);
 

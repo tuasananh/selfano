@@ -171,14 +171,23 @@ CurriculumModalActions CurriculumModal::draw(const core::LessonLibrary& library,
                 core::build_chord_sequence_preview(ex.chords, preview_key, 780.0);
           }
           ImGui::SameLine(0.0f, 12.0f * scale);
+          auto pretty_arrows = [](std::string s) {
+            std::size_t pos = 0U;
+            while ((pos = s.find("->", pos)) != std::string::npos) {
+              s.replace(pos, 2U, "\xE2\x86\x92");
+              pos += 3U;
+            }
+            return s;
+          };
           ImGui::BeginGroup();
           {
             ScopedFont hf(TypeStyle::Headline);
-            ImGui::TextWrapped("%s", ex.label.c_str());
+            const std::string lbl = pretty_arrows(ex.label);
+            ImGui::TextWrapped("%s", lbl.c_str());
           }
           if (!ex.caption.empty()) {
             ScopedFont sf(TypeStyle::Subheadline);
-            text_wrapped_colored(c.text_secondary, ex.caption);
+            text_wrapped_colored(c.text_secondary, pretty_arrows(ex.caption));
           }
           ImGui::EndGroup();
           if (ei + 1U < active_guide->audio_examples.size()) {
@@ -319,9 +328,12 @@ CurriculumModalActions CurriculumModal::draw(const core::LessonLibrary& library,
         ImGui::SetCursorPosY(row_center_y(l1_y, pill_h, ImGui::GetTextLineHeight()));
         ImGui::TextUnformatted(lesson->meta.title.c_str());
         if (is_active) {
-          ImGui::SameLine(0.0f, 8.0f * scale);
-          ImGui::SetCursorPosY(l1_y);
-          status_pill("Active", StatusTone::Accent, IconId::Play);
+          if (eff_st != core::LessonMasteryStatus::New) {
+            ImGui::SameLine(0.0f, 8.0f * scale);
+            ImGui::SetCursorPosY(l1_y);
+            status_pill(mastery_status_label(eff_st), mastery_status_tone(eff_st), IconId::None,
+                        true);
+          }
         } else {
           ImGui::SameLine(0.0f, 8.0f * scale);
           ImGui::SetCursorPosY(l1_y);
@@ -385,7 +397,7 @@ CurriculumModalActions CurriculumModal::draw(const core::LessonLibrary& library,
         }
         sub_hovered |= ImGui::IsItemHovered();
       }
-      ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY(), row_y + std::max(grp_h, btn_h)));
+      ensure_cursor_y(row_y + std::max(grp_h, btn_h));
 
       const bool confirming_delete = lesson->meta.is_imported &&
                                      pending_delete_lesson_id_.has_value() &&
@@ -482,7 +494,10 @@ CurriculumModalActions CurriculumModal::draw(const core::LessonLibrary& library,
           const std::string cg_btn = std::format("Tier Guide##cg_open_{}", tier.tier);
           const float guide_w =
               measure_pill_button(cg_btn.c_str(), ButtonTone::SoftAccent, IconId::Eye, 0.0f, true);
-          if (place_right_aligned_or_wrap(guide_w, 12.0f)) {
+          const float aligned_right = content_right_x() - scroll_right_pad;
+          if (previous_item_right_x() + 12.0f * scale + guide_w <= aligned_right) {
+            ImGui::SameLine(0.0f, 0.0f);
+            ImGui::SetCursorPosX(aligned_right - guide_w);
             ImGui::SetCursorPosY(tier_hdr_y + std::max(0.0f, (tier_row_h - tier_btn_h) * 0.5f));
           }
           if (pill_button(cg_btn.c_str(), ButtonTone::SoftAccent, IconId::Eye, 24.0f, 0.0f, true)) {

@@ -254,7 +254,7 @@ OnboardingView::draw(ImFont* smufl_font, ImFont* ui_font, midi::MidiEngine& midi
           draw_midi_audio_popover("##ob_midi_popover", midi_engine, audio_synth, chord_grouper,
                                   midi_bar_state, qwerty_base_octave, now_ms);
     }
-    ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY(), top_row_y + top_row_h));
+    ensure_cursor_y(top_row_y + top_row_h);
 
     ImGui::Dummy(ImVec2(0.0f, 14.0f * scale));
 
@@ -492,7 +492,7 @@ OnboardingView::draw(ImFont* smufl_font, ImFont* ui_font, midi::MidiEngine& midi
           text_wrapped_colored(hs.audio_confirmed ? c.success_text : c.text_secondary, out_lbl);
         }
       }
-      ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY(), tc_y + tc_h));
+      ensure_cursor_y(tc_y + tc_h);
 
       ImGui::Dummy(ImVec2(0.0f, 14.0f * scale));
 
@@ -655,7 +655,7 @@ OnboardingView::draw(ImFont* smufl_font, ImFont* ui_font, midi::MidiEngine& midi
         last_feedback_.clear();
         engine_.skip_whole_checkin();
       }
-      ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY(), s3_hdr_y + s3_btn_h));
+      ensure_cursor_y(s3_hdr_y + s3_btn_h);
 
       ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
       const float vp_h = ImGui::GetMainViewport()->WorkSize.y;
@@ -894,7 +894,7 @@ OnboardingView::draw(ImFont* smufl_font, ImFont* ui_font, midi::MidiEngine& midi
           engine_.nudge_reading_level(+1);
         }
         ImGui::EndDisabled();
-        ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY(), r1_btn_y + btn_h));
+        ensure_cursor_y(r1_btn_y + btn_h);
 
         hairline_separator(8.0f);
 
@@ -925,7 +925,7 @@ OnboardingView::draw(ImFont* smufl_font, ImFont* ui_font, midi::MidiEngine& midi
           engine_.nudge_course_tier(+1);
         }
         ImGui::EndDisabled();
-        ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY(), r2_btn_y + btn_h));
+        ensure_cursor_y(r2_btn_y + btn_h);
       }
       end_card();
 
