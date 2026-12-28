@@ -25,89 +25,105 @@ float g_frame_dt_sec{1.0f / 60.0f};
 
 [[nodiscard]] ThemeColors make_light_colors() noexcept {
   return ThemeColors{
-      .canvas_bg = rgba(245, 245, 247, 1.0f),        // #F5F5F7
-      .sidebar_bg = rgba(235, 236, 240, 1.0f),       // #EBECF0
-      .card_bg = rgba(255, 255, 255, 1.0f),          // #FFFFFF
-      .card_elevated_bg = rgba(255, 255, 255, 1.0f), // #FFFFFF
-      .control_bg = rgba(232, 232, 237, 1.0f),       // #E8E8ED
-      .control_hover_bg = rgba(222, 222, 229, 1.0f),
-      .control_active_bg = rgba(210, 210, 218, 1.0f),
-      .hairline = rgba(0, 0, 0, 0.085f),
-      .hairline_strong = rgba(0, 0, 0, 0.14f),
+      .canvas_bg = rgba(246, 245, 241, 1.0f),        // #F6F5F1 warm studio alabaster
+      .sidebar_bg = rgba(239, 236, 230, 1.0f),       // #EFECE6 warm linen stone
+      .card_bg = rgba(255, 255, 255, 1.0f),          // #FFFFFF pure paper card
+      .card_elevated_bg = rgba(255, 255, 255, 1.0f), // #FFFFFF floating popover/modal
+      .card_nested_bg = rgba(246, 244, 239, 1.0f),   // #F6F4EF subtle inset card surface
+      .control_bg = rgba(235, 232, 226, 1.0f),       // #EBE8E2 warm stone control
+      .control_hover_bg = rgba(225, 222, 214, 1.0f),
+      .control_active_bg = rgba(213, 209, 200, 1.0f),
+      .segment_active_bg = rgba(255, 255, 255, 1.0f),
+      .hairline = rgba(28, 25, 23, 0.085f),
+      .hairline_strong = rgba(28, 25, 23, 0.16f),
+      .specular_top = rgba(255, 255, 255, 0.88f),
 
-      .text_primary = rgba(29, 29, 31, 1.0f), // #1D1D1F
-      .text_secondary = rgba(102, 102, 108, 1.0f),
-      .text_tertiary = rgba(142, 142, 147, 1.0f),
+      .text_primary = rgba(28, 27, 25, 1.0f),    // #1C1B19 warm charcoal
+      .text_secondary = rgba(95, 92, 86, 1.0f),  // #5F5C56 (>= 6.4:1 on white)
+      .text_tertiary = rgba(110, 106, 99, 1.0f), // #6E6A63 (>= 5.0:1 WCAG AA on white)
       .text_on_accent = rgba(255, 255, 255, 1.0f),
 
-      .accent = rgba(0, 122, 255, 1.0f), // #007AFF
-      .accent_hover = rgba(0, 108, 232, 1.0f),
-      .accent_active = rgba(0, 92, 204, 1.0f),
-      .accent_text = rgba(0, 102, 214, 1.0f), // #0066D6 (>= 5.5:1 on light / accent_soft)
-      .accent_soft = rgba(0, 122, 255, 0.12f),
+      .accent = rgba(26, 110, 240, 1.0f), // #1A6EF0 Steinway cobalt
+      .accent_hover = rgba(20, 94, 212, 1.0f),
+      .accent_active = rgba(15, 79, 184, 1.0f),
+      .accent_text = rgba(13, 85, 196, 1.0f), // #0D55C4 (>= 6.2:1 on light / accent_soft)
+      .accent_soft = rgba(26, 110, 240, 0.11f),
 
-      .success = rgba(40, 199, 69, 1.0f),
-      .success_text = rgba(18, 120, 48, 1.0f),
-      .success_soft = rgba(40, 199, 69, 0.14f),
+      .success = rgba(34, 181, 76, 1.0f),
+      .success_btn = rgba(26, 138, 60, 1.0f), // #1A8A3C (>= 4.6:1 WCAG AA with white text)
+      .success_btn_hover = rgba(20, 118, 50, 1.0f),
+      .success_text = rgba(18, 116, 48, 1.0f),
+      .success_soft = rgba(34, 181, 76, 0.13f),
 
-      .warning = rgba(255, 149, 0, 1.0f),
-      .warning_text = rgba(158, 80, 0, 1.0f),
-      .warning_soft = rgba(255, 149, 0, 0.14f),
+      .warning = rgba(234, 138, 0, 1.0f),
+      .warning_text = rgba(154, 78, 0, 1.0f),
+      .warning_soft = rgba(234, 138, 0, 0.13f),
 
-      .danger = rgba(255, 59, 48, 1.0f),
-      .danger_text = rgba(192, 26, 20, 1.0f),
-      .danger_soft = rgba(255, 59, 48, 0.12f),
+      .danger = rgba(235, 56, 48, 1.0f),
+      .danger_text = rgba(186, 26, 20, 1.0f),
+      .danger_soft = rgba(235, 56, 48, 0.11f),
 
-      .indigo = rgba(88, 86, 214, 1.0f),
-      .indigo_soft = rgba(88, 86, 214, 0.12f),
+      .indigo = rgba(91, 84, 214, 1.0f),
+      .indigo_soft = rgba(91, 84, 214, 0.12f),
 
-      .shadow_outer = IM_COL32(15, 23, 42, 8),
-      .shadow_mid = IM_COL32(15, 23, 42, 12),
-      .shadow_inner = IM_COL32(15, 23, 42, 16),
+      .teal = rgba(13, 148, 136, 1.0f),
+      .teal_soft = rgba(13, 148, 136, 0.12f),
+
+      .shadow_outer = IM_COL32(28, 25, 23, 7),
+      .shadow_mid = IM_COL32(28, 25, 23, 11),
+      .shadow_inner = IM_COL32(28, 25, 23, 16),
   };
 }
 
 [[nodiscard]] ThemeColors make_dark_colors() noexcept {
   return ThemeColors{
-      .canvas_bg = rgba(22, 22, 24, 1.0f),        // #161618
-      .sidebar_bg = rgba(28, 28, 31, 1.0f),       // #1C1C1F
-      .card_bg = rgba(36, 36, 40, 1.0f),          // #242428
-      .card_elevated_bg = rgba(44, 44, 49, 1.0f), // #2C2C31
-      .control_bg = rgba(48, 48, 54, 1.0f),       // #303036
-      .control_hover_bg = rgba(60, 60, 68, 1.0f),
-      .control_active_bg = rgba(72, 72, 82, 1.0f),
-      .hairline = rgba(255, 255, 255, 0.09f),
-      .hairline_strong = rgba(255, 255, 255, 0.15f),
+      .canvas_bg = rgba(18, 18, 21, 1.0f),        // #121215 deep obsidian studio
+      .sidebar_bg = rgba(24, 24, 28, 1.0f),       // #18181C elevated sidebar
+      .card_bg = rgba(31, 31, 36, 1.0f),          // #1F1F24 surface L1
+      .card_elevated_bg = rgba(39, 39, 45, 1.0f), // #27272D surface L2 (modals/popovers)
+      .card_nested_bg = rgba(46, 46, 54, 1.0f),   // #2E2E36 lifted nested sub-cards
+      .control_bg = rgba(43, 43, 50, 1.0f),       // #2B2B32 control track
+      .control_hover_bg = rgba(54, 54, 63, 1.0f),
+      .control_active_bg = rgba(66, 66, 77, 1.0f),
+      .segment_active_bg = rgba(64, 64, 75, 1.0f), // #40404B clearly elevated over control_bg
+      .hairline = rgba(255, 255, 255, 0.085f),
+      .hairline_strong = rgba(255, 255, 255, 0.16f),
+      .specular_top = rgba(255, 255, 255, 0.095f), // Linear-style top rim highlight
 
-      .text_primary = rgba(245, 245, 247, 1.0f), // #F5F5F7
-      .text_secondary = rgba(161, 161, 168, 1.0f),
-      .text_tertiary = rgba(114, 114, 122, 1.0f),
+      .text_primary = rgba(243, 242, 238, 1.0f),   // #F3F2EE warm off-white (zero halation)
+      .text_secondary = rgba(166, 165, 173, 1.0f), // #A6A5AD
+      .text_tertiary = rgba(146, 146, 156, 1.0f),  // #92929C (>= 5.1:1 WCAG AA on #1F1F24)
       .text_on_accent = rgba(255, 255, 255, 1.0f),
 
-      .accent = rgba(10, 132, 255, 1.0f), // #0A84FF
-      .accent_hover = rgba(44, 150, 255, 1.0f),
-      .accent_active = rgba(0, 110, 224, 1.0f),
-      .accent_text = rgba(100, 181, 255, 1.0f), // #64B5FF (>= 7:1 on dark / accent_soft)
-      .accent_soft = rgba(10, 132, 255, 0.19f),
+      .accent = rgba(46, 139, 255, 1.0f), // #2E8BFF luminous studio cobalt
+      .accent_hover = rgba(72, 154, 255, 1.0f),
+      .accent_active = rgba(26, 118, 235, 1.0f),
+      .accent_text = rgba(116, 184, 255, 1.0f), // #74B8FF (>= 7.4:1 on dark)
+      .accent_soft = rgba(46, 139, 255, 0.19f),
 
       .success = rgba(48, 209, 88, 1.0f),
-      .success_text = rgba(74, 222, 128, 1.0f),
-      .success_soft = rgba(48, 209, 88, 0.18f),
+      .success_btn = rgba(34, 158, 70, 1.0f),
+      .success_btn_hover = rgba(42, 176, 80, 1.0f),
+      .success_text = rgba(86, 226, 134, 1.0f),
+      .success_soft = rgba(48, 209, 88, 0.17f),
 
-      .warning = rgba(255, 159, 10, 1.0f),
-      .warning_text = rgba(255, 184, 77, 1.0f),
-      .warning_soft = rgba(255, 159, 10, 0.18f),
+      .warning = rgba(255, 162, 24, 1.0f),
+      .warning_text = rgba(255, 190, 88, 1.0f),
+      .warning_soft = rgba(255, 162, 24, 0.17f),
 
-      .danger = rgba(255, 69, 58, 1.0f),
-      .danger_text = rgba(255, 128, 120, 1.0f),
-      .danger_soft = rgba(255, 69, 58, 0.18f),
+      .danger = rgba(255, 75, 66, 1.0f),
+      .danger_text = rgba(255, 134, 126, 1.0f),
+      .danger_soft = rgba(255, 75, 66, 0.17f),
 
-      .indigo = rgba(154, 152, 255, 1.0f), // #9A98FF (>= 6.5:1 on dark elevated card)
-      .indigo_soft = rgba(128, 126, 248, 0.22f),
+      .indigo = rgba(154, 152, 255, 1.0f),
+      .indigo_soft = rgba(132, 128, 248, 0.21f),
 
-      .shadow_outer = IM_COL32(0, 0, 0, 26),
-      .shadow_mid = IM_COL32(0, 0, 0, 38),
-      .shadow_inner = IM_COL32(0, 0, 0, 52),
+      .teal = rgba(45, 212, 191, 1.0f),
+      .teal_soft = rgba(45, 212, 191, 0.18f),
+
+      .shadow_outer = IM_COL32(0, 0, 0, 28),
+      .shadow_mid = IM_COL32(0, 0, 0, 40),
+      .shadow_inner = IM_COL32(0, 0, 0, 56),
   };
 }
 

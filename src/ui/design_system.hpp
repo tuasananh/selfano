@@ -29,11 +29,14 @@ struct ThemeColors {
   ImVec4 sidebar_bg;
   ImVec4 card_bg;
   ImVec4 card_elevated_bg;
+  ImVec4 card_nested_bg;
   ImVec4 control_bg;
   ImVec4 control_hover_bg;
   ImVec4 control_active_bg;
+  ImVec4 segment_active_bg;
   ImVec4 hairline;
   ImVec4 hairline_strong;
+  ImVec4 specular_top;
 
   ImVec4 text_primary;
   ImVec4 text_secondary;
@@ -47,6 +50,8 @@ struct ThemeColors {
   ImVec4 accent_soft;
 
   ImVec4 success;
+  ImVec4 success_btn;
+  ImVec4 success_btn_hover;
   ImVec4 success_text;
   ImVec4 success_soft;
 
@@ -60,6 +65,9 @@ struct ThemeColors {
 
   ImVec4 indigo;
   ImVec4 indigo_soft;
+
+  ImVec4 teal;
+  ImVec4 teal_soft;
 
   ImU32 shadow_outer;
   ImU32 shadow_mid;

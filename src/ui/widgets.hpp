@@ -32,11 +32,12 @@ enum class StatusTone : std::uint8_t {
 // Elevated rounded Apple surface card. Always pair with end_card() when returning true (or always,
 // just like BeginChild: always call end_card()).
 bool begin_card(const char* id, ImVec2 size = ImVec2(0.0f, 0.0f), float padding = 16.0f,
-                float rounding = 14.0f, bool auto_resize_y = false, bool elevated = true);
+                float rounding = 14.0f, bool auto_resize_y = false, bool elevated = true,
+                bool accent_border = false);
 void end_card();
 
-// Tactile Apple button with optional leading vector icon, rounded pill/macOS styling, and
-// optional subtle 88-key Piano Remote visual cue (shown only when MIDI keyboard is connected).
+// Tactile Apple button with optional leading or trailing vector icon, rounded pill/macOS styling,
+// and optional subtle 88-key Piano Remote visual cue (shown only when MIDI keyboard is connected).
 [[nodiscard]] float measure_pill_button(const char* id_and_label,
                                         ButtonTone tone = ButtonTone::Secondary,
                                         IconId icon = IconId::None, float min_width = 0.0f,
@@ -44,13 +45,14 @@ void end_card();
 [[nodiscard]] bool pill_button(const char* id_and_label, ButtonTone tone = ButtonTone::Secondary,
                                IconId icon = IconId::None, float height = 32.0f,
                                float min_width = 0.0f, bool full_pill = false,
-                               const char* key_hint = nullptr);
+                               const char* key_hint = nullptr, bool trailing_icon = false);
 
 // Compact square/circular toolbar icon button with optional tooltip and piano key cue.
 [[nodiscard]] float measure_icon_button(float size = 32.0f, const char* key_hint = nullptr);
 [[nodiscard]] bool icon_button(const char* id, IconId icon, const char* tooltip = nullptr,
                                bool active = false, float size = 32.0f,
-                               ButtonTone tone = ButtonTone::Ghost, const char* key_hint = nullptr);
+                               ButtonTone tone = ButtonTone::Ghost, const char* key_hint = nullptr,
+                               bool full_pill = false);
 
 // Authentic iOS/macOS animated sliding toggle switch.
 bool toggle_switch(const char* id, bool* value);
@@ -65,6 +67,10 @@ bool settings_toggle_row(const char* label, const char* id, bool* value,
 bool segmented_control(const char* id, int* current_index, std::span<const std::string_view> labels,
                        float width = 0.0f, float height = 30.0f);
 
+// Proportional-width capsule tab bar (each tab sized to its own label width, no bloated gaps).
+bool proportional_tab_bar(const char* id, int* current_index,
+                          std::span<const std::string_view> labels, float height = 30.0f);
+
 // Tinted capsule status pill with optional leading dot or vector icon.
 [[nodiscard]] float measure_status_pill(std::string_view text, IconId icon = IconId::None,
                                         bool show_dot = false);
@@ -76,6 +82,12 @@ void status_pill(std::string_view text, StatusTone tone = StatusTone::Neutral,
 [[nodiscard]] float measure_piano_key_hint_badge(std::string_view key_text,
                                                  bool force_show = false);
 void piano_key_hint_badge(std::string_view key_text, bool force_show = false);
+
+// Exact vertical spacer (advances cursor by exact px * scale without double ItemSpacing inflation).
+void vspace(float px);
+// Computes vertically centered Y position for an item of `item_h` within a row `[row_y,
+// row_y+row_h]`.
+[[nodiscard]] float row_center_y(float row_y, float row_h, float item_h) noexcept;
 
 // Exact layout helpers for window-local right alignment and overflow-safe wrapping.
 [[nodiscard]] float previous_item_right_x();
