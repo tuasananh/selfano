@@ -23,8 +23,12 @@ draw_technique_checkpoint_card(const core::TechniqueCheckpoint& checkpoint, floa
   const float scale = ImGui::GetStyle().FontScaleDpi;
 
   const std::string cid = std::format("##tech_cp_{}", checkpoint.id_str);
-  begin_card(cid.c_str(), ImVec2(max_width, 0.0f), 16.0f, 14.0f, true, true);
+  begin_card(cid.c_str(), ImVec2(max_width, 0.0f), 18.0f, 14.0f, true, true);
 
+  if (show_actions && !show_dismiss_only) {
+    section_kicker("BEFORE YOU PLAY  \xC2\xB7  30-SECOND TECHNIQUE TIP");
+    ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
+  }
   status_pill("Technique Checkpoint", StatusTone::Accent, IconId::Sparkles, true);
   ImGui::SameLine(0.0f, 8.0f * scale);
   status_pill(std::format("Tier {}", checkpoint.min_tier), StatusTone::Neutral);
