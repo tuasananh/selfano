@@ -39,6 +39,8 @@ private:
   core::SessionGainsSummary gains_{};
   std::string encore_phrase_label_{};
   std::array<char, 160> bookmark_note_buf_{};
+  float cached_sheet_h_{0.0f};
+  bool cached_encore_visible_{false};
 };
 
 } // namespace selfano::ui

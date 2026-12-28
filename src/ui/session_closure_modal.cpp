@@ -26,13 +26,14 @@ namespace {
                                        float alpha_scale = 1.0f) noexcept {
   switch (level) {
   case core::BarMasteryLevel::Unplayed:
-    return with_alpha(c.control_bg, c.control_bg.w * alpha_scale);
+    return is_dark_theme() ? IM_COL32(255, 255, 255, static_cast<int>(36.0f * alpha_scale))
+                           : with_alpha(c.control_bg, c.control_bg.w * alpha_scale);
   case core::BarMasteryLevel::WaitClean:
-    return with_alpha(c.accent, 0.58f * alpha_scale);
+    return with_alpha(c.accent, 0.65f * alpha_scale);
   case core::BarMasteryLevel::SlowClean:
-    return with_alpha(c.warning, 0.76f * alpha_scale);
+    return with_alpha(c.warning, 0.80f * alpha_scale);
   case core::BarMasteryLevel::FluentAtTempo:
-    return with_alpha(c.success, 0.86f * alpha_scale);
+    return with_alpha(c.success, 0.88f * alpha_scale);
   }
   return with_alpha(c.control_bg, c.control_bg.w * alpha_scale);
 }
@@ -46,6 +47,7 @@ void SessionClosureModal::open(core::SessionGainsSummary gains, bool encore_alre
   encore_skipped_ = false;
   gains_ = std::move(gains);
   encore_phrase_label_ = std::move(encore_phrase_label);
+  cached_sheet_h_ = 0.0f;
   bookmark_note_buf_.fill('\0');
   const std::string& src = gains_.suggested_next_bookmark.summary_label;
   const std::size_t n = std::min(src.size(), bookmark_note_buf_.size() - 1U);
@@ -97,16 +99,22 @@ SessionClosureActions SessionClosureModal::draw() {
   const auto& c = colors();
   const bool show_encore =
       gains_.encore_phrase_index.has_value() && !encore_already_done_ && !encore_skipped_;
-  const float est_h = 376.0f + (show_encore ? 132.0f : 0.0f) +
-                      (!gains_.musicality_highlight.empty() ? 38.0f : 0.0f) +
-                      (!gains_.bars_after.empty() ? 74.0f : 0.0f);
-  if (!begin_modal_sheet("##closure_dim_bg", "##session_closure_modal", open_, 560.0f, est_h)) {
+  if (show_encore != cached_encore_visible_) {
+    cached_sheet_h_ = 0.0f;
+    cached_encore_visible_ = show_encore;
+  }
+  const float fallback_h = 330.0f + (show_encore ? 116.0f : 0.0f) +
+                           (!gains_.musicality_highlight.empty() ? 36.0f : 0.0f) +
+                           (!gains_.bars_after.empty() ? 76.0f : 0.0f);
+  const float target_h = (cached_sheet_h_ > 0.0f) ? cached_sheet_h_ : fallback_h;
+  if (!begin_modal_sheet("##closure_dim_bg", "##session_closure_modal", open_, 560.0f, target_h)) {
     return actions;
   }
   {
+    const float content_top_y = ImGui::GetCursorPosY();
     // Header
     {
-      ScopedFont tf(TypeStyle::Title2);
+      ScopedFont tf(TypeStyle::Title);
       ImGui::TextUnformatted("Session Complete");
     }
     {
@@ -121,11 +129,11 @@ SessionClosureActions SessionClosureModal::draw() {
                                        mins_txt));
     }
 
-    ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
+    vspace(8.0f);
 
     // 1. Optional 30-second Musical Encore Banner (zero guilt if skipped)
     if (show_encore) {
-      begin_card("##closure_encore", {}, 10.0f, 12.0f, true, true);
+      begin_card("##closure_encore", {}, 12.0f, 12.0f, true, false, true);
       section_kicker("OPTIONAL 30-SECOND ENCORE");
       {
         ScopedFont bf(TypeStyle::Body);
@@ -135,7 +143,7 @@ SessionClosureActions SessionClosureModal::draw() {
         ImGui::TextWrapped("Finish on a clean note: play %s once cleanly to lock it in.",
                            ph_txt.c_str());
       }
-      ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
+      vspace(4.0f);
       if (pill_button("Play Encore##cl_encore_play", ButtonTone::SoftAccent, IconId::Play, 28.0f,
                       0.0f, true, "E7")) {
         actions.play_encore_phrase = *gains_.encore_phrase_index;
@@ -147,7 +155,7 @@ SessionClosureActions SessionClosureModal::draw() {
         encore_skipped_ = true;
       }
       end_card();
-      ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
+      vspace(8.0f);
     }
 
     // 2. Honest Musical Gains Deltas
@@ -158,14 +166,14 @@ SessionClosureActions SessionClosureModal::draw() {
 
     auto draw_gain_tile = [&](const char* id, const char* kicker, const std::string& val,
                               bool positive) {
-      begin_card(id, ImVec2(stat_w, 0.0f), 8.0f, 10.0f, true);
+      begin_card(id, ImVec2(stat_w, 0.0f), 11.0f, 10.0f, true, false);
       {
         ScopedFont cf(TypeStyle::Caption);
         ImGui::TextColored(c.text_tertiary, "%s", kicker);
       }
-      ImGui::Dummy(ImVec2(0.0f, 2.0f * scale));
+      vspace(1.0f);
       {
-        ScopedFont hf(TypeStyle::Headline);
+        ScopedFont hf(TypeStyle::Title);
         ImGui::TextColored(positive ? c.success_text : c.text_primary, "%s", val.c_str());
       }
       end_card();
@@ -188,14 +196,25 @@ SessionClosureActions SessionClosureModal::draw() {
     draw_gain_tile("##cl_stat_bpm", "CLEAN TEMPO", bpm_val, gains_.bpm_delta >= 1.0);
 
     if (!gains_.musicality_highlight.empty()) {
-      ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
+      vspace(4.0f);
       status_pill(gains_.musicality_highlight, StatusTone::Success, IconId::Sparkles, true);
     }
 
     // 3. Before / After Mini Bar Mastery Heatmap Strip
     if (!gains_.bars_after.empty()) {
-      ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
+      vspace(8.0f);
+      const float hdr_y = ImGui::GetCursorPosY();
       section_kicker("BAR MASTERY CHANGE (BEFORE \xE2\x86\x92 AFTER)");
+      // Quiet right-aligned legend: Wait · Slow · Fluent
+      {
+        ScopedFont cf(TypeStyle::Caption);
+        const char* leg = "Wait  \xC2\xB7  Slow  \xC2\xB7  Fluent";
+        const float leg_w = ImGui::CalcTextSize(leg).x;
+        if (place_right_aligned_or_wrap(leg_w, 8.0f)) {
+          ImGui::SetCursorPosY(hdr_y);
+          ImGui::TextColored(c.text_tertiary, "%s", leg);
+        }
+      }
 
       const std::size_t n = gains_.bars_after.size();
       float lbl_w = 48.0f * scale;
@@ -204,9 +223,9 @@ SessionClosureActions SessionClosureModal::draw() {
         lbl_w = std::max(ImGui::CalcTextSize("Before").x, ImGui::CalcTextSize("After").x) +
                 10.0f * scale;
       }
-      const float strip_w = std::max(140.0f * scale, avail_w - lbl_w - 6.0f * scale);
+      const float strip_w = std::max(140.0f * scale, avail_w - lbl_w);
       const float row_h = 10.0f * scale;
-      const float tile_gap = (n <= 40U) ? (2.0f * scale) : 1.0f;
+      const float tile_gap = (n <= 40U) ? (2.5f * scale) : 1.0f;
       const float tile_w = std::max(
           2.0f, (strip_w - tile_gap * static_cast<float>(std::max<std::size_t>(1U, n) - 1U)) /
                     static_cast<float>(n));
@@ -239,15 +258,14 @@ SessionClosureActions SessionClosureModal::draw() {
       };
 
       draw_mini_row("Before", gains_.bars_before, false);
-      ImGui::Dummy(ImVec2(0.0f, 2.0f * scale));
       draw_mini_row("After", gains_.bars_after, true);
     }
 
     // 4. Tomorrow's First Bar (Editable Zeigarnik Bookmark)
-    ImGui::Dummy(ImVec2(0.0f, 12.0f * scale));
+    vspace(8.0f);
     section_kicker("TOMORROW'S FIRST BAR");
     ImGui::SetNextItemWidth(avail_w);
-    ImGui::PushStyleColor(ImGuiCol_FrameBg, c.card_bg);
+    ImGui::PushStyleColor(ImGuiCol_FrameBg, c.card_nested_bg);
     ImGui::PushStyleColor(ImGuiCol_Border, c.hairline_strong);
     ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 1.0f);
     ImGui::InputText("##cl_next_bm", bookmark_note_buf_.data(), bookmark_note_buf_.size());
@@ -255,13 +273,13 @@ SessionClosureActions SessionClosureModal::draw() {
     ImGui::PopStyleVar();
     ImGui::PopStyleColor(2);
 
-    ImGui::Dummy(ImVec2(0.0f, 14.0f * scale));
+    vspace(10.0f);
     const bool enter_finish = !input_active && (ImGui::IsKeyPressed(ImGuiKey_Enter) ||
                                                 ImGui::IsKeyPressed(ImGuiKey_KeypadEnter) ||
                                                 ImGui::IsKeyPressed(ImGuiKey_Escape));
     const bool key_loop = !input_active && ImGui::IsKeyPressed(ImGuiKey_R);
 
-    if (pill_button("Save & Finish##cl_finish", ButtonTone::Primary, IconId::Check, 34.0f, 0.0f,
+    if (pill_button("Save & Finish##cl_finish", ButtonTone::Primary, IconId::Check, 36.0f, 0.0f,
                     true, "C8") ||
         enter_finish) {
       actions.save_and_finish = true;
@@ -270,12 +288,15 @@ SessionClosureActions SessionClosureModal::draw() {
       open_ = false;
     }
     ImGui::SameLine(0.0f, 10.0f * scale);
-    if (pill_button("One More Loop##cl_more", ButtonTone::Secondary, IconId::Repeat, 34.0f, 0.0f,
+    if (pill_button("One More Loop##cl_more", ButtonTone::Secondary, IconId::Repeat, 36.0f, 0.0f,
                     true, "G7") ||
         key_loop) {
       actions.one_more_loop = true;
       open_ = false;
     }
+
+    const float content_h = (ImGui::GetCursorPosY() - content_top_y) / scale;
+    cached_sheet_h_ = std::clamp(content_h + 44.0f, 320.0f, 740.0f);
   }
   end_modal_sheet(open_);
   return actions;

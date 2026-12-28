@@ -22,7 +22,7 @@ TodayRunnerActions draw_today_runner_bar(const TodayRunnerBarState& state) {
   const float crumb_y = ImGui::GetCursorPosY();
   const float crumb_h = 26.0f * scale;
 
-  if (pill_button("\xE2\x86\x90 Today##tr_back", ButtonTone::Ghost, IconId::None, 26.0f, 0.0f, true,
+  if (pill_button("Today##tr_back", ButtonTone::Ghost, IconId::ChevronLeft, 26.0f, 0.0f, true,
                   "A0")) {
     actions.return_to_today = true;
   }

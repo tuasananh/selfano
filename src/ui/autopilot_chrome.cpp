@@ -58,22 +58,26 @@ AutopilotBarActions draw_autopilot_bar(const core::AutopilotSession& autopilot,
 
   begin_card("##autopilot_header_card", ImVec2(0.0f, 0.0f), 12.0f, 14.0f, true, true);
 
-  // Row 1: Optional focus toggle + Active Stage + Timers + Transport pills
+  // Row 1: Unified 30px center line for focus toggle, active stage, timers, and transport pills
+  const float row_y = ImGui::GetCursorPosY();
+  const float row_h = 30.0f * scale;
+  const float pill_h = status_pill_height();
   if (sidebar_collapsed) {
     if (icon_button("##ap_expand_sb", IconId::SidebarToggle, "Show Sidebar", false, 30.0f,
-                    ButtonTone::Ghost, "G#7")) {
+                    ButtonTone::Ghost, "G#7", true)) {
       actions.toggle_sidebar = true;
     }
     ImGui::SameLine(0.0f, 10.0f * scale);
   }
 
   const std::string badge_str = std::format("Block {} of {}", active_idx + 1U, blocks.size());
+  ImGui::SetCursorPosY(row_center_y(row_y, row_h, pill_h));
   status_pill(badge_str, StatusTone::Accent);
   ImGui::SameLine(0.0f, 10.0f * scale);
 
   {
     ScopedFont h_font(TypeStyle::Headline);
-    ImGui::AlignTextToFramePadding();
+    ImGui::SetCursorPosY(row_center_y(row_y, row_h, ImGui::GetTextLineHeight()));
     std::string_view clean_title = blk.title;
     if (const std::size_t colon = clean_title.find(": "); colon != std::string_view::npos) {
       clean_title = clean_title.substr(colon + 2U);
@@ -83,9 +87,11 @@ AutopilotBarActions draw_autopilot_bar(const core::AutopilotSession& autopilot,
 
   if (autopilot.is_block_overtime()) {
     ImGui::SameLine(0.0f, 10.0f * scale);
+    ImGui::SetCursorPosY(row_center_y(row_y, row_h, pill_h));
     status_pill("Finishing bar\xE2\x80\xA6", StatusTone::Warning);
   } else if (is_paused) {
     ImGui::SameLine(0.0f, 10.0f * scale);
+    ImGui::SetCursorPosY(row_center_y(row_y, row_h, pill_h));
     status_pill("Paused", StatusTone::Warning);
   }
 
@@ -94,54 +100,66 @@ AutopilotBarActions draw_autopilot_bar(const core::AutopilotSession& autopilot,
   const std::string total_paren = std::format("({:02d}:{:02d} left)", tot_rem / 60, tot_rem % 60);
 
   float bt_w = 0.0f;
+  float bt_h = 0.0f;
   {
     ScopedFont t_font(TypeStyle::Headline);
-    bt_w = ImGui::CalcTextSize(block_time.c_str()).x;
+    const ImVec2 sz = ImGui::CalcTextSize(block_time.c_str());
+    bt_w = sz.x;
+    bt_h = sz.y;
   }
   float tp_w = 0.0f;
+  float tp_h = 0.0f;
   {
     ScopedFont sub(TypeStyle::Caption);
-    tp_w = ImGui::CalcTextSize(total_paren.c_str()).x;
+    const ImVec2 sz = ImGui::CalcTextSize(total_paren.c_str());
+    tp_w = sz.x;
+    tp_h = sz.y;
   }
   const float controls_w =
       bt_w + 6.0f * scale + tp_w + 10.0f * scale + measure_icon_button(30.0f, "F7") + 6.0f * scale +
       measure_icon_button(30.0f, "G7") + 6.0f * scale + measure_icon_button(30.0f, "D7") +
       6.0f * scale +
-      measure_pill_button("End##ap_end", ButtonTone::Destructive, IconId::None, 48.0f);
-  (void)place_right_aligned_or_wrap(controls_w, 12.0f);
+      measure_pill_button("End##ap_end", ButtonTone::Destructive, IconId::None, 48.0f, true);
+  const bool on_same_row = place_right_aligned_or_wrap(controls_w, 12.0f);
+  const float ctrl_y = on_same_row ? row_y : ImGui::GetCursorPosY();
 
   {
     ScopedFont t_font(TypeStyle::Headline);
-    ImGui::AlignTextToFramePadding();
+    ImGui::SetCursorPosY(row_center_y(ctrl_y, row_h, bt_h));
     ImGui::TextUnformatted(block_time.c_str());
   }
   ImGui::SameLine(0.0f, 6.0f * scale);
   {
     ScopedFont sub(TypeStyle::Caption);
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextColored(c.text_tertiary, "%s", total_paren.c_str());
+    ImGui::SetCursorPosY(row_center_y(ctrl_y, row_h, tp_h));
+    ImGui::TextColored(c.text_secondary, "%s", total_paren.c_str());
   }
   ImGui::SameLine(0.0f, 10.0f * scale);
+  ImGui::SetCursorPosY(ctrl_y);
 
   if (icon_button("##ap_pause", is_paused ? IconId::Play : IconId::Pause,
                   is_paused ? "Resume Session" : "Pause Session", is_paused, 30.0f,
-                  ButtonTone::Secondary, "F7")) {
+                  ButtonTone::Secondary, "F7", true)) {
     actions.toggle_pause = true;
   }
   ImGui::SameLine(0.0f, 6.0f * scale);
+  ImGui::SetCursorPosY(ctrl_y);
   if (icon_button("##ap_repeat", IconId::Repeat, "Repeat Current Block", false, 30.0f,
-                  ButtonTone::Secondary, "G7")) {
+                  ButtonTone::Secondary, "G7", true)) {
     actions.repeat_block = true;
   }
   ImGui::SameLine(0.0f, 6.0f * scale);
+  ImGui::SetCursorPosY(ctrl_y);
   if (icon_button("##ap_skip", IconId::SkipForward, "Skip to Next Block", false, 30.0f,
-                  ButtonTone::Secondary, "D7")) {
+                  ButtonTone::Secondary, "D7", true)) {
     actions.skip_block = true;
   }
   ImGui::SameLine(0.0f, 6.0f * scale);
-  if (pill_button("End##ap_end", ButtonTone::Destructive, IconId::None, 30.0f, 48.0f)) {
+  ImGui::SetCursorPosY(ctrl_y);
+  if (pill_button("End##ap_end", ButtonTone::Destructive, IconId::None, 30.0f, 48.0f, true)) {
     actions.end_early = true;
   }
+  ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY(), ctrl_y + row_h));
 
   // Row 2: 6-Segment proportional progress timeline
   ImGui::Spacing();
@@ -187,7 +205,8 @@ AutopilotBarActions draw_autopilot_bar(const core::AutopilotSession& autopilot,
                                                 : ((i < active_idx) ? to_u32(c.success_text)
                                                                     : to_u32(c.text_tertiary));
         dl->AddText(cap_font, cap_px,
-                    ImVec2(std::round(cur_x), std::round(bar_pos.y + seg_h + 3.0f)), lbl_col, name);
+                    ImVec2(std::round(cur_x), std::round(bar_pos.y + seg_h + 3.0f * scale)),
+                    lbl_col, name);
       }
     }
 

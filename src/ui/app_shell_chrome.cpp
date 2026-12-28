@@ -44,11 +44,15 @@ ShellChromeActions draw_sidebar(const SidebarViewState& state,
     const ImVec2 hpos = ImGui::GetCursorScreenPos();
     const float brand_h = 32.0f * scale;
     ImDrawList* dl = ImGui::GetWindowDrawList();
-    const float emb = 24.0f * scale;
+    const float emb = 25.0f * scale;
     const ImVec2 emin(hpos.x + 2.0f * scale, hpos.y + (brand_h - emb) * 0.5f);
-    dl->AddRectFilled(emin, ImVec2(emin.x + emb, emin.y + emb), to_u32(c.accent), 6.5f * scale);
-    draw_icon(dl, IconId::Piano, ImVec2(emin.x + emb * 0.5f, emin.y + emb * 0.5f), 14.0f * scale,
-              to_u32(c.text_on_accent), 1.5f);
+    const ImVec2 emax(emin.x + emb, emin.y + emb);
+    const float erad = 7.0f * scale;
+    dl->AddRectFilled(emin, emax, to_u32(c.accent), erad);
+    dl->AddLine(ImVec2(emin.x + erad * 0.6f, emin.y + 1.0f),
+                ImVec2(emax.x - erad * 0.6f, emin.y + 1.0f), IM_COL32(255, 255, 255, 76), 1.0f);
+    draw_icon(dl, IconId::Piano, ImVec2(emin.x + emb * 0.5f, emin.y + emb * 0.5f), 14.5f * scale,
+              to_u32(c.text_on_accent), 1.55f);
 
     ImGui::SetCursorPosX(ImGui::GetCursorPosX() + emb + 10.0f * scale);
     ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 4.0f * scale);
@@ -122,8 +126,8 @@ ShellChromeActions draw_sidebar(const SidebarViewState& state,
       actions.switch_section = ShellSection::Studio;
     }
 
-    // Pin Footer to bottom of sidebar
-    const float footer_h = 98.0f * scale;
+    // Pin Footer to bottom of sidebar with exact measured height so bottom padding never clips
+    const float footer_h = 114.0f * scale;
     const float remain_y = ImGui::GetContentRegionAvail().y - footer_h;
     if (remain_y > 4.0f) {
       ImGui::Dummy(ImVec2(0.0f, remain_y));
@@ -139,27 +143,43 @@ ShellChromeActions draw_sidebar(const SidebarViewState& state,
         draw_midi_audio_popover("##midi_audio_popover", midi_engine, audio_synth, chord_grouper,
                                 midi_bar_state, qwerty_base_octave, now_ms);
 
-    ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
+    vspace(2.0f);
 
-    // Compact Bottom Utility Row: Virtual Piano Toggle | Light/Dark Toggle | Developer Menu
-    if (icon_button("##ft_piano", IconId::Piano,
-                    state.show_piano_dock ? "Hide Virtual Piano Dock" : "Show Virtual Piano Dock",
-                    state.show_piano_dock, 32.0f, ButtonTone::Secondary)) {
+    // Balanced 3-Column Bottom Utility Row: Virtual Piano | Light/Dark Theme | More & Tools
+    const float util_gap = 6.0f * scale;
+    const float util_w =
+        std::max(32.0f * scale, (ImGui::GetContentRegionAvail().x - util_gap * 2.0f) / 3.0f);
+    const float util_w_unscaled = util_w / scale;
+    if (pill_button("##ft_piano",
+                    state.show_piano_dock ? ButtonTone::SoftAccent : ButtonTone::Secondary,
+                    IconId::Piano, 30.0f, util_w_unscaled)) {
       actions.toggle_piano_dock = true;
     }
-    ImGui::SameLine(0.0f, 8.0f * scale);
+    if (ImGui::IsItemHovered()) {
+      ImGui::SetTooltip("%s", state.show_piano_dock ? "Hide Virtual Piano Dock"
+                                                    : "Show Virtual Piano Dock");
+    }
+    ImGui::SameLine(0.0f, util_gap);
 
     const bool dark = is_dark_theme();
-    if (icon_button("##ft_theme", dark ? IconId::Sun : IconId::Moon,
-                    dark ? "Switch to Apple Light Theme" : "Switch to Dark Studio Theme", false,
-                    32.0f, ButtonTone::Secondary)) {
+    if (pill_button("##ft_theme", ButtonTone::Secondary, dark ? IconId::Sun : IconId::Moon, 30.0f,
+                    util_w_unscaled)) {
       actions.toggle_theme = true;
     }
-    ImGui::SameLine(0.0f, 8.0f * scale);
+    if (ImGui::IsItemHovered()) {
+      ImGui::SetTooltip("%s", dark ? "Switch to Conservatory Light Theme"
+                                   : "Switch to Obsidian Studio Dark Theme");
+    }
+    ImGui::SameLine(0.0f, util_gap);
 
-    if (icon_button("##ft_dev", IconId::DotsHorizontal, "Developer Tools & Diagnostics",
-                    state.active_section == ShellSection::DevTools, 32.0f, ButtonTone::Secondary)) {
+    const bool util_active = (state.active_section == ShellSection::DevTools ||
+                              state.active_section == ShellSection::MidiMonitor);
+    if (pill_button("##ft_dev", util_active ? ButtonTone::SoftAccent : ButtonTone::Secondary,
+                    IconId::DotsHorizontal, 30.0f, util_w_unscaled)) {
       ImGui::OpenPopup("##developer_menu_pop");
+    }
+    if (ImGui::IsItemHovered()) {
+      ImGui::SetTooltip("Settings, MIDI Monitor & Developer Tools");
     }
 
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(8.0f * scale, 6.0f * scale));
@@ -327,12 +347,22 @@ ShellChromeActions draw_skill_lab_bar(ShellSection active_section,
                                       std::size_t due_srs_count) {
   ShellChromeActions actions{};
   const float scale = ImGui::GetStyle().FontScaleDpi;
+  const auto& c = colors();
 
-  if (pill_button("\xE2\x86\x90 Studio##sl_back_studio", ButtonTone::Ghost, IconId::None, 30.0f,
-                  0.0f, true)) {
+  if (pill_button("Studio##sl_back_studio", ButtonTone::Ghost, IconId::ChevronLeft, 30.0f, 0.0f,
+                  true)) {
     actions.switch_section = ShellSection::Studio;
   }
-  ImGui::SameLine(0.0f, 8.0f * scale);
+  const ImVec2 back_max = ImGui::GetItemRectMax();
+  const ImVec2 back_min = ImGui::GetItemRectMin();
+  ImGui::SameLine(0.0f, 10.0f * scale);
+  // Subtle vertical divider between back link and proportional Skill Lab tabs
+  {
+    const float div_x = std::round(back_max.x + 5.0f * scale);
+    ImGui::GetWindowDrawList()->AddLine(ImVec2(div_x, back_min.y + 5.0f * scale),
+                                        ImVec2(div_x, back_max.y - 5.0f * scale),
+                                        to_u32(c.hairline_strong), 1.0f);
+  }
 
   int idx = 0;
   if (active_section == ShellSection::RhythmTap) {
@@ -366,20 +396,10 @@ ShellChromeActions draw_skill_lab_bar(ShellSection active_section,
 
   const std::string review_lbl =
       due_srs_count > 0U ? std::format("Review ({})", due_srs_count) : std::string("Review");
-  const std::string review_short =
-      due_srs_count > 0U ? std::format("SRS ({})", due_srs_count) : std::string("SRS");
-  const std::array<std::string_view, 8> kFullTabs{
+  const std::array<std::string_view, 8> kTabs{
       "Warm-Up", "Rhythm", "Harmony", "Sight-Read", "Flashcards", "Ear", "Companion", review_lbl,
   };
-  const std::array<std::string_view, 8> kCompactTabs{
-      "Warm-Up", "Rhythm", "Harmony", "Etudes", "Cards", "Ear", "Chords", review_short,
-  };
-  const float avail_seg_px = ImGui::GetContentRegionAvail().x;
-  const float full_w = measure_segmented_control(kFullTabs);
-  const bool use_compact = avail_seg_px < full_w;
-  const auto& active_tabs = use_compact ? kCompactTabs : kFullTabs;
-  const float seg_w = std::min(760.0f, std::max(280.0f, avail_seg_px / scale));
-  if (segmented_control("##skill_lab_seg", &idx, active_tabs, seg_w, 30.0f)) {
+  if (proportional_tab_bar("##skill_lab_seg", &idx, kTabs, 30.0f)) {
     switch (idx) {
     case 0:
       actions.switch_free_stage = core::AutopilotStage::Stage1WarmUp;
@@ -409,7 +429,7 @@ ShellChromeActions draw_skill_lab_bar(ShellSection active_section,
       break;
     }
   }
-  ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
+  vspace(4.0f);
   return actions;
 }
 
