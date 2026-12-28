@@ -82,6 +82,49 @@ jobs:
             -quiet -j "$(nproc)" \
             "^${GITHUB_WORKSPACE}/(src|tests)/"
 
+  cppcheck:
+    name: Static Analysis (cppcheck)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install cppcheck
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cppcheck
+          cppcheck --version
+
+      - name: Run cppcheck (hard error gate)
+        run: |
+          cppcheck \
+            --std=c++23 \
+            --template=gcc \
+            --inline-suppr \
+            --suppress=missingIncludeSystem \
+            --suppress=syntaxError \
+            --suppress=preprocessorErrorDirective \
+            --error-exitcode=2 \
+            -j "$(nproc)" \
+            -I src \
+            src/
+
+      - name: Run cppcheck (advisory style/performance/portability report)
+        run: |
+          cppcheck \
+            --std=c++23 \
+            --template=gcc \
+            --enable=warning,performance,portability,style \
+            --inline-suppr \
+            --suppress=missingIncludeSystem \
+            --suppress=unmatchedSuppression \
+            --suppress=passedByValue \
+            --suppress=knownConditionTrueFalse \
+            --suppress=syntaxError \
+            --suppress=preprocessorErrorDirective \
+            -j "$(nproc)" \
+            -I src \
+            src/
+
   native:
     name: Build & Test (${{ matrix.name }})
     runs-on: ${{ matrix.os }}

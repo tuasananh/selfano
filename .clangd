@@ -1,5 +1,11 @@
 CompileFlags:
   CompilationDatabase: build/native-debug
+  Remove:
+    - -Wduplicated-branches
+    - -Wduplicated-cond
+    - -Wlogical-op
+    - -Wmisleading-indentation
+    - -Wsuggest-override
 
 Diagnostics:
   MissingIncludes: Strict

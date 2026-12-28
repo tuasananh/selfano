@@ -5,6 +5,7 @@ Checks: >
   -bugprone-easily-swappable-parameters,
   -bugprone-narrowing-conversions,
   clang-analyzer-*,
+  -clang-analyzer-optin.performance.Padding,
   modernize-*,
   -modernize-use-trailing-return-type,
   -modernize-avoid-c-arrays,
@@ -21,6 +22,8 @@ Checks: >
 WarningsAsErrors: ''
 HeaderFilterRegex: '^((.*/)?selfano/)?src/.*\.(h|hpp)$'
 FormatStyle: file
+ExtraArgs:
+  - '-Wno-unknown-warning-option'
 CheckOptions:
   - key: modernize-use-nullptr.NullMacros
     value: 'NULL'

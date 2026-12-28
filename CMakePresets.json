@@ -23,6 +23,35 @@
       }
     },
     {
+      "name": "native-clang-debug",
+      "displayName": "Native Debug (Clang + Strict Warnings)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/native-clang-debug",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_C_COMPILER": "clang",
+        "CMAKE_CXX_COMPILER": "clang++",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "SELFANO_BUILD_TESTS": "ON",
+        "SELFANO_WARNINGS_AS_ERRORS": "ON"
+      }
+    },
+    {
+      "name": "native-analyze",
+      "displayName": "Native Debug (Clang + clang-tidy + cppcheck)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/native-analyze",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_C_COMPILER": "clang",
+        "CMAKE_CXX_COMPILER": "clang++",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "SELFANO_BUILD_TESTS": "ON",
+        "SELFANO_ENABLE_CLANG_TIDY": "ON",
+        "SELFANO_ENABLE_CPPCHECK": "ON"
+      }
+    },
+    {
       "name": "web-release",
       "displayName": "Emscripten WebAssembly Release (Ninja)",
       "generator": "Ninja",
@@ -43,6 +72,14 @@
       "configurePreset": "native-release"
     },
     {
+      "name": "native-clang-debug",
+      "configurePreset": "native-clang-debug"
+    },
+    {
+      "name": "native-analyze",
+      "configurePreset": "native-analyze"
+    },
+    {
       "name": "web-release",
       "configurePreset": "web-release"
     }
@@ -58,6 +95,13 @@
     {
       "name": "native-release",
       "configurePreset": "native-release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "native-clang-debug",
+      "configurePreset": "native-clang-debug",
       "output": {
         "outputOnFailure": true
       }

@@ -14,11 +14,16 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 option(SELFANO_BUILD_TESTS "Build Catch2 unit tests" ON)
 option(SELFANO_WARNINGS_AS_ERRORS "Treat project compiler warnings as errors" OFF)
 option(SELFANO_ENABLE_SANITIZERS "Enable AddressSanitizer and UndefinedBehaviorSanitizer on project targets" OFF)
+option(SELFANO_ENABLE_CLANG_TIDY "Run clang-tidy on project targets during build" OFF)
+option(SELFANO_ENABLE_CPPCHECK "Run cppcheck on project targets during build" OFF)
+option(SELFANO_ENABLE_IWYU "Run include-what-you-use on project targets during build" OFF)
 if(EMSCRIPTEN)
   set(SELFANO_BUILD_TESTS OFF CACHE BOOL "Build Catch2 unit tests" FORCE)
 endif()
 
 include(FetchContent)
+include(cmake/CompilerWarnings.cmake)
+include(cmake/StaticAnalyzers.cmake)
 
 # --- Dependencies (pure FetchContent, pinned identical versions) ---
 
@@ -33,6 +38,7 @@ FetchContent_Declare(
   GIT_REPOSITORY https://github.com/libsdl-org/SDL.git
   GIT_TAG release-3.4.20
   GIT_SHALLOW TRUE
+  SYSTEM
 )
 
 FetchContent_Declare(
@@ -40,6 +46,7 @@ FetchContent_Declare(
   GIT_REPOSITORY https://github.com/ocornut/imgui.git
   GIT_TAG v1.93.0
   GIT_SHALLOW TRUE
+  SYSTEM
 )
 
 if(NOT EMSCRIPTEN)
@@ -54,6 +61,7 @@ if(NOT EMSCRIPTEN)
     libremidi
     GIT_REPOSITORY https://github.com/celtera/libremidi.git
     GIT_TAG bac20b60133516fe1ad0c09e94c310079939d622
+    SYSTEM
   )
 endif()
 
@@ -63,6 +71,7 @@ FetchContent_Declare(
   nlohmann_json
   URL https://github.com/nlohmann/json/releases/download/v3.12.0/json.tar.xz
   DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+  SYSTEM
 )
 
 set(PUGIXML_BUILD_TESTS OFF CACHE BOOL "" FORCE)
@@ -72,6 +81,7 @@ FetchContent_Declare(
   GIT_REPOSITORY https://github.com/zeux/pugixml.git
   GIT_TAG v1.15
   GIT_SHALLOW TRUE
+  SYSTEM
 )
 
 FetchContent_Declare(
@@ -80,6 +90,7 @@ FetchContent_Declare(
   GIT_TAG 3.0.2
   GIT_SHALLOW TRUE
   SOURCE_SUBDIR _skip_subdir_
+  SYSTEM
 )
 
 FetchContent_MakeAvailable(SDL3 imgui nlohmann_json pugixml miniz)
@@ -116,6 +127,7 @@ if(SELFANO_BUILD_TESTS AND NOT EMSCRIPTEN)
     GIT_REPOSITORY https://github.com/catchorg/Catch2.git
     GIT_TAG v3.16.1
     GIT_SHALLOW TRUE
+    SYSTEM
   )
   FetchContent_MakeAvailable(Catch2)
 endif()
@@ -136,22 +148,13 @@ target_include_directories(imgui SYSTEM PUBLIC
 target_link_libraries(imgui PUBLIC SDL3::SDL3)
 set_target_properties(imgui PROPERTIES CXX_STANDARD 23 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
 
-# --- Project Warning Policy ---
+# --- Project Warning Policy & Static Analyzers ---
 add_library(selfano_warnings INTERFACE)
-if(MSVC)
-  target_compile_options(selfano_warnings INTERFACE /W4 /utf-8)
-  if(SELFANO_WARNINGS_AS_ERRORS)
-    target_compile_options(selfano_warnings INTERFACE /WX)
-  endif()
-else()
-  target_compile_options(selfano_warnings INTERFACE -Wall -Wextra -Wpedantic)
-  if(SELFANO_WARNINGS_AS_ERRORS)
-    target_compile_options(selfano_warnings INTERFACE -Werror)
-  endif()
-endif()
+selfano_set_project_warnings(selfano_warnings ${SELFANO_WARNINGS_AS_ERRORS})
 if(WIN32)
   target_compile_definitions(selfano_warnings INTERFACE NOMINMAX WIN32_LEAN_AND_MEAN)
 endif()
+selfano_configure_static_analyzers(${SELFANO_WARNINGS_AS_ERRORS})
 
 add_library(selfano_sanitizers INTERFACE)
 if(SELFANO_ENABLE_SANITIZERS AND NOT MSVC AND NOT EMSCRIPTEN)
@@ -215,6 +218,7 @@ target_link_libraries(piano_core
     selfano_warnings
     selfano_sanitizers
 )
+selfano_enable_static_analyzers(piano_core)
 
 # 2. MIDI & audio bridge
 add_library(piano_midi STATIC
@@ -238,6 +242,7 @@ target_link_libraries(piano_midi
     selfano_warnings
     selfano_sanitizers
 )
+selfano_enable_static_analyzers(piano_midi)
 
 # 3. Dear ImGui + SDL3 UI layer
 add_library(piano_ui STATIC
@@ -296,6 +301,7 @@ target_link_libraries(piano_ui
     selfano_warnings
     selfano_sanitizers
 )
+selfano_enable_static_analyzers(piano_ui)
 
 # 4. Application executable
 add_executable(selfano
@@ -319,6 +325,7 @@ target_link_libraries(selfano
     selfano_warnings
     selfano_sanitizers
 )
+selfano_enable_static_analyzers(selfano)
 
 if(NOT EMSCRIPTEN)
   add_custom_target(selfano_sync_assets ALL
@@ -399,5 +406,6 @@ if(SELFANO_BUILD_TESTS AND NOT EMSCRIPTEN)
       selfano_warnings
       selfano_sanitizers
   )
+  selfano_enable_static_analyzers(selfano_tests)
   catch_discover_tests(selfano_tests)
 endif()
