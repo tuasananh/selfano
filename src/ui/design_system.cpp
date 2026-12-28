@@ -43,18 +43,19 @@ float g_frame_dt_sec{1.0f / 60.0f};
       .accent = rgba(0, 122, 255, 1.0f), // #007AFF
       .accent_hover = rgba(0, 108, 232, 1.0f),
       .accent_active = rgba(0, 92, 204, 1.0f),
+      .accent_text = rgba(0, 102, 214, 1.0f), // #0066D6 (>= 5.5:1 on light / accent_soft)
       .accent_soft = rgba(0, 122, 255, 0.12f),
 
       .success = rgba(40, 199, 69, 1.0f),
-      .success_text = rgba(24, 128, 56, 1.0f),
+      .success_text = rgba(18, 120, 48, 1.0f),
       .success_soft = rgba(40, 199, 69, 0.14f),
 
       .warning = rgba(255, 149, 0, 1.0f),
-      .warning_text = rgba(180, 95, 0, 1.0f),
+      .warning_text = rgba(158, 80, 0, 1.0f),
       .warning_soft = rgba(255, 149, 0, 0.14f),
 
       .danger = rgba(255, 59, 48, 1.0f),
-      .danger_text = rgba(204, 34, 28, 1.0f),
+      .danger_text = rgba(192, 26, 20, 1.0f),
       .danger_soft = rgba(255, 59, 48, 0.12f),
 
       .indigo = rgba(88, 86, 214, 1.0f),
@@ -86,6 +87,7 @@ float g_frame_dt_sec{1.0f / 60.0f};
       .accent = rgba(10, 132, 255, 1.0f), // #0A84FF
       .accent_hover = rgba(44, 150, 255, 1.0f),
       .accent_active = rgba(0, 110, 224, 1.0f),
+      .accent_text = rgba(100, 181, 255, 1.0f), // #64B5FF (>= 7:1 on dark / accent_soft)
       .accent_soft = rgba(10, 132, 255, 0.19f),
 
       .success = rgba(48, 209, 88, 1.0f),
@@ -97,11 +99,11 @@ float g_frame_dt_sec{1.0f / 60.0f};
       .warning_soft = rgba(255, 159, 10, 0.18f),
 
       .danger = rgba(255, 69, 58, 1.0f),
-      .danger_text = rgba(255, 105, 97, 1.0f),
+      .danger_text = rgba(255, 128, 120, 1.0f),
       .danger_soft = rgba(255, 69, 58, 0.18f),
 
-      .indigo = rgba(110, 108, 238, 1.0f),
-      .indigo_soft = rgba(110, 108, 238, 0.20f),
+      .indigo = rgba(154, 152, 255, 1.0f), // #9A98FF (>= 6.5:1 on dark elevated card)
+      .indigo_soft = rgba(128, 126, 248, 0.22f),
 
       .shadow_outer = IM_COL32(0, 0, 0, 26),
       .shadow_mid = IM_COL32(0, 0, 0, 38),

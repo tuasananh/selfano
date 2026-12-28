@@ -358,6 +358,7 @@ if(SELFANO_BUILD_TESTS AND NOT EMSCRIPTEN)
     tests/theory_tests.cpp
     tests/staff_layout_tests.cpp
     tests/staff_renderer_tests.cpp
+    tests/ui_widgets_tests.cpp
     tests/warmup_tests.cpp
     tests/flashcard_tests.cpp
     tests/etude_tests.cpp

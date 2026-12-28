@@ -43,6 +43,7 @@ struct ThemeColors {
   ImVec4 accent;
   ImVec4 accent_hover;
   ImVec4 accent_active;
+  ImVec4 accent_text;
   ImVec4 accent_soft;
 
   ImVec4 success;

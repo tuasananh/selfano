@@ -225,7 +225,7 @@ bool pill_button(const char* id_and_label, ButtonTone tone, IconId icon, float h
   case ButtonTone::SoftAccent:
     bg_idle = c.accent_soft;
     bg_hover = ImVec4(c.accent.x, c.accent.y, c.accent.z, is_dark_theme() ? 0.30f : 0.20f);
-    fg = c.accent;
+    fg = c.accent_text;
     break;
   case ButtonTone::Ghost:
     bg_idle = ImVec4(c.control_bg.x, c.control_bg.y, c.control_bg.z, 0.0f);
@@ -251,12 +251,17 @@ bool pill_button(const char* id_and_label, ButtonTone tone, IconId icon, float h
   const float rounding = full_pill ? (h * 0.5f) : (8.5f * scale);
   const ImVec2 pmax(pos.x + w, pos.y + h);
   ImDrawList* dl = ImGui::GetWindowDrawList();
-  const ImVec4 fill = lerp_color(bg_idle, bg_hover, hover_t);
+  const float style_alpha = ImGui::GetStyle().Alpha;
+  ImVec4 fill = lerp_color(bg_idle, bg_hover, hover_t);
+  fill.w *= style_alpha;
+  fg.w *= style_alpha;
   if (fill.w > 0.005f) {
     dl->AddRectFilled(pos, pmax, to_u32(fill), rounding);
   }
   if (border != 0) {
-    dl->AddRect(pos, pmax, border, rounding, 0, 1.0f);
+    ImVec4 bcol = ImGui::ColorConvertU32ToFloat4(border);
+    bcol.w *= style_alpha;
+    dl->AddRect(pos, pmax, to_u32(bcol), rounding, 0, 1.0f);
   }
   draw_focus_ring(dl, pos, pmax, rounding, scale);
 
@@ -310,14 +315,30 @@ bool icon_button(const char* id, IconId icon, const char* tooltip, bool active, 
   const float hover_t =
       animate_float(ImGui::GetItemID(), held ? 1.0f : (hovered ? 0.7f : 0.0f), 18.0f);
 
-  ImVec4 bg_idle = active ? c.accent_soft
-                          : (tone == ButtonTone::Secondary
-                                 ? c.control_bg
-                                 : ImVec4(c.control_bg.x, c.control_bg.y, c.control_bg.z, 0.0f));
-  ImVec4 bg_hover =
-      active ? ImVec4(c.accent.x, c.accent.y, c.accent.z, is_dark_theme() ? 0.28f : 0.20f)
-             : (held ? c.control_active_bg : c.control_hover_bg);
-  ImVec4 fg = active ? c.accent : (hovered ? c.text_primary : c.text_secondary);
+  ImVec4 bg_idle{};
+  ImVec4 bg_hover{};
+  ImVec4 fg{};
+  if (active) {
+    bg_idle = c.accent_soft;
+    bg_hover = ImVec4(c.accent.x, c.accent.y, c.accent.z, is_dark_theme() ? 0.28f : 0.20f);
+    fg = c.accent_text;
+  } else if (tone == ButtonTone::Destructive) {
+    bg_idle = c.danger_soft;
+    bg_hover = ImVec4(c.danger.x, c.danger.y, c.danger.z, is_dark_theme() ? 0.30f : 0.22f);
+    fg = c.danger_text;
+  } else if (tone == ButtonTone::DestructiveGhost) {
+    bg_idle = ImVec4(c.danger.x, c.danger.y, c.danger.z, 0.0f);
+    bg_hover = c.danger_soft;
+    fg = c.danger_text;
+  } else if (tone == ButtonTone::Secondary) {
+    bg_idle = c.control_bg;
+    bg_hover = held ? c.control_active_bg : c.control_hover_bg;
+    fg = hovered ? c.text_primary : c.text_secondary;
+  } else {
+    bg_idle = ImVec4(c.control_bg.x, c.control_bg.y, c.control_bg.z, 0.0f);
+    bg_hover = held ? c.control_active_bg : c.control_hover_bg;
+    fg = hovered ? c.text_primary : c.text_secondary;
+  }
 
   const float rad = 8.0f * scale;
   ImDrawList* dl = ImGui::GetWindowDrawList();
@@ -390,9 +411,9 @@ bool toggle_switch(const char* id, bool* value) {
 
 bool settings_toggle_row(const char* label, const char* id, bool* value, const char* tooltip,
                          const char* key_hint) {
-  const float avail_w = ImGui::GetContentRegionAvail().x;
   const float scale = ImGui::GetStyle().FontScaleDpi;
   const float switch_w = 38.0f * scale;
+  const float row_right = content_right_x();
 
   ImGui::BeginGroup();
   const float y_start = ImGui::GetCursorPosY();
@@ -406,7 +427,9 @@ bool settings_toggle_row(const char* label, const char* id, bool* value, const c
     ImGui::SetCursorPosY(y_start + 2.0f * scale);
     piano_key_hint_badge(key_hint);
   }
-  ImGui::SameLine(std::max(ImGui::GetCursorPosX() + 12.0f * scale, avail_w - switch_w));
+  const float prev_end = previous_item_right_x();
+  ImGui::SameLine();
+  ImGui::SetCursorPosX(std::max(prev_end + 12.0f * scale, row_right - switch_w));
   ImGui::SetCursorPosY(y_start);
   const bool changed = toggle_switch(id, value);
   if (tooltip != nullptr && ImGui::IsItemHovered()) {
@@ -414,6 +437,23 @@ bool settings_toggle_row(const char* label, const char* id, bool* value, const c
   }
   ImGui::EndGroup();
   return changed;
+}
+
+float measure_segmented_control(std::span<const std::string_view> labels, float width) {
+  if (labels.empty()) {
+    return 0.0f;
+  }
+  const float scale = ImGui::GetStyle().FontScaleDpi;
+  if (width > 0.0f) {
+    return width * scale;
+  }
+  ScopedFont font_guard(TypeStyle::Subheadline);
+  float max_lbl = 0.0f;
+  for (const auto& lbl : labels) {
+    const ImVec2 sz = ImGui::CalcTextSize(lbl.data(), lbl.data() + lbl.size());
+    max_lbl = std::max(max_lbl, sz.x);
+  }
+  return static_cast<float>(labels.size()) * (max_lbl + 22.0f * scale) + 6.0f * scale;
 }
 
 bool segmented_control(const char* id, int* current_index, std::span<const std::string_view> labels,
@@ -495,12 +535,17 @@ bool segmented_control(const char* id, int* current_index, std::span<const std::
   for (int i = 0; i < count; ++i) {
     const auto lbl = labels[static_cast<std::size_t>(i)];
     const bool is_sel = (i == *current_index);
+    const float seg_x0 = pos.x + pad + static_cast<float>(i) * seg_w;
+    const float seg_x1 = seg_x0 + seg_w;
     const ImVec2 sz = ImGui::CalcTextSize(lbl.data(), lbl.data() + lbl.size());
-    const float cx = pos.x + pad + (static_cast<float>(i) + 0.5f) * seg_w - sz.x * 0.5f;
+    const float cx = std::max(seg_x0 + 3.0f * scale, seg_x0 + (seg_w - sz.x) * 0.5f);
     const float cy = pos.y + (h - sz.y) * 0.5f;
     const ImU32 txt_col = to_u32(is_sel ? c.text_primary : c.text_secondary);
+    dl->PushClipRect(ImVec2(seg_x0 + 2.0f * scale, pos.y), ImVec2(seg_x1 - 2.0f * scale, pos.y + h),
+                     true);
     dl->AddText(ImVec2(std::round(cx), std::round(cy)), txt_col, lbl.data(),
                 lbl.data() + lbl.size());
+    dl->PopClipRect();
   }
 
   ImGui::PopID();
@@ -518,6 +563,13 @@ float measure_status_pill(std::string_view text, IconId icon, bool show_dot) {
   return pad_x * 2.0f + lead_w + lead_gap + txt_sz.x;
 }
 
+float status_pill_height() {
+  const float scale = ImGui::GetStyle().FontScaleDpi;
+  ScopedFont font_guard(TypeStyle::Caption);
+  const float line_h = ImGui::GetTextLineHeight();
+  return std::max(24.0f * scale, line_h + 8.0f * scale);
+}
+
 void status_pill(std::string_view text, StatusTone tone, IconId icon, bool show_dot) {
   const auto& c = colors();
   const float scale = ImGui::GetStyle().FontScaleDpi;
@@ -532,7 +584,7 @@ void status_pill(std::string_view text, StatusTone tone, IconId icon, bool show_
     break;
   case StatusTone::Accent:
     bg = c.accent_soft;
-    fg = c.accent;
+    fg = c.accent_text;
     dot_col = c.accent;
     break;
   case StatusTone::Success:
@@ -565,6 +617,9 @@ void status_pill(std::string_view text, StatusTone tone, IconId icon, bool show_
   ImDrawList* dl = ImGui::GetWindowDrawList();
 
   dl->AddRectFilled(pos, ImVec2(pos.x + w, pos.y + h), to_u32(bg), h * 0.5f);
+  if (tone == StatusTone::Neutral) {
+    dl->AddRect(pos, ImVec2(pos.x + w, pos.y + h), to_u32(c.hairline_strong), h * 0.5f, 0, 1.0f);
+  }
   const float mid_y = pos.y + h * 0.5f;
   float x = pos.x + pad_x;
   if (icon != IconId::None) {
@@ -580,6 +635,14 @@ void status_pill(std::string_view text, StatusTone tone, IconId icon, bool show_
   }
 }
 
+float measure_piano_key_hint_badge(std::string_view key_text, bool force_show) {
+  if (key_text.empty() || (!force_show && !show_piano_key_hints())) {
+    return 0.0f;
+  }
+  const float scale = ImGui::GetStyle().FontScaleDpi;
+  return measure_keycap(key_text, scale).width;
+}
+
 void piano_key_hint_badge(std::string_view key_text, bool force_show) {
   if (key_text.empty() || (!force_show && !show_piano_key_hints())) {
     return;
@@ -589,6 +652,43 @@ void piano_key_hint_badge(std::string_view key_text, bool force_show) {
   const ImVec2 pos = ImGui::GetCursorScreenPos();
   ImGui::Dummy(ImVec2(kc.width, kc.height));
   draw_keycap_box(ImGui::GetWindowDrawList(), pos, kc, key_text, false, scale);
+}
+
+float previous_item_right_x() {
+  return ImGui::GetItemRectMax().x - ImGui::GetWindowPos().x + ImGui::GetScrollX();
+}
+
+float content_right_x() {
+  return ImGui::GetWindowContentRegionMax().x;
+}
+
+bool place_right_aligned_or_wrap(float right_w, float gap) {
+  const float scale = ImGui::GetStyle().FontScaleDpi;
+  const float prev_end = previous_item_right_x();
+  const float row_right = content_right_x();
+  if (prev_end + gap * scale + right_w <= row_right + 0.5f) {
+    ImGui::SameLine();
+    ImGui::SetCursorPosX(std::max(prev_end + gap * scale, row_right - right_w));
+    return true;
+  }
+  return false;
+}
+
+bool same_line_or_wrap(float item_w, float gap) {
+  const float scale = ImGui::GetStyle().FontScaleDpi;
+  const float prev_end = previous_item_right_x();
+  const float row_right = content_right_x();
+  if (prev_end + gap * scale + item_w <= row_right + 0.5f) {
+    ImGui::SameLine(0.0f, gap * scale);
+    return true;
+  }
+  return false;
+}
+
+void text_wrapped_colored(ImVec4 color, std::string_view text) {
+  ImGui::PushStyleColor(ImGuiCol_Text, color);
+  ImGui::TextWrapped("%.*s", static_cast<int>(text.size()), text.data());
+  ImGui::PopStyleColor();
 }
 
 void progress_bar_capsule(float fraction, ImVec2 size, ImVec4 fill_color) {
@@ -732,6 +832,11 @@ bool begin_modal_sheet(const char* backdrop_id, const char* window_id, bool& is_
   const float scale = ImGui::GetStyle().FontScaleDpi;
   const ImGuiViewport* vp = ImGui::GetMainViewport();
 
+  const float modal_w = std::min(max_width * scale, vp->WorkSize.x - 48.0f * scale);
+  const float modal_h = std::min(max_height * scale, vp->WorkSize.y - 48.0f * scale);
+  const ImVec2 modal_pos(vp->WorkPos.x + (vp->WorkSize.x - modal_w) * 0.5f,
+                         vp->WorkPos.y + (vp->WorkSize.y - modal_h) * 0.5f);
+
   ImGui::SetNextWindowPos(vp->WorkPos, ImGuiCond_Always);
   ImGui::SetNextWindowSize(vp->WorkSize, ImGuiCond_Always);
   ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
@@ -745,9 +850,10 @@ bool begin_modal_sheet(const char* backdrop_id, const char* window_id, bool& is_
                                     static_cast<unsigned>(ImGuiWindowFlags_NoMove) |
                                     static_cast<unsigned>(ImGuiWindowFlags_NoResize) |
                                     static_cast<unsigned>(ImGuiWindowFlags_NoSavedSettings) |
-                                    static_cast<unsigned>(ImGuiWindowFlags_NoFocusOnAppearing) |
-                                    static_cast<unsigned>(ImGuiWindowFlags_NoBringToFrontOnFocus));
+                                    static_cast<unsigned>(ImGuiWindowFlags_NoFocusOnAppearing));
   if (ImGui::Begin(backdrop_id, nullptr, kDimFlags)) {
+    draw_card_shadow(ImGui::GetWindowDrawList(), modal_pos,
+                     ImVec2(modal_pos.x + modal_w, modal_pos.y + modal_h), 18.0f * scale, 1.8f);
     if (ImGui::IsWindowHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
       is_open = false;
     }
@@ -756,11 +862,7 @@ bool begin_modal_sheet(const char* backdrop_id, const char* window_id, bool& is_
   ImGui::PopStyleColor();
   ImGui::PopStyleVar(3);
 
-  const float modal_w = std::min(max_width * scale, vp->WorkSize.x - 48.0f * scale);
-  const float modal_h = std::min(max_height * scale, vp->WorkSize.y - 48.0f * scale);
-  ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x + (vp->WorkSize.x - modal_w) * 0.5f,
-                                 vp->WorkPos.y + (vp->WorkSize.y - modal_h) * 0.5f),
-                          ImGuiCond_Always);
+  ImGui::SetNextWindowPos(modal_pos, ImGuiCond_Always);
   ImGui::SetNextWindowSize(ImVec2(modal_w, modal_h), ImGuiCond_Always);
 
   ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 18.0f * scale);
@@ -788,15 +890,6 @@ void end_modal_sheet(bool& is_open) {
   if (ImGui::IsKeyPressed(ImGuiKey_Escape)) {
     is_open = false;
   }
-}
-
-void draw_focus_ring(ImDrawList* dl, ImVec2 pmin, ImVec2 pmax, float rounding, float scale) {
-  if (!ImGui::IsItemFocused()) {
-    return;
-  }
-  const float pad = 2.0f * scale;
-  dl->AddRect(ImVec2(pmin.x - pad, pmin.y - pad), ImVec2(pmax.x + pad, pmax.y + pad),
-              to_u32(colors().accent), rounding + pad, 0, 2.0f * scale);
 }
 
 } // namespace selfano::ui

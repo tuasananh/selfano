@@ -60,17 +60,34 @@ bool settings_toggle_row(const char* label, const char* id, bool* value,
                          const char* tooltip = nullptr, const char* key_hint = nullptr);
 
 // macOS-style sliding capsule segmented control. Returns true when *current_index changes.
+[[nodiscard]] float measure_segmented_control(std::span<const std::string_view> labels,
+                                              float width = 0.0f);
 bool segmented_control(const char* id, int* current_index, std::span<const std::string_view> labels,
                        float width = 0.0f, float height = 30.0f);
 
 // Tinted capsule status pill with optional leading dot or vector icon.
 [[nodiscard]] float measure_status_pill(std::string_view text, IconId icon = IconId::None,
                                         bool show_dot = false);
+[[nodiscard]] float status_pill_height();
 void status_pill(std::string_view text, StatusTone tone = StatusTone::Neutral,
                  IconId icon = IconId::None, bool show_dot = false);
 
 // Subtle grayed-out keycap badge for an 88-key piano shortcut (auto-hidden when MIDI disconnected).
+[[nodiscard]] float measure_piano_key_hint_badge(std::string_view key_text,
+                                                 bool force_show = false);
 void piano_key_hint_badge(std::string_view key_text, bool force_show = false);
+
+// Exact layout helpers for window-local right alignment and overflow-safe wrapping.
+[[nodiscard]] float previous_item_right_x();
+[[nodiscard]] float content_right_x();
+// Places cursor right-aligned on the same line if `previous_item_right_x() + gap*scale + right_w`
+// fits within `content_right_x()`; otherwise stays on the next line and returns false.
+bool place_right_aligned_or_wrap(float right_w, float gap = 12.0f);
+// Places cursor on the same line with `gap*scale` spacing if `item_w` fits within
+// `content_right_x()`; otherwise stays on the next line and returns false.
+bool same_line_or_wrap(float item_w, float gap = 8.0f);
+// Renders wrapped text with an explicit color (safe alternative to unwrapped ImGui::TextColored).
+void text_wrapped_colored(ImVec4 color, std::string_view text);
 
 // Sleek thin rounded progress capsule bar.
 void progress_bar_capsule(float fraction, ImVec2 size, ImVec4 fill_color);
