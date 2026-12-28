@@ -4,6 +4,7 @@
 #include "core/companion_matcher.hpp"
 #include "core/ear_trainer.hpp"
 #include "core/etude_engine.hpp"
+#include "core/file_io.hpp"
 #include "core/flashcard_engine.hpp"
 #include "core/lesson_engine.hpp"
 #include "core/lesson_score.hpp"
@@ -1140,37 +1141,7 @@ std::expected<UserProfile, std::string> load_profile_file(const std::filesystem:
 
 std::expected<void, std::string> save_profile_file(const std::filesystem::path& path,
                                                    const UserProfile& profile) {
-  std::error_code ec;
-  if (!path.parent_path().empty()) {
-    std::filesystem::create_directories(path.parent_path(), ec);
-    if (ec) {
-      return std::unexpected(std::format("Failed to create profile directory: {}", ec.message()));
-    }
-  }
-
-  const std::filesystem::path tmp_path(path.string() + ".tmp");
-  {
-    std::ofstream ofs(tmp_path, std::ios::out | std::ios::binary | std::ios::trunc);
-    if (!ofs.is_open()) {
-      return std::unexpected(
-          std::format("Failed to open temp profile file for write: {}", tmp_path.string()));
-    }
-    const std::string text = to_json_string(profile);
-    ofs.write(text.data(), static_cast<std::streamsize>(text.size()));
-    ofs.put('\n');
-    ofs.flush();
-    if (!ofs.good()) {
-      return std::unexpected("Failed while writing profile temp file");
-    }
-  }
-
-  std::filesystem::rename(tmp_path, path, ec);
-  if (ec) {
-    std::error_code rm_ec;
-    std::filesystem::remove(tmp_path, rm_ec);
-    return std::unexpected(std::format("Failed atomic profile rename: {}", ec.message()));
-  }
-  return {};
+  return write_file_atomic(path, to_json_string(profile), true);
 }
 
 std::expected<std::filesystem::path, std::string>

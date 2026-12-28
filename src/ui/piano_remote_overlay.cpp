@@ -1,6 +1,5 @@
 #include "ui/piano_remote_overlay.hpp"
 
-#include "core/autopilot.hpp"
 #include "core/piano_remote.hpp"
 
 #include "ui/design_system.hpp"
@@ -11,14 +10,11 @@
 
 #include <algorithm>
 #include <cmath>
-#include <optional>
 
 namespace selfano::ui {
 
 bool draw_piano_remote_overlay(bool& is_open, bool& piano_remote_enabled,
-                               bool& show_piano_remote_hints,
-                               std::optional<core::AutopilotStage> active_stage,
-                               bool shift_guard_active) {
+                               bool& show_piano_remote_hints, bool shift_guard_active) {
   if (!begin_modal_sheet("##pr_dim_backdrop", "##piano_remote_overlay_win", is_open, 780.0f,
                          760.0f)) {
     return false;
@@ -75,7 +71,6 @@ bool draw_piano_remote_overlay(bool& is_open, bool& piano_remote_enabled,
       status_pill("Shift Guard Active: Hold A0 + key to trigger (Soft Pedal stays expressive)",
                   StatusTone::Warning, IconId::Sparkles);
     }
-    (void)active_stage;
 
     hairline_separator(6.0f);
 

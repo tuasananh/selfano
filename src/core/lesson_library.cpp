@@ -1,5 +1,6 @@
 #include "core/lesson_library.hpp"
 
+#include "core/file_io.hpp"
 #include "core/lesson_score.hpp"
 
 #include <algorithm>
@@ -226,34 +227,10 @@ LessonLibrary::save_imported_lesson(const std::filesystem::path& lessons_dir,
     return std::unexpected(valid.error().front());
   }
 
-  std::error_code ec;
-  if (!lessons_dir.empty()) {
-    std::filesystem::create_directories(lessons_dir, ec);
-    if (ec) {
-      return std::unexpected(
-          std::format("Failed creating directory {}: {}", lessons_dir.string(), ec.message()));
-    }
-  }
-
   const auto target = lessons_dir / (normalized.meta.id + ".json");
-  const auto tmp = lessons_dir / (normalized.meta.id + ".json.tmp");
-  const std::string payload = lesson_score_to_json(normalized);
-  {
-    std::ofstream ofs(tmp, std::ios::out | std::ios::binary | std::ios::trunc);
-    if (!ofs.is_open()) {
-      return std::unexpected(std::format("Unable to open temp file {}", tmp.string()));
-    }
-    ofs.write(payload.data(), static_cast<std::streamsize>(payload.size()));
-    ofs.flush();
-    if (!ofs.good()) {
-      return std::unexpected(std::format("Failed writing {}", tmp.string()));
-    }
-  }
-
-  std::filesystem::rename(tmp, target, ec);
-  if (ec) {
-    std::filesystem::remove(tmp, ec);
-    return std::unexpected(std::format("Failed renaming {} to {}", tmp.string(), target.string()));
+  if (const auto wr = write_file_atomic(target, lesson_score_to_json(normalized));
+      !wr.has_value()) {
+    return std::unexpected(wr.error());
   }
 
   add_or_replace_lesson(std::move(normalized));

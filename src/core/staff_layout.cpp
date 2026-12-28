@@ -35,11 +35,6 @@ std::vector<int> compute_ledger_line_steps(int step, Clef clef) {
 MeasureAccidentalState::MeasureAccidentalState(KeySignature key) : key_{key} {
 }
 
-void MeasureAccidentalState::reset(KeySignature key) {
-  key_ = key;
-  active_overrides_.clear();
-}
-
 void MeasureAccidentalState::reset_measure() {
   active_overrides_.clear();
 }

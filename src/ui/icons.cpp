@@ -35,15 +35,6 @@ void draw_icon(ImDrawList* dl, IconId icon, ImVec2 c, float size, ImU32 col, flo
     break;
   }
 
-  case IconId::PlayCircle: {
-    dl->AddCircle(c, r * 0.82f, col, 24, s);
-    const ImVec2 p0(c.x - r * 0.24f, c.y - r * 0.36f);
-    const ImVec2 p1(c.x - r * 0.24f, c.y + r * 0.36f);
-    const ImVec2 p2(c.x + r * 0.42f, c.y);
-    dl->AddTriangleFilled(p0, p1, p2, col);
-    break;
-  }
-
   case IconId::Scale: {
     // Ascending 3-step bars (scale / warm-up)
     const float w = r * 0.32f;
@@ -113,13 +104,6 @@ void draw_icon(ImDrawList* dl, IconId icon, ImVec2 c, float size, ImU32 col, flo
                       ImVec2(c.x - r * 0.42f, c.y + r * 0.68f), col, 2.5f);
     dl->AddRectFilled(ImVec2(c.x + r * 0.42f, c.y + r * 0.02f),
                       ImVec2(c.x + r * 0.82f, c.y + r * 0.68f), col, 2.5f);
-    break;
-  }
-
-  case IconId::Wrench: {
-    dl->AddLine(ImVec2(c.x - r * 0.60f, c.y + r * 0.60f), ImVec2(c.x + r * 0.30f, c.y - r * 0.30f),
-                col, s * 1.2f);
-    dl->AddCircle(ImVec2(c.x + r * 0.42f, c.y - r * 0.42f), r * 0.30f, col, 14, s);
     break;
   }
 
@@ -246,22 +230,6 @@ void draw_icon(ImDrawList* dl, IconId icon, ImVec2 c, float size, ImU32 col, flo
     dl->PathClear();
     dl->PathArcTo(ImVec2(c.x + r * 0.14f, c.y), r * 0.68f, -0.85f, 0.85f, 12);
     dl->PathStroke(col, 0, s);
-    break;
-  }
-
-  case IconId::VolumeOff: {
-    dl->AddRectFilled(ImVec2(c.x - r * 0.72f, c.y - r * 0.26f),
-                      ImVec2(c.x - r * 0.34f, c.y + r * 0.26f), col, 1.0f);
-    dl->AddTriangleFilled(ImVec2(c.x - r * 0.34f, c.y - r * 0.26f),
-                          ImVec2(c.x + r * 0.06f, c.y - r * 0.62f),
-                          ImVec2(c.x + r * 0.06f, c.y + r * 0.62f), col);
-    dl->AddTriangleFilled(ImVec2(c.x - r * 0.34f, c.y - r * 0.26f),
-                          ImVec2(c.x - r * 0.34f, c.y + r * 0.26f),
-                          ImVec2(c.x + r * 0.06f, c.y + r * 0.62f), col);
-    dl->AddLine(ImVec2(c.x + r * 0.28f, c.y - r * 0.28f), ImVec2(c.x + r * 0.78f, c.y + r * 0.28f),
-                col, s);
-    dl->AddLine(ImVec2(c.x + r * 0.78f, c.y - r * 0.28f), ImVec2(c.x + r * 0.28f, c.y + r * 0.28f),
-                col, s);
     break;
   }
 

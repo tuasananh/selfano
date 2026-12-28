@@ -30,7 +30,6 @@ struct StudioViewActions {
 class StudioView {
 public:
   void set_sub_tab(StudioSubTab tab) noexcept { sub_tab_ = tab; }
-  [[nodiscard]] StudioSubTab sub_tab() const noexcept { return sub_tab_; }
 
   [[nodiscard]] StudioViewActions draw(MyPiecesView& my_pieces_view,
                                        const core::LessonLibrary& library,

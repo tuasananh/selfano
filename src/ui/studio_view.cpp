@@ -84,7 +84,7 @@ StudioViewActions StudioView::draw(MyPiecesView& my_pieces_view, const core::Les
 
     if (sub_tab_ == StudioSubTab::MyPieces) {
       const auto mp_act = my_pieces_view.draw(library, profile, active_lesson_id, today_epoch_day,
-                                              import_error, import_modal_open, true, max_w);
+                                              import_error, import_modal_open, max_w);
       if (mp_act.request_import_dialog) {
         actions.my_pieces.request_import_dialog = true;
       }

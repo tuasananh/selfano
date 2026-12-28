@@ -22,13 +22,12 @@ enum class ShellSection : std::uint8_t {
   CompanionTool = 3,
   MidiMonitor = 4,
   DevTools = 5,
-  MyPieces = 6,
-  Course = 7,
-  Studio = 8,
-  Onboarding = 9,
-  Foundations = 10,
-  RhythmTap = 11,
-  HarmonyLab = 12,
+  Course = 6,
+  Studio = 7,
+  Onboarding = 8,
+  Foundations = 9,
+  RhythmTap = 10,
+  HarmonyLab = 11,
 };
 
 struct SidebarViewState {
@@ -36,11 +35,9 @@ struct SidebarViewState {
   core::AutopilotStage active_free_stage{core::AutopilotStage::Stage1WarmUp};
   bool active_lesson_is_imported{false};
   bool in_today_session{false};
-  core::AutopilotDurationPreset autopilot_preset{core::AutopilotDurationPreset::Standard30};
   bool show_piano_dock{true};
   bool show_piano_remote_hints{false};
   std::size_t imported_pieces_count{0};
-  std::size_t due_srs_count{0};
   std::size_t due_lessons_count{0};
   std::string_view font_filename{};
   std::string_view profile_path{};
@@ -50,8 +47,6 @@ struct ShellChromeActions {
   std::optional<ShellSection> switch_section{};
   std::optional<core::AutopilotStage> switch_free_stage{};
   std::optional<int> switch_dev_subtab{};
-  bool start_autopilot{false};
-  bool open_skill_lab{false};
   bool collapse_sidebar{false};
   bool expand_sidebar{false};
   bool toggle_piano_dock{false};

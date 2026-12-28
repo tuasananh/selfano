@@ -32,20 +32,6 @@ namespace selfano::ui {
 
 namespace {
 
-[[nodiscard]] std::string prettify_arrows(std::string_view text) {
-  std::string out;
-  out.reserve(text.size() + 8U);
-  for (std::size_t i = 0; i < text.size(); ++i) {
-    if (i + 1U < text.size() && text[i] == '-' && text[i + 1U] == '>') {
-      out += "\xE2\x86\x92";
-      ++i;
-    } else {
-      out.push_back(text[i]);
-    }
-  }
-  return out;
-}
-
 [[nodiscard]] const char* ear_tier_pill(core::EarDifficultyTier tier) noexcept {
   switch (tier) {
   case core::EarDifficultyTier::Tier1Steps:

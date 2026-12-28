@@ -65,8 +65,6 @@
 #include <vector>
 
 #ifdef __EMSCRIPTEN__
-#include "app/web_platform.hpp"
-
 #include <emscripten.h>
 #endif
 
@@ -136,15 +134,13 @@ void dispatch_outbound_note(midi::MidiEngine& midi_engine, midi::AudioSynth& syn
   }
 }
 
-[[nodiscard]] ui::ShellSection to_shell_section(AppMode mode) noexcept {
-  return static_cast<ui::ShellSection>(static_cast<std::uint8_t>(mode));
-}
-
-[[nodiscard]] AppMode to_app_mode(ui::ShellSection section) noexcept {
-  return static_cast<AppMode>(static_cast<std::uint8_t>(section));
-}
-
 } // namespace
+
+void AppController::draw_skill_lab_chrome(double now_ms, std::int64_t today_epoch_day) {
+  const auto sl_act =
+      ui::draw_skill_lab_bar(app_mode_, free_stage_, srs_view_.deck().due_count(today_epoch_day));
+  handle_shell_chrome_actions(sl_act, now_ms);
+}
 
 void AppController::show_hud_toast(std::string text, double now_ms) {
   hud_toast_text_ = std::move(text);
@@ -298,21 +294,6 @@ void AppController::handle_shell_chrome_actions(const ui::ShellChromeActions& ac
   if (act.expand_sidebar) {
     sidebar_collapsed_ = false;
   }
-  if (act.start_autopilot) {
-    start_autopilot_session(now_ms);
-  }
-  if (act.open_skill_lab) {
-    cleanup_stage_transitions(now_ms);
-    if (app_mode_ == AppMode::Autopilot) {
-      autopilot_.reset_to_idle();
-    }
-    if (last_skill_lab_was_companion_) {
-      app_mode_ = AppMode::CompanionTool;
-    } else {
-      free_stage_ = last_skill_lab_stage_;
-      app_mode_ = AppMode::FreePractice;
-    }
-  }
   if (act.switch_free_stage.has_value()) {
     cleanup_stage_transitions(now_ms);
     if (app_mode_ == AppMode::Autopilot) {
@@ -320,14 +301,10 @@ void AppController::handle_shell_chrome_actions(const ui::ShellChromeActions& ac
     }
     free_stage_ = *act.switch_free_stage;
     app_mode_ = AppMode::FreePractice;
-    if (free_stage_ != core::AutopilotStage::Stage3Lessons) {
-      last_skill_lab_stage_ = free_stage_;
-      last_skill_lab_was_companion_ = false;
-    }
   }
   if (act.switch_section.has_value()) {
     const AppMode prev_mode = app_mode_;
-    const AppMode target = to_app_mode(*act.switch_section);
+    const AppMode target = *act.switch_section;
     if (target != AppMode::Autopilot) {
       cleanup_stage_transitions(now_ms);
       if (prev_mode == AppMode::Autopilot) {
@@ -338,17 +315,10 @@ void AppController::handle_shell_chrome_actions(const ui::ShellChromeActions& ac
       today_session_.active = false;
     }
     app_mode_ = target;
-    if (target == AppMode::CompanionTool) {
-      last_skill_lab_was_companion_ = true;
-    } else if (target == AppMode::Studio &&
-               (prev_mode == AppMode::FreePractice || prev_mode == AppMode::CompanionTool ||
-                prev_mode == AppMode::RhythmTap || prev_mode == AppMode::HarmonyLab)) {
+    if (target == AppMode::Studio &&
+        (prev_mode == AppMode::FreePractice || prev_mode == AppMode::CompanionTool ||
+         prev_mode == AppMode::RhythmTap || prev_mode == AppMode::HarmonyLab)) {
       studio_view_.set_sub_tab(ui::StudioSubTab::FreeTools);
-    }
-    if (target == AppMode::RhythmTap) {
-      rhythm_tap_view_.set_breadcrumb_origin("Studio");
-    } else if (target == AppMode::HarmonyLab) {
-      harmony_challenge_view_.set_breadcrumb_origin("Studio");
     }
   }
   if (act.switch_dev_subtab.has_value()) {
@@ -1760,9 +1730,6 @@ void AppController::draw_stage_body(core::AutopilotStage stage, double now_ms,
     if (lv_act.metronome_click) {
       audio_synth_.play_metronome_click(lv_act.metronome_accent);
     }
-    if (lv_act.phrase_chime) {
-      audio_synth_.play_confirmation_chime();
-    }
     if (lv_act.stop_all_playback) {
       for (const auto& act : playback_scheduler_.panic_all_notes_off()) {
         send_outbound_note_logged(act.note, 0, act.channel, false, now_ms);
@@ -2076,15 +2043,13 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
         }
       }
       const ui::SidebarViewState sb_state{
-          .active_section = to_shell_section(app_mode_),
+          .active_section = app_mode_,
           .active_free_stage = free_stage_,
           .active_lesson_is_imported = lesson_view_.engine().score().meta.is_imported,
           .in_today_session = today_session_.active,
-          .autopilot_preset = profile_.preferences.autopilot_duration,
           .show_piano_dock = show_piano_dock_,
           .show_piano_remote_hints = profile_.preferences.show_piano_remote_hints,
           .imported_pieces_count = lesson_library_.imported_lessons().size(),
-          .due_srs_count = srs_view_.deck().due_cards(today_epoch_day).size(),
           .due_lessons_count = due_lessons,
           .font_filename = font_filename_,
           .profile_path = profile_path_str_,
@@ -2162,9 +2127,8 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
       } else if (app_mode_ == AppMode::Home) {
         if (ImGui::BeginChild("##home_scroll", ImVec2(0.0f, 0.0f))) {
           sync_profile_from_views();
-          const auto home_actions =
-              ui::draw_home_dashboard(profile_, flashcard_view_.engine(), today_epoch_day,
-                                      &lesson_library_, today_session_.completed_steps);
+          const auto home_actions = ui::draw_home_dashboard(
+              profile_, today_epoch_day, &lesson_library_, today_session_.completed_steps);
           if (home_actions.profile_dirty) {
             persist_profile_now();
           }
@@ -2365,24 +2329,11 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
         if (today_session_.active) {
           draw_today_runner_bar_section(now_ms, today_epoch_day);
         } else {
-          const auto sl_act =
-              ui::draw_skill_lab_bar(to_shell_section(app_mode_), free_stage_,
-                                     srs_view_.deck().due_cards(today_epoch_day).size());
-          handle_shell_chrome_actions(sl_act, now_ms);
+          draw_skill_lab_chrome(now_ms, today_epoch_day);
         }
         if (ImGui::BeginChild("##rhythm_tap_body", ImVec2(0.0f, -dock_reserve_h))) {
           if (!draw_due_technique_checkpoint(now_ms)) {
-            const auto rt_act = rhythm_tap_view_.draw(false);
-            if (rt_act.back_requested) {
-              cleanup_stage_transitions(now_ms);
-              if (today_session_.active) {
-                today_session_.active = false;
-                app_mode_ = AppMode::Home;
-              } else {
-                studio_view_.set_sub_tab(ui::StudioSubTab::FreeTools);
-                app_mode_ = AppMode::Studio;
-              }
-            }
+            rhythm_tap_view_.draw();
           }
         }
         ImGui::EndChild();
@@ -2390,15 +2341,11 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
         if (today_session_.active) {
           draw_today_runner_bar_section(now_ms, today_epoch_day);
         } else {
-          const auto sl_act =
-              ui::draw_skill_lab_bar(to_shell_section(app_mode_), free_stage_,
-                                     srs_view_.deck().due_cards(today_epoch_day).size());
-          handle_shell_chrome_actions(sl_act, now_ms);
+          draw_skill_lab_chrome(now_ms, today_epoch_day);
         }
         if (ImGui::BeginChild("##harmony_lab_body", ImVec2(0.0f, -dock_reserve_h))) {
           if (!draw_due_technique_checkpoint(now_ms)) {
-            const auto hc_act =
-                harmony_challenge_view_.draw(fonts_.smufl_font, fonts_.ui_font, false);
+            const auto hc_act = harmony_challenge_view_.draw(fonts_.smufl_font, fonts_.ui_font);
             if (!hc_act.preview_playback.empty()) {
               std::vector<midi::ScheduledMidiNote> batch;
               batch.reserve(hc_act.preview_playback.size());
@@ -2413,23 +2360,13 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
               }
               panic_and_schedule_playback(batch, now_ms);
             }
-            if (hc_act.back_requested) {
-              cleanup_stage_transitions(now_ms);
-              if (today_session_.active) {
-                today_session_.active = false;
-                app_mode_ = AppMode::Home;
-              } else {
-                studio_view_.set_sub_tab(ui::StudioSubTab::FreeTools);
-                app_mode_ = AppMode::Studio;
-              }
-            }
           }
         }
         ImGui::EndChild();
-      } else if (app_mode_ == AppMode::Studio || app_mode_ == AppMode::MyPieces) {
+      } else if (app_mode_ == AppMode::Studio) {
         const auto st_act = studio_view_.draw(
             my_pieces_view_, lesson_library_, profile_, profile_.active_lesson_id, today_epoch_day,
-            srs_view_.deck().due_cards(today_epoch_day).size(), lesson_view_.mutable_import_error(),
+            srs_view_.deck().due_count(today_epoch_day), lesson_view_.mutable_import_error(),
             lesson_view_.is_import_modal_open());
         if (st_act.my_pieces.request_import_dialog) {
           request_musicxml_file_dialog();
@@ -2470,15 +2407,12 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
         }
         if (st_act.open_companion_tool) {
           cleanup_stage_transitions(now_ms);
-          last_skill_lab_was_companion_ = true;
           app_mode_ = AppMode::CompanionTool;
         } else if (st_act.open_rhythm_tap) {
           cleanup_stage_transitions(now_ms);
-          rhythm_tap_view_.set_breadcrumb_origin("Studio");
           app_mode_ = AppMode::RhythmTap;
         } else if (st_act.open_harmony_lab) {
           cleanup_stage_transitions(now_ms);
-          harmony_challenge_view_.set_breadcrumb_origin("Studio");
           app_mode_ = AppMode::HarmonyLab;
         } else if (st_act.open_free_stage.has_value()) {
           cleanup_stage_transitions(now_ms);
@@ -2486,8 +2420,6 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
           if (free_stage_ == core::AutopilotStage::Stage1WarmUp) {
             warmup_view_.set_exercise(core::WarmUpExerciseKind::FullCircuit);
           }
-          last_skill_lab_stage_ = free_stage_;
-          last_skill_lab_was_companion_ = false;
           app_mode_ = AppMode::FreePractice;
         }
       } else if (app_mode_ == AppMode::FreePractice) {
@@ -2518,10 +2450,7 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
             ui::end_card();
             ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
           }
-          const auto sl_act =
-              ui::draw_skill_lab_bar(to_shell_section(app_mode_), free_stage_,
-                                     srs_view_.deck().due_cards(today_epoch_day).size());
-          handle_shell_chrome_actions(sl_act, now_ms);
+          draw_skill_lab_chrome(now_ms, today_epoch_day);
         }
         if (ImGui::BeginChild("##free_stage_body", ImVec2(0.0f, -dock_reserve_h))) {
           if (!draw_due_technique_checkpoint(now_ms)) {
@@ -2530,16 +2459,9 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
         }
         ImGui::EndChild();
       } else if (app_mode_ == AppMode::CompanionTool) {
-        const auto sl_act =
-            ui::draw_skill_lab_bar(to_shell_section(app_mode_), free_stage_,
-                                   srs_view_.deck().due_cards(today_epoch_day).size());
-        handle_shell_chrome_actions(sl_act, now_ms);
+        draw_skill_lab_chrome(now_ms, today_epoch_day);
         if (ImGui::BeginChild("##companion_tool_body", ImVec2(0.0f, -dock_reserve_h))) {
-          bool chime = false;
-          companion_view_.draw(fonts_.ui_font, now_ms, chime);
-          if (chime) {
-            audio_synth_.play_confirmation_chime();
-          }
+          companion_view_.draw(fonts_.ui_font, now_ms);
         }
         ImGui::EndChild();
       } else if (app_mode_ == AppMode::MidiMonitor) {
@@ -2644,10 +2566,9 @@ void AppController::render_ui(double now_ms, std::int64_t today_epoch_day) {
         (app_mode_ == AppMode::CompanionTool) ||
         (active_practice_stage() == core::AutopilotStage::Stage3Lessons &&
          core::score_uses_remote_keys(lesson_view_.engine().score()));
-    if (ui::draw_piano_remote_overlay(show_piano_remote_overlay_,
-                                      midi_bar_state_.piano_remote_enabled,
-                                      profile_.preferences.show_piano_remote_hints,
-                                      active_practice_stage(), shift_guard_active)) {
+    if (ui::draw_piano_remote_overlay(
+            show_piano_remote_overlay_, midi_bar_state_.piano_remote_enabled,
+            profile_.preferences.show_piano_remote_hints, shift_guard_active)) {
       persist_profile_now();
     }
 

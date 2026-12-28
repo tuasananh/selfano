@@ -136,7 +136,6 @@ void FoundationsView::draw_step_staff(ImFont* smufl_font, ImFont* ui_font, float
   opts.key = key;
   opts.staff_space = 13.0f;
   opts.light_paper_theme = light_paper_theme_;
-  opts.show_time_signature_4_4 = false;
   const std::array<StaffMeasure, 1> arr{measure};
   draw_staff_canvas("##u0_staff", smufl_font, ui_font, width, arr, opts);
 }

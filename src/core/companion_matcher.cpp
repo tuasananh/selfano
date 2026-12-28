@@ -33,10 +33,6 @@ void CompanionMatcher::reset_phrase(double now_ms) {
   observations_.clear();
 }
 
-void CompanionMatcher::reset_reps() noexcept {
-  completed_reps_ = 0;
-}
-
 CompanionEvent CompanionMatcher::push_note_on(MidiPitch midi, double now_ms) {
   prune(now_ms);
   observations_.push_back(PcObservation{

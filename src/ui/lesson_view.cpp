@@ -658,10 +658,6 @@ std::string LessonView::step_phrase(int delta) {
   return next_idx.has_value() ? phrases[*next_idx].label : std::string("Full piece");
 }
 
-std::string LessonView::cycle_phrase() {
-  return step_phrase(+1);
-}
-
 core::LessonHandMode LessonView::cycle_hand() {
   show_post_run_coach_ = false;
   coach_focus_bar_.reset();

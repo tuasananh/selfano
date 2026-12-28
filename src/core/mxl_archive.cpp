@@ -1,6 +1,6 @@
 #include "core/musicxml_importer.hpp"
+#include "core/text_utils.hpp"
 
-#include <cctype>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
@@ -30,30 +30,6 @@ struct ZipReaderGuard {
     }
   }
 };
-
-[[nodiscard]] bool iends_with(std::string_view text, std::string_view suffix) noexcept {
-  if (text.size() < suffix.size()) {
-    return false;
-  }
-  const auto tail = text.substr(text.size() - suffix.size());
-  for (std::size_t i = 0; i < suffix.size(); ++i) {
-    if (std::tolower(static_cast<unsigned char>(tail[i])) !=
-        std::tolower(static_cast<unsigned char>(suffix[i]))) {
-      return false;
-    }
-  }
-  return true;
-}
-
-[[nodiscard]] std::string trim_copy(std::string_view sv) {
-  while (!sv.empty() && std::isspace(static_cast<unsigned char>(sv.front())) != 0) {
-    sv.remove_prefix(1);
-  }
-  while (!sv.empty() && std::isspace(static_cast<unsigned char>(sv.back())) != 0) {
-    sv.remove_suffix(1);
-  }
-  return std::string(sv);
-}
 
 [[nodiscard]] std::expected<std::string, std::string>
 extract_zip_entry(mz_zip_archive& zip, mz_uint file_index, std::size_t max_bytes) {
@@ -135,7 +111,7 @@ import_mxl_bytes(std::span<const std::uint8_t> zip_bytes, MusicXmlImportOptions 
       if (fname.starts_with("META-INF/")) {
         continue;
       }
-      if (iends_with(fname, ".musicxml") || iends_with(fname, ".xml")) {
+      if (ascii_iends_with(fname, ".musicxml") || ascii_iends_with(fname, ".xml")) {
         target_index = i;
         break;
       }

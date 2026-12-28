@@ -97,10 +97,8 @@ void set_show_piano_key_hints(bool show) noexcept;
 
 [[nodiscard]] const DesignSystemContext& ds() noexcept;
 [[nodiscard]] const ThemeColors& colors() noexcept;
-[[nodiscard]] AppTheme active_theme() noexcept;
 [[nodiscard]] bool is_dark_theme() noexcept;
 [[nodiscard]] float ui_zoom() noexcept;
-[[nodiscard]] float effective_ui_scale() noexcept;
 [[nodiscard]] bool show_piano_key_hints() noexcept;
 
 [[nodiscard]] ImU32 to_u32(ImVec4 c) noexcept;
@@ -114,7 +112,6 @@ void set_show_piano_key_hints(bool show) noexcept;
 class ScopedFont {
 public:
   explicit ScopedFont(TypeStyle style);
-  ScopedFont(ImFont* font, float unscaled_px);
   ~ScopedFont();
 
   ScopedFont(const ScopedFont&) = delete;

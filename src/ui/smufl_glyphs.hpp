@@ -16,7 +16,6 @@ inline constexpr float kBravuraEmToPixelHeightScale = 4024.0f / 1000.0f;
 inline constexpr float kStaffLineThicknessSpaces = 0.13f;
 inline constexpr float kStemThicknessSpaces = 0.12f;
 inline constexpr float kBeamThicknessSpaces = 0.50f;
-inline constexpr float kBeamSpacingSpaces = 0.25f;
 inline constexpr float kLedgerLineThicknessSpaces = 0.16f;
 inline constexpr float kLedgerLineExtensionSpaces = 0.40f;
 inline constexpr float kThinBarlineThicknessSpaces = 0.16f;
@@ -74,7 +73,6 @@ inline constexpr const char* kGlyphArticStaccatoBelow = "\xEE\x92\xA3";    // U+
 inline constexpr const char* kGlyphArticTenutoAbove = "\xEE\x92\xA4";      // U+E4A4
 inline constexpr const char* kGlyphArticTenutoBelow = "\xEE\x92\xA5";      // U+E4A5
 inline constexpr const char* kGlyphDynamicP = "\xEE\x94\xA0";              // U+E520
-inline constexpr const char* kGlyphDynamicM = "\xEE\x94\xA1";              // U+E521
 inline constexpr const char* kGlyphDynamicF = "\xEE\x94\xA2";              // U+E522
 inline constexpr const char* kGlyphDynamicPP = "\xEE\x94\xAB";             // U+E52B
 inline constexpr const char* kGlyphDynamicMP = "\xEE\x94\xAC";             // U+E52C
@@ -92,7 +90,6 @@ inline constexpr const char* kGlyphTuplet6 = "\xEE\xA2\x86";               // U+
 inline constexpr const char* kGlyphTuplet7 = "\xEE\xA2\x87";               // U+E887
 inline constexpr const char* kGlyphTuplet8 = "\xEE\xA2\x88";               // U+E888
 inline constexpr const char* kGlyphTuplet9 = "\xEE\xA2\x89";               // U+E889
-inline constexpr const char* kGlyphWiggleArpeggiatoUp = "\xEE\xAA\xA9";    // U+EAA9
 
 [[nodiscard]] constexpr const char* tuplet_digit_glyph(std::uint8_t digit) noexcept {
   switch (digit) {

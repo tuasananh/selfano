@@ -167,7 +167,6 @@ struct StaffRenderOptions {
   bool light_paper_theme{true};
   std::optional<float> playhead_beat{};
   bool show_final_barline{true};
-  bool show_time_signature_4_4{false};
   bool dim_preview{false};
   std::optional<core::TimeSignature> time_signature{};
   bool show_fingerings{true};

@@ -21,7 +21,6 @@ public:
   void open_edit(const core::LessonScore& score);
 
   void set_error(std::string message) { error_ = std::move(message); }
-  void clear_error() noexcept { error_.clear(); }
   [[nodiscard]] const std::string& error() const noexcept { return error_; }
   [[nodiscard]] std::string& mutable_error() noexcept { return error_; }
   [[nodiscard]] bool is_open() const noexcept { return open_; }

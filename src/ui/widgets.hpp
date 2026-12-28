@@ -6,6 +6,7 @@
 
 #include <cstdint>
 #include <span>
+#include <string>
 #include <string_view>
 
 namespace selfano::ui {
@@ -129,5 +130,11 @@ void section_kicker(const char* label);
                                      float max_width, float max_height,
                                      float dark_dim_alpha = 0.56f, float light_dim_alpha = 0.34f);
 void end_modal_sheet(bool& is_open);
+
+// Replaces ASCII "->" arrows with typographic "→" for clean display copy.
+[[nodiscard]] std::string prettify_arrows(std::string_view text);
+
+// Safely copies `src` into null-terminated fixed ImGui input buffer `dst`.
+void copy_to_buf(std::span<char> dst, std::string_view src) noexcept;
 
 } // namespace selfano::ui

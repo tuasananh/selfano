@@ -34,18 +34,16 @@ public:
 
   void set_phrases(std::vector<core::RepertoirePhrase> phrases, double now_ms);
   void apply_preferences(double min_dwell_ms, bool chime_enabled) noexcept;
-  [[nodiscard]] bool is_mid_phrase() const noexcept { return matcher_.current_bar_index() > 0; }
   [[nodiscard]] const std::vector<core::RepertoirePhrase>& phrases() const noexcept {
     return phrases_;
   }
   [[nodiscard]] const core::CompanionMatcher& matcher() const noexcept { return matcher_; }
   [[nodiscard]] bool chime_enabled() const noexcept { return chime_enabled_; }
-  void set_chime_enabled(bool enabled) noexcept { chime_enabled_ = enabled; }
 
   [[nodiscard]] VirtualPianoHighlights
   virtual_piano_highlights(const std::array<bool, 128>& held_notes) const;
 
-  void draw(ImFont* ui_font, double now_ms, bool& out_chime);
+  void draw(ImFont* ui_font, double now_ms);
 
 private:
   void load_editor_from_selected(double now_ms);

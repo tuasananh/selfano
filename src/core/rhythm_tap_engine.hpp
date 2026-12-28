@@ -105,7 +105,6 @@ public:
     return tap_markers_;
   }
   [[nodiscard]] std::size_t hit_count() const noexcept;
-  [[nodiscard]] std::size_t missed_count() const noexcept;
   [[nodiscard]] double accuracy() const noexcept;
   [[nodiscard]] std::string_view last_feedback() const noexcept { return last_feedback_; }
 

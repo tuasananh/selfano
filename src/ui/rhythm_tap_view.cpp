@@ -168,8 +168,7 @@ void RhythmTapView::draw_beat_lane(float width) const {
   }
 }
 
-RhythmTapViewActions RhythmTapView::draw(bool show_back_button) {
-  RhythmTapViewActions actions{};
+void RhythmTapView::draw() {
   const auto& c = colors();
   const float scale = ImGui::GetStyle().FontScaleDpi;
 
@@ -183,15 +182,6 @@ RhythmTapViewActions RhythmTapView::draw(bool show_back_button) {
     // Unified 32px Stage Header
     const float hdr_y = ImGui::GetCursorPosY();
     const float hdr_h = 32.0f * scale;
-    if (show_back_button) {
-      const std::string back_lbl = std::format("{}##rt_back", breadcrumb_origin_);
-      if (pill_button(back_lbl.c_str(), ButtonTone::Ghost, IconId::ChevronLeft, 30.0f, 0.0f,
-                      true)) {
-        engine_.stop();
-        actions.back_requested = true;
-      }
-      ImGui::SameLine(0.0f, 10.0f * scale);
-    }
     {
       ScopedFont tf(TypeStyle::Title);
       ImGui::SetCursorPosY(row_center_y(hdr_y, hdr_h, ImGui::GetTextLineHeight()));
@@ -330,7 +320,6 @@ RhythmTapViewActions RhythmTapView::draw(bool show_back_button) {
     ImGui::EndGroup();
   }
   ImGui::EndChild();
-  return actions;
 }
 
 } // namespace selfano::ui

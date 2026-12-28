@@ -11,7 +11,8 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
-#include <string>
+#include <cstdint>
+#include <string_view>
 #include <vector>
 
 struct ImFont;
@@ -20,7 +21,6 @@ namespace selfano::ui {
 
 struct HarmonyChallengeViewActions {
   std::vector<core::LessonPlaybackNote> preview_playback{};
-  bool back_requested{false};
 };
 
 class HarmonyChallengeView {
@@ -31,7 +31,6 @@ public:
   void select_preset_for_tier(std::uint8_t tier) {
     engine_.select_preset(core::recommended_harmony_preset_for_tier(tier));
   }
-  void set_breadcrumb_origin(std::string origin) { breadcrumb_origin_ = std::move(origin); }
   void set_light_paper_theme(bool light) noexcept { light_paper_theme_ = light; }
 
   void on_played_chord(const midi::PlayedChord& chord, bool& out_chime);
@@ -39,8 +38,7 @@ public:
   [[nodiscard]] VirtualPianoHighlights
   virtual_piano_highlights(const std::array<bool, 128>& held_notes) const;
 
-  [[nodiscard]] HarmonyChallengeViewActions draw(ImFont* smufl_font, ImFont* ui_font,
-                                                 bool show_back_button = false);
+  [[nodiscard]] HarmonyChallengeViewActions draw(ImFont* smufl_font, ImFont* ui_font);
 
   [[nodiscard]] std::size_t expected_chord_cardinality() const noexcept {
     if (engine_.is_complete()) {
@@ -56,7 +54,6 @@ public:
 
 private:
   core::HarmonyChallengeEngine engine_{};
-  std::string breadcrumb_origin_{"Studio"};
   bool light_paper_theme_{true};
 };
 

@@ -7,11 +7,11 @@
 #include "core/lesson_library.hpp"
 #include "core/profile_store.hpp"
 #include "core/technique_checkpoints.hpp"
-#include "core/theory_glossary.hpp"
 
 #include "ui/design_system.hpp"
 #include "ui/icons.hpp"
 #include "ui/technique_checkpoint_card.hpp"
+#include "ui/tier_guide_view.hpp"
 #include "ui/widgets.hpp"
 
 #include "imgui.h"
@@ -81,24 +81,6 @@ namespace {
   return StatusTone::Success;
 }
 
-[[nodiscard]] core::KeySignature preview_key_for_tier(std::uint8_t tier) noexcept {
-  switch (tier) {
-  case 5U:
-    return core::KeySignature{.fifths = 1, .mode = core::Mode::Minor};
-  case 6U:
-  case 10U:
-    return core::KeySignature{.fifths = -2, .mode = core::Mode::Minor};
-  case 7U:
-    return core::KeySignature{.fifths = -1, .mode = core::Mode::Minor};
-  case 8U:
-    return core::KeySignature{.fifths = -3, .mode = core::Mode::Major};
-  case 9U:
-    return core::KeySignature{.fifths = -4, .mode = core::Mode::Major};
-  default:
-    return core::KeySignature{.fifths = 0, .mode = core::Mode::Major};
-  }
-}
-
 } // namespace
 
 CourseViewActions CourseView::draw(const core::LessonLibrary& library,
@@ -147,59 +129,7 @@ CourseViewActions CourseView::draw(const core::LessonLibrary& library,
         }
         status_pill(guide->reading_time, StatusTone::Accent, IconId::None, true);
         ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
-        {
-          ScopedFont sf(TypeStyle::Body);
-          text_wrapped_colored(c.text_secondary, guide->subtitle);
-        }
-        ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
-
-        for (std::size_t si = 0; si < guide->sections.size(); ++si) {
-          const auto& sec = guide->sections[si];
-          const std::string cid = std::format("##cv_gsec_{}", si);
-          begin_card(cid.c_str(), ImVec2(max_w, 0.0f), 16.0f, 14.0f, true, true);
-          {
-            ScopedFont hf(TypeStyle::Headline);
-            ImGui::TextWrapped("%s", sec.heading.c_str());
-          }
-          ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
-          {
-            ScopedFont bf(TypeStyle::Body);
-            ImGui::TextWrapped("%s", sec.body.c_str());
-          }
-          end_card();
-          ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
-        }
-
-        if (!guide->audio_examples.empty()) {
-          begin_card("##cv_gaudio", ImVec2(max_w, 0.0f), 16.0f, 14.0f, true, true);
-          section_kicker("HEAR & COMPARE");
-          ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
-          const auto pkey = preview_key_for_tier(guide->tier);
-          for (std::size_t ei = 0; ei < guide->audio_examples.size(); ++ei) {
-            const auto& ex = guide->audio_examples[ei];
-            const std::string btn = std::format("Listen##cv_gex_{}", ei);
-            if (pill_button(btn.c_str(), ButtonTone::SoftAccent, IconId::VolumeOn, 28.0f, 88.0f,
-                            true)) {
-              actions.preview_playback_notes =
-                  core::build_chord_sequence_preview(ex.chords, pkey, 780.0);
-            }
-            ImGui::SameLine(0.0f, 12.0f * scale);
-            ImGui::BeginGroup();
-            {
-              ScopedFont hf(TypeStyle::Headline);
-              ImGui::TextWrapped("%s", ex.label.c_str());
-            }
-            if (!ex.caption.empty()) {
-              ScopedFont sf(TypeStyle::Subheadline);
-              text_wrapped_colored(c.text_secondary, ex.caption);
-            }
-            ImGui::EndGroup();
-            if (ei + 1U < guide->audio_examples.size()) {
-              ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
-            }
-          }
-          end_card();
-        }
+        actions.preview_playback_notes = draw_tier_chapter_guide_body(*guide, "cv", max_w);
 
         ImGui::PopItemWidth();
         ImGui::EndGroup();

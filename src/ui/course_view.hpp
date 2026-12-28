@@ -38,8 +38,6 @@ struct CourseViewActions {
 class CourseView {
 public:
   void set_sub_view(CourseSubView sub) noexcept { sub_view_ = sub; }
-  [[nodiscard]] CourseSubView sub_view() const noexcept { return sub_view_; }
-  void open_tier_guide(std::uint8_t tier) noexcept { active_guide_tier_ = tier; }
 
   [[nodiscard]] CourseViewActions draw(const core::LessonLibrary& library,
                                        const core::UserProfile& profile,

@@ -457,7 +457,6 @@ public:
   [[nodiscard]] std::uint32_t completed_runs() const noexcept { return completed_runs_; }
   [[nodiscard]] int consecutive_clean_loops() const noexcept { return consecutive_clean_loops_; }
   [[nodiscard]] int active_interleave_slot() const noexcept { return active_interleave_slot_; }
-  [[nodiscard]] int interleave_clean_passes() const noexcept { return interleave_clean_passes_; }
   [[nodiscard]] double last_loop_accuracy() const noexcept { return last_loop_accuracy_; }
   [[nodiscard]] std::uint32_t memory_peek_count() const noexcept { return memory_peek_count_; }
   [[nodiscard]] std::uint32_t last_loop_peek_count() const noexcept {

@@ -5,6 +5,7 @@
 #include "core/key_signature.hpp"
 #include "core/lesson_score.hpp"
 #include "core/pitch.hpp"
+#include "core/text_utils.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -30,36 +31,6 @@
 namespace selfano::core {
 
 namespace {
-
-[[nodiscard]] bool iequals(std::string_view a, std::string_view b) noexcept {
-  if (a.size() != b.size()) {
-    return false;
-  }
-  for (std::size_t i = 0; i < a.size(); ++i) {
-    if (std::tolower(static_cast<unsigned char>(a[i])) !=
-        std::tolower(static_cast<unsigned char>(b[i]))) {
-      return false;
-    }
-  }
-  return true;
-}
-
-[[nodiscard]] bool iends_with(std::string_view text, std::string_view suffix) noexcept {
-  if (text.size() < suffix.size()) {
-    return false;
-  }
-  return iequals(text.substr(text.size() - suffix.size()), suffix);
-}
-
-[[nodiscard]] std::string trim_copy(std::string_view sv) {
-  while (!sv.empty() && std::isspace(static_cast<unsigned char>(sv.front())) != 0) {
-    sv.remove_prefix(1);
-  }
-  while (!sv.empty() && std::isspace(static_cast<unsigned char>(sv.back())) != 0) {
-    sv.remove_suffix(1);
-  }
-  return std::string(sv);
-}
 
 [[nodiscard]] std::optional<int> parse_int_sv(std::string_view sv) noexcept {
   const std::string t = trim_copy(sv);
@@ -704,7 +675,7 @@ void parse_attributes_node(pugi::xml_node attr, bool allow_header_updates, std::
   if (const pugi::xml_node key_node = attr.child("key")) {
     if (const auto f = parse_int_sv(key_node.child_value("fifths")); f.has_value()) {
       const std::string mode_str = trim_copy(key_node.child_value("mode"));
-      const Mode mode = iequals(mode_str, "minor") ? Mode::Minor : Mode::Major;
+      const Mode mode = ascii_iequals(mode_str, "minor") ? Mode::Minor : Mode::Major;
       if (const auto ks = make_key_signature(std::clamp(*f, -7, 7), mode); ks.has_value()) {
         ctx.cur_key = *ks;
         if (!ctx.initial_key_set && bar_idx == 0U) {
@@ -1423,7 +1394,7 @@ import_musicxml_string(std::string_view xml_text, MusicXmlImportOptions options)
 
     const int full_mticks = ctx.cur_meter.measure_ticks();
     const bool is_implicit =
-        iequals(primary_measures[bi].attribute("implicit").as_string(), "yes") ||
+        ascii_iequals(primary_measures[bi].attribute("implicit").as_string(), "yes") ||
         trim_copy(primary_measures[bi].attribute("number").as_string()) == "0";
 
     int mticks = full_mticks;
@@ -1675,7 +1646,7 @@ import_musicxml_file(const std::filesystem::path& path, MusicXmlImportOptions op
   }
 
   std::expected<MusicXmlImportResult, std::string> res =
-      (is_mxl_zip_bytes(bytes) || iends_with(path.extension().string(), ".mxl"))
+      (is_mxl_zip_bytes(bytes) || ascii_iends_with(path.extension().string(), ".mxl"))
           ? import_mxl_bytes(bytes, std::move(options))
           : import_musicxml_string(
                 std::string_view(reinterpret_cast<const char*>(bytes.data()), bytes.size()),

@@ -1,5 +1,6 @@
 #include "core/take_recorder.hpp"
 
+#include "core/file_io.hpp"
 #include "core/lesson_engine.hpp"
 #include "core/pitch.hpp"
 
@@ -21,7 +22,6 @@
 #include <sstream>
 #include <string>
 #include <string_view>
-#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -432,34 +432,7 @@ std::expected<RecordedTake, std::string> take_from_json_string(std::string_view 
 
 std::expected<void, std::string> save_take_file(const std::filesystem::path& path,
                                                 const RecordedTake& take) {
-  std::error_code ec;
-  if (path.has_parent_path()) {
-    std::filesystem::create_directories(path.parent_path(), ec);
-    if (ec) {
-      return std::unexpected(std::format("Failed to create takes directory '{}': {}",
-                                         path.parent_path().string(), ec.message()));
-    }
-  }
-  const std::filesystem::path tmp_path = path.string() + ".tmp";
-  {
-    std::ofstream out(tmp_path, std::ios::binary | std::ios::trunc);
-    if (!out.is_open()) {
-      return std::unexpected(std::format("Failed to open '{}' for writing", tmp_path.string()));
-    }
-    const std::string payload = take_to_json_string(take);
-    out.write(payload.data(), static_cast<std::streamsize>(payload.size()));
-    out.flush();
-    if (!out.good()) {
-      return std::unexpected(std::format("Failed while writing '{}'", tmp_path.string()));
-    }
-  }
-  std::filesystem::rename(tmp_path, path, ec);
-  if (ec) {
-    std::filesystem::remove(tmp_path, ec);
-    return std::unexpected(
-        std::format("Failed to finalize take '{}': {}", path.string(), ec.message()));
-  }
-  return {};
+  return write_file_atomic(path, take_to_json_string(take));
 }
 
 std::expected<RecordedTake, std::string> load_take_file(const std::filesystem::path& path) {

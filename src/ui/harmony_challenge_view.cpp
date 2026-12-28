@@ -49,8 +49,7 @@ HarmonyChallengeView::virtual_piano_highlights(const std::array<bool, 128>& held
   return hi;
 }
 
-HarmonyChallengeViewActions HarmonyChallengeView::draw(ImFont* smufl_font, ImFont* ui_font,
-                                                       bool show_back_button) {
+HarmonyChallengeViewActions HarmonyChallengeView::draw(ImFont* smufl_font, ImFont* ui_font) {
   HarmonyChallengeViewActions actions{};
   const auto& c = colors();
   const float scale = ImGui::GetStyle().FontScaleDpi;
@@ -65,14 +64,6 @@ HarmonyChallengeViewActions HarmonyChallengeView::draw(ImFont* smufl_font, ImFon
     // Unified 32px Stage Header with right-aligned Hear Example + Restart actions
     const float hdr_y = ImGui::GetCursorPosY();
     const float hdr_h = 32.0f * scale;
-    if (show_back_button) {
-      const std::string back_lbl = std::format("{}##hc_back", breadcrumb_origin_);
-      if (pill_button(back_lbl.c_str(), ButtonTone::Ghost, IconId::ChevronLeft, 30.0f, 0.0f,
-                      true)) {
-        actions.back_requested = true;
-      }
-      ImGui::SameLine(0.0f, 10.0f * scale);
-    }
     {
       ScopedFont tf(TypeStyle::Title);
       ImGui::SetCursorPosY(row_center_y(hdr_y, hdr_h, ImGui::GetTextLineHeight()));
@@ -205,7 +196,6 @@ HarmonyChallengeViewActions HarmonyChallengeView::draw(ImFont* smufl_font, ImFon
     StaffRenderOptions opt{};
     opt.key = engine_.preset().key;
     opt.light_paper_theme = light_paper_theme_;
-    opt.show_time_signature_4_4 = false;
     const float staff_w = std::max(80.0f, ImGui::GetContentRegionAvail().x);
     draw_staff_canvas("##hc_staff", smufl_font, ui_font, staff_w, measures, opt);
     end_card();

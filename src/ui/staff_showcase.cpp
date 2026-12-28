@@ -18,7 +18,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <filesystem>
 #include <format>
 #include <string>
 #include <string_view>
@@ -780,34 +779,6 @@ void StaffShowcase::rebuild_measures() {
       .annotation = "Double Acc",
   });
   measures_.push_back(std::move(m1));
-}
-
-void StaffShowcase::draw(ImFont* smufl_font, ImFont* ui_font, const char* smufl_path_label) {
-  const ImGuiViewport* viewport = ImGui::GetMainViewport();
-  ImGui::SetNextWindowPos(viewport->WorkPos);
-  ImGui::SetNextWindowSize(viewport->WorkSize);
-  constexpr auto kRootFlags =
-      static_cast<ImGuiWindowFlags>(static_cast<unsigned>(ImGuiWindowFlags_NoDecoration) |
-                                    static_cast<unsigned>(ImGuiWindowFlags_NoMove) |
-                                    static_cast<unsigned>(ImGuiWindowFlags_NoResize) |
-                                    static_cast<unsigned>(ImGuiWindowFlags_NoSavedSettings) |
-                                    static_cast<unsigned>(ImGuiWindowFlags_NoBringToFrontOnFocus));
-
-  if (!ImGui::Begin("Selfano - Phase 1 Static Grand Staff Showcase", nullptr, kRootFlags)) {
-    ImGui::End();
-    return;
-  }
-
-  const std::string font_filename =
-      (smufl_path_label != nullptr) ? std::filesystem::path(smufl_path_label).filename().string()
-                                    : std::string("Bravura.otf");
-  ImGui::TextUnformatted("Selfano - Phase 1: Static Grand Staff & Core Theory Showcase");
-  ImGui::SameLine();
-  ImGui::TextDisabled("| %.1f FPS | Font: %s", static_cast<double>(ImGui::GetIO().Framerate),
-                      font_filename.c_str());
-  ImGui::Separator();
-  draw_contents(smufl_font, ui_font);
-  ImGui::End();
 }
 
 void StaffShowcase::draw_contents(ImFont* smufl_font, ImFont* ui_font) {

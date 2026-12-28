@@ -52,7 +52,6 @@ public:
   explicit MeasureAccidentalState(KeySignature key = KeySignature{.fifths = 0,
                                                                   .mode = Mode::Major});
 
-  void reset(KeySignature key);
   void reset_measure();
 
   [[nodiscard]] std::optional<Accidental> resolve_and_record(const SpelledNote& note);

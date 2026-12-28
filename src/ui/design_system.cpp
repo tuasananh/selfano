@@ -285,21 +285,12 @@ const ThemeColors& colors() noexcept {
   return g_ds().colors;
 }
 
-AppTheme active_theme() noexcept {
-  return g_ds().active_theme;
-}
-
 bool is_dark_theme() noexcept {
   return g_ds().active_theme == AppTheme::Dark;
 }
 
 float ui_zoom() noexcept {
   return g_ds().ui_zoom;
-}
-
-float effective_ui_scale() noexcept {
-  const auto& ctx = g_ds();
-  return ctx.dpi_scale * ctx.ui_zoom;
 }
 
 bool show_piano_key_hints() noexcept {
@@ -370,13 +361,6 @@ ScopedFont::ScopedFont(TypeStyle style) {
   ImFont* f = font_for_style(style);
   if (f != nullptr) {
     ImGui::PushFont(f, type_base_size(style));
-    pushed_ = true;
-  }
-}
-
-ScopedFont::ScopedFont(ImFont* font, float unscaled_px) {
-  if (font != nullptr) {
-    ImGui::PushFont(font, unscaled_px);
     pushed_ = true;
   }
 }

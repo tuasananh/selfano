@@ -12,10 +12,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <expected>
-#include <filesystem>
 #include <format>
-#include <fstream>
-#include <ios>
 #include <map>
 #include <optional>
 #include <set>
@@ -1044,34 +1041,6 @@ import_midi_bytes(std::span<const std::uint8_t> bytes, MidiImportOptions options
   }
 
   return MusicXmlImportResult{.score = std::move(score), .warnings = std::move(warnings)};
-}
-
-std::expected<MusicXmlImportResult, std::string> import_midi_file(const std::filesystem::path& path,
-                                                                  MidiImportOptions options) {
-  std::ifstream in(path, std::ios::binary | std::ios::ate);
-  if (!in.is_open()) {
-    return std::unexpected(std::format("Unable to open MIDI file '{}'", path.string()));
-  }
-  const auto sz = in.tellg();
-  if (sz <= 0) {
-    return std::unexpected("MIDI file is empty");
-  }
-  if (static_cast<std::size_t>(sz) > kMaxMidiFileBytes) {
-    return std::unexpected("MIDI file exceeds 8 MiB limit");
-  }
-  in.seekg(0, std::ios::beg);
-  std::vector<std::uint8_t> buf(static_cast<std::size_t>(sz));
-  if (!in.read(reinterpret_cast<char*>(buf.data()), static_cast<std::streamsize>(sz))) {
-    return std::unexpected(std::format("Failed reading MIDI file '{}'", path.string()));
-  }
-  if (options.fallback_title == "Imported MIDI" && path.has_stem()) {
-    options.fallback_title = path.stem().string();
-  }
-  auto res = import_midi_bytes(buf, std::move(options));
-  if (res.has_value()) {
-    res->score.meta.source_filename = path.filename().string();
-  }
-  return res;
 }
 
 } // namespace selfano::core

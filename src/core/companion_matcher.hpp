@@ -41,7 +41,6 @@ public:
   void set_config(CompanionConfig config) noexcept;
   void set_progression(std::vector<ChordSymbol> chords, double now_ms);
   void reset_phrase(double now_ms);
-  void reset_reps() noexcept;
 
   [[nodiscard]] CompanionEvent push_note_on(MidiPitch midi, double now_ms);
   [[nodiscard]] CompanionEvent push_notes(std::span<const MidiPitch> notes, double now_ms);

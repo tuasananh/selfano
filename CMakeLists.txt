@@ -185,6 +185,7 @@ add_library(piano_core STATIC
   src/core/srs_deck.cpp
   src/core/ear_trainer.cpp
   src/core/autopilot.cpp
+  src/core/file_io.cpp
   src/core/profile_store.cpp
   src/core/journey_summary.cpp
   src/core/daily_plan.cpp
@@ -266,6 +267,7 @@ add_library(piano_ui STATIC
   src/ui/flashcard_view.cpp
   src/ui/etude_view.cpp
   src/ui/curriculum_modal.cpp
+  src/ui/tier_guide_view.cpp
   src/ui/import_lesson_modal.cpp
   src/ui/lesson_brief_view.cpp
   src/ui/lesson_view.cpp

@@ -7,6 +7,7 @@
 #include "core/lesson_engine.hpp"
 #include "core/warmup_engine.hpp"
 
+#include "ui/app_shell_chrome.hpp"
 #include "ui/design_system.hpp"
 #include "ui/staff_showcase.hpp"
 
@@ -19,21 +20,7 @@
 
 namespace selfano::app {
 
-enum class AppMode : std::uint8_t {
-  Home = 0,
-  Autopilot = 1,
-  FreePractice = 2,
-  CompanionTool = 3,
-  MidiMonitor = 4,
-  DevTools = 5,
-  MyPieces = 6,
-  Course = 7,
-  Studio = 8,
-  Onboarding = 9,
-  Foundations = 10,
-  RhythmTap = 11,
-  HarmonyLab = 12,
-};
+using AppMode = ui::ShellSection;
 
 enum class SmokeCoachMode : std::uint8_t { Clean = 0, Imperfect = 1, Virtual = 2 };
 

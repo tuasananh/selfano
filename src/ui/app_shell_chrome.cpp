@@ -114,7 +114,6 @@ ShellChromeActions draw_sidebar(const SidebarViewState& state,
                                          : std::string{};
     const bool in_studio = !state.in_today_session &&
                            ((state.active_section == ShellSection::Studio) ||
-                            (state.active_section == ShellSection::MyPieces) ||
                             (state.active_section == ShellSection::CompanionTool) ||
                             (state.active_section == ShellSection::RhythmTap) ||
                             (state.active_section == ShellSection::HarmonyLab) ||

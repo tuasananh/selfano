@@ -786,7 +786,6 @@ void AppController::update_today_goal_progress(double now_ms, std::int64_t today
           !step.micro_drill_id.empty()) {
         today_session_.step1_subphase = 1;
         rhythm_tap_view_.select_preset_by_id(step.micro_drill_id);
-        rhythm_tap_view_.set_breadcrumb_origin("Today \xC2\xB7 Step 1 of 4");
         app_mode_ = AppMode::RhythmTap;
         show_hud_toast("Warm-up done! Quick 2-bar Rhythm Tap", now_ms);
       } else if (today_session_.step1_subphase == 0 &&
@@ -794,7 +793,6 @@ void AppController::update_today_goal_progress(double now_ms, std::int64_t today
                  !step.micro_drill_id.empty()) {
         today_session_.step1_subphase = 1;
         harmony_challenge_view_.select_preset_by_id(step.micro_drill_id);
-        harmony_challenge_view_.set_breadcrumb_origin("Today \xC2\xB7 Step 1 of 4");
         app_mode_ = AppMode::HarmonyLab;
         show_hud_toast("Warm-up done! Quick Harmony Lab cadence", now_ms);
       } else {
@@ -1027,8 +1025,6 @@ void AppController::launch_piece_key_warmup(double now_ms) {
   }
   const std::string key_name = core::format_key_name(warmup_view_.key());
   free_stage_ = core::AutopilotStage::Stage1WarmUp;
-  last_skill_lab_stage_ = core::AutopilotStage::Stage1WarmUp;
-  last_skill_lab_was_companion_ = false;
   app_mode_ = AppMode::FreePractice;
   show_hud_toast("90s Warm-Up: " + key_name, now_ms);
 }
@@ -1041,8 +1037,6 @@ void AppController::launch_piece_flashcards(std::size_t start_bar, std::size_t e
       flashcard_view_.mutable_engine().seed_from_score_bars(sc, start_bar, end_bar, now_ms);
   return_to_piece_title_ = sc.meta.title;
   free_stage_ = core::AutopilotStage::Stage2AFlashcards;
-  last_skill_lab_stage_ = core::AutopilotStage::Stage2AFlashcards;
-  last_skill_lab_was_companion_ = false;
   app_mode_ = AppMode::FreePractice;
   show_hud_toast(std::format("Drilling {} Shapes (Bars {}\xE2\x80\x93{})", count, start_bar + 1U,
                              end_bar + 1U),
@@ -1055,8 +1049,6 @@ void AppController::launch_piece_etude(double now_ms) {
   etude_view_.mutable_engine().configure_for_piece(sc);
   return_to_piece_title_ = sc.meta.title;
   free_stage_ = core::AutopilotStage::Stage2BEtudes;
-  last_skill_lab_stage_ = core::AutopilotStage::Stage2BEtudes;
-  last_skill_lab_was_companion_ = false;
   app_mode_ = AppMode::FreePractice;
   show_hud_toast("Sight-Reading in " + core::format_key_name(sc.meta.key), now_ms);
 }

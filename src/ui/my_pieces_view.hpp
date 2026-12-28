@@ -24,10 +24,11 @@ class MyPiecesView {
 public:
   void set_score_guide_expanded(bool expanded) noexcept { score_guide_expanded_ = expanded; }
 
-  [[nodiscard]] MyPiecesActions
-  draw(const core::LessonLibrary& library, const core::UserProfile& profile,
-       std::string_view active_lesson_id, std::int64_t today_epoch_day, std::string& import_error,
-       bool import_modal_open, bool embedded_in_studio = false, float embedded_width = 0.0f);
+  [[nodiscard]] MyPiecesActions draw(const core::LessonLibrary& library,
+                                     const core::UserProfile& profile,
+                                     std::string_view active_lesson_id,
+                                     std::int64_t today_epoch_day, std::string& import_error,
+                                     bool import_modal_open, float embedded_width);
 
 private:
   std::optional<std::string> pending_delete_id_{};

@@ -58,10 +58,6 @@ public:
                                         std::vector<midi::ScheduledMidiNote>& out_playback_notes,
                                         std::string& status_banner);
 
-  [[nodiscard]] bool sustain_down() const noexcept { return sustain_cc_ >= 64U; }
-  [[nodiscard]] bool sostenuto_down() const noexcept { return sostenuto_cc_ >= 64U; }
-  [[nodiscard]] bool soft_down() const noexcept { return soft_cc_ >= 64U; }
-
 private:
   void push_log(MidiLogEntry entry);
 

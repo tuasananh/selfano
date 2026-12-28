@@ -424,16 +424,6 @@ std::size_t RhythmTapEngine::hit_count() const noexcept {
   return c;
 }
 
-std::size_t RhythmTapEngine::missed_count() const noexcept {
-  std::size_t c = 0U;
-  for (const auto& t : targets_) {
-    if (t.missed) {
-      ++c;
-    }
-  }
-  return c;
-}
-
 double RhythmTapEngine::accuracy() const noexcept {
   const std::size_t denom = targets_.size() + extra_tap_count_;
   if (denom == 0U) {

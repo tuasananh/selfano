@@ -51,11 +51,9 @@ struct TakeUiState {
 struct LessonViewActions {
   bool metronome_click{false};
   bool metronome_accent{false};
-  bool phrase_chime{false};
   bool trigger_demo_playback{false};
   bool stop_all_playback{false};
   bool profile_dirty{false};
-  bool weekly_key_sync_requested{false};
   std::optional<std::string> select_lesson_id{};
   bool add_to_srs_requested{false};
   std::string add_to_srs_lesson_id{};
@@ -151,7 +149,6 @@ public:
   void stop() noexcept { engine_.stop(); }
   void reset_phrase() noexcept;
   [[nodiscard]] std::string step_phrase(int delta);
-  [[nodiscard]] std::string cycle_phrase();
   [[nodiscard]] core::LessonHandMode cycle_hand();
   [[nodiscard]] bool toggle_loop();
   [[nodiscard]] bool toggle_accomp();
@@ -160,7 +157,6 @@ public:
     return focus_loop_engraving_;
   }
   void set_focus_loop_engraving(bool enabled) noexcept { focus_loop_engraving_ = enabled; }
-  [[nodiscard]] bool focus_loop_engraving() const noexcept { return focus_loop_engraving_; }
   void set_loop_marker(bool is_start);
   [[nodiscard]] core::LessonPracticeMode cycle_mode();
   [[nodiscard]] double adjust_bpm(double delta);
@@ -175,7 +171,6 @@ public:
   void build_demo_playback(double now_ms, std::vector<midi::ScheduledMidiNote>& out) const;
 
   [[nodiscard]] bool is_mid_bar() const noexcept { return engine_.is_mid_bar(); }
-  [[nodiscard]] bool is_revision_mode() const noexcept { return is_revision_mode_; }
   [[nodiscard]] std::uint32_t completed_runs() const noexcept { return engine_.completed_runs(); }
   [[nodiscard]] std::uint32_t completed_revisions() const noexcept { return completed_revisions_; }
   [[nodiscard]] bool is_post_run_coach_visible() const noexcept { return show_post_run_coach_; }

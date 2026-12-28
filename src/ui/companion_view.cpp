@@ -28,15 +28,6 @@ namespace selfano::ui {
 
 namespace {
 
-void copy_to_buf(std::span<char> dst, std::string_view src) noexcept {
-  if (dst.empty()) {
-    return;
-  }
-  const std::size_t n = std::min(dst.size() - 1U, src.size());
-  std::ranges::copy(src.substr(0, n), dst.begin());
-  dst[n] = '\0';
-}
-
 [[nodiscard]] const char* pc_name(int pc) noexcept {
   static constexpr std::array<const char*, 12> kNames{
       "C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B",
@@ -185,7 +176,7 @@ CompanionView::virtual_piano_highlights(const std::array<bool, 128>& held_notes)
   return hi;
 }
 
-void CompanionView::draw(ImFont* ui_font, double now_ms, bool& /*out_chime*/) {
+void CompanionView::draw(ImFont* ui_font, double now_ms) {
   const auto& c = colors();
   const float scale = ImGui::GetStyle().FontScaleDpi;
 

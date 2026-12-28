@@ -1124,11 +1124,8 @@ StaffSystemLayout layout_staff(ImFont* smufl_font, ImFont* ui_font, float width,
     }
   }
 
-  // Time signature (arbitrary meter or legacy show_time_signature_4_4)
-  std::optional<core::TimeSignature> header_meter = options.time_signature;
-  if (!header_meter.has_value() && options.show_time_signature_4_4) {
-    header_meter = core::TimeSignature{.numerator = 4, .denominator = 4};
-  }
+  // Time signature (arbitrary meter)
+  const std::optional<core::TimeSignature>& header_meter = options.time_signature;
 
   float content_left_x = keysig_x + static_cast<float>(num_keysig) * keysig_step_x +
                          (num_keysig > 0 ? 1.4f : 0.8f) * s;

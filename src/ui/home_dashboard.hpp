@@ -1,8 +1,6 @@
 #pragma once
 
-#include "core/autopilot.hpp"
 #include "core/daily_plan.hpp"
-#include "core/flashcard_engine.hpp"
 #include "core/lesson_library.hpp"
 #include "core/profile_store.hpp"
 
@@ -24,8 +22,8 @@ struct HomeDashboardActions {
 };
 
 [[nodiscard]] HomeDashboardActions
-draw_home_dashboard(core::UserProfile& profile, const core::FlashcardEngine& flashcard_engine,
-                    std::int64_t today_epoch_day, const core::LessonLibrary* lesson_library,
+draw_home_dashboard(core::UserProfile& profile, std::int64_t today_epoch_day,
+                    const core::LessonLibrary* lesson_library,
                     std::array<bool, 4> completed_steps = {false, false, false, false});
 
 } // namespace selfano::ui

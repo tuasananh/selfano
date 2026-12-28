@@ -1,6 +1,7 @@
 #include "ui/onboarding_view.hpp"
 
 #include "core/key_signature.hpp"
+#include "core/lesson_score.hpp"
 #include "core/onboarding.hpp"
 #include "core/pitch.hpp"
 
@@ -39,10 +40,6 @@ void OnboardingView::reset() {
 void OnboardingView::jump_to_screen(core::OnboardingScreen screen, double now_ms) {
   engine_.jump_to_screen(screen, now_ms);
   last_feedback_.clear();
-}
-
-void OnboardingView::on_midi_note(core::MidiPitch midi, bool from_hardware) noexcept {
-  engine_.on_midi_note(midi, from_hardware);
 }
 
 void OnboardingView::on_sustain_pedal(bool down) noexcept {
@@ -121,7 +118,6 @@ void OnboardingView::draw_reading_staff(ImFont* smufl_font, ImFont* ui_font) con
   opts.key = c_maj;
   opts.staff_space = 15.0f;
   opts.light_paper_theme = light_paper_theme_;
-  opts.show_time_signature_4_4 = false;
   const std::array<StaffMeasure, 1> arr{measure};
   const float scale = ImGui::GetStyle().FontScaleDpi;
   const float avail_w = ImGui::GetContentRegionAvail().x;
@@ -169,7 +165,7 @@ void OnboardingView::draw_snippet_staff(ImFont* smufl_font, ImFont* ui_font) con
   opts.key = c_maj;
   opts.staff_space = 13.5f;
   opts.light_paper_theme = light_paper_theme_;
-  opts.show_time_signature_4_4 = true;
+  opts.time_signature = core::TimeSignature{.numerator = 4, .denominator = 4};
   opts.system_start_bar_number = 1U;
   draw_staff_canvas("##ob_snippet_staff", smufl_font, ui_font, ImGui::GetContentRegionAvail().x,
                     measures, opts);

@@ -120,8 +120,6 @@ public:
                                    std::size_t end_bar, double now_ms = 0.0);
   void clear_custom_deck(double now_ms = 0.0);
   [[nodiscard]] bool has_custom_deck() const noexcept { return !custom_deck_.empty(); }
-  [[nodiscard]] std::size_t custom_deck_size() const noexcept { return custom_deck_.size(); }
-  void set_auto_advance_delay_ms(double delay_ms) noexcept { auto_advance_delay_ms_ = delay_ms; }
 
   void next_card(double now_ms);
   bool update(double now_ms);

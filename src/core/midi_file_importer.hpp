@@ -7,7 +7,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <expected>
-#include <filesystem>
 #include <span>
 #include <string>
 
@@ -35,8 +34,5 @@ struct MidiImportOptions {
 
 [[nodiscard]] std::expected<MusicXmlImportResult, std::string>
 import_midi_bytes(std::span<const std::uint8_t> bytes, MidiImportOptions options = {});
-
-[[nodiscard]] std::expected<MusicXmlImportResult, std::string>
-import_midi_file(const std::filesystem::path& path, MidiImportOptions options = {});
 
 } // namespace selfano::core
