@@ -43,12 +43,13 @@ TodayRunnerActions draw_today_runner_bar(const TodayRunnerBarState& state) {
                        state.progress_detail.data());
   }
 
-  const float skip_w = (show_piano_key_hints() ? 140.0f : 104.0f) * scale;
+  const char* skip_lbl = state.is_final_step ? "Finish##tr_skip" : "Skip Step##tr_skip";
+  const float skip_w =
+      measure_pill_button(skip_lbl, ButtonTone::Ghost, IconId::ChevronRight, 104.0f, true, "D7");
   if (ImGui::GetItemRectMax().x + 12.0f * scale + skip_w <= row_right) {
     ImGui::SameLine(0.0f, std::max(8.0f * scale, row_right - ImGui::GetItemRectMax().x - skip_w));
   }
-  if (pill_button(state.is_final_step ? "Finish##tr_skip" : "Skip Step##tr_skip", ButtonTone::Ghost,
-                  IconId::ChevronRight, 26.0f, skip_w / scale, true, "D7")) {
+  if (pill_button(skip_lbl, ButtonTone::Ghost, IconId::ChevronRight, 26.0f, 104.0f, true, "D7")) {
     actions.skip_step = true;
   }
   end_card();

@@ -174,13 +174,18 @@ FoundationsViewActions FoundationsView::draw(ImFont* smufl_font, ImFont* ui_font
       ImGui::TextUnformatted(meta.title.c_str());
     }
 
-    const float right_w = (show_piano_key_hints() ? 228.0f : 190.0f) * scale;
+    const std::string step_progress_lbl =
+        std::format("{}/{}", std::min(engine_.active_step_index(), engine_.steps().size()),
+                    engine_.steps().size());
+    const float right_w = measure_status_pill(step_progress_lbl, IconId::None, true) +
+                          6.0f * scale +
+                          measure_pill_button("Restart##u0_rst", ButtonTone::Secondary,
+                                              IconId::Refresh, 0.0f, true, "G7");
     if (ImGui::GetItemRectMax().x + 12.0f * scale + right_w <= col_right) {
       ImGui::SameLine(0.0f,
                       std::max(8.0f * scale, col_right - ImGui::GetItemRectMax().x - right_w));
     }
-    status_pill(std::format("{}/{}", std::min(engine_.active_step_index(), engine_.steps().size()),
-                            engine_.steps().size()),
+    status_pill(step_progress_lbl,
                 engine_.is_complete() ? StatusTone::Success : StatusTone::Neutral, IconId::None,
                 true);
     ImGui::SameLine(0.0f, 6.0f * scale);
@@ -284,7 +289,8 @@ FoundationsViewActions FoundationsView::draw(ImFont* smufl_font, ImFont* ui_font
         drew_action_row_btn = true;
       }
       if (!st.expected_midi.empty()) {
-        const float hear_w = (show_piano_key_hints() ? 164.0f : 132.0f) * scale;
+        const float hear_w = measure_pill_button("Hear Target##u0_hear", ButtonTone::SoftAccent,
+                                                 IconId::Headphones, 0.0f, true, "E7");
         if (drew_action_row_btn &&
             ImGui::GetItemRectMax().x + 8.0f * scale + hear_w <= card_right) {
           ImGui::SameLine(0.0f, 8.0f * scale);

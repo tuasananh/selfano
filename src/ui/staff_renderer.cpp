@@ -65,6 +65,24 @@ struct SlurAnchorPoint {
   float bottom_y{0.0f};
 };
 
+struct PendingCursor {
+  std::size_t measure_idx{0};
+  std::size_t chord_idx{0};
+  float chord_x{0.0f};
+  bool has_treble{false};
+  float treble_top_y{0.0f};
+  float treble_bottom_y{0.0f};
+  bool has_bass{false};
+  float bass_top_y{0.0f};
+  float bass_bottom_y{0.0f};
+};
+
+struct StaffCursorBox {
+  float chord_x{0.0f};
+  float top_y{0.0f};
+  float bottom_y{0.0f};
+};
+
 struct ClefSlot {
   std::size_t chord_idx{0};
   int start_tick{0};
@@ -270,7 +288,8 @@ void layout_clef_measure(StaffInk& ink, ImFont* smufl_font, ImFont* ui_font, flo
                          std::vector<PendingFeedbackBadge>& out_badges,
                          std::vector<SlurAnchorPoint>& out_slur_anchors,
                          std::vector<Fingering>& fingerings,
-                         std::vector<PendingTuplet>& out_tuplets, BarSpacing* spacing) {
+                         std::vector<PendingTuplet>& out_tuplets,
+                         std::vector<PendingCursor>& out_cursors, BarSpacing* spacing) {
   const bool is_treble_staff = (clef == core::Clef::Treble);
   // Mid-piece clef changes on this staff (drawn at 0.75x scale)
   const int m_ticks_cc = std::max(1, measure.measure_ticks);
@@ -800,6 +819,31 @@ void layout_clef_measure(StaffInk& ink, ImFont* smufl_font, ImFont* ui_font, flo
                  ImVec2(std::round(nh_center_x), mid_y + 0.55f * space), tick_col, 1.5f);
       }
     }
+    if (slot_visible && measure.chords[slot.chord_idx].is_active_cursor) {
+      const auto slot_boxes = slot_ink.footprint().subspan(first_mark);
+      if (!slot_boxes.empty()) {
+        float slot_top = slot_boxes.front().top;
+        float slot_bot = slot_boxes.front().bottom;
+        for (const auto& box : slot_boxes) {
+          slot_top = std::min(slot_top, box.top);
+          slot_bot = std::max(slot_bot, box.bottom);
+        }
+        for (auto& pc : out_cursors) {
+          if (pc.measure_idx != measure_idx || pc.chord_idx != slot.chord_idx) {
+            continue;
+          }
+          if (is_treble_staff) {
+            pc.treble_top_y = pc.has_treble ? std::min(pc.treble_top_y, slot_top) : slot_top;
+            pc.treble_bottom_y = pc.has_treble ? std::max(pc.treble_bottom_y, slot_bot) : slot_bot;
+            pc.has_treble = true;
+          } else {
+            pc.bass_top_y = pc.has_bass ? std::min(pc.bass_top_y, slot_top) : slot_top;
+            pc.bass_bottom_y = pc.has_bass ? std::max(pc.bass_bottom_y, slot_bot) : slot_bot;
+            pc.has_bass = true;
+          }
+        }
+      }
+    }
     measure_column(slot, slot_ink, first_mark);
   }
   if (spacing && !columns.empty()) {
@@ -858,7 +902,7 @@ void layout_hairpin(StaffInk& expression, float left, float right, float y, floa
 struct StaffSystemLayout {
   StaffInk rules;
   StaffInk notation;
-  std::vector<float> cursors;
+  std::vector<StaffCursorBox> cursors;
   std::optional<float> playhead_x;
   float content_left_x{};
   float bottom_line_y{};
@@ -1021,6 +1065,7 @@ StaffSystemLayout layout_staff(ImFont* smufl_font, ImFont* ui_font, float width,
   std::vector<core::TieEndpointRef> bass_ties;
   auto& pending_badges = result.feedback;
   std::vector<SlurAnchorPoint> slur_anchors;
+  std::vector<PendingCursor> pending_cursors;
   std::vector<float> inner_m_x0s(measures.size(), content_left_x);
   std::vector<float> pad_lefts(measures.size(), 0.0f);
   std::vector<float> usable_ws(measures.size(), 10.0f);
@@ -1084,7 +1129,11 @@ StaffSystemLayout layout_staff(ImFont* smufl_font, ImFont* ui_font, float width,
                                                       m_ticks, c, measure.chords.size(), chord);
 
         if (chord.is_active_cursor) {
-          result.cursors.push_back(chord_x);
+          pending_cursors.push_back(PendingCursor{
+              .measure_idx = m,
+              .chord_idx = c,
+              .chord_x = chord_x,
+          });
         }
 
         if (ann_font != nullptr && !chord.annotation.empty()) {
@@ -1162,13 +1211,15 @@ StaffSystemLayout layout_staff(ImFont* smufl_font, ImFont* ui_font, float width,
       layout_clef_measure(treble, smufl_font, ui_font, smufl_font_size, m, measure, active_meter,
                           core::Clef::Treble, running_treble_clef, inner_m_x0, pad_left, usable_w,
                           measure_beats, treble_bottom_y, s, acc_treble, options, pal, treble_ties,
-                          pending_badges, slur_anchors, fingerings, tuplets, spacing);
+                          pending_badges, slur_anchors, fingerings, tuplets, pending_cursors,
+                          spacing);
     }
     if (show_bass) {
       layout_clef_measure(bass, smufl_font, ui_font, smufl_font_size, m, measure, active_meter,
                           core::Clef::Bass, running_bass_clef, inner_m_x0, pad_left, usable_w,
                           measure_beats, bass_bottom_y, s, acc_bass, options, pal, bass_ties,
-                          pending_badges, slur_anchors, fingerings, tuplets, spacing);
+                          pending_badges, slur_anchors, fingerings, tuplets, pending_cursors,
+                          spacing);
     }
     running_treble_clef = core::active_clef_at(measure.clef_changes, running_treble_clef, true,
                                                measure.measure_ticks);
@@ -1349,11 +1400,30 @@ StaffSystemLayout layout_staff(ImFont* smufl_font, ImFont* ui_font, float width,
     upper.append(std::move(expression), dy);
   }
 
+  float bass_extra_gap = 0.0f;
   if (grand) {
-    const auto extra_gap = bass.clearance(treble, false, 0.55f * s);
-    treble.append(std::move(bass), extra_gap);
-    bass_bottom_y += extra_gap;
-    system_bottom_y += extra_gap;
+    bass_extra_gap = bass.clearance(treble, false, 0.55f * s);
+    treble.append(std::move(bass), bass_extra_gap);
+    bass_bottom_y += bass_extra_gap;
+    system_bottom_y += bass_extra_gap;
+  }
+  const float cursor_pad = std::max(4.0f, 0.28f * s);
+  for (const auto& pc : pending_cursors) {
+    float top_y = system_top_y;
+    float bot_y = system_bottom_y;
+    if (pc.has_treble) {
+      top_y = std::min(top_y, pc.treble_top_y - cursor_pad);
+      bot_y = std::max(bot_y, pc.treble_bottom_y + cursor_pad);
+    }
+    if (pc.has_bass) {
+      top_y = std::min(top_y, pc.bass_top_y + bass_extra_gap - cursor_pad);
+      bot_y = std::max(bot_y, pc.bass_bottom_y + bass_extra_gap + cursor_pad);
+    }
+    result.cursors.push_back(StaffCursorBox{
+        .chord_x = pc.chord_x,
+        .top_y = top_y,
+        .bottom_y = bot_y,
+    });
   }
   StaffInk& score = upper;
   // Pedal lane (Ped. ... *) below bass staff
@@ -1519,10 +1589,11 @@ void paint_staff(ImDrawList* draw_list, ImFont* ui_font, ImVec2 origin,
   draw_list->AddRectFilled(origin, canvas_max, pal.background, 14);
   draw_list->AddRect(origin, canvas_max, pal.border, 14);
   layout.rules.paint(*draw_list, screen);
-  for (float chord_x : layout.cursors) {
-    const ImVec2 cur_min(std::round(screen.x + chord_x - 0.72f * s), std::round(screen.y));
-    const ImVec2 cur_max(std::round(screen.x + chord_x + 1.92f * s),
-                         std::round(screen.y + layout.bottom_line_y));
+  for (const auto& cur : layout.cursors) {
+    const ImVec2 cur_min(std::round(screen.x + cur.chord_x - 0.72f * s),
+                         std::max(origin.y + 4.0f, std::round(screen.y + cur.top_y)));
+    const ImVec2 cur_max(std::round(screen.x + cur.chord_x + 1.92f * s),
+                         std::min(canvas_max.y - 4.0f, std::round(screen.y + cur.bottom_y)));
     draw_list->AddRectFilled(cur_min, cur_max, pal.cursor_fill, 8.0f);
     draw_list->AddRectFilled(ImVec2(cur_min.x + 4.0f, cur_min.y),
                              ImVec2(cur_max.x - 4.0f, cur_min.y + 3.0f), pal.cursor_accent, 1.5f);
@@ -1599,7 +1670,7 @@ void draw_staff_canvas(const char* id, ImFont* smufl_font, ImFont* ui_font, floa
     visible = ImGui::BeginChild(id, {width, layout.size.y + ImGui::GetStyle().ScrollbarSize},
                                 ImGuiChildFlags_None, ImGuiWindowFlags_HorizontalScrollbar);
     const std::optional<float> focus =
-        !layout.cursors.empty() ? std::optional{layout.cursors.front()} : layout.playhead_x;
+        !layout.cursors.empty() ? std::optional{layout.cursors.front().chord_x} : layout.playhead_x;
     if (visible && focus) {
       auto* storage = ImGui::GetStateStorage();
       const auto key = ImGui::GetID("##last_staff_focus");

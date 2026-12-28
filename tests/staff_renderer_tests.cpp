@@ -4,12 +4,15 @@
 #include "core/lesson_score.hpp"
 #include "core/pitch.hpp"
 
+#include "ui/design_system.hpp"
 #include "ui/font_loader.hpp"
+#include "ui/icons.hpp"
 #include "ui/lesson_staff_adapter.hpp"
 #include "ui/smufl_glyphs.hpp"
 #include "ui/staff_primitives.hpp"
 #include "ui/staff_renderer.hpp"
 #include "ui/staff_showcase.hpp"
+#include "ui/widgets.hpp"
 
 #include "imgui.h"
 
@@ -17,10 +20,12 @@
 #include <array>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <memory>
+#include <optional>
 #include <span>
 #include <utility>
 #include <vector>
@@ -78,6 +83,26 @@ struct StaffFrame {
       }
     }
     return result;
+  }
+  std::optional<GlyphQuad> color_bounds(ImU32 color) const {
+    bool found = false;
+    ImVec2 mn{1e9f, 1e9f};
+    ImVec2 mx{-1e9f, -1e9f};
+    for (int i = 0; i < draw->VtxBuffer.Size; ++i) {
+      const auto& v = draw->VtxBuffer[i];
+      if (v.col != color) {
+        continue;
+      }
+      found = true;
+      mn.x = std::min(mn.x, v.pos.x);
+      mn.y = std::min(mn.y, v.pos.y);
+      mx.x = std::max(mx.x, v.pos.x);
+      mx.y = std::max(mx.y, v.pos.y);
+    }
+    if (!found) {
+      return std::nullopt;
+    }
+    return GlyphQuad{mn, mx};
   }
   void check_digits_clear_of_strokes(const ui::StaffRenderOptions& options) const {
     const auto white = ImGui::GetFontTexUvWhitePixel();
@@ -543,4 +568,111 @@ TEST_CASE("StaffShowcase clears ottava spans when switching presets",
 
   showcase.set_preset(ui::ShowcasePreset::Phase1Overview);
   REQUIRE(showcase.options().ottavas.empty());
+}
+
+TEST_CASE("Active cursor highlight extends vertically to cover ledger-line notes on both staves",
+          "[staff_renderer][regression]") {
+  StaffFrame frame;
+
+  SECTION("Treble-only Middle C4 is completely enclosed by the cursor while clearing mf below") {
+    core::LessonLibrary library;
+    REQUIRE(library.load_built_in_from_directory(std::filesystem::path(SELFANO_SOURCE_ASSETS_DIR) /
+                                                 "lessons"));
+    const auto* lesson = library.find_lesson("t1_01");
+    REQUIRE(lesson);
+    auto measures = ui::build_lesson_staff_measures(std::span{lesson->measures}.first(4U), 0U,
+                                                    lesson->meta.time_signature, true, false);
+    REQUIRE_FALSE(measures.empty());
+    REQUIRE_FALSE(measures.front().chords.empty());
+    measures.front().chords.front().is_active_cursor = true;
+
+    ui::StaffRenderOptions options{.view_mode = ui::StaffViewMode::TrebleOnly};
+    options.show_harmony_labels = true;
+    frame.render(measures, options, 900.0f);
+
+    const auto pal = ui::detail::palette_for(options.light_paper_theme, options.dim_preview);
+    const auto cursor = frame.color_bounds(pal.cursor_fill);
+    REQUIRE(cursor.has_value());
+
+    const float size = 4 * options.staff_space * ui::kBravuraEmToPixelHeightScale;
+    const auto heads = frame.glyphs(frame.fonts.smufl_font, size, 0xE0A4);
+    const auto mf = frame.glyphs(frame.fonts.smufl_font, size * 0.85f, 0xE52D);
+    REQUIRE_FALSE(heads.empty());
+    REQUIRE_FALSE(mf.empty());
+
+    // First notehead is Middle C4 on a ledger line below the treble staff.
+    CHECK(cursor->min.y >= 0.0f);
+    CHECK(cursor->max.y <= frame.size.y);
+    CHECK(cursor->min.y <= heads.front().min.y);
+    CHECK(cursor->max.y >= heads.front().max.y);
+    CHECK(cursor->max.y <= mf.front().min.y);
+  }
+
+  SECTION("Grand staff cursor covers both high treble C6 and low bass C2 ledger notes") {
+    ui::StaffMeasure measure{};
+    ui::StaffChord chord{};
+    chord.is_active_cursor = true;
+    chord.tick_offset = 0;
+    chord.notes.push_back(ui::StaffNote{
+        .note = {.letter = core::NoteLetter::C, .octave = 6},
+        .clef = core::Clef::Treble,
+    });
+    chord.notes.push_back(ui::StaffNote{
+        .note = {.letter = core::NoteLetter::C, .octave = 2},
+        .clef = core::Clef::Bass,
+    });
+    measure.chords.push_back(chord);
+
+    ui::StaffRenderOptions options{.view_mode = ui::StaffViewMode::GrandStaff};
+    frame.render(std::span{&measure, 1}, options, 800.0f);
+
+    const auto pal = ui::detail::palette_for(options.light_paper_theme, options.dim_preview);
+    const auto cursor = frame.color_bounds(pal.cursor_fill);
+    REQUIRE(cursor.has_value());
+
+    const float size = 4 * options.staff_space * ui::kBravuraEmToPixelHeightScale;
+    const auto heads = frame.glyphs(frame.fonts.smufl_font, size, 0xE0A4);
+    REQUIRE(heads.size() == 2U);
+    for (const auto& head : heads) {
+      CHECK(cursor->min.y <= head.min.y);
+      CHECK(cursor->max.y >= head.max.y);
+    }
+    CHECK(cursor->min.y >= 0.0f);
+    CHECK(cursor->max.y <= frame.size.y);
+  }
+}
+
+TEST_CASE("measure_pill_button matches rendered pill_button width with and without key hints",
+          "[widgets][regression]") {
+  StaffFrame frame;
+  ui::init_design_system(frame.fonts, ui::AppTheme::Light, 1.0f);
+
+  for (const bool show_hints : {false, true}) {
+    ui::set_show_piano_key_hints(show_hints);
+    ImGui::NewFrame();
+    ImGui::SetNextWindowSize({600.0f, 120.0f});
+    REQUIRE(ImGui::Begin("##btn_measure_test"));
+
+    const float measured_listen = ui::measure_pill_button("Listen##m_l", ui::ButtonTone::SoftAccent,
+                                                          ui::IconId::Headphones, 0.0f, true, "E7");
+    (void)ui::pill_button("Listen##m_l", ui::ButtonTone::SoftAccent, ui::IconId::Headphones, 28.0f,
+                          0.0f, true, "E7");
+    CHECK(std::abs(ImGui::GetItemRectSize().x - measured_listen) < 0.01f);
+
+    const float measured_restart = ui::measure_pill_button(
+        "Restart##m_r", ui::ButtonTone::Secondary, ui::IconId::Refresh, 0.0f, true, "G7");
+    (void)ui::pill_button("Restart##m_r", ui::ButtonTone::Secondary, ui::IconId::Refresh, 28.0f,
+                          0.0f, true, "G7");
+    CHECK(std::abs(ImGui::GetItemRectSize().x - measured_restart) < 0.01f);
+
+    const float measured_bpm = ui::measure_pill_button("48 BPM##m_t", ui::ButtonTone::Secondary,
+                                                       ui::IconId::ChevronDown, 0.0f, true);
+    (void)ui::pill_button("48 BPM##m_t", ui::ButtonTone::Secondary, ui::IconId::ChevronDown, 28.0f,
+                          0.0f, true);
+    CHECK(std::abs(ImGui::GetItemRectSize().x - measured_bpm) < 0.01f);
+
+    ImGui::End();
+    ImGui::EndFrame();
+  }
+  ui::set_show_piano_key_hints(false);
 }

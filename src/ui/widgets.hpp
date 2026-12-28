@@ -37,12 +37,17 @@ void end_card();
 
 // Tactile Apple button with optional leading vector icon, rounded pill/macOS styling, and
 // optional subtle 88-key Piano Remote visual cue (shown only when MIDI keyboard is connected).
+[[nodiscard]] float measure_pill_button(const char* id_and_label,
+                                        ButtonTone tone = ButtonTone::Secondary,
+                                        IconId icon = IconId::None, float min_width = 0.0f,
+                                        bool full_pill = false, const char* key_hint = nullptr);
 [[nodiscard]] bool pill_button(const char* id_and_label, ButtonTone tone = ButtonTone::Secondary,
                                IconId icon = IconId::None, float height = 32.0f,
                                float min_width = 0.0f, bool full_pill = false,
                                const char* key_hint = nullptr);
 
 // Compact square/circular toolbar icon button with optional tooltip and piano key cue.
+[[nodiscard]] float measure_icon_button(float size = 32.0f, const char* key_hint = nullptr);
 [[nodiscard]] bool icon_button(const char* id, IconId icon, const char* tooltip = nullptr,
                                bool active = false, float size = 32.0f,
                                ButtonTone tone = ButtonTone::Ghost, const char* key_hint = nullptr);
@@ -59,6 +64,8 @@ bool segmented_control(const char* id, int* current_index, std::span<const std::
                        float width = 0.0f, float height = 30.0f);
 
 // Tinted capsule status pill with optional leading dot or vector icon.
+[[nodiscard]] float measure_status_pill(std::string_view text, IconId icon = IconId::None,
+                                        bool show_dot = false);
 void status_pill(std::string_view text, StatusTone tone = StatusTone::Neutral,
                  IconId icon = IconId::None, bool show_dot = false);
 

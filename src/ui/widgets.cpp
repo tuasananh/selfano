@@ -145,6 +145,29 @@ void end_card() {
   }
 }
 
+float measure_pill_button(const char* id_and_label, ButtonTone tone, IconId icon, float min_width,
+                          bool full_pill, const char* key_hint) {
+  const float scale = ImGui::GetStyle().FontScaleDpi;
+  const std::string_view text = visible_label(id_and_label);
+  const std::string_view hint_sv = (key_hint != nullptr && show_piano_key_hints())
+                                       ? std::string_view(key_hint)
+                                       : std::string_view{};
+
+  ScopedFont font_guard(tone == ButtonTone::Primary || tone == ButtonTone::Success
+                            ? TypeStyle::Headline
+                            : TypeStyle::Body);
+  const ImVec2 txt_sz = text.empty() ? ImVec2(0.0f, 0.0f)
+                                     : ImGui::CalcTextSize(text.data(), text.data() + text.size());
+  const float icon_sz = (icon != IconId::None) ? (14.5f * scale) : 0.0f;
+  const float icon_gap = (icon != IconId::None && !text.empty()) ? (7.0f * scale) : 0.0f;
+  const KeyCapMetrics kc = measure_keycap(hint_sv, scale);
+  const float hint_gap =
+      (!hint_sv.empty() && (!text.empty() || icon != IconId::None)) ? (7.0f * scale) : 0.0f;
+  const float pad_x = (full_pill ? 15.0f : 12.0f) * scale;
+  const float content_w = icon_sz + icon_gap + txt_sz.x + hint_gap + kc.width;
+  return std::max(min_width * scale, content_w + pad_x * 2.0f);
+}
+
 bool pill_button(const char* id_and_label, ButtonTone tone, IconId icon, float height,
                  float min_width, bool full_pill, const char* key_hint) {
   const auto& c = colors();
@@ -257,6 +280,16 @@ bool pill_button(const char* id_and_label, ButtonTone tone, IconId icon, float h
   }
 
   return clicked;
+}
+
+float measure_icon_button(float size, const char* key_hint) {
+  const float scale = ImGui::GetStyle().FontScaleDpi;
+  const float sz = size * scale;
+  const std::string_view hint_sv = (key_hint != nullptr && show_piano_key_hints())
+                                       ? std::string_view(key_hint)
+                                       : std::string_view{};
+  const KeyCapMetrics kc = measure_keycap(hint_sv, scale);
+  return hint_sv.empty() ? sz : (sz * 0.82f + kc.width + sz * 0.20f);
 }
 
 bool icon_button(const char* id, IconId icon, const char* tooltip, bool active, float size,
@@ -472,6 +505,17 @@ bool segmented_control(const char* id, int* current_index, std::span<const std::
 
   ImGui::PopID();
   return changed;
+}
+
+float measure_status_pill(std::string_view text, IconId icon, bool show_dot) {
+  const float scale = ImGui::GetStyle().FontScaleDpi;
+  ScopedFont font_guard(TypeStyle::Caption);
+  const ImVec2 txt_sz = ImGui::CalcTextSize(text.data(), text.data() + text.size());
+  const float lead_w =
+      (icon != IconId::None) ? (13.0f * scale) : (show_dot ? (8.0f * scale) : 0.0f);
+  const float lead_gap = (lead_w > 0.0f && !text.empty()) ? (6.0f * scale) : 0.0f;
+  const float pad_x = 10.0f * scale;
+  return pad_x * 2.0f + lead_w + lead_gap + txt_sz.x;
 }
 
 void status_pill(std::string_view text, StatusTone tone, IconId icon, bool show_dot) {

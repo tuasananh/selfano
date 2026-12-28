@@ -917,9 +917,26 @@ void LessonView::draw_top_strip(const core::LessonLibrary& library,
   const char* title_str = meta.title.empty() ? "Guided Lessons" : meta.title.c_str();
   const float row_end_x = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
   const bool show_brief_btn = !meta.is_imported;
-  const float guided_btn_w = practice ? 116.0f * scale : 0.0f;
-  const float right_controls_w = guided_btn_w + (show_brief_btn ? 114.0f * scale : 0.0f) +
-                                 (practice ? (92.0f + 36.0f) * scale : 0.0f) + 18.0f * scale;
+  const bool in_brief_hdr = (active_tab_ == LessonViewTab::Learn);
+  const float hdr_gap = 6.0f * scale;
+  float right_controls_w = 0.0f;
+  if (show_brief_btn) {
+    right_controls_w += measure_pill_button(
+        in_brief_hdr ? "Back to Score##lv_brief_tog" : "Study Brief##lv_brief_tog",
+        in_brief_hdr ? ButtonTone::Primary : ButtonTone::Secondary,
+        in_brief_hdr ? IconId::Play : IconId::Eye, 0.0f, false);
+    if (practice) {
+      right_controls_w += hdr_gap;
+    }
+  }
+  if (practice) {
+    right_controls_w += measure_pill_button("Guided Mode##lv_guided_tog", ButtonTone::SoftAccent,
+                                            IconId::Sparkles, 0.0f, true) +
+                        hdr_gap +
+                        measure_pill_button("Done##lv_end_session", ButtonTone::Secondary,
+                                            IconId::Check, 0.0f, true) +
+                        hdr_gap + measure_icon_button(28.0f);
+  }
 
   ImGui::SameLine(0.0f, 10.0f * scale);
   {
@@ -980,8 +997,7 @@ void LessonView::draw_top_strip(const core::LessonLibrary& library,
 
   const float cur_right = ImGui::GetItemRectMax().x;
   if (cur_right + 8.0f * scale + right_controls_w <= row_end_x) {
-    ImGui::SameLine(
-        0.0f, std::max(8.0f * scale, row_end_x - cur_right - right_controls_w + 10.0f * scale));
+    ImGui::SameLine(0.0f, std::max(8.0f * scale, row_end_x - cur_right - right_controls_w));
   }
   if (show_brief_btn) {
     const bool in_brief = (active_tab_ == LessonViewTab::Learn);
@@ -1064,8 +1080,13 @@ void LessonView::draw_guided_header(core::UserProfile& profile, LessonViewAction
     ImGui::SameLine(0.0f, 6.0f * scale);
   }
 
-  const float tools_w = 132.0f * scale;
-  const float brief_btn_w = (!meta.is_imported && in_brief) ? 124.0f * scale : 0.0f;
+  const float tools_w = measure_pill_button("Studio Tools##lv_open_tools", ButtonTone::Secondary,
+                                            IconId::Sliders, 132.0f, true);
+  const float brief_btn_w =
+      (!meta.is_imported && in_brief)
+          ? measure_pill_button("Back to Score##lv_guided_score", ButtonTone::Primary, IconId::Play,
+                                124.0f, true)
+          : 0.0f;
   const float right_w = tools_w + (brief_btn_w > 0.0f ? (brief_btn_w + 8.0f * scale) : 0.0f);
   const std::string title_str = meta.title.empty() ? "Practice" : meta.title;
   const std::string passage = in_brief ? std::string("Study Brief") : passage_label();
@@ -1287,10 +1308,40 @@ void LessonView::draw_guided_prompt(LessonViewActions& actions) {
   begin_card("##guided_prompt_card", {}, 10.0f, 12.0f, true);
   const float row_right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
 
-  // Compact essential buttons width estimate: [Play?] [Record?] [Listen] [Restart] [Tempo v]
-  const float controls_w =
-      (timed && !demo ? 94.0f : 0.0f) * scale + (show_rec ? 116.0f : 0.0f) * scale + 286.0f * scale;
+  const char* play_lbl =
+      running ? "Pause##gd_play" : (state == State::Paused ? "Resume##gd_play" : "Play##gd_play");
+  const int rec_sec = std::max(0, static_cast<int>(take_state_.recording_elapsed_ms / 1000.0));
+  const std::string rec_lbl =
+      take_state_.is_recording ? std::format("Stop ({}:{:02d})##gd_rec", rec_sec / 60, rec_sec % 60)
+                               : std::string("Record##gd_rec");
+  const char* listen_lbl = demo ? "Stop##gd_listen" : "Listen##gd_listen";
+  const std::string tempo_lbl = std::format("{:.0f} BPM##gd_tempo", engine_.effective_bpm());
+
+  const float btn_gap = 6.0f * scale;
+  const float play_w =
+      (timed && !demo)
+          ? measure_pill_button(play_lbl, ButtonTone::Primary,
+                                running ? IconId::Pause : IconId::Play, 0.0f, true, "F7")
+          : 0.0f;
+  const float rec_w =
+      show_rec ? measure_pill_button(
+                     rec_lbl.c_str(),
+                     take_state_.is_recording ? ButtonTone::Destructive : ButtonTone::Secondary,
+                     take_state_.is_recording ? IconId::Stop : IconId::Record, 0.0f, true)
+               : 0.0f;
+  const float listen_w =
+      measure_pill_button(listen_lbl, demo ? ButtonTone::Primary : ButtonTone::SoftAccent,
+                          demo ? IconId::Stop : IconId::Headphones, 0.0f, true, "E7");
+  const float restart_w = measure_pill_button("Restart##gd_restart", ButtonTone::Secondary,
+                                              IconId::Refresh, 0.0f, true, "G7");
+  const float tempo_w = measure_pill_button(tempo_lbl.c_str(), ButtonTone::Secondary,
+                                            IconId::ChevronDown, 0.0f, true);
+  const float controls_w = (play_w > 0.0f ? play_w + btn_gap : 0.0f) +
+                           (rec_w > 0.0f ? rec_w + btn_gap : 0.0f) + listen_w + btn_gap +
+                           restart_w + btn_gap + tempo_w;
+
   const std::string instruction = guided_instruction_text();
+  bool inline_controls = false;
   {
     ScopedFont hf(TypeStyle::Headline);
     ImGui::AlignTextToFramePadding();
@@ -1300,29 +1351,36 @@ void LessonView::draw_guided_prompt(LessonViewActions& actions) {
       ImGui::TextColored(c.text_primary, "%s", instruction.c_str());
       const float gap = std::max(10.0f * scale, row_right - ImGui::GetItemRectMax().x - controls_w);
       ImGui::SameLine(0.0f, gap);
+      inline_controls = true;
     } else {
       ImGui::TextWrapped("%s", instruction.c_str());
       ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
     }
   }
 
+  bool any_btn_drawn = false;
+  auto place_next_btn = [&](float next_w) {
+    if (!any_btn_drawn) {
+      any_btn_drawn = true;
+      return;
+    }
+    if (inline_controls || ImGui::GetItemRectMax().x + btn_gap + next_w <= row_right) {
+      ImGui::SameLine(0.0f, btn_gap);
+    }
+  };
+
   if (timed && !demo) {
-    const char* play_lbl =
-        running ? "Pause##gd_play" : (state == State::Paused ? "Resume##gd_play" : "Play##gd_play");
+    place_next_btn(play_w);
     if (pill_button(play_lbl, ButtonTone::Primary, running ? IconId::Pause : IconId::Play, 28.0f,
                     0.0f, true, "F7")) {
       bool stopped = false;
       toggle_play_pause(actions.metronome_click, actions.metronome_accent, &stopped);
       actions.stop_all_playback |= stopped;
     }
-    ImGui::SameLine(0.0f, 6.0f * scale);
   }
 
   if (show_rec) {
-    const int rec_sec = std::max(0, static_cast<int>(take_state_.recording_elapsed_ms / 1000.0));
-    const std::string rec_lbl = take_state_.is_recording ? std::format("Stop ({}:{:02d})##gd_rec",
-                                                                       rec_sec / 60, rec_sec % 60)
-                                                         : std::string("Record##gd_rec");
+    place_next_btn(rec_w);
     if (pill_button(rec_lbl.c_str(),
                     take_state_.is_recording ? ButtonTone::Destructive : ButtonTone::Secondary,
                     take_state_.is_recording ? IconId::Stop : IconId::Record, 28.0f, 0.0f, true)) {
@@ -1331,22 +1389,20 @@ void LessonView::draw_guided_prompt(LessonViewActions& actions) {
     if (ImGui::IsItemHovered()) {
       ImGui::SetTooltip("Record your playing & listen back through your piano or synth");
     }
-    ImGui::SameLine(0.0f, 6.0f * scale);
   }
 
-  if (pill_button(demo ? "Stop##gd_listen" : "Listen##gd_listen",
-                  demo ? ButtonTone::Primary : ButtonTone::SoftAccent,
+  place_next_btn(listen_w);
+  if (pill_button(listen_lbl, demo ? ButtonTone::Primary : ButtonTone::SoftAccent,
                   demo ? IconId::Stop : IconId::Headphones, 28.0f, 0.0f, true, "E7")) {
     actions.trigger_demo_playback = true;
   }
-  ImGui::SameLine(0.0f, 6.0f * scale);
+  place_next_btn(restart_w);
   if (pill_button("Restart##gd_restart", ButtonTone::Secondary, IconId::Refresh, 28.0f, 0.0f, true,
                   "G7")) {
     reset_phrase();
     actions.stop_all_playback = true;
   }
-  ImGui::SameLine(0.0f, 6.0f * scale);
-  const std::string tempo_lbl = std::format("{:.0f} BPM##gd_tempo", engine_.effective_bpm());
+  place_next_btn(tempo_w);
   if (pill_button(tempo_lbl.c_str(), ButtonTone::Secondary, IconId::ChevronDown, 28.0f, 0.0f,
                   true)) {
     ImGui::OpenPopup("##guided_tempo_pop");

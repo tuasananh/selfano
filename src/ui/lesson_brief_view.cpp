@@ -64,12 +64,8 @@ LessonBriefActions draw_lesson_brief(const core::LessonScore& score, bool alread
         short_lbl = short_lbl.substr(0U, 31U) + "...";
       }
       const std::string listen_lbl = std::format("Listen: {}##brief_ex0", short_lbl);
-      const std::string visible_listen = std::format("Listen: {}", short_lbl);
-      float btn_est_w = 64.0f * scale;
-      {
-        ScopedFont bf(TypeStyle::Body);
-        btn_est_w += ImGui::CalcTextSize(visible_listen.c_str()).x;
-      }
+      const float btn_est_w = measure_pill_button(listen_lbl.c_str(), ButtonTone::SoftAccent,
+                                                  IconId::Headphones, 0.0f, false, "E7");
       if (ImGui::GetItemRectMax().x + 8.0f * scale + btn_est_w <= row_right) {
         ImGui::SameLine(0.0f, 8.0f * scale);
       }
@@ -83,7 +79,9 @@ LessonBriefActions draw_lesson_brief(const core::LessonScore& score, bool alread
     if (!meta.is_imported && meta.tier > 0U) {
       const std::string guide_lbl =
           std::format("Tier {} Chapter Guide##brief_tier_guide", meta.tier);
-      if (ImGui::GetItemRectMax().x + 8.0f * scale + 184.0f * scale <= row_right) {
+      const float guide_w =
+          measure_pill_button(guide_lbl.c_str(), ButtonTone::Secondary, IconId::Eye, 0.0f, true);
+      if (ImGui::GetItemRectMax().x + 8.0f * scale + guide_w <= row_right) {
         ImGui::SameLine(0.0f, 8.0f * scale);
       }
       if (pill_button(guide_lbl.c_str(), ButtonTone::Secondary, IconId::Eye, 34.0f, 0.0f, true)) {
