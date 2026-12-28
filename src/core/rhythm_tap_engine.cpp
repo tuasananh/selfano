@@ -244,7 +244,7 @@ double RhythmTapEngine::total_beats() const noexcept {
   return static_cast<double>(preset().beats_per_bar * preset().total_bars);
 }
 
-RhythmTickResult RhythmTapEngine::update(double dt_ms) noexcept {
+RhythmTickResult RhythmTapEngine::update(double dt_ms) {
   RhythmTickResult res{};
   if (dt_ms <= 0.0 || !std::isfinite(dt_ms)) {
     return res;

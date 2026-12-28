@@ -76,7 +76,7 @@ std::optional<SessionClosureActions> SessionClosureModal::trigger_play_encore() 
     return std::nullopt;
   }
   SessionClosureActions actions{};
-  actions.play_encore_phrase = *gains_.encore_phrase_index;
+  actions.play_encore_phrase = gains_.encore_phrase_index;
   open_ = false;
   return actions;
 }
@@ -146,7 +146,7 @@ SessionClosureActions SessionClosureModal::draw() {
       vspace(4.0f);
       if (pill_button("Play Encore##cl_encore_play", ButtonTone::SoftAccent, IconId::Play, 28.0f,
                       0.0f, true, "E7")) {
-        actions.play_encore_phrase = *gains_.encore_phrase_index;
+        actions.play_encore_phrase = gains_.encore_phrase_index;
         open_ = false;
       }
       ImGui::SameLine(0.0f, 8.0f * scale);

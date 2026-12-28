@@ -95,7 +95,7 @@ void EarTrainerView::set_drill_mode(core::EarDrillMode mode) {
 }
 
 void EarTrainerView::append_playback(std::span<const core::EarPlaybackEvent> events, double now_ms,
-                                     std::vector<midi::ScheduledMidiNote>& out_playback) const {
+                                     std::vector<midi::ScheduledMidiNote>& out_playback) {
   for (const auto& ev : events) {
     out_playback.push_back(midi::ScheduledMidiNote{
         .note = ev.note,

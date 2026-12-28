@@ -137,8 +137,8 @@ struct RawKeyEvent {
 };
 
 [[nodiscard]] std::uint16_t read_u16_be(std::span<const std::uint8_t> b, std::size_t off) noexcept {
-  return static_cast<std::uint16_t>((static_cast<std::uint16_t>(b[off]) << 8U) |
-                                    static_cast<std::uint16_t>(b[off + 1U]));
+  return static_cast<std::uint16_t>((static_cast<unsigned>(b[off]) << 8U) |
+                                    static_cast<unsigned>(b[off + 1U]));
 }
 
 [[nodiscard]] std::uint32_t read_u32_be(std::span<const std::uint8_t> b, std::size_t off) noexcept {
@@ -261,7 +261,7 @@ void assign_hands(std::vector<RawMidiNote>& notes, const MidiImportOptions& opti
   }
 
   // Dual-Threshold Hysteresis (split +/- 2) + Voice-Leading Pitch Continuity + <= 12 semitone span.
-  std::sort(notes.begin(), notes.end(), [](const RawMidiNote& a, const RawMidiNote& b) {
+  std::ranges::sort(notes, [](const RawMidiNote& a, const RawMidiNote& b) {
     if (a.start_tick != b.start_tick) {
       return a.start_tick < b.start_tick;
     }
@@ -448,8 +448,8 @@ void build_staff_events_for_measure(const std::vector<RawMidiNote>& staff_notes,
   std::vector<Bucket> ordered;
   ordered.reserve(buckets.size());
   for (auto& [_, b] : buckets) {
-    std::sort(b.pitches.begin(), b.pitches.end());
-    b.pitches.erase(std::unique(b.pitches.begin(), b.pitches.end()), b.pitches.end());
+    std::ranges::sort(b.pitches);
+    b.pitches.erase(std::ranges::unique(b.pitches).begin(), b.pitches.end());
     ordered.push_back(std::move(b));
   }
 
@@ -572,8 +572,8 @@ import_midi_bytes(std::span<const std::uint8_t> bytes, MidiImportOptions options
     return std::unexpected("MIDI file is too short to contain an MThd header");
   }
   if (bytes.size() > kMaxMidiFileBytes) {
-    return std::unexpected(
-        std::format("MIDI file exceeds {} MiB safety limit", kMaxMidiFileBytes / (1024U * 1024U)));
+    return std::unexpected(std::format("MIDI file exceeds {} MiB safety limit",
+                                       kMaxMidiFileBytes / (std::size_t{1024} * 1024U)));
   }
   if (!is_midi_file_bytes(bytes)) {
     return std::unexpected("Invalid MIDI header (expected 'MThd')");
@@ -628,7 +628,8 @@ import_midi_bytes(std::span<const std::uint8_t> bytes, MidiImportOptions options
     std::uint64_t abs_tick = 0U;
     std::uint8_t running_status = 0U;
     // Active notes per (channel * 128 + pitch)
-    std::array<std::optional<std::pair<std::uint64_t, std::uint8_t>>, 16U * 128U> active{};
+    std::array<std::optional<std::pair<std::uint64_t, std::uint8_t>>, std::size_t{16} * 128U>
+        active{};
 
     while (pos < chunk_end) {
       std::uint32_t delta = 0U;
@@ -688,15 +689,18 @@ import_midi_bytes(std::span<const std::uint8_t> bytes, MidiImportOptions options
           }
         } else if (meta_type == 0x58U && mlen >= 2U) {
           const int num = std::clamp(static_cast<int>(bytes[mstart]), 1, 12);
-          const int dpow = std::clamp(static_cast<int>(bytes[mstart + 1U]), 1, 3);
-          const int denom = 1 << dpow;
+          const unsigned dpow =
+              static_cast<unsigned>(std::clamp(static_cast<int>(bytes[mstart + 1U]), 1, 3));
+          const int denom = static_cast<int>(1U << dpow);
           meter_events.push_back(RawMeterEvent{
               .tick = scale_t(abs_tick),
               .meter =
                   TimeSignature{static_cast<std::uint8_t>(num), static_cast<std::uint8_t>(denom)},
           });
         } else if (meta_type == 0x59U && mlen == 2U) {
-          const auto sf = static_cast<int>(static_cast<std::int8_t>(bytes[mstart]));
+          const std::uint8_t raw_sf = bytes[mstart];
+          const int sf =
+              (raw_sf >= 0x80U) ? (static_cast<int>(raw_sf) - 256) : static_cast<int>(raw_sf);
           const Mode mode = (bytes[mstart + 1U] != 0U) ? Mode::Minor : Mode::Major;
           if (const auto ks = make_key_signature(std::clamp(sf, -7, 7), mode); ks.has_value()) {
             key_events.push_back(RawKeyEvent{.tick = scale_t(abs_tick), .key = *ks});
@@ -807,14 +811,14 @@ import_midi_bytes(std::span<const std::uint8_t> bytes, MidiImportOptions options
   }
 
   // Sort meta events chronologically.
-  std::stable_sort(tempo_events.begin(), tempo_events.end(),
-                   [](const RawTempoEvent& a, const RawTempoEvent& b) { return a.tick < b.tick; });
-  std::stable_sort(meter_events.begin(), meter_events.end(),
-                   [](const RawMeterEvent& a, const RawMeterEvent& b) { return a.tick < b.tick; });
-  std::stable_sort(key_events.begin(), key_events.end(),
-                   [](const RawKeyEvent& a, const RawKeyEvent& b) { return a.tick < b.tick; });
-  std::stable_sort(pedal_events.begin(), pedal_events.end(),
-                   [](const RawPedalEvent& a, const RawPedalEvent& b) { return a.tick < b.tick; });
+  std::ranges::stable_sort(
+      tempo_events, [](const RawTempoEvent& a, const RawTempoEvent& b) { return a.tick < b.tick; });
+  std::ranges::stable_sort(
+      meter_events, [](const RawMeterEvent& a, const RawMeterEvent& b) { return a.tick < b.tick; });
+  std::ranges::stable_sort(
+      key_events, [](const RawKeyEvent& a, const RawKeyEvent& b) { return a.tick < b.tick; });
+  std::ranges::stable_sort(
+      pedal_events, [](const RawPedalEvent& a, const RawPedalEvent& b) { return a.tick < b.tick; });
 
   const double safe_default_bpm =
       std::isfinite(options.default_bpm) ? std::clamp(options.default_bpm, 30.0, 240.0) : 84.0;

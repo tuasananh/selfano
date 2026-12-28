@@ -21,6 +21,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 struct ImFont;
@@ -184,7 +185,7 @@ public:
   [[nodiscard]] std::optional<double> last_loop_accuracy() const noexcept {
     return last_loop_accuracy_;
   }
-  [[nodiscard]] std::string last_musicality_highlight() const;
+  [[nodiscard]] std::string_view last_musicality_highlight() const noexcept;
 
   [[nodiscard]] core::LessonEngine& mutable_engine() noexcept { return engine_; }
   [[nodiscard]] const core::LessonEngine& engine() const noexcept { return engine_; }

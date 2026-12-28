@@ -25,10 +25,11 @@ namespace {
   if (display.empty()) {
     display = "Unnamed MIDI Port";
   }
-  constexpr auto kPhysicalMask = static_cast<std::uint8_t>(
-      libremidi::transport_type::hardware | libremidi::transport_type::usb |
-      libremidi::transport_type::bluetooth | libremidi::transport_type::pci);
-  const bool is_hw = (static_cast<std::uint8_t>(port.type) & kPhysicalMask) != 0U;
+  constexpr unsigned kPhysicalMask = static_cast<unsigned>(libremidi::transport_type::hardware) |
+                                     static_cast<unsigned>(libremidi::transport_type::usb) |
+                                     static_cast<unsigned>(libremidi::transport_type::bluetooth) |
+                                     static_cast<unsigned>(libremidi::transport_type::pci);
+  const bool is_hw = (static_cast<unsigned>(port.type) & kPhysicalMask) != 0U;
   return MidiPortInfo{
       .display_name = std::move(display),
       .port_name = port.port_name,

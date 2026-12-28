@@ -477,18 +477,18 @@ std::optional<TroubleSpot> find_trouble_spot(const LessonRunSummary& summary) {
   std::size_t best_span = 0U;
 
   // Consider single bars
-  for (std::size_t i = 0; i < diags.size(); ++i) {
-    const std::uint32_t w = error_weight(diags[i]);
+  for (const auto& d : diags) {
+    const std::uint32_t w = error_weight(d);
     if (w > 0U && w > best_weight) {
       best_weight = w;
       best_span = 1U;
       best = TroubleSpot{
-          .start_bar_index = diags[i].bar_index,
-          .end_bar_index = diags[i].bar_index,
-          .start_bar_number = diags[i].bar_number,
-          .end_bar_number = diags[i].bar_number,
-          .misses = diags[i].misses,
-          .partial_hits = diags[i].partial_hits,
+          .start_bar_index = d.bar_index,
+          .end_bar_index = d.bar_index,
+          .start_bar_number = d.bar_number,
+          .end_bar_number = d.bar_number,
+          .misses = d.misses,
+          .partial_hits = d.partial_hits,
       };
     }
   }

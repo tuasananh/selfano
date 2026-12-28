@@ -3,6 +3,7 @@
 #include "imgui.h"
 
 #include <array>
+#include <cstdint>
 #include <span>
 #include <string>
 #include <variant>
@@ -41,7 +42,7 @@ private:
     ImVec2 pos;
     std::string value;
   };
-  enum class Shape { Line, Quad, Curve };
+  enum class Shape : std::uint8_t { Line, Quad, Curve };
   struct Path {
     Shape shape;
     std::array<ImVec2, 4> points;

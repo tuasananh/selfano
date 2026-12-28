@@ -14,6 +14,7 @@
 #include <ios>
 #include <nlohmann/json.hpp>
 #include <optional>
+#include <ranges>
 #include <span>
 #include <sstream>
 #include <string>
@@ -572,7 +573,7 @@ bool FoundationsEngine::on_note_on(MidiPitch midi, std::uint8_t velocity, bool f
                  : std::format("Small gap ({:.0f} ms) — hold previous finger slightly longer",
                                gap_ms);
         } else {
-          pending_overlap_release_midi_ = *prev_legato_midi_;
+          pending_overlap_release_midi_ = prev_legato_midi_;
           prev_legato_still_held_ = true;
           pending_overlap_next_onset_ms_ = now_ms;
           feedback_ = "Connected! Release the previous finger cleanly";
@@ -627,15 +628,15 @@ void FoundationsEngine::on_note_off(MidiPitch midi, double now_ms) {
   }
 
   const double beat_ms = 60000.0 / bpm_;
-  for (auto it = touch_notes_.rbegin(); it != touch_notes_.rend(); ++it) {
-    if (it->midi == midi && it->release_ms <= 0.0) {
-      it->release_ms = now_ms;
-      const double dur_ms = std::max(0.0, now_ms - it->onset_ms);
-      if (lesson_id_ == FoundationLessonId::ToneAndTouch && it->is_staccato_target) {
+  for (auto& note : std::views::reverse(touch_notes_)) {
+    if (note.midi == midi && note.release_ms <= 0.0) {
+      note.release_ms = now_ms;
+      const double dur_ms = std::max(0.0, now_ms - note.onset_ms);
+      if (lesson_id_ == FoundationLessonId::ToneAndTouch && note.is_staccato_target) {
         ++metrics_.staccato_notes;
         const bool crisp = dur_ms < 0.45 * beat_ms;
-        it->staccato_checked = true;
-        it->staccato_ok = crisp;
+        note.staccato_checked = true;
+        note.staccato_ok = crisp;
         if (crisp) {
           ++metrics_.staccato_clean;
         }

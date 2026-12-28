@@ -280,8 +280,6 @@ MyPiecesActions MyPiecesView::draw(const core::LessonLibrary& library,
         }
         if (same_line_or_wrap(del_w, 6.0f)) {
           ImGui::SetCursorPosY(act_y);
-        } else {
-          act_y = ImGui::GetCursorPosY();
         }
         const std::string del_id = std::format("##mp_del_{}", score->meta.id);
         if (icon_button(del_id.c_str(), IconId::Trash, "Delete score", false, 30.0f,

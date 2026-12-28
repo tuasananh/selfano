@@ -230,13 +230,13 @@ void draw_five_lines(StaffInk& ink, float x0, float x1, float bottom_y, float sp
 ImVec2 measure_feedback_badge_size(ImFont* ui_font, const std::string& text) {
   ImFont* badge_font = (ds().fonts.ui_semibold != nullptr) ? ds().fonts.ui_semibold : ui_font;
   if (badge_font == nullptr || text.empty()) {
-    return ImVec2(0.0f, 0.0f);
+    return {0.0f, 0.0f};
   }
   const float text_size_px = draw_font_size(10.5f);
   const ImVec2 txt_sz = badge_font->CalcTextSizeA(text_size_px, FLT_MAX, 0.0f, text.c_str());
   const float pad_x = 6.0f;
   const float pad_y = 2.0f;
-  return ImVec2(txt_sz.x + pad_x * 2.0f, txt_sz.y + pad_y * 2.0f);
+  return {txt_sz.x + pad_x * 2.0f, txt_sz.y + pad_y * 2.0f};
 }
 
 void draw_feedback_badge(ImDrawList* draw_list, ImFont* ui_font, ImVec2 center_anchor,

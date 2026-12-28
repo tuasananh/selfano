@@ -156,12 +156,12 @@ HomeDashboardActions draw_home_dashboard(core::UserProfile& profile,
   // 1. Calm Header: Today + [15m | 30m | 45m] + Weekly Rhythm pill
   {
     const float hdr_y = ImGui::GetCursorPosY();
-    float title_h = 30.0f * scale;
-    {
+    const float title_h = [&] {
       ScopedFont lt(TypeStyle::LargeTitle);
-      title_h = ImGui::GetTextLineHeight();
+      const float h = ImGui::GetTextLineHeight();
       ImGui::TextUnformatted("Today");
-    }
+      return h;
+    }();
     const float ctrl_h = 30.0f * scale;
     const float ctrl_y = hdr_y + std::max(0.0f, (title_h - ctrl_h) * 0.5f);
 

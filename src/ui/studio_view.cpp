@@ -270,7 +270,7 @@ StudioViewActions StudioView::draw(MyPiecesView& my_pieces_view, const core::Les
               } else if (t.harmony_lab) {
                 actions.open_harmony_lab = true;
               } else if (t.stage.has_value()) {
-                actions.open_free_stage = *t.stage;
+                actions.open_free_stage = t.stage;
               }
             }
             end_card();

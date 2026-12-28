@@ -46,21 +46,21 @@ void copy_to_buf(std::span<char> dst, std::string_view src) noexcept {
 
 } // namespace
 
-CompanionView::CompanionView() {
-  phrases_ = {
-      core::RepertoirePhrase{
-          .id = "gate_of_steiner_a",
-          .piece_name = "Gate of Steiner",
-          .phrase_name = "Phrase A",
-          .progression_text = "Dm -> Bb -> F -> C",
-      },
-      core::RepertoirePhrase{
-          .id = "jane_doe_chorus",
-          .piece_name = "Jane Doe",
-          .phrase_name = "Chorus",
-          .progression_text = "Am -> F -> C -> G",
-      },
-  };
+CompanionView::CompanionView()
+    : phrases_{
+          core::RepertoirePhrase{
+              .id = "gate_of_steiner_a",
+              .piece_name = "Gate of Steiner",
+              .phrase_name = "Phrase A",
+              .progression_text = "Dm -> Bb -> F -> C",
+          },
+          core::RepertoirePhrase{
+              .id = "jane_doe_chorus",
+              .piece_name = "Jane Doe",
+              .phrase_name = "Chorus",
+              .progression_text = "Am -> F -> C -> G",
+          },
+      } {
   load_editor_from_selected(0.0);
 }
 

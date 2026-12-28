@@ -505,7 +505,7 @@ void AppController::process_note_events(const std::vector<midi::MidiNoteEvent>& 
                                         double now_ms, std::int64_t today_epoch_day) {
   // Iterate over a local snapshot so actions triggered during processing cannot invalidate
   // iterators if frame_events_ or virtual_events_ are modified indirectly.
-  const std::vector<midi::MidiNoteEvent> batch = events;
+  const std::vector<midi::MidiNoteEvent> batch(events.begin(), events.end());
   for (const auto& ev : batch) {
     midi_monitor_view_.record_input_event(ev);
 
@@ -1221,7 +1221,7 @@ void AppController::poll_midi_hotplug(double now_ms) {
 }
 
 void AppController::poll_sdl_events(double now_ms) {
-  ImGuiIO& io = ImGui::GetIO();
+  const ImGuiIO& io = ImGui::GetIO();
   if (io.WantTextInput && !prev_want_text_input_) {
     const auto rel = qwerty_mapper_.release_all(now_ms);
     frame_events_.insert(frame_events_.end(), rel.begin(), rel.end());

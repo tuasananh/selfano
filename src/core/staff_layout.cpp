@@ -426,14 +426,13 @@ compute_beam_groups(std::span<const BeamEventInput> events, TimeSignature meter,
       if (!is_beamable(events[j])) {
         break;
       }
-      const bool same_tuplet_group = events[idx].tuplet.has_value() &&
-                                     events[j].tuplet.has_value() &&
-                                     events[idx].tuplet->group_id > 0U &&
-                                     events[idx].tuplet->group_id == events[j].tuplet->group_id;
+      const auto& idx_tup = events[idx].tuplet;
+      const auto& j_tup = events[j].tuplet;
+      const bool same_tuplet_group = idx_tup.has_value() && j_tup.has_value() &&
+                                     idx_tup->group_id > 0U && idx_tup->group_id == j_tup->group_id;
       if (!same_tuplet_group) {
-        if (events[idx].tuplet.has_value() != events[j].tuplet.has_value() ||
-            (events[idx].tuplet.has_value() &&
-             events[idx].tuplet->group_id != events[j].tuplet->group_id)) {
+        if (idx_tup.has_value() != j_tup.has_value() ||
+            (idx_tup.has_value() && j_tup.has_value() && idx_tup->group_id != j_tup->group_id)) {
           break;
         }
         const int next_bucket_size =
@@ -468,15 +467,19 @@ compute_tuplet_brackets(std::span<const BeamEventInput> events,
 
   std::size_t i = 0;
   while (i < events.size()) {
-    if (!events[i].tuplet.has_value()) {
+    const auto& cur_tup = events[i].tuplet;
+    if (!cur_tup.has_value()) {
       ++i;
       continue;
     }
-    const auto tup = *events[i].tuplet;
+    const auto tup = *cur_tup;
     std::size_t j = i + 1U;
-    while (j < events.size() && events[j].tuplet.has_value() &&
-           events[j].tuplet->group_id == tup.group_id && events[j].tuplet->actual == tup.actual &&
-           events[j].tuplet->normal == tup.normal) {
+    while (j < events.size()) {
+      const auto& next_tup = events[j].tuplet;
+      if (!next_tup.has_value() || next_tup->group_id != tup.group_id ||
+          next_tup->actual != tup.actual || next_tup->normal != tup.normal) {
+        break;
+      }
       ++j;
     }
     if (j - i >= 2U) {

@@ -587,7 +587,7 @@ void LessonEngine::clamp_custom_bar_range() noexcept {
 
 void LessonEngine::load_score(LessonScore score, LessonConfig cfg) {
   score_ = std::move(score);
-  config_ = cfg;
+  config_ = std::move(cfg);
   config_.ramp_step_bpm = std::clamp(config_.ramp_step_bpm, 2.0, 8.0);
   phrases_ = effective_phrases(score_);
   if (config_.phrase_index.has_value() && *config_.phrase_index >= phrases_.size()) {
@@ -602,7 +602,7 @@ void LessonEngine::load_score(LessonScore score, LessonConfig cfg) {
 }
 
 void LessonEngine::configure(LessonConfig cfg) {
-  config_ = cfg;
+  config_ = std::move(cfg);
   config_.ramp_step_bpm = std::clamp(config_.ramp_step_bpm, 2.0, 8.0);
   if (config_.phrase_index.has_value() && *config_.phrase_index >= phrases_.size()) {
     config_.phrase_index.reset();
@@ -660,7 +660,7 @@ void LessonEngine::set_custom_bar_range(std::optional<std::pair<std::size_t, std
   config_.interleave_bar_ranges.reset();
   active_interleave_slot_ = 0;
   interleave_clean_passes_ = 0;
-  config_.custom_bar_range = range;
+  config_.custom_bar_range = std::move(range);
   clamp_custom_bar_range();
   if (config_.custom_bar_range.has_value()) {
     config_.phrase_index.reset();
@@ -846,11 +846,11 @@ void LessonEngine::rebuild_slice_and_targets() {
   std::vector<KeySignature> bar_keys(score_.measures.size(), cur_key);
   std::vector<TimeSignature> bar_meters(score_.measures.size(), cur_meter);
   for (std::size_t b = 0; b < score_.measures.size(); ++b) {
-    if (score_.measures[b].key_change.has_value()) {
-      cur_key = *score_.measures[b].key_change;
+    if (const auto& kc = score_.measures[b].key_change; kc.has_value()) {
+      cur_key = *kc;
     }
-    if (score_.measures[b].meter_change.has_value()) {
-      cur_meter = *score_.measures[b].meter_change;
+    if (const auto& mc = score_.measures[b].meter_change; mc.has_value()) {
+      cur_meter = *mc;
     }
     bar_keys[b] = cur_key;
     bar_meters[b] = cur_meter;
@@ -900,8 +900,8 @@ void LessonEngine::rebuild_slice_and_targets() {
     std::vector<TimeSignature> tx_meters(display_measures_.size(), bar_meters[slice_start_bar_]);
     TimeSignature tx_cur = bar_meters[slice_start_bar_];
     for (std::size_t b = 0; b < display_measures_.size(); ++b) {
-      if (display_measures_[b].meter_change.has_value()) {
-        tx_cur = *display_measures_[b].meter_change;
+      if (const auto& mc = display_measures_[b].meter_change; mc.has_value()) {
+        tx_cur = *mc;
       }
       tx_meters[b] = tx_cur;
     }
@@ -1734,11 +1734,13 @@ LessonEngine::submit_played_notes(std::span<const MidiPitch> played_midi,
             sum_w += wv;
           }
           const double rolling_avg = sum_w / static_cast<double>(vel_rolling_window_.size());
-          if (cur_finger == 1U &&
+          const bool is_thumb_crossing_spike =
+              cur_finger == 1U &&
               (prev_unaccented_finger_ == 3U || prev_unaccented_finger_ == 4U) &&
-              mean_hit_vel > rolling_avg + 18.0) {
-            ++thumb_spike_count_;
-          } else if (tgt.expected_midi.size() == 1U && mean_hit_vel > rolling_avg + 20.0) {
+              mean_hit_vel > rolling_avg + 18.0;
+          const bool is_single_note_spike =
+              tgt.expected_midi.size() == 1U && mean_hit_vel > rolling_avg + 20.0;
+          if (is_thumb_crossing_spike || is_single_note_spike) {
             ++thumb_spike_count_;
           }
         }
@@ -2363,22 +2365,22 @@ LessonRunSummary LessonEngine::build_run_summary() const {
 
   std::vector<std::string> tips;
   if (mus.voicing_available && !mus.voicing_balanced) {
-    tips.push_back("Soften accompaniment so the melody sings");
+    tips.emplace_back("Soften accompaniment so the melody sings");
   }
   if (mus.vel_smoothness_available && mus.thumb_spike_count > 0U) {
-    tips.push_back("Lighten thumb crossings to avoid velocity spikes");
+    tips.emplace_back("Lighten thumb crossings to avoid velocity spikes");
   }
   if (mus.evenness_available && mus.ioi_evenness_score < 0.78) {
-    tips.push_back("Keep 8th/16th runs rhythmically even");
+    tips.emplace_back("Keep 8th/16th runs rhythmically even");
   }
   if (mus.dynamics_available && !mus.dynamic_contrast_ok) {
-    tips.push_back("Widen dynamic contrast between p/pp and f/ff");
+    tips.emplace_back("Widen dynamic contrast between p/pp and f/ff");
   }
   if (mus.sustain_available && mus.sustain_hold_rate < 0.75) {
-    tips.push_back("Hold half and tied notes longer");
+    tips.emplace_back("Hold half and tied notes longer");
   }
   if (mus.pedal_available && mus.pedal_clean_rate < 0.75) {
-    tips.push_back("Lift the damper pedal cleanly on chord changes");
+    tips.emplace_back("Lift the damper pedal cleanly on chord changes");
   }
   const std::size_t tip_limit = std::min<std::size_t>(2U, tips.size());
   for (std::size_t i = 0; i < tip_limit; ++i) {

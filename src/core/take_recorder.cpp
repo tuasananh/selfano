@@ -118,10 +118,9 @@ RecordedTake TakeRecorder::stop_recording(double now_ms, std::int64_t epoch_day,
   recording_ = false;
 
   // Ensure chronological order before closing hanging notes or trimming leading silence.
-  std::stable_sort(events_.begin(), events_.end(),
-                   [](const RecordedMidiEvent& a, const RecordedMidiEvent& b) {
-                     return a.offset_ms < b.offset_ms;
-                   });
+  std::ranges::stable_sort(events_, [](const RecordedMidiEvent& a, const RecordedMidiEvent& b) {
+    return a.offset_ms < b.offset_ms;
+  });
 
   double end_offset = std::max(0.0, (std::isfinite(now_ms) ? now_ms : start_ms_) - start_ms_);
   for (const auto& ev : events_) {
@@ -229,10 +228,9 @@ std::vector<LessonPlaybackNote> build_playback_notes(const RecordedTake& take) {
 
   // Stable sort a copy by offset_ms so slightly out-of-order inputs remain deterministic.
   std::vector<RecordedMidiEvent> sorted = take.events;
-  std::stable_sort(sorted.begin(), sorted.end(),
-                   [](const RecordedMidiEvent& a, const RecordedMidiEvent& b) {
-                     return a.offset_ms < b.offset_ms;
-                   });
+  std::ranges::stable_sort(sorted, [](const RecordedMidiEvent& a, const RecordedMidiEvent& b) {
+    return a.offset_ms < b.offset_ms;
+  });
 
   std::array<std::optional<OpenNote>, 128> key_down{};
   std::array<std::optional<OpenNote>, 128> pedal_sustained{};
@@ -254,9 +252,9 @@ std::vector<LessonPlaybackNote> build_playback_notes(const RecordedTake& take) {
       const bool now_down = ev.is_note_on;
       if (pedal_down && !now_down) {
         for (std::size_t n = 0U; n < 128U; ++n) {
-          if (pedal_sustained[n].has_value()) {
-            emit_note(n, *pedal_sustained[n], ev.offset_ms);
-            pedal_sustained[n].reset();
+          if (auto& sustained = pedal_sustained[n]; sustained.has_value()) {
+            emit_note(n, *sustained, ev.offset_ms);
+            sustained.reset();
           }
         }
       }
@@ -269,38 +267,38 @@ std::vector<LessonPlaybackNote> build_playback_notes(const RecordedTake& take) {
     }
     const std::size_t idx = ev.note;
     if (ev.is_note_on && ev.velocity > 0U) {
-      if (key_down[idx].has_value()) {
-        emit_note(idx, *key_down[idx], ev.offset_ms);
-        key_down[idx].reset();
+      if (auto& down = key_down[idx]; down.has_value()) {
+        emit_note(idx, *down, ev.offset_ms);
+        down.reset();
       }
-      if (pedal_sustained[idx].has_value()) {
-        emit_note(idx, *pedal_sustained[idx], ev.offset_ms);
-        pedal_sustained[idx].reset();
+      if (auto& sustained = pedal_sustained[idx]; sustained.has_value()) {
+        emit_note(idx, *sustained, ev.offset_ms);
+        sustained.reset();
       }
       key_down[idx] = OpenNote{.start_ms = std::max(0.0, ev.offset_ms), .velocity = ev.velocity};
     } else {
-      if (key_down[idx].has_value()) {
+      if (auto& down = key_down[idx]; down.has_value()) {
         if (pedal_down) {
-          pedal_sustained[idx] = *key_down[idx];
+          pedal_sustained[idx] = *down;
         } else {
-          emit_note(idx, *key_down[idx], ev.offset_ms);
+          emit_note(idx, *down, ev.offset_ms);
         }
-        key_down[idx].reset();
+        down.reset();
       }
     }
   }
 
   double tail_ms = std::max(take.duration_ms, sorted.back().offset_ms);
   for (std::size_t n = 0U; n < 128U; ++n) {
-    if (key_down[n].has_value()) {
-      emit_note(n, *key_down[n], tail_ms);
+    if (const auto& down = key_down[n]; down.has_value()) {
+      emit_note(n, *down, tail_ms);
     }
-    if (pedal_sustained[n].has_value()) {
-      emit_note(n, *pedal_sustained[n], tail_ms);
+    if (const auto& sustained = pedal_sustained[n]; sustained.has_value()) {
+      emit_note(n, *sustained, tail_ms);
     }
   }
 
-  std::sort(out.begin(), out.end(), [](const LessonPlaybackNote& a, const LessonPlaybackNote& b) {
+  std::ranges::sort(out, [](const LessonPlaybackNote& a, const LessonPlaybackNote& b) {
     if (a.start_ms != b.start_ms) {
       return a.start_ms < b.start_ms;
     }
@@ -323,8 +321,8 @@ std::vector<MidiPitch> active_replay_midi_notes(std::span<const LessonPlaybackNo
       active.push_back(n.midi);
     }
   }
-  std::sort(active.begin(), active.end());
-  active.erase(std::unique(active.begin(), active.end()), active.end());
+  std::ranges::sort(active);
+  active.erase(std::ranges::unique(active).begin(), active.end());
   return active;
 }
 

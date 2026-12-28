@@ -48,8 +48,8 @@ public:
             std::vector<midi::ScheduledMidiNote>& out_playback);
 
 private:
-  void append_playback(std::span<const core::EarPlaybackEvent> events, double now_ms,
-                       std::vector<midi::ScheduledMidiNote>& out_playback) const;
+  static void append_playback(std::span<const core::EarPlaybackEvent> events, double now_ms,
+                              std::vector<midi::ScheduledMidiNote>& out_playback);
 
   core::EarTrainer engine_;
   bool light_paper_theme_{true};

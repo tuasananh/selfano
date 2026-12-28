@@ -32,8 +32,8 @@ struct HarmonyExplanation {
   bool operator==(const HarmonyExplanation&) const = default;
 };
 
-[[nodiscard]] HarmonyExplanation explain_harmony(std::string_view roman,
-                                                 std::string_view chord_symbol, KeySignature key);
+[[nodiscard]] HarmonyExplanation explain_harmony(std::string_view roman_in,
+                                                 std::string_view chord_in, KeySignature key);
 
 [[nodiscard]] std::vector<LessonPlaybackNote>
 build_chord_sequence_preview(std::span<const std::string> chord_symbols, KeySignature key,

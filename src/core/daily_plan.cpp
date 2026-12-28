@@ -148,18 +148,19 @@ DailyPlan build_daily_plan(const UserProfile& profile, const LessonLibrary& libr
     }
   }
   bool from_brand_new_unit0 = false;
-  if (valid_refresher_id.empty() &&
-      parse_foundation_lesson_id(profile.active_lesson_id).has_value()) {
-    const auto& cat = default_unit0_catalog();
-    const auto active_u0 = *parse_foundation_lesson_id(profile.active_lesson_id);
-    const std::size_t start_idx = static_cast<std::size_t>(active_u0);
-    for (std::size_t i = start_idx; i < cat.size(); ++i) {
-      const auto it = profile.lesson_progress.find(cat[i].id);
-      if (it == profile.lesson_progress.end() ||
-          it->second.status != LessonMasteryStatus::Mastered) {
-        valid_refresher_id = cat[i].id;
-        from_brand_new_unit0 = true;
-        break;
+  if (valid_refresher_id.empty()) {
+    if (const auto active_u0 = parse_foundation_lesson_id(profile.active_lesson_id);
+        active_u0.has_value()) {
+      const auto& cat = default_unit0_catalog();
+      const std::size_t start_idx = static_cast<std::size_t>(*active_u0);
+      for (std::size_t i = start_idx; i < cat.size(); ++i) {
+        const auto it = profile.lesson_progress.find(cat[i].id);
+        if (it == profile.lesson_progress.end() ||
+            it->second.status != LessonMasteryStatus::Mastered) {
+          valid_refresher_id = cat[i].id;
+          from_brand_new_unit0 = true;
+          break;
+        }
       }
     }
   }

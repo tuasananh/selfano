@@ -634,10 +634,11 @@ void AppController::start_take_replay(double now_ms) {
   if (!active_take_.has_value()) {
     return;
   }
+  auto replay_notes = core::build_playback_notes(*active_take_);
   for (const auto& act : playback_scheduler_.panic_all_notes_off()) {
     send_outbound_note_logged(act.note, 0, act.channel, false, now_ms);
   }
-  cached_replay_notes_ = core::build_playback_notes(*active_take_);
+  cached_replay_notes_ = std::move(replay_notes);
   if (cached_replay_notes_.empty()) {
     show_hud_toast("Nothing to play back in this take", now_ms);
     return;

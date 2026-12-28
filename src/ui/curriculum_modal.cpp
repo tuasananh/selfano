@@ -298,8 +298,7 @@ CurriculumModalActions CurriculumModal::draw(const core::LessonLibrary& library,
       const float card_w =
           std::max(200.0f * scale, ImGui::GetContentRegionAvail().x - scroll_right_pad);
       const std::string cid = std::format("##curr_row_{}", lesson->meta.id);
-      begin_card(cid.c_str(), ImVec2(card_w, 0.0f), 14.0f, 12.0f, true, !is_active ? false : true,
-                 is_active);
+      begin_card(cid.c_str(), ImVec2(card_w, 0.0f), 14.0f, 12.0f, true, is_active, is_active);
 
       const float row_y = ImGui::GetCursorPosY();
       const float btn_h = 28.0f * scale;

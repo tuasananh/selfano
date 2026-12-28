@@ -135,7 +135,8 @@ CliOptions parse_cli(int argc, char* argv[]) {
     if (arg == "--help" || arg == "-h") {
       opts.show_help = true;
       return opts;
-    } else if (arg == "--smoke-frames") {
+    }
+    if (arg == "--smoke-frames") {
       const auto val = require_value(i, arg);
       if (!val.has_value()) {
         return opts;
@@ -240,7 +241,7 @@ CliOptions parse_cli(int argc, char* argv[]) {
         opts.parse_error = std::format("Invalid --unit0 value: '{}' (expected 1..6)", *val);
         return opts;
       }
-      opts.unit0_lesson_override = *u;
+      opts.unit0_lesson_override = u;
       opts.initial_mode = AppMode::Foundations;
     } else if (arg == "--simulate-take") {
       opts.simulate_take = true;

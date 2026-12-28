@@ -101,7 +101,7 @@ struct PoolNote {
   ev.chord_symbol = std::move(chord_symbol);
   int base = static_cast<int>(root_midi);
   if (!semitones.empty()) {
-    const auto [min_it, max_it] = std::minmax_element(semitones.begin(), semitones.end());
+    const auto [min_it, max_it] = std::ranges::minmax_element(semitones);
     while (base + *max_it > 84 && base + *min_it - 12 >= 48) {
       base -= 12;
     }

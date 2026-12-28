@@ -214,7 +214,7 @@ RhythmTapViewActions RhythmTapView::draw(bool show_back_button) {
       std::string short_title = p.title;
       if (short_title.size() > 22U) {
         if (const std::size_t sp = short_title.find(' ', 14U); sp != std::string::npos) {
-          short_title = short_title.substr(0U, sp);
+          short_title.resize(sp);
         }
         while (!short_title.empty() && (short_title.back() == '&' || short_title.back() == ',' ||
                                         short_title.back() == ' ' || short_title.back() == '-')) {

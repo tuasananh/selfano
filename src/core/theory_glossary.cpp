@@ -225,7 +225,7 @@ struct ParsedRoman {
   return 0;
 }
 
-[[nodiscard]] std::string degree_ordinal_name(int degree, std::string_view core) {
+[[nodiscard]] std::string_view degree_ordinal_name(int degree, std::string_view core) {
   switch (degree) {
   case 1:
     return "Tonic";
@@ -249,7 +249,7 @@ struct ParsedRoman {
   }
 }
 
-[[nodiscard]] std::string figure_name_prefix(std::string_view fig) {
+[[nodiscard]] std::string_view figure_name_prefix(std::string_view fig) {
   if (fig == "6") {
     return "First-Inversion ";
   }
@@ -268,7 +268,7 @@ struct ParsedRoman {
   return "";
 }
 
-[[nodiscard]] std::string explain_figure_sentence(std::string_view fig) {
+[[nodiscard]] std::string_view explain_figure_sentence(std::string_view fig) {
   if (fig == "6") {
     return "The '6' means 1st inversion: the 3rd of the chord sits in the bass, creating a "
            "smoother, lighter bass line.";
@@ -307,7 +307,7 @@ struct ParsedRoman {
   }
   std::string sym = format_chord_symbol(*triad);
   if (add_dominant_seven && triad->quality == TriadQuality::Major) {
-    sym += "7";
+    sym += '7';
   }
   return sym;
 }
@@ -389,9 +389,9 @@ struct ParsedRoman {
   if (!best.empty()) {
     return best;
   }
-  return std::vector<MidiPitch>(
-      candidates.begin(), candidates.begin() + static_cast<std::ptrdiff_t>(
-                                                   std::min<std::size_t>(3U, candidates.size())));
+  return {candidates.begin(),
+          candidates.begin() +
+              static_cast<std::ptrdiff_t>(std::min<std::size_t>(3U, candidates.size()))};
 }
 
 } // namespace
@@ -535,28 +535,28 @@ HarmonyExplanation explain_harmony(std::string_view roman_in, std::string_view c
     const ParsedRoman target_pr = parse_roman_token(pr.secondary_target);
     const int target_deg = std::max(1, roman_degree(target_pr.core));
     const std::string target_sym = diatonic_symbol(key, target_deg, false);
-    const std::string fig_desc = explain_figure_sentence(pr.figure);
+    const std::string_view fig_desc = explain_figure_sentence(pr.figure);
+    const std::string_view fig_desc_sp = fig_desc.empty() ? "" : " ";
 
     if (pr.core == "viio" || pr.core == "vii") {
       out.title = std::format("Secondary Leading-Tone of {} ({})", pr.secondary_target, roman);
       out.explanation = std::format(
           "Instead of pointing to the home key, this borrowed chord acts as the leading-tone "
           "harmony "
-          "for {} ({}).{} It resolves directly into {} to spotlight that chord temporarily.",
-          pr.secondary_target, target_sym, fig_desc.empty() ? "" : (" " + fig_desc), target_sym);
+          "for {} ({}).{}{} It resolves directly into {} to spotlight that chord temporarily.",
+          pr.secondary_target, target_sym, fig_desc_sp, fig_desc, target_sym);
     } else if (pr.core == "V" || pr.core == "v") {
       out.title = std::format("Secondary Dominant of {} ({})", pr.secondary_target, roman);
       out.explanation = std::format(
           "This chord borrows the dominant seventh that normally belongs to {}, using an outside "
-          "accidental to pull the ear toward {} ({}).{} Listen for how cleanly it lands on {}.",
-          pr.secondary_target, pr.secondary_target, target_sym,
-          fig_desc.empty() ? "" : (" " + fig_desc), target_sym);
+          "accidental to pull the ear toward {} ({}).{}{} Listen for how cleanly it lands on {}.",
+          pr.secondary_target, pr.secondary_target, target_sym, fig_desc_sp, fig_desc, target_sym);
     } else {
       out.title = std::format("Applied Harmony to {} ({})", pr.secondary_target, roman);
       out.explanation = std::format(
-          "This applied chord prepares {} ({}) as if it were a temporary tonic.{} Follow how it "
+          "This applied chord prepares {} ({}) as if it were a temporary tonic.{}{} Follow how it "
           "connects into {} and back toward home cadence.",
-          pr.secondary_target, target_sym, fig_desc.empty() ? "" : (" " + fig_desc), target_sym);
+          pr.secondary_target, target_sym, fig_desc_sp, fig_desc, target_sym);
     }
 
     if (out.chord_symbol != target_sym) {
@@ -597,8 +597,8 @@ HarmonyExplanation explain_harmony(std::string_view roman_in, std::string_view c
       out.function = HarmonicFunction::Tonic;
     }
 
-    const std::string fig_prefix = figure_name_prefix(pr.figure);
-    const std::string deg_title = degree_ordinal_name(deg, pr.core);
+    const std::string_view fig_prefix = figure_name_prefix(pr.figure);
+    const std::string_view deg_title = degree_ordinal_name(deg, pr.core);
     const bool is_ninth = (pr.figure == "9");
     const bool is_half_dim =
         (pr.core == "iio" || pr.core == "viio") &&
@@ -616,27 +616,28 @@ HarmonyExplanation explain_harmony(std::string_view roman_in, std::string_view c
           std::format("{}{}{} ({})", fig_prefix, deg_title, is_seventh ? " Seventh" : "", roman);
     }
 
-    const std::string fig_sent = explain_figure_sentence(pr.figure);
+    const std::string_view fig_sent = explain_figure_sentence(pr.figure);
+    const std::string_view fig_sent_sp = fig_sent.empty() ? "" : " ";
     if (out.function == HarmonicFunction::Dominant) {
       out.explanation = std::format(
-          "This dominant harmony builds bright forward tension using the key's leading tone.{} "
+          "This dominant harmony builds bright forward tension using the key's leading tone.{}{} "
           "Resolve it cleanly home to {}.",
-          fig_sent.empty() ? "" : (" " + fig_sent), tonic_sym);
+          fig_sent_sp, fig_sent, tonic_sym);
       if (out.chord_symbol != tonic_sym) {
         preview_seq.push_back(tonic_sym);
       }
     } else if (out.function == HarmonicFunction::Predominant) {
       out.explanation = std::format(
-          "This predominant harmony moves away from tonic to prepare the dominant.{} Notice how "
+          "This predominant harmony moves away from tonic to prepare the dominant.{}{} Notice how "
           "smoothly it leads into {} and then {}.",
-          fig_sent.empty() ? "" : (" " + fig_sent), dom7_sym, tonic_sym);
+          fig_sent_sp, fig_sent, dom7_sym, tonic_sym);
       preview_seq.push_back(dom7_sym);
       preview_seq.push_back(tonic_sym);
     } else if (deg == 1) {
       out.explanation = std::format(
-          "This is the tonic chord—home base in {}.{} Rest your phrasing here or step out toward "
+          "This is the tonic chord—home base in {}.{}{} Rest your phrasing here or step out toward "
           "the dominant ({}).",
-          format_key_name(key), fig_sent.empty() ? "" : (" " + fig_sent), dom_sym);
+          format_key_name(key), fig_sent_sp, fig_sent, dom_sym);
       if (pr.figure == "6") {
         preview_seq.push_back(diatonic_symbol(key, 4, false));
         preview_seq.push_back(tonic_sym);
@@ -644,15 +645,15 @@ HarmonyExplanation explain_harmony(std::string_view roman_in, std::string_view c
     } else if (deg == 3) {
       out.explanation = std::format(
           "The mediant (III) brightens the key by sharing two notes with tonic while shifting to "
-          "the relative major/minor color.{} It bridges smoothly into predominant harmonies.",
-          fig_sent.empty() ? "" : (" " + fig_sent));
+          "the relative major/minor color.{}{} It bridges smoothly into predominant harmonies.",
+          fig_sent_sp, fig_sent);
       preview_seq.push_back(diatonic_symbol(key, 6, false));
       preview_seq.push_back(tonic_sym);
     } else {
       out.explanation = std::format(
-          "The submediant shares two tones with tonic for a deceptive or tender color.{} From here "
-          "a progression typically moves through {} to {}.",
-          fig_sent.empty() ? "" : (" " + fig_sent), dom7_sym, tonic_sym);
+          "The submediant shares two tones with tonic for a deceptive or tender color.{}{} From "
+          "here a progression typically moves through {} to {}.",
+          fig_sent_sp, fig_sent, dom7_sym, tonic_sym);
       preview_seq.push_back(dom7_sym);
       preview_seq.push_back(tonic_sym);
     }

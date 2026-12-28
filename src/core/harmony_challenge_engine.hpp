@@ -51,7 +51,7 @@ public:
 
   void select_preset(std::size_t index);
   void select_preset_by_id(std::string_view id);
-  void reset() noexcept;
+  void reset();
 
   [[nodiscard]] HarmonyEvalResult submit_chord(std::span<const MidiPitch> played_midi);
   [[nodiscard]] std::vector<LessonPlaybackNote> build_example_playback() const;

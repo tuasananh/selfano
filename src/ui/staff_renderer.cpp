@@ -109,7 +109,7 @@ struct MeasureXMap {
                                               measure.chords.size(), measure.chords[c]);
       out.raw_fracs.push_back(std::clamp(f, 0.0f, 1.0f));
     }
-    std::sort(out.raw_fracs.begin(), out.raw_fracs.end());
+    std::ranges::sort(out.raw_fracs);
     std::vector<float> uniq;
     uniq.reserve(out.raw_fracs.size());
     for (const float f : out.raw_fracs) {
@@ -145,7 +145,7 @@ struct MeasureXMap {
     if (raw_fracs.size() <= 2U) {
       return f;
     }
-    const auto it = std::upper_bound(raw_fracs.begin(), raw_fracs.end(), f);
+    const auto it = std::ranges::upper_bound(raw_fracs, f);
     if (it == raw_fracs.begin()) {
       return mapped_fracs.front();
     }
@@ -248,11 +248,11 @@ prepare_clef_slots(const StaffMeasure& measure, const MeasureXMap& xmap, std::si
 
     std::vector<std::uint8_t> voices;
     for (const auto& sn : chord.notes) {
-      if (sn.clef == clef && std::find(voices.begin(), voices.end(), sn.voice) == voices.end()) {
+      if (sn.clef == clef && std::ranges::find(voices, sn.voice) == voices.end()) {
         voices.push_back(sn.voice);
       }
     }
-    std::sort(voices.begin(), voices.end());
+    std::ranges::sort(voices);
 
     const std::optional<RestDuration> rest_opt =
         (clef == core::Clef::Treble) ? chord.treble_rest : chord.bass_rest;
@@ -370,7 +370,7 @@ prepare_clef_slots(const StaffMeasure& measure, const MeasureXMap& xmap, std::si
 
 struct BarSpacing {
   float left{}, right{}, rhythm{10.0f}, header{};
-  float minimum() const { return left + right + rhythm + header; }
+  [[nodiscard]] float minimum() const { return left + right + rhythm + header; }
 };
 
 void layout_clef_measure(StaffInk& ink, ImFont* smufl_font, ImFont* ui_font, float smufl_font_size,
@@ -423,11 +423,11 @@ void layout_clef_measure(StaffInk& ink, ImFont* smufl_font, ImFont* ui_font, flo
     if (sl.is_grace) {
       continue;
     }
-    if (std::find(beam_voices.begin(), beam_voices.end(), sl.voice) == beam_voices.end()) {
+    if (std::ranges::find(beam_voices, sl.voice) == beam_voices.end()) {
       beam_voices.push_back(sl.voice);
     }
   }
-  std::sort(beam_voices.begin(), beam_voices.end());
+  std::ranges::sort(beam_voices);
 
   const float beam_thick_px = std::max(2.0f, kBeamThicknessSpaces * space);
   for (const std::uint8_t bv : beam_voices) {
@@ -493,8 +493,8 @@ void layout_clef_measure(StaffInk& ink, ImFont* smufl_font, ImFont* ui_font, flo
       bool all_revealed = !memory_hidden_mode;
       if (memory_hidden_mode) {
         all_revealed = true;
-        for (std::size_t k = 0; k < bg.event_indices.size(); ++k) {
-          const auto& sl = slots[bg.event_indices[k]];
+        for (const std::size_t ev_idx : bg.event_indices) {
+          const auto& sl = slots[ev_idx];
           if (!measure.chords[sl.chord_idx].memory_revealed) {
             all_revealed = false;
             break;
@@ -878,11 +878,9 @@ void layout_clef_measure(StaffInk& ink, ImFont* smufl_font, ImFont* ui_font, flo
           bot_nh_y, (stem_dir == core::StemDirection::Down && slot.duration != NoteDuration::Whole)
                         ? sy_end
                         : bot_nh_y);
-      auto it = std::find_if(out_slur_anchors.begin(), out_slur_anchors.end(),
-                             [&](const SlurAnchorPoint& ap) {
-                               return ap.measure_idx == measure_idx && ap.tick == slot.start_tick &&
-                                      ap.treble == is_tr;
-                             });
+      auto it = std::ranges::find_if(out_slur_anchors, [&](const SlurAnchorPoint& ap) {
+        return ap.measure_idx == measure_idx && ap.tick == slot.start_tick && ap.treble == is_tr;
+      });
       if (it == out_slur_anchors.end()) {
         out_slur_anchors.push_back(SlurAnchorPoint{
             .measure_idx = measure_idx,
@@ -901,7 +899,7 @@ void layout_clef_measure(StaffInk& ink, ImFont* smufl_font, ImFont* ui_font, flo
     if (slot_visible && options.show_fingerings && finger_font && !chord_fingers.empty()) {
       const bool above = has_multi_voice ? slot.voice == 0U : clef == core::Clef::Treble;
       if (!above) {
-        std::reverse(chord_fingers.begin(), chord_fingers.end());
+        std::ranges::reverse(chord_fingers);
       }
       const float stem_top =
           (slot.duration != NoteDuration::Whole && stem_dir == core::StemDirection::Up) ? sy_end
@@ -1332,7 +1330,7 @@ StaffSystemLayout layout_staff(ImFont* smufl_font, ImFont* ui_font, float width,
             (hl.roman_numeral.empty() || roman_font == nullptr)
                 ? ImVec2(0.0f, 0.0f)
                 : roman_font->CalcTextSizeA(roman_sz_px, FLT_MAX, 0.0f, hl.roman_numeral.c_str());
-        const float max_w = std::max(std::max(chord_sz.x, roman_sz.x), 14.0f);
+        const float max_w = std::max({chord_sz.x, roman_sz.x, 14.0f});
         const float hx = std::clamp(std::round(inner_m_x0 + pad_left + frac * usable_w), 5.0f,
                                     std::max(5.0f, width - max_w - 5.0f));
         const ImVec2 box_min(hx - 4.0f, std::round(chord_top_y) - 2.0f);
@@ -1516,7 +1514,15 @@ StaffSystemLayout layout_staff(ImFont* smufl_font, ImFont* ui_font, float width,
       }
       const float dash_len = 0.42f * s;
       const float gap_len = 0.28f * s;
-      for (float dx = line_x0; dx < x1; dx += dash_len + gap_len) {
+      const float step_len = dash_len + gap_len;
+      const int dash_count = (x1 > line_x0 && step_len > 0.0f)
+                                 ? static_cast<int>(std::ceil((x1 - line_x0) / step_len))
+                                 : 0;
+      for (int di = 0; di < dash_count; ++di) {
+        const float dx = line_x0 + static_cast<float>(di) * step_len;
+        if (dx >= x1) {
+          break;
+        }
         const float seg_end = std::min(x1, dx + dash_len);
         ott_ink.line(ImVec2(dx, base_y), ImVec2(seg_end, base_y), pal.ink, line_thick);
       }
@@ -1573,7 +1579,7 @@ StaffSystemLayout layout_staff(ImFont* smufl_font, ImFont* ui_font, float width,
       const float dy = dynamic.clearance(expression, false, 0.35f * s);
       expression.append(std::move(dynamic), dy);
     }
-    std::sort(dyn_boxes.begin(), dyn_boxes.end());
+    std::ranges::sort(dyn_boxes);
     for (const auto& hp : measures[m].hairpins) {
       layout_hairpin(expression, tick_to_x(m, hp.start_tick), tick_to_x(m, hp.end_tick),
                      dyn_y - 0.22f * s, s, hp.kind, pal.ink, dyn_boxes);

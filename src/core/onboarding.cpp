@@ -59,77 +59,73 @@ namespace {
 
 } // namespace
 
-OnboardingEngine::OnboardingEngine() {
-  reading_prompts_ = {
-      OnboardingReadingPrompt{
-          .label = "Treble Landmark G4", .expected_midi = {67}, .bass_clef = false},
-      OnboardingReadingPrompt{.label = "Middle C (C4)", .expected_midi = {60}, .bass_clef = false},
-      OnboardingReadingPrompt{
-          .label = "Bass Landmark F3", .expected_midi = {53}, .bass_clef = true},
-      OnboardingReadingPrompt{
-          .label = "Step above C4 (E4)", .expected_midi = {64}, .bass_clef = false},
-      OnboardingReadingPrompt{
-          .label = "Harmonic 3rd (C4 + E4)", .expected_midi = {60, 64}, .bass_clef = false},
-      OnboardingReadingPrompt{
-          .label = "Harmonic 5th (C4 + G4)", .expected_midi = {60, 67}, .bass_clef = false},
-      OnboardingReadingPrompt{
-          .label = "C Major Triad", .expected_midi = {60, 64, 67}, .bass_clef = false},
-      OnboardingReadingPrompt{
-          .label = "A Minor Triad", .expected_midi = {57, 60, 64}, .bass_clef = false},
-  };
-
-  // Snippet A: Tier 2 Alberti LH + simple RH melody (8 Wait steps)
-  snippet_a_ = {
-      OnboardingSnippetStep{.label = "C3 + E4", .expected_midi = {48, 64}, .bass_clef = false},
-      OnboardingSnippetStep{.label = "G3", .expected_midi = {55}, .bass_clef = true},
-      OnboardingSnippetStep{.label = "E3 + G4", .expected_midi = {52, 67}, .bass_clef = false},
-      OnboardingSnippetStep{.label = "G3", .expected_midi = {55}, .bass_clef = true},
-      OnboardingSnippetStep{.label = "F3 + A4", .expected_midi = {53, 69}, .bass_clef = false},
-      OnboardingSnippetStep{.label = "C4", .expected_midi = {60}, .bass_clef = true},
-      OnboardingSnippetStep{.label = "G3 + B4", .expected_midi = {55, 71}, .bass_clef = false},
-      OnboardingSnippetStep{.label = "C3 + C5", .expected_midi = {48, 72}, .bass_clef = false},
-  };
-
-  // Snippet B: Tier 4 hands-independent two-voice phrase (8 Wait steps)
-  snippet_b_ = {
-      OnboardingSnippetStep{.label = "A2 + A4", .expected_midi = {45, 69}, .bass_clef = false},
-      OnboardingSnippetStep{.label = "E3 + C5", .expected_midi = {52, 72}, .bass_clef = false},
-      OnboardingSnippetStep{.label = "C3 + B4", .expected_midi = {48, 71}, .bass_clef = false},
-      OnboardingSnippetStep{.label = "E3 + A4", .expected_midi = {52, 69}, .bass_clef = false},
-      OnboardingSnippetStep{
-          .label = "D3 + F4 + A4", .expected_midi = {50, 65, 69}, .bass_clef = false},
-      OnboardingSnippetStep{
-          .label = "E3 + G#4 + B4", .expected_midi = {52, 68, 71}, .bass_clef = false},
-      OnboardingSnippetStep{.label = "F3 + A4", .expected_midi = {53, 69}, .bass_clef = false},
-      OnboardingSnippetStep{
-          .label = "A2 + E4 + A4", .expected_midi = {45, 64, 69}, .bass_clef = false},
-  };
-
-  // Check 3: Basic Chords (G7 requires root+3rd+7th: G, B, F with optional 5th D)
-  chord_prompts_ = {
-      OnboardingChordPrompt{.symbol = "C",
-                            .hint = "C Major (C - E - G, any inversion)",
-                            .required_pcs = {0, 4, 7},
-                            .optional_pcs = {}},
-      OnboardingChordPrompt{.symbol = "Am",
-                            .hint = "A Minor (A - C - E, any inversion)",
-                            .required_pcs = {9, 0, 4},
-                            .optional_pcs = {}},
-      OnboardingChordPrompt{.symbol = "G7",
-                            .hint = "G Dominant 7th (G - B - F, D optional)",
-                            .required_pcs = {7, 11, 5},
-                            .optional_pcs = {2}},
-  };
-
-  refresher_options_ = {{
-      BasicsRefresherOption{.id = "u0_01", .label = "Posture, bench height & eyes-up feel"},
-      BasicsRefresherOption{.id = "u0_02", .label = "Reading by landmarks (G4, C4, F3)"},
-      BasicsRefresherOption{.id = "u0_03", .label = "Counting rhythms & steady pulse"},
-      BasicsRefresherOption{.id = "u0_04", .label = "Sharps, flats & key signatures"},
-      BasicsRefresherOption{.id = "u0_05", .label = "Finger legato, staccato & soft/loud tone"},
-      BasicsRefresherOption{.id = "u0_06", .label = "First chords & clean sustain pedal"},
-  }};
-
+OnboardingEngine::OnboardingEngine()
+    : reading_prompts_{
+          OnboardingReadingPrompt{
+              .label = "Treble Landmark G4", .expected_midi = {67}, .bass_clef = false},
+          OnboardingReadingPrompt{
+              .label = "Middle C (C4)", .expected_midi = {60}, .bass_clef = false},
+          OnboardingReadingPrompt{
+              .label = "Bass Landmark F3", .expected_midi = {53}, .bass_clef = true},
+          OnboardingReadingPrompt{
+              .label = "Step above C4 (E4)", .expected_midi = {64}, .bass_clef = false},
+          OnboardingReadingPrompt{
+              .label = "Harmonic 3rd (C4 + E4)", .expected_midi = {60, 64}, .bass_clef = false},
+          OnboardingReadingPrompt{
+              .label = "Harmonic 5th (C4 + G4)", .expected_midi = {60, 67}, .bass_clef = false},
+          OnboardingReadingPrompt{
+              .label = "C Major Triad", .expected_midi = {60, 64, 67}, .bass_clef = false},
+          OnboardingReadingPrompt{
+              .label = "A Minor Triad", .expected_midi = {57, 60, 64}, .bass_clef = false},
+      },
+      // Snippet A: Tier 2 Alberti LH + simple RH melody (8 Wait steps)
+      snippet_a_{
+          OnboardingSnippetStep{.label = "C3 + E4", .expected_midi = {48, 64}, .bass_clef = false},
+          OnboardingSnippetStep{.label = "G3", .expected_midi = {55}, .bass_clef = true},
+          OnboardingSnippetStep{.label = "E3 + G4", .expected_midi = {52, 67}, .bass_clef = false},
+          OnboardingSnippetStep{.label = "G3", .expected_midi = {55}, .bass_clef = true},
+          OnboardingSnippetStep{.label = "F3 + A4", .expected_midi = {53, 69}, .bass_clef = false},
+          OnboardingSnippetStep{.label = "C4", .expected_midi = {60}, .bass_clef = true},
+          OnboardingSnippetStep{.label = "G3 + B4", .expected_midi = {55, 71}, .bass_clef = false},
+          OnboardingSnippetStep{.label = "C3 + C5", .expected_midi = {48, 72}, .bass_clef = false},
+      },
+      // Snippet B: Tier 4 hands-independent two-voice phrase (8 Wait steps)
+      snippet_b_{
+          OnboardingSnippetStep{.label = "A2 + A4", .expected_midi = {45, 69}, .bass_clef = false},
+          OnboardingSnippetStep{.label = "E3 + C5", .expected_midi = {52, 72}, .bass_clef = false},
+          OnboardingSnippetStep{.label = "C3 + B4", .expected_midi = {48, 71}, .bass_clef = false},
+          OnboardingSnippetStep{.label = "E3 + A4", .expected_midi = {52, 69}, .bass_clef = false},
+          OnboardingSnippetStep{
+              .label = "D3 + F4 + A4", .expected_midi = {50, 65, 69}, .bass_clef = false},
+          OnboardingSnippetStep{
+              .label = "E3 + G#4 + B4", .expected_midi = {52, 68, 71}, .bass_clef = false},
+          OnboardingSnippetStep{.label = "F3 + A4", .expected_midi = {53, 69}, .bass_clef = false},
+          OnboardingSnippetStep{
+              .label = "A2 + E4 + A4", .expected_midi = {45, 64, 69}, .bass_clef = false},
+      },
+      // Check 3: Basic Chords (G7 requires root+3rd+7th: G, B, F with optional 5th D)
+      chord_prompts_{
+          OnboardingChordPrompt{.symbol = "C",
+                                .hint = "C Major (C - E - G, any inversion)",
+                                .required_pcs = {0, 4, 7},
+                                .optional_pcs = {}},
+          OnboardingChordPrompt{.symbol = "Am",
+                                .hint = "A Minor (A - C - E, any inversion)",
+                                .required_pcs = {9, 0, 4},
+                                .optional_pcs = {}},
+          OnboardingChordPrompt{.symbol = "G7",
+                                .hint = "G Dominant 7th (G - B - F, D optional)",
+                                .required_pcs = {7, 11, 5},
+                                .optional_pcs = {2}},
+      },
+      refresher_options_{{
+          BasicsRefresherOption{.id = "u0_01", .label = "Posture, bench height & eyes-up feel"},
+          BasicsRefresherOption{.id = "u0_02", .label = "Reading by landmarks (G4, C4, F3)"},
+          BasicsRefresherOption{.id = "u0_03", .label = "Counting rhythms & steady pulse"},
+          BasicsRefresherOption{.id = "u0_04", .label = "Sharps, flats & key signatures"},
+          BasicsRefresherOption{.id = "u0_05", .label = "Finger legato, staccato & soft/loud tone"},
+          BasicsRefresherOption{.id = "u0_06", .label = "First chords & clean sustain pedal"},
+      }} {
   reset();
 }
 

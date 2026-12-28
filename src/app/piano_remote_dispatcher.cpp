@@ -75,7 +75,7 @@ void AppController::handle_session_closure_actions(const ui::SessionClosureActio
   if (closure_act.play_encore_phrase.has_value()) {
     encore_completed_this_session_ = true;
     lesson_view_.mutable_engine().set_custom_bar_range(std::nullopt);
-    lesson_view_.mutable_engine().set_phrase_index(*closure_act.play_encore_phrase);
+    lesson_view_.mutable_engine().set_phrase_index(closure_act.play_encore_phrase);
     lesson_view_.mutable_engine().set_practice_mode(core::LessonPracticeMode::WaitForNote);
     lesson_view_.mutable_engine().set_loop_phrase(false);
     lesson_view_.reset_phrase();

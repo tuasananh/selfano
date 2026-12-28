@@ -225,7 +225,7 @@ void HarmonyChallengeEngine::select_preset_by_id(std::string_view id) {
   }
 }
 
-void HarmonyChallengeEngine::reset() noexcept {
+void HarmonyChallengeEngine::reset() {
   step_index_ = 0U;
   completed_ = false;
   last_feedback_ = std::format("Play {} ({})", current_step().roman, current_step().chord_name);

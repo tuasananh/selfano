@@ -510,9 +510,8 @@ WarmUpEvalResult WarmUpEngine::submit_played_notes(std::span<const MidiPitch> pl
             (rh_f == 1U && (prev_rh_finger_ == 3U || prev_rh_finger_ == 4U));
         const bool lh_thumb_cross =
             (lh_f == 1U && (prev_lh_finger_ == 3U || prev_lh_finger_ == 4U));
-        if ((rh_thumb_cross || lh_thumb_cross) && mean_vel > avg + 18.0) {
-          ++thumb_spikes_;
-        } else if (mean_vel > avg + 20.0) {
+        const bool is_thumb_spike = (rh_thumb_cross || lh_thumb_cross) && mean_vel > avg + 18.0;
+        if (is_thumb_spike || mean_vel > avg + 20.0) {
           ++thumb_spikes_;
         }
       }
@@ -568,7 +567,6 @@ WarmUpEvalResult WarmUpEngine::submit_played_notes(std::span<const MidiPitch> pl
       if (pacing_mode_ == WarmUpPacingMode::ExploreWait) {
         if (pitch_acc >= kWarmUpCleanPitchThreshold) {
           next_mode = WarmUpPacingMode::GuidedPulse;
-          next_bpm = current_bpm_;
         }
       } else {
         const bool clean_pulse = (pitch_acc >= kWarmUpCleanPitchThreshold) &&
@@ -1115,7 +1113,7 @@ void WarmUpEngine::rebuild_steps() {
 
       auto emit_seventh_arp = [&](int rh_root, int lh_root, const std::array<int, 4>& intervals,
                                   std::string_view tag) {
-        const std::size_t total_asc = static_cast<std::size_t>(4 * config_.octaves + 1);
+        const std::size_t total_asc = static_cast<std::size_t>(config_.octaves) * 4U + 1U;
         std::vector<MidiPitch> rh_seq;
         std::vector<MidiPitch> lh_seq;
         rh_seq.reserve(total_asc);

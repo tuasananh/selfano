@@ -89,7 +89,7 @@ public:
   void start() noexcept;
   void stop() noexcept;
 
-  [[nodiscard]] RhythmTickResult update(double dt_ms) noexcept;
+  [[nodiscard]] RhythmTickResult update(double dt_ms);
   [[nodiscard]] RhythmTapResult on_tap(MidiPitch midi);
 
   [[nodiscard]] const RhythmTapPreset& preset() const noexcept;

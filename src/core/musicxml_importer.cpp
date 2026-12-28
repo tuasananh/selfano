@@ -20,6 +20,7 @@
 #include <map>
 #include <optional>
 #include <pugixml.hpp>
+#include <ranges>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -531,7 +532,7 @@ void repair_staff_ties(std::vector<LessonMeasure>& measures, bool treble,
           }
         }
       }
-      for (auto& n : ev.notes) {
+      for (const auto& n : ev.notes) {
         if (n.tie_start) {
           open_ties.push_back(n.midi);
         }
@@ -541,10 +542,16 @@ void repair_staff_ties(std::vector<LessonMeasure>& measures, bool treble,
 
   if (!open_ties.empty()) {
     repaired = true;
-    for (auto it_m = measures.rbegin(); it_m != measures.rend() && !open_ties.empty(); ++it_m) {
-      auto& events = treble ? it_m->treble_events : it_m->bass_events;
-      for (auto it_e = events.rbegin(); it_e != events.rend() && !open_ties.empty(); ++it_e) {
-        for (auto& n : it_e->notes) {
+    for (auto& meas : std::views::reverse(measures)) {
+      if (open_ties.empty()) {
+        break;
+      }
+      auto& events = treble ? meas.treble_events : meas.bass_events;
+      for (auto& ev : std::views::reverse(events)) {
+        if (open_ties.empty()) {
+          break;
+        }
+        for (auto& n : ev.notes) {
           if (n.tie_start) {
             const auto found = std::ranges::find(open_ties, n.midi);
             if (found != open_ties.end()) {
@@ -684,7 +691,7 @@ void parse_attributes_node(pugi::xml_node attr, bool allow_header_updates, std::
       Clef& active = treble_staff ? ctx.cur_treble_clef : ctx.cur_bass_clef;
       if (*parsed_clef != active) {
         active = *parsed_clef;
-        if (clef_changes_out != nullptr && !(bar_idx == 0U && cursor_ticks == 0)) {
+        if (clef_changes_out != nullptr && (bar_idx != 0U || cursor_ticks != 0)) {
           clef_changes_out->push_back(ClefChange{
               .start_tick = std::clamp(cursor_ticks, 0, std::max(0, measure_ticks - 1)),
               .clef = *parsed_clef,
@@ -949,7 +956,7 @@ void parse_note_node(pugi::xml_node child, MeasureVoiceState& vs, MeasureParseCo
     }
   }
 
-  int ev_start = std::clamp(vs.cursor_ticks, 0, std::max(0, vs.measure_ticks - 1));
+  int ev_start;
   if (is_chord && !is_grace && vs.last_event_idx.contains({staff_id, v})) {
     auto& prev = vec[vs.last_event_idx[{staff_id, v}]];
     ev_start = prev.start_tick;

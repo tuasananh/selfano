@@ -141,7 +141,7 @@ void AppController::request_musicxml_file_dialog() {
 
 bool AppController::handle_imported_file_path(const std::filesystem::path& path, double now_ms,
                                               bool auto_save_immediate) {
-  auto report_import_err = [&](std::string msg) {
+  auto report_import_err = [&](const std::string& msg) {
     lesson_view_.mutable_import_error() = msg;
     if (app_mode_ == AppMode::FreePractice && free_stage_ == core::AutopilotStage::Stage3Lessons) {
       lesson_view_.set_import_error(msg);
@@ -207,7 +207,7 @@ void AppController::drain_pending_imports(double now_ms) {
     paths.swap(pending_import_paths_);
     dlg_err.swap(pending_import_error_);
   }
-  auto report_import_err = [&](std::string msg) {
+  auto report_import_err = [&](const std::string& msg) {
     lesson_view_.mutable_import_error() = msg;
     if (app_mode_ == AppMode::FreePractice && free_stage_ == core::AutopilotStage::Stage3Lessons) {
       lesson_view_.set_import_error(msg);

@@ -66,8 +66,7 @@ void reconcile_ties_and_voice0(std::vector<LessonMeasure>& measures, TimeSignatu
       });
       for (const std::size_t ei : order) {
         auto& ev = evs[ei];
-        for (std::size_t ni = 0; ni < ev.notes.size(); ++ni) {
-          auto& n = ev.notes[ni];
+        for (auto& n : ev.notes) {
           if (n.tie_stop) {
             const auto it = std::ranges::find_if(
                 open_ties, [&](const TieRef& tr) { return tr.midi == n.midi; });
@@ -729,7 +728,7 @@ void block_staff_measure(std::span<const LessonEvent> src_evs, std::span<const i
       }
     }
     std::ranges::sort(splits);
-    splits.erase(std::unique(splits.begin(), splits.end()), splits.end());
+    splits.erase(std::ranges::unique(splits).begin(), splits.end());
 
     LessonMeasure out_m = m;
     out_m.treble_events.clear();

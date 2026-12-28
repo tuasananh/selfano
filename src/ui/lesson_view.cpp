@@ -1132,9 +1132,16 @@ void LessonView::draw_guided_header(core::UserProfile& profile, LessonViewAction
     std::string disp_title = title_str;
     std::string disp = prefix + disp_title + suffix;
     if (ImGui::CalcTextSize(disp.c_str()).x > max_crumb_w && disp_title.size() > 10U) {
-      while (disp_title.size() > 8U &&
-             ImGui::CalcTextSize((prefix + disp_title + "\xE2\x80\xA6" + suffix).c_str()).x >
-                 max_crumb_w) {
+      while (disp_title.size() > 8U) {
+        std::string candidate;
+        candidate.reserve(prefix.size() + disp_title.size() + 3U + suffix.size());
+        candidate.append(prefix);
+        candidate.append(disp_title);
+        candidate.append("\xE2\x80\xA6");
+        candidate.append(suffix);
+        if (ImGui::CalcTextSize(candidate.c_str()).x <= max_crumb_w) {
+          break;
+        }
         disp_title.pop_back();
       }
       disp = prefix + disp_title + "\xE2\x80\xA6" + suffix;
@@ -2416,8 +2423,8 @@ void LessonView::draw_staff_systems(ImFont* smufl_font, ImFont* ui_font,
     double prior_beats = 0.0;
     core::TimeSignature cur_meter = meter_at_bar(slice_start);
     for (std::size_t b = slice_start; b < sys1_start; ++b) {
-      if (measures[b].meter_change.has_value()) {
-        cur_meter = *measures[b].meter_change;
+      if (const auto& mc = measures[b].meter_change; mc.has_value()) {
+        cur_meter = *mc;
       }
       const int eff_ticks = core::effective_measure_ticks(measures[b], cur_meter);
       prior_beats +=
@@ -2545,7 +2552,7 @@ void LessonView::draw_focus_breadcrumb(LessonViewActions& actions) {
     const std::string ph_lbl = can_zoom_phrase ? std::format("{}##bc_ph", ph.label) : ph.label;
     if (crumb_btn(ph_lbl.c_str(), can_zoom_phrase)) {
       engine_.set_custom_bar_range(std::nullopt);
-      engine_.set_phrase_index(*container_phrase);
+      engine_.set_phrase_index(container_phrase);
       reset_phrase();
       actions.stop_all_playback = true;
     }
@@ -2664,7 +2671,7 @@ void LessonView::draw_bar_heatmap_strip(const core::LessonProgress& prog,
         }
         if (target_phrase.has_value() && phrases.size() > 1U) {
           engine_.set_custom_bar_range(std::nullopt);
-          engine_.set_phrase_index(*target_phrase);
+          engine_.set_phrase_index(target_phrase);
         } else {
           engine_.set_custom_bar_range(std::pair{a, std::min(n_bars - 1U, a + 3U)});
         }
@@ -2707,26 +2714,21 @@ void LessonView::draw_bar_heatmap_strip(const core::LessonProgress& prog,
     if (i < prog.bar_mastery.size()) {
       rec = prog.bar_mastery[i];
     }
-    ImVec4 base_col = c.control_bg;
-    float alpha = base_col.w;
-    switch (rec.level) {
-    case core::BarMasteryLevel::Unplayed:
-      base_col = is_dark_theme() ? ImVec4(1.0f, 1.0f, 1.0f, 0.10f) : c.control_bg;
-      alpha = base_col.w;
-      break;
-    case core::BarMasteryLevel::WaitClean:
-      base_col = c.accent;
-      alpha = is_dark_theme() ? 0.68f : 0.84f;
-      break;
-    case core::BarMasteryLevel::SlowClean:
-      base_col = c.warning;
-      alpha = is_dark_theme() ? 0.78f : 0.88f;
-      break;
-    case core::BarMasteryLevel::FluentAtTempo:
-      base_col = c.success;
-      alpha = is_dark_theme() ? 0.82f : 0.88f;
-      break;
-    }
+    auto [base_col, alpha] = [&]() -> std::pair<ImVec4, float> {
+      switch (rec.level) {
+      case core::BarMasteryLevel::Unplayed: {
+        const ImVec4 col = is_dark_theme() ? ImVec4(1.0f, 1.0f, 1.0f, 0.10f) : c.control_bg;
+        return {col, col.w};
+      }
+      case core::BarMasteryLevel::WaitClean:
+        return {c.accent, is_dark_theme() ? 0.68f : 0.84f};
+      case core::BarMasteryLevel::SlowClean:
+        return {c.warning, is_dark_theme() ? 0.78f : 0.88f};
+      case core::BarMasteryLevel::FluentAtTempo:
+        return {c.success, is_dark_theme() ? 0.82f : 0.88f};
+      }
+      return {c.control_bg, c.control_bg.w};
+    }();
     const bool in_slice = (i >= slice_s && i <= slice_e);
     if (!in_slice) {
       alpha *= (rec.level == core::BarMasteryLevel::Unplayed) ? 0.85f : 0.72f;
@@ -2787,21 +2789,19 @@ void LessonView::draw_bar_heatmap_strip(const core::LessonProgress& prog,
     if (hb < prog.bar_mastery.size()) {
       rec = prog.bar_mastery[hb];
     }
-    const char* lvl_str = "Unplayed";
-    switch (rec.level) {
-    case core::BarMasteryLevel::Unplayed:
-      lvl_str = "Unplayed";
-      break;
-    case core::BarMasteryLevel::WaitClean:
-      lvl_str = "Wait-Cleared";
-      break;
-    case core::BarMasteryLevel::SlowClean:
-      lvl_str = "Slow Clean";
-      break;
-    case core::BarMasteryLevel::FluentAtTempo:
-      lvl_str = "Fluent at Tempo";
-      break;
-    }
+    const char* lvl_str = [&]() noexcept -> const char* {
+      switch (rec.level) {
+      case core::BarMasteryLevel::Unplayed:
+        return "Unplayed";
+      case core::BarMasteryLevel::WaitClean:
+        return "Wait-Cleared";
+      case core::BarMasteryLevel::SlowClean:
+        return "Slow Clean";
+      case core::BarMasteryLevel::FluentAtTempo:
+        return "Fluent at Tempo";
+      }
+      return "Unplayed";
+    }();
     if (rec.best_clean_bpm > 0.0) {
       ImGui::SetTooltip("Bar %u \xC2\xB7 Best clean: %.0f BPM \xC2\xB7 %s", measures[hb].bar_number,
                         rec.best_clean_bpm, lvl_str);
@@ -3318,7 +3318,7 @@ LessonViewActions LessonView::draw(ImFont* smufl_font, ImFont* ui_font,
   return actions;
 }
 
-std::string LessonView::last_musicality_highlight() const {
+std::string_view LessonView::last_musicality_highlight() const noexcept {
   if (!last_run_summary_.has_value()) {
     return {};
   }

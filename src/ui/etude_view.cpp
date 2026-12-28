@@ -319,7 +319,7 @@ std::size_t EtudeView::expected_chord_cardinality() const noexcept {
 }
 
 VirtualPianoHighlights
-EtudeView::virtual_piano_highlights(const std::array<bool, 128>& held_notes) const {
+EtudeView::virtual_piano_highlights(const std::array<bool, 128>& held_notes) {
   VirtualPianoHighlights hi{};
   hi.held = held_notes;
   return hi;

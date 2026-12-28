@@ -23,6 +23,7 @@
 #include <limits>
 #include <nlohmann/json.hpp>
 #include <optional>
+#include <ranges>
 #include <set>
 #include <span>
 #include <sstream>
@@ -267,34 +268,34 @@ void record_practice_activity(UserProfile& profile, const PracticeHistoryEntry& 
   }
 
   if (normalized.session_kind != "guided") {
-    for (auto it = profile.practice_history.rbegin(); it != profile.practice_history.rend(); ++it) {
-      if (it->epoch_day == normalized.epoch_day && it->session_kind != "guided") {
-        it->duration_sec += normalized.duration_sec;
-        it->lesson_runs_completed += normalized.lesson_runs_completed;
-        it->lesson_revisions_completed += normalized.lesson_revisions_completed;
-        it->companion_reps += normalized.companion_reps;
-        it->srs_cards_reviewed += normalized.srs_cards_reviewed;
-        it->ear_melodies_solved += normalized.ear_melodies_solved;
+    for (auto& hist : std::views::reverse(profile.practice_history)) {
+      if (hist.epoch_day == normalized.epoch_day && hist.session_kind != "guided") {
+        hist.duration_sec += normalized.duration_sec;
+        hist.lesson_runs_completed += normalized.lesson_runs_completed;
+        hist.lesson_revisions_completed += normalized.lesson_revisions_completed;
+        hist.companion_reps += normalized.companion_reps;
+        hist.srs_cards_reviewed += normalized.srs_cards_reviewed;
+        hist.ear_melodies_solved += normalized.ear_melodies_solved;
         if (!normalized.key_name.empty()) {
-          it->key_name = normalized.key_name;
+          hist.key_name = normalized.key_name;
         }
         if (!normalized.active_lesson_title.empty()) {
-          it->active_lesson_title = normalized.active_lesson_title;
+          hist.active_lesson_title = normalized.active_lesson_title;
         }
         if (!normalized.active_lesson_id.empty()) {
-          it->active_lesson_id = normalized.active_lesson_id;
+          hist.active_lesson_id = normalized.active_lesson_id;
         }
         if (normalized.session_kind != "free") {
-          it->session_kind = normalized.session_kind;
+          hist.session_kind = normalized.session_kind;
         }
         if (normalized.flashcard_accuracy > 0.0) {
-          it->flashcard_accuracy = normalized.flashcard_accuracy;
+          hist.flashcard_accuracy = normalized.flashcard_accuracy;
         }
         if (normalized.flashcard_avg_rt_ms > 0.0) {
-          it->flashcard_avg_rt_ms = normalized.flashcard_avg_rt_ms;
+          hist.flashcard_avg_rt_ms = normalized.flashcard_avg_rt_ms;
         }
         if (normalized.etude_accuracy > 0.0) {
-          it->etude_accuracy = normalized.etude_accuracy;
+          hist.etude_accuracy = normalized.etude_accuracy;
         }
         return;
       }
@@ -433,9 +434,9 @@ SessionGainsSummary compute_session_gains(const LessonScore& score, const Lesson
       }
     }
     if (best_idx.has_value()) {
-      out.encore_phrase_index = *best_idx;
+      out.encore_phrase_index = best_idx;
     } else if (last_cfg.phrase_index.has_value() && *last_cfg.phrase_index < score.phrases.size()) {
-      out.encore_phrase_index = *last_cfg.phrase_index;
+      out.encore_phrase_index = last_cfg.phrase_index;
     } else {
       out.encore_phrase_index = 0U;
     }
