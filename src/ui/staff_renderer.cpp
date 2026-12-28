@@ -1354,11 +1354,6 @@ StaffSystemLayout layout_staff(ImFont* smufl_font, ImFont* ui_font, float width,
           const float ry = std::round(roman_top_y);
           label.ink.text(roman_font, roman_sz_px, ImVec2(hx, ry), pal.annotation,
                          hl.roman_numeral.c_str());
-          if (interactive_harmony) {
-            const float uy = ry + roman_sz_px + 1.0f;
-            label.ink.line(ImVec2(hx, uy), ImVec2(hx + roman_sz.x, uy),
-                           detail::apply_alpha_scale(pal.harmony_chord, 0.48f), 1.0f);
-          }
         }
         label.ink.reserve({box_min.x, box_min.y, box_max.x, box_max.y});
         labels.push_back(std::move(label));
@@ -1822,28 +1817,30 @@ StaffSystemLayout layout_staff(ImFont* smufl_font, ImFont* ui_font, float width,
 
 void paint_staff(ImDrawList* draw_list, ImFont* ui_font, ImVec2 origin,
                  const StaffRenderOptions& options, const ThemePalette& pal,
-                 StaffSystemLayout& layout,
-                 std::vector<StaffHarmonicHitbox>* out_harmony_hitboxes) {
+                 StaffSystemLayout& layout, std::vector<StaffHarmonicHitbox>* out_harmony_hitboxes,
+                 bool draw_card_frame = true) {
   const float s = std::max(8.0f, options.staff_space);
   const float scale = ImGui::GetStyle().FontScaleDpi;
   const float card_r = 14.0f * ((scale > 0.0f) ? scale : 1.0f);
   const ImVec2 screen(std::round(origin.x), std::round(origin.y) + layout.staff_origin_y);
   const ImVec2 canvas_max(origin.x + layout.size.x, origin.y + layout.size.y);
-  if (!options.dim_preview) {
-    draw_card_shadow(draw_list, origin, canvas_max, card_r, 1);
+  if (draw_card_frame) {
+    if (!options.dim_preview) {
+      draw_card_shadow(draw_list, origin, canvas_max, card_r, 1);
+    }
+    draw_list->AddRectFilled(origin, canvas_max, pal.background, card_r);
+    draw_list->AddRect(origin, canvas_max, pal.border, card_r);
   }
-  draw_list->AddRectFilled(origin, canvas_max, pal.background, card_r);
-  draw_list->AddRect(origin, canvas_max, pal.border, card_r);
   layout.rules.paint(*draw_list, screen);
   for (const auto& cur : layout.cursors) {
     const ImVec2 cur_min(std::max(origin.x + 4.0f, std::round(screen.x + cur.left_x)),
                          std::max(origin.y + 4.0f, std::round(screen.y + cur.top_y)));
     const ImVec2 cur_max(std::min(canvas_max.x - 4.0f, std::round(screen.x + cur.right_x)),
                          std::min(canvas_max.y - 4.0f, std::round(screen.y + cur.bottom_y)));
-    draw_list->AddRectFilled(cur_min, cur_max, pal.cursor_fill, 8.0f);
-    draw_list->AddRectFilled(ImVec2(cur_min.x + 4.0f, cur_min.y),
-                             ImVec2(cur_max.x - 4.0f, cur_min.y + 3.0f), pal.cursor_accent, 1.5f);
-    draw_list->AddRectFilled(ImVec2(cur_min.x + 4.0f, cur_max.y - 3.0f),
+    draw_list->AddRectFilled(cur_min, cur_max, pal.cursor_fill, 7.0f);
+    draw_list->AddRect(cur_min, cur_max, detail::apply_alpha_scale(pal.cursor_accent, 0.30f), 7.0f,
+                       0, 1.0f);
+    draw_list->AddRectFilled(ImVec2(cur_min.x + 4.0f, cur_max.y - 2.5f),
                              ImVec2(cur_max.x - 4.0f, cur_max.y), pal.cursor_accent, 1.5f);
   }
   if (layout.playhead_x) {
@@ -1874,7 +1871,8 @@ void paint_staff(ImDrawList* draw_list, ImFont* ui_font, ImVec2 origin,
     }
     if (!ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId) &&
         ImGui::IsMouseHoveringRect(hit.min, hit.max)) {
-      draw_list->AddRectFilled(hit.min, hit.max, with_alpha(colors().accent, 0.16f), 5);
+      ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+      draw_list->AddRectFilled(hit.min, hit.max, with_alpha(colors().accent, 0.14f), 6.0f);
     }
     out_harmony_hitboxes->push_back(std::move(hit));
   }
@@ -1911,40 +1909,73 @@ void draw_staff_canvas(const char* id, ImFont* smufl_font, ImFont* ui_font, floa
   auto layout = layout_staff(smufl_font, ui_font, width, measures, options, pal,
                              out_harmony_hitboxes != nullptr);
   const bool scroll = layout.size.x > width;
-  const float shadow_pad = 4.0f * std::max(1.0f, ImGui::GetStyle().FontScaleDpi);
-  bool visible = true;
-  if (scroll) {
-    ImGui::SetNextWindowContentSize(ImVec2(layout.size.x, layout.size.y + shadow_pad));
-    visible =
-        ImGui::BeginChild(id, {width, layout.size.y + shadow_pad + ImGui::GetStyle().ScrollbarSize},
-                          ImGuiChildFlags_None, ImGuiWindowFlags_HorizontalScrollbar);
-    std::optional<float> focus;
-    if (!layout.cursors.empty()) {
-      focus = layout.cursors.front().chord_x;
-    } else if (layout.playhead_x.has_value()) {
-      focus = layout.playhead_x;
-    } else if (!layout.feedback.empty()) {
-      focus = layout.feedback.front().center_x;
+  const float scale = std::max(1.0f, ImGui::GetStyle().FontScaleDpi);
+  const float card_r = 14.0f * scale;
+  const float shadow_pad = 4.0f * scale;
+  if (!scroll) {
+    paint_staff(ImGui::GetWindowDrawList(), ui_font, ImGui::GetCursorScreenPos(), options, pal,
+                layout, out_harmony_hitboxes, true);
+    ImGui::InvisibleButton(id, layout.size);
+    return;
+  }
+
+  // Paint the outer rounded card frame on the visible viewport rect so scrolled scores keep crisp
+  // rounded borders & subtle edge-fade vignettes instead of hard-clipping the right edge.
+  const ImVec2 outer_min = ImGui::GetCursorScreenPos();
+  const ImVec2 outer_max(outer_min.x + width, outer_min.y + layout.size.y);
+  ImDrawList* parent_dl = ImGui::GetWindowDrawList();
+  if (!options.dim_preview) {
+    draw_card_shadow(parent_dl, outer_min, outer_max, card_r, 1.0f);
+  }
+  parent_dl->AddRectFilled(outer_min, outer_max, pal.background, card_r);
+
+  float scroll_x = 0.0f;
+  float scroll_max_x = 0.0f;
+  ImGui::SetNextWindowContentSize(ImVec2(layout.size.x, layout.size.y + shadow_pad));
+  const bool visible =
+      ImGui::BeginChild(id, {width, layout.size.y + shadow_pad + ImGui::GetStyle().ScrollbarSize},
+                        ImGuiChildFlags_None, ImGuiWindowFlags_HorizontalScrollbar);
+  std::optional<float> focus;
+  if (!layout.cursors.empty()) {
+    focus = layout.cursors.front().chord_x;
+  } else if (layout.playhead_x.has_value()) {
+    focus = layout.playhead_x;
+  } else if (!layout.feedback.empty()) {
+    focus = layout.feedback.front().center_x;
+  }
+  if (visible && focus) {
+    auto* storage = ImGui::GetStateStorage();
+    const auto key = ImGui::GetID("##last_staff_focus");
+    const float last = storage->GetFloat(key, -1);
+    if (*focus != last && (*focus < ImGui::GetScrollX() ||
+                           *focus > ImGui::GetScrollX() + width - options.staff_space * 2)) {
+      ImGui::SetScrollX(std::clamp(*focus - width * 0.25f, 0.0f, layout.size.x - width));
     }
-    if (visible && focus) {
-      auto* storage = ImGui::GetStateStorage();
-      const auto key = ImGui::GetID("##last_staff_focus");
-      const float last = storage->GetFloat(key, -1);
-      if (*focus != last && (*focus < ImGui::GetScrollX() ||
-                             *focus > ImGui::GetScrollX() + width - options.staff_space * 2)) {
-        ImGui::SetScrollX(std::clamp(*focus - width * 0.25f, 0.0f, layout.size.x - width));
-      }
-      storage->SetFloat(key, *focus);
-    }
+    storage->SetFloat(key, *focus);
   }
   if (visible) {
+    scroll_x = ImGui::GetScrollX();
+    scroll_max_x = ImGui::GetScrollMaxX();
     paint_staff(ImGui::GetWindowDrawList(), ui_font, ImGui::GetCursorScreenPos(), options, pal,
-                layout, out_harmony_hitboxes);
-    ImGui::InvisibleButton(scroll ? "##score" : id, layout.size);
+                layout, out_harmony_hitboxes, false);
+    ImGui::InvisibleButton("##score", layout.size);
   }
-  if (scroll) {
-    ImGui::EndChild();
+  ImGui::EndChild();
+
+  // Edge-fade vignettes + crisp outer border rendered over the visible viewport edges
+  const float fade_w = 24.0f * scale;
+  const ImU32 bg_zero = pal.background & 0x00FFFFFFU;
+  if (scroll_x > 1.0f) {
+    parent_dl->AddRectFilledMultiColor(ImVec2(outer_min.x + 1.0f, outer_min.y + 4.0f),
+                                       ImVec2(outer_min.x + fade_w, outer_max.y - 4.0f),
+                                       pal.background, bg_zero, bg_zero, pal.background);
   }
+  if (scroll_x < scroll_max_x - 1.0f) {
+    parent_dl->AddRectFilledMultiColor(ImVec2(outer_max.x - fade_w, outer_min.y + 4.0f),
+                                       ImVec2(outer_max.x - 1.0f, outer_max.y - 4.0f), bg_zero,
+                                       pal.background, pal.background, bg_zero);
+  }
+  parent_dl->AddRect(outer_min, outer_max, pal.border, card_r);
 }
 
 } // namespace selfano::ui

@@ -47,46 +47,47 @@ ImU32 apply_alpha_scale(ImU32 color, float scale) noexcept {
 ThemePalette palette_for(bool light_paper, bool dim_preview) noexcept {
   ThemePalette pal{};
   if (light_paper) {
-    // Warm Apple Books Ivory Paper with crisp charcoal ink
+    // Warm Conservatory Archival Ivory Paper (gently dimmed on Dark Studio to prevent glare)
+    const bool on_dark = is_dark_theme();
     pal = ThemePalette{
-        .background = IM_COL32(252, 251, 247, 255),
-        .border = IM_COL32(224, 220, 210, 255),
-        .staff_line = IM_COL32(72, 74, 82, 198),
-        .ink = IM_COL32(29, 29, 31, 255),
-        .harmony_chord = IM_COL32(29, 29, 31, 245),
-        .correct = IM_COL32(24, 148, 66, 255),
-        .partial = IM_COL32(204, 118, 0, 255),
-        .incorrect = IM_COL32(224, 46, 36, 255),
+        .background = on_dark ? IM_COL32(242, 238, 229, 255) : IM_COL32(252, 251, 247, 255),
+        .border = on_dark ? IM_COL32(82, 78, 72, 210) : IM_COL32(222, 217, 206, 255),
+        .staff_line = IM_COL32(68, 70, 78, 198),
+        .ink = IM_COL32(28, 27, 25, 255),
+        .harmony_chord = IM_COL32(28, 27, 25, 245),
+        .correct = IM_COL32(22, 146, 64, 255),
+        .partial = IM_COL32(198, 112, 0, 255),
+        .incorrect = IM_COL32(218, 44, 36, 255),
         .badge_bg = IM_COL32(255, 236, 235, 248),
-        .badge_border = IM_COL32(255, 59, 48, 120),
+        .badge_border = IM_COL32(235, 56, 48, 125),
         .partial_badge_bg = IM_COL32(255, 244, 224, 248),
-        .partial_badge_border = IM_COL32(255, 149, 0, 140),
-        .annotation = IM_COL32(88, 86, 214, 235),
-        .cursor_fill = IM_COL32(0, 122, 255, 24),
-        .cursor_accent = IM_COL32(0, 122, 255, 190),
-        .playhead = IM_COL32(0, 122, 255, 235),
-        .playhead_trail = IM_COL32(0, 122, 255, 28),
+        .partial_badge_border = IM_COL32(234, 138, 0, 145),
+        .annotation = IM_COL32(76, 72, 196, 238),
+        .cursor_fill = IM_COL32(26, 110, 240, 24),
+        .cursor_accent = IM_COL32(26, 110, 240, 195),
+        .playhead = IM_COL32(26, 110, 240, 235),
+        .playhead_trail = IM_COL32(26, 110, 240, 28),
     };
   } else {
-    // Dark Studio Slate (Logic Pro / Apple Dark Mode)
+    // Dark Studio Slate (Conservatory Night Mode)
     pal = ThemePalette{
-        .background = IM_COL32(30, 31, 37, 255),
-        .border = IM_COL32(255, 255, 255, 24),
-        .staff_line = IM_COL32(152, 156, 168, 150),
-        .ink = IM_COL32(245, 245, 247, 255),
-        .harmony_chord = IM_COL32(245, 245, 247, 245),
+        .background = IM_COL32(28, 29, 35, 255),
+        .border = IM_COL32(255, 255, 255, 26),
+        .staff_line = IM_COL32(154, 158, 170, 152),
+        .ink = IM_COL32(243, 242, 238, 255),
+        .harmony_chord = IM_COL32(243, 242, 238, 245),
         .correct = IM_COL32(48, 209, 88, 255),
-        .partial = IM_COL32(255, 159, 10, 255),
-        .incorrect = IM_COL32(255, 69, 58, 255),
+        .partial = IM_COL32(255, 162, 24, 255),
+        .incorrect = IM_COL32(255, 75, 66, 255),
         .badge_bg = IM_COL32(66, 24, 26, 244),
-        .badge_border = IM_COL32(255, 69, 58, 145),
+        .badge_border = IM_COL32(255, 75, 66, 148),
         .partial_badge_bg = IM_COL32(64, 44, 18, 244),
-        .partial_badge_border = IM_COL32(255, 159, 10, 160),
-        .annotation = IM_COL32(142, 164, 255, 235),
-        .cursor_fill = IM_COL32(10, 132, 255, 34),
-        .cursor_accent = IM_COL32(10, 132, 255, 210),
-        .playhead = IM_COL32(10, 132, 255, 240),
-        .playhead_trail = IM_COL32(10, 132, 255, 38),
+        .partial_badge_border = IM_COL32(255, 162, 24, 160),
+        .annotation = IM_COL32(148, 172, 255, 238),
+        .cursor_fill = IM_COL32(46, 139, 255, 34),
+        .cursor_accent = IM_COL32(46, 139, 255, 215),
+        .playhead = IM_COL32(46, 139, 255, 240),
+        .playhead_trail = IM_COL32(46, 139, 255, 38),
     };
   }
   if (dim_preview) {

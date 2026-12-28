@@ -74,6 +74,10 @@ void VirtualPiano::draw(const char* id, VirtualPianoMode mode,
   const ImVec2 origin = ImGui::GetCursorScreenPos();
   ImGui::InvisibleButton(id, ImVec2(avail_w, height), ImGuiButtonFlags_MouseButtonLeft);
   const bool active = ImGui::IsItemActive();
+  const bool hovered_piano = ImGui::IsItemHovered();
+  if (hovered_piano) {
+    ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+  }
 
   const float key_top_y = origin.y + rail_h + felt_h;
   const float key_bot_y = origin.y + height;
@@ -196,9 +200,17 @@ void VirtualPiano::draw(const char* id, VirtualPianoMode mode,
   }
   const float key_rad = 3.5f * scale;
 
+  const std::optional<std::uint8_t> hovered_note =
+      hovered_piano ? hit_test(ImGui::GetIO().MousePos) : std::nullopt;
+
+  // Clip key geometry inside the chassis frame so outer corners never bleed outside rounded bezel
+  dl->PushClipRect(ImVec2(origin.x + 1.0f, key_top_y),
+                   ImVec2(origin.x + avail_w - 1.0f, key_bot_y - 1.0f), true);
+
   // 1. White keys with soft ivory vertical sheen & hinge shadow
   for (const auto& k : white_keys) {
     const bool is_held = highlights.held[k.midi] || (mouse_held_note_ == k.midi);
+    const bool is_hov = hovered_note.has_value() && *hovered_note == k.midi;
     ImU32 top_col = col_white_top;
     ImU32 bot_col = col_white_bot;
 
@@ -214,33 +226,32 @@ void VirtualPiano::draw(const char* id, VirtualPianoMode mode,
     } else if (highlights.target[k.midi]) {
       top_col = col_target_white_top;
       bot_col = col_target_white_bot;
+    } else if (is_hov) {
+      top_col = tint_white(c.accent, 0.08f);
+      bot_col = tint_white(c.accent, 0.14f);
     }
 
     const ImVec2 kmin(k.min.x + 0.5f, k.min.y);
     const ImVec2 kmax(k.max.x - 0.5f, k.max.y - (is_held ? 0.5f : 2.0f * scale));
-    dl->AddRectFilledMultiColor(kmin, kmax, top_col, top_col, bot_col, bot_col);
-    // Subtle rounded bottom bevel
-    dl->AddRectFilled(ImVec2(kmin.x, kmax.y - 4.0f * scale), kmax, bot_col, key_rad,
+    dl->AddRectFilledMultiColor(kmin, ImVec2(kmax.x, kmax.y - key_rad), top_col, top_col, bot_col,
+                                bot_col);
+    dl->AddRectFilled(ImVec2(kmin.x, kmax.y - key_rad - 2.0f * scale), kmax, bot_col, key_rad,
                       ImDrawFlags_RoundCornersBottom);
-    // Soft underside lip when unpressed
     if (!is_held) {
       dl->AddRectFilled(ImVec2(kmin.x, kmax.y), ImVec2(kmax.x, k.max.y),
                         IM_COL32(198, 200, 206, 255), 3.0f * scale, ImDrawFlags_RoundCornersBottom);
     }
-    // Top hinge ambient shadow
     dl->AddRectFilledMultiColor(kmin, ImVec2(kmax.x, kmin.y + 7.0f * scale), IM_COL32(0, 0, 0, 28),
                                 IM_COL32(0, 0, 0, 28), IM_COL32(0, 0, 0, 0), IM_COL32(0, 0, 0, 0));
     dl->AddRect(kmin, ImVec2(kmax.x, k.max.y), col_white_seam, key_rad,
                 ImDrawFlags_RoundCornersBottom, 0.85f);
 
-    // Target dot indicator
     if (highlights.target[k.midi]) {
       const float cx = 0.5f * (kmin.x + kmax.x);
-      dl->AddCircleFilled(ImVec2(cx, kmax.y - 22.0f * scale),
+      dl->AddCircleFilled(ImVec2(cx, kmax.y - 26.0f * scale),
                           std::min(4.2f * scale, white_w * 0.24f), to_u32(c.warning), 14);
     }
 
-    // Octave C markers + Apple Blue highlight on Middle C4 (uniform scaled size so C4 never drops)
     if ((k.midi % 12) == 0 && lbl_font != nullptr) {
       const int octave = static_cast<int>(k.midi) / 12 - 1;
       const std::string label = std::format("C{}", octave);
@@ -259,20 +270,20 @@ void VirtualPiano::draw(const char* id, VirtualPianoMode mode,
     }
   }
 
-  // 2. Black keys with cast shadow and sculpted 3D ebony face
+  // 2. Black keys with cast shadow, specular sheen, and cleanly rounded bottom corners
   for (const auto& k : black_keys) {
     const bool is_held = highlights.held[k.midi] || (mouse_held_note_ == k.midi);
+    const bool is_hov = hovered_note.has_value() && *hovered_note == k.midi;
 
-    // Soft cast shadow onto white keys
     dl->AddRectFilled(ImVec2(k.min.x - 1.0f * scale, k.min.y),
                       ImVec2(k.max.x + 2.5f * scale, k.max.y + (is_held ? 2.0f : 4.5f) * scale),
                       IM_COL32(0, 0, 0, is_held ? 42 : 68), key_rad,
                       ImDrawFlags_RoundCornersBottom);
 
-    ImU32 body_top = IM_COL32(46, 48, 56, 255);
-    ImU32 body_bot = IM_COL32(22, 23, 28, 255);
-    ImU32 face_top = IM_COL32(64, 66, 76, 255);
-    ImU32 face_bot = IM_COL32(34, 36, 42, 255);
+    ImU32 body_top = is_hov ? IM_COL32(58, 61, 72, 255) : IM_COL32(46, 48, 56, 255);
+    ImU32 body_bot = is_hov ? IM_COL32(30, 32, 40, 255) : IM_COL32(22, 23, 28, 255);
+    ImU32 face_top = is_hov ? IM_COL32(78, 82, 96, 255) : IM_COL32(64, 66, 76, 255);
+    ImU32 face_bot = is_hov ? IM_COL32(42, 45, 54, 255) : IM_COL32(34, 36, 42, 255);
 
     if (highlights.incorrect[k.midi]) {
       body_top = shade_color(c.danger, 0.86f);
@@ -296,15 +307,22 @@ void VirtualPiano::draw(const char* id, VirtualPianoMode mode,
       face_bot = shade_color(c.warning, 0.78f);
     }
 
-    dl->AddRectFilledMultiColor(k.min, k.max, body_top, body_top, body_bot, body_bot);
-    // Inner raised key top face
+    const float bk_rad = 3.0f * scale;
+    dl->AddRectFilledMultiColor(k.min, ImVec2(k.max.x, k.max.y - bk_rad), body_top, body_top,
+                                body_bot, body_bot);
+    dl->AddRectFilled(ImVec2(k.min.x, k.max.y - bk_rad - 2.0f * scale), k.max, body_bot, bk_rad,
+                      ImDrawFlags_RoundCornersBottom);
     const float inset_x = std::max(1.5f * scale, black_w * 0.12f);
     const float inset_bot = (is_held ? 3.0f : 6.0f) * scale;
     dl->AddRectFilledMultiColor(ImVec2(k.min.x + inset_x, k.min.y + 1.0f),
                                 ImVec2(k.max.x - inset_x, k.max.y - inset_bot), face_top, face_top,
                                 face_bot, face_bot);
-    dl->AddRect(k.min, k.max, IM_COL32(12, 13, 16, 255), 3.0f * scale,
-                ImDrawFlags_RoundCornersBottom, 1.0f);
+    // Subtle specular sheen across top of raised black key face
+    dl->AddLine(ImVec2(k.min.x + inset_x + 1.0f, k.min.y + 1.5f),
+                ImVec2(k.max.x - inset_x - 1.0f, k.min.y + 1.5f), IM_COL32(255, 255, 255, 42),
+                1.0f);
+    dl->AddRect(k.min, k.max, IM_COL32(12, 13, 16, 255), bk_rad, ImDrawFlags_RoundCornersBottom,
+                1.0f);
 
     if (highlights.target[k.midi]) {
       const float cx = 0.5f * (k.min.x + k.max.x);
@@ -313,6 +331,8 @@ void VirtualPiano::draw(const char* id, VirtualPianoMode mode,
                           12);
     }
   }
+  dl->PopClipRect();
+  dl->AddRect(outer_min, outer_max, IM_COL32(28, 29, 34, 255), outer_rad, 0, 1.2f);
 }
 
 } // namespace selfano::ui
