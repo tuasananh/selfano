@@ -2,9 +2,9 @@
 
 > Read this file first at the start of every session. Update it at the end of every phase or mid-phase handoff.
 
-- **Last Updated:** 2026-12-24
-- **Active Phase:** **None — Track F (Phases 42–48) Complete!**
-- **Last Completed Phase:** Phase 48 — Standard MIDI File (`.mid`) Importer & Score-Finding Guide (`Studio → My Pieces`) *(Track F)*
+- **Last Updated:** 2026-12-28
+- **Active Phase:** **None — Track F (Phases 42–48) & Full Codebase Audit / Course + Visualization Upgrade Complete!**
+- **Last Completed Phase:** Full Codebase Audit, Dead-Code Cleanup, Pedagogy & Interactive Visualization Upgrade (`A1–A5`, `B1–B6`, `C1–C7`, `D1–D6`)
 
 ---
 
@@ -355,6 +355,13 @@
 
 ## Active Handoff / Open Blockers
 
-- **Track F (Phases 42–48) + Post-Audit Hardening Complete!** All 7 Guided Piano Journey, Onboarding & Complete Learning Ecosystem phases plus all 33 exploratory audit findings (3 Critical, 11 High, 12 Medium, 7 Low) are resolved and verified across native Linux (`183/183` Catch2 tests, 0 warnings), Emscripten WebAssembly (`web-release`, 0 warnings), `clang-format --dry-run --Werror`, `src/core/` purity, CLI `--help`/`--tab onboarding`/`--tab foundations`, and headless visual inspections of Concert List, Import Modal, Import Error banners, Technique Checkpoints, and Unit 0 diagrams (`980x710` & `1360x860`).
+- **Full Codebase Audit, Dead-Code Cleanup, Piano Pedagogy & Interactive Visualization Upgrade Complete (`A1–A5`, `B1–B6`, `C1–C7`, `D1–D6`)!**
+  - **Dead-Code & Redundancy Cleanup (`9df0396`, `0e57123`):** Removed unreferenced core/UI symbols, unused asset, legacy autopilot/phase2 sandbox shims, and consolidated shared helpers.
+  - **Core Correctness, RT Audio/MIDI, Emscripten & Test Hardening (`24c1a62`):** Hardened core engines, RT audio/MIDI safety, Emscripten `IDBFS` lifecycle, and Catch2 regression coverage.
+  - **Piano Course & Pedagogy Upgrade (`8d6a1f7`, `7a9df64`):** Fixed Unit 0 progression cascade (`current_course_tier = 0`, `t1_01` LH 5-finger alignment, Step 3 bridge), persisted Today completion across launches with Step 4 closure modal, enforced real legato/staccato/pedal/Today quality gates & deferred mastery self-check, widened onboarding (10 reading prompts + Snippet C unlocking Tiers 6–8), integrated contextual 1-click Rhythm Tap / dynamically transposed Harmony Lab / Technique Checkpoints in Study Brief & Lesson Lenses, added 6 new Rhythm & Harmony presets, and smoothed curriculum phrase lengths & copy.
+  - **UX Flow, Narrow Layout & Copy Hardening (`3add114`):** Eliminated navigation traps (Onboarding `Cancel`/`Back`, `SessionClosureModal` `Esc`, `F7` Fresh Start, inline delete confirmation, `LessonReturnTarget`, drag-drop error routing), clarified labels (`Practice Controls`, `Simple View`, `Memory Review`, `"Hold A0 + Key"`), and hardened `980x710` layouts (Skill Lab overflow, SRS table, Companion grid, Post-Run `More` overflow).
+  - **Interactive Course Visualizations & Diagrams (`d6fd79b`, visual polish follow-up):** Fixed DPI/SMuFL glyph sizing (`u0_02`/`u0_04`), added MIDI-reactive & click-to-audition `draw_interactive_mini_keyboard` (Unit 0, Harmony Lab, Harmony Popover), live CC 64 stepped pedal overlay (`u0_06`), interactive tension-release `draw_harmonic_arc_strip` (Harmony Lab, Study Brief, Tier Guide, Harmony Popover), Rhythm Tap pocket halos & Rush-vs-Drag centerline gauge, 1-row Musicality Studio Meters (RH/LH voicing bar, `p→f` dynamics contour, Evenness/Sustain/Pedal activity rings), upgraded Bar Heatmap (phrase tags, trouble-spot dots, post-run error underlines, Simple View progress bar) & Study Brief proportional Form-Map Scrubber, connected `U0 → T1..T10` Tier Journey Ribbon with per-tier progress rings, and interactive 24-Key Circle-of-Fifths Dual Ring.
+  - **Verification:** `clang-format --dry-run --Werror` clean; `src/core/` purity grep 0 matches; GCC `native-debug` (`-DSELFANO_WARNINGS_AS_ERRORS=ON`) 0 warnings; Clang `native-clang-debug` (`-Werror`) 0 warnings; Emscripten `web-release` (`-Werror`) 0 warnings; `ctest` **201/201 passed**; `cppcheck` (`--std=c++23 --enable=warning,performance,portability,style`) 0 warnings; `run-clang-tidy` (`-warnings-as-errors='*'` on all 86 `src/` TUs + `misc-include-cleaner` on all 31 `tests/` TUs) 0 warnings; Light & Dark headless screenshots verified across `1360x860` and `980x710` (Course, Unit 0 `u0_01/02/04/06`, Harmony Lab, Rhythm Tap, Study Brief, Post-Run Coach Studio Meters, Harmony Popover, Today, Memory Review, Companion Mode).
+- **Track F (Phases 42–48) Complete!** All 7 Guided Piano Journey, Onboarding & Complete Learning Ecosystem phases are verified.
 - **Track E (Phases 37–41) Complete!** All 5 Self-Directed Studio Bench Redesign phases are verified across native Linux (`153/153` Catch2 tests, 0 warnings), Emscripten WebAssembly (`web-release`, 0 warnings), Light/Dark visual inspections at `1360x860` and `980x710`, and live headless Chromium CDP with `IDBFS` reload persistence.
 - Physical hardware spot-check reminder: Korg LP-380 5-pin DIN MIDI-to-USB hotplug & speaker monitoring check remains open whenever physical hardware is connected.
