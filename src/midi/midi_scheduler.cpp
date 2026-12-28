@@ -1,6 +1,7 @@
 #include "midi/midi_scheduler.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <span>
 #include <vector>
@@ -8,7 +9,8 @@
 namespace selfano::midi {
 
 void MidiPlaybackScheduler::schedule(ScheduledMidiNote note) {
-  if (note.note > 127U || note.velocity == 0U) {
+  if (note.note > 127U || note.velocity == 0U || !std::isfinite(note.start_ms) ||
+      !std::isfinite(note.duration_ms)) {
     return;
   }
   note.velocity = std::min<std::uint8_t>(note.velocity, 127U);
@@ -24,6 +26,9 @@ void MidiPlaybackScheduler::schedule_batch(std::span<const ScheduledMidiNote> no
 
 std::vector<OutboundMidiAction> MidiPlaybackScheduler::update(double now_ms) {
   std::vector<OutboundMidiAction> actions;
+  if (!std::isfinite(now_ms)) {
+    return actions;
+  }
 
   // 1. Emit due NoteOffs before NoteOns so re-triggered pitches release cleanly first.
   auto active_it = active_.begin();

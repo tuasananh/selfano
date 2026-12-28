@@ -2,6 +2,7 @@
 
 #include "core/lesson_score.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <filesystem>

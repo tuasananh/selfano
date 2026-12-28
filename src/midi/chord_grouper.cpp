@@ -24,7 +24,7 @@ void PolyphonicChordGrouper::set_window_ms(double window_ms) noexcept {
 }
 
 void PolyphonicChordGrouper::push_event(const MidiNoteEvent& event) {
-  if (!event.is_note_message() || event.note > 127U) {
+  if (!event.is_note_message() || event.note > 127U || !std::isfinite(event.timestamp_ms)) {
     return;
   }
 
@@ -65,13 +65,17 @@ void PolyphonicChordGrouper::push_event(const MidiNoteEvent& event) {
 }
 
 void PolyphonicChordGrouper::update(double now_ms) {
+  if (!std::isfinite(now_ms)) {
+    return;
+  }
   if (batch_active_ && (now_ms - batch_start_ms_ > window_ms_)) {
     flush_active_batch(now_ms);
   }
 }
 
 bool PolyphonicChordGrouper::flush_if_cardinality(std::size_t expected_count, double now_ms) {
-  if (!batch_active_ || expected_count == 0U || active_notes_.size() < expected_count) {
+  if (!std::isfinite(now_ms) || !batch_active_ || expected_count == 0U ||
+      active_notes_.size() < expected_count) {
     return false;
   }
   flush_active_batch(now_ms);

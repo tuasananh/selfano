@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <expected>
 #include <format>
+#include <limits>
 #include <map>
 #include <optional>
 #include <set>
@@ -593,8 +594,13 @@ import_midi_bytes(std::span<const std::uint8_t> bytes, MidiImportOptions options
   }
 
   const double tick_scale = static_cast<double>(kTicksPerQuarter) / static_cast<double>(division);
+  constexpr double kMaxScaledTicks = 1.0e15;
   auto scale_t = [&](std::uint64_t raw_tick) -> std::int64_t {
-    return static_cast<std::int64_t>(std::llround(static_cast<double>(raw_tick) * tick_scale));
+    const double scaled = static_cast<double>(raw_tick) * tick_scale;
+    if (!std::isfinite(scaled) || scaled < 0.0) {
+      return 0;
+    }
+    return static_cast<std::int64_t>(std::llround(std::min(scaled, kMaxScaledTicks)));
   };
 
   std::vector<RawMidiNote> all_notes;
@@ -632,6 +638,10 @@ import_midi_bytes(std::span<const std::uint8_t> bytes, MidiImportOptions options
       std::uint32_t delta = 0U;
       if (!read_vlq(bytes, pos, chunk_end, delta)) {
         return std::unexpected("Malformed VLQ delta-time inside MIDI track");
+      }
+      if (delta > (std::numeric_limits<std::uint64_t>::max() - abs_tick) ||
+          static_cast<double>(abs_tick + delta) * tick_scale > kMaxScaledTicks) {
+        return std::unexpected("MIDI track tick timestamp exceeds safety limit");
       }
       abs_tick += delta;
       if (pos >= chunk_end) {

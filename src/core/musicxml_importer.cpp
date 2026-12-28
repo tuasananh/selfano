@@ -361,11 +361,12 @@ void normalize_staff_events(std::vector<RawEvent>& raw_events, int measure_ticks
   };
 
   auto emit_rest_gap = [&](int start, int gap_ticks, std::uint8_t voice) {
-    if (gap_ticks < 60) {
+    if (gap_ticks <= 0) {
       return;
     }
     int cur = start;
-    for (const auto& rv : split_ticks_to_values(gap_ticks)) {
+    const int std_ticks = (gap_ticks / 60) * 60;
+    for (const auto& rv : split_ticks_to_values(std_ticks)) {
       out_events.push_back(LessonEvent{
           .start_tick = cur,
           .duration = rv,
@@ -374,6 +375,18 @@ void normalize_staff_events(std::vector<RawEvent>& raw_events, int measure_ticks
           .notes = {},
       });
       cur += rv.ticks();
+    }
+    const int rem = (start + gap_ticks) - cur;
+    if (rem > 0) {
+      out_events.push_back(LessonEvent{
+          .start_tick = cur,
+          .duration = quantize_ticks_to_rhythmic_value(std::max(60, rem))
+                          .value_or(RhythmicValue{.base = NoteBaseDuration::ThirtySecond}),
+          .is_rest = true,
+          .voice = voice,
+          .notes = {},
+          .tick_duration_override = rem,
+      });
     }
   };
 
@@ -393,12 +406,8 @@ void normalize_staff_events(std::vector<RawEvent>& raw_events, int measure_ticks
       break;
     }
     if (st > cursor) {
-      const int aligned_gap = ((st - cursor) / 60) * 60;
-      if (aligned_gap >= 60) {
-        emit_rest_gap(cursor, aligned_gap, 0U);
-        cursor += aligned_gap;
-      }
-      st = cursor;
+      emit_rest_gap(cursor, st - cursor, 0U);
+      cursor = st;
     }
     const int max_rem = measure_ticks - st;
     int dur = 0;
@@ -1341,7 +1350,8 @@ import_musicxml_string(std::string_view xml_text, MusicXmlImportOptions options)
   score.meta.is_imported = true;
   score.meta.key = KeySignature{.fifths = 0, .mode = Mode::Major};
   score.meta.time_signature = TimeSignature{.numerator = 4, .denominator = 4};
-  score.meta.target_bpm = std::clamp(options.default_bpm, 36.0, 220.0);
+  score.meta.target_bpm =
+      std::isfinite(options.default_bpm) ? std::clamp(options.default_bpm, 36.0, 220.0) : 84.0;
 
   std::vector<pugi::xml_node> primary_measures;
   for (pugi::xml_node m : primary_part.children("measure")) {
@@ -1454,9 +1464,12 @@ import_musicxml_string(std::string_view xml_text, MusicXmlImportOptions options)
       }
     }
 
+    for (auto& cc : clef_changes_out) {
+      cc.start_tick = std::clamp(cc.start_tick, 0, std::max(0, mticks - 1));
+    }
     for (auto& tc : tempo_changes_out) {
       tc.start_tick = std::clamp(tc.start_tick, 0, std::max(0, mticks - 1));
-      tc.bpm = std::clamp(tc.bpm, 20.0, 300.0);
+      tc.bpm = std::isfinite(tc.bpm) ? std::clamp(tc.bpm, 20.0, 300.0) : score.meta.target_bpm;
     }
 
     normalize_staff_events(treble_raw, mticks, lm.treble_events);

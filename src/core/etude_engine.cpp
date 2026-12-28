@@ -178,14 +178,18 @@ struct RhythmSlot {
 } // namespace
 
 EtudeEngine::EtudeEngine(EtudeConfig config) : config_{config}, rng_{config.seed} {
-  config_.bpm = std::clamp(config_.bpm, 40.0, 120.0);
-  config_.hit_window_fraction = std::clamp(config_.hit_window_fraction, 0.15, 0.49);
+  config_.bpm = std::isfinite(config_.bpm) ? std::clamp(config_.bpm, 40.0, 120.0) : 72.0;
+  config_.hit_window_fraction = std::isfinite(config_.hit_window_fraction)
+                                    ? std::clamp(config_.hit_window_fraction, 0.15, 0.49)
+                                    : 0.40;
   rebuild_systems();
 }
 
 void EtudeEngine::configure(EtudeConfig config) {
-  config.bpm = std::clamp(config.bpm, 40.0, 120.0);
-  config.hit_window_fraction = std::clamp(config.hit_window_fraction, 0.15, 0.49);
+  config.bpm = std::isfinite(config.bpm) ? std::clamp(config.bpm, 40.0, 120.0) : 72.0;
+  config.hit_window_fraction = std::isfinite(config.hit_window_fraction)
+                                   ? std::clamp(config.hit_window_fraction, 0.15, 0.49)
+                                   : 0.40;
   config_ = config;
   rebuild_systems();
 }
@@ -290,7 +294,8 @@ void EtudeEngine::stop() noexcept {
 
 EtudeTickOutput EtudeEngine::update(double dt_ms) {
   EtudeTickOutput out{};
-  if (dt_ms <= 0.0 || config_.timing_mode != EtudeTimingMode::SteadyPulse) {
+  if (!std::isfinite(dt_ms) || dt_ms <= 0.0 ||
+      config_.timing_mode != EtudeTimingMode::SteadyPulse) {
     return out;
   }
   if (state_ != EtudePlaybackState::CountIn && state_ != EtudePlaybackState::Playing) {

@@ -1,7 +1,9 @@
 #include "core/srs_deck.hpp"
 
 #include <catch2/catch_test_macros.hpp>
+#include <cmath>
 #include <cstdint>
+#include <limits>
 #include <string>
 
 using namespace selfano::core;
@@ -124,4 +126,19 @@ TEST_CASE("SrsDeck supports CRUD, due queue ordering, and reviewing cards by ID"
   REQUIRE(deck.remove_card(id3));
   REQUIRE(deck.cards().size() == 2);
   REQUIRE_FALSE(deck.remove_card("nonexistent"));
+}
+
+TEST_CASE("review_card guards extreme interval_days overflow and NaN ease_factor", "[srs]") {
+  SrsCard extreme{};
+  extreme.id = "extreme";
+  extreme.repetitions = 10;
+  extreme.interval_days = 2000000000;
+  extreme.ease_factor = std::numeric_limits<double>::quiet_NaN();
+
+  const SrsCard reviewed = review_card(extreme, SrsRating::Good, 20000);
+  REQUIRE(reviewed.interval_days >= 1);
+  REQUIRE(reviewed.interval_days <= 36500);
+  REQUIRE(std::isfinite(reviewed.ease_factor));
+  REQUIRE(reviewed.ease_factor >= kMinEaseFactor);
+  REQUIRE(reviewed.ease_factor <= kMaxEaseFactor);
 }

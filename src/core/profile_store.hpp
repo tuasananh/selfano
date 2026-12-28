@@ -9,6 +9,7 @@
 #include "core/warmup_engine.hpp"
 #include "core/weekly_key.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <filesystem>
@@ -162,11 +163,10 @@ struct UserProfile {
 [[nodiscard]] std::string format_epoch_day_iso(std::int64_t epoch_day);
 [[nodiscard]] WeeklyRhythmSummary
 compute_weekly_rhythm(std::span<const PracticeHistoryEntry> history, std::int64_t today_epoch_day,
-                      int weekly_goal_days = 4) noexcept;
+                      int weekly_goal_days = 4);
 void record_practice_activity(UserProfile& profile, const PracticeHistoryEntry& entry);
 
-[[nodiscard]] bool is_fresh_start_return(const UserProfile& profile,
-                                         std::int64_t today_epoch_day) noexcept;
+[[nodiscard]] bool is_fresh_start_return(const UserProfile& profile, std::int64_t today_epoch_day);
 [[nodiscard]] NextSessionBookmark suggest_next_session_bookmark(const LessonScore& score,
                                                                 const LessonProgress& progress,
                                                                 const LessonConfig& last_cfg);

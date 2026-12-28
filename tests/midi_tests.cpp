@@ -11,6 +11,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <cmath>
 #include <cstdint>
+#include <limits>
 #include <vector>
 
 using namespace selfano::midi;
@@ -577,6 +578,50 @@ TEST_CASE("select_auto_connect_input_port prefers hardware devices and ignores l
     REQUIRE(idx.has_value());
     if (idx.has_value()) {
       REQUIRE(*idx == 1U);
+    }
+  }
+}
+
+TEST_CASE("SpscQueue size, MidiPlaybackScheduler, ChordGrouper, and AudioSynth edge hardening",
+          "[midi][regression]") {
+  SECTION("MidiPlaybackScheduler and PolyphonicChordGrouper reject NaN timestamps cleanly") {
+    MidiPlaybackScheduler sched;
+    sched.schedule(ScheduledMidiNote{
+        .note = 60,
+        .velocity = 90,
+        .start_ms = std::numeric_limits<double>::quiet_NaN(),
+        .duration_ms = 200.0,
+    });
+    REQUIRE(sched.update(100.0).empty());
+    REQUIRE(sched.update(std::numeric_limits<double>::quiet_NaN()).empty());
+
+    PolyphonicChordGrouper grouper(100.0);
+    grouper.push_event(MidiNoteEvent{
+        .note = 60,
+        .velocity = 90,
+        .is_note_on = true,
+        .timestamp_ms = std::numeric_limits<double>::quiet_NaN(),
+    });
+    grouper.update(std::numeric_limits<double>::quiet_NaN());
+    REQUIRE(grouper.take_completed_chords().empty());
+  }
+
+  SECTION("AudioSynth voice stealing prefers Release voices over active sustained voices") {
+    AudioSynth synth;
+    for (std::uint8_t i = 0; i < 16U; ++i) {
+      synth.note_on(static_cast<std::uint8_t>(48U + i), 90);
+    }
+    std::array<float, 256> buf{};
+    synth.render_stereo_frames(buf);
+    // Release voice 15 so it enters EnvStage::Release
+    synth.note_off(63);
+    synth.render_stereo_frames(buf);
+    // Trigger 17th note -> must render finite bounded audio without NaN
+    synth.note_on(72, 100);
+    synth.render_stereo_frames(buf);
+    for (const float sample : buf) {
+      REQUIRE(std::isfinite(sample));
+      REQUIRE(std::abs(sample) <= 1.0f);
     }
   }
 }

@@ -54,6 +54,7 @@ struct TouchNoteRecord {
   std::uint8_t velocity{80};
   double onset_ms{0.0};
   double release_ms{0.0};
+  bool released{false};
   bool legato_checked{false};
   bool legato_ok{false};
   bool staccato_checked{false};
@@ -105,7 +106,7 @@ public:
   bool on_played_chord(std::span<const MidiPitch> notes, std::span<const std::uint8_t> velocities,
                        bool from_hardware, double now_ms);
   void on_damper_pedal(bool down, double now_ms);
-  void skip_pedal_requirement() noexcept;
+  void skip_pedal_requirement();
 
   [[nodiscard]] FoundationLessonId lesson_id() const noexcept { return lesson_id_; }
   [[nodiscard]] const FoundationLessonMeta& meta() const noexcept;

@@ -22,7 +22,7 @@ public:
 
   void update(double dt_ms, bool& out_click, bool& out_accent, bool& out_chime);
   void on_note_on(core::MidiPitch midi);
-  void stop() noexcept { engine_.stop(); }
+  void stop() { engine_.stop(); }
 
   [[nodiscard]] VirtualPianoHighlights
   virtual_piano_highlights(const std::array<bool, 128>& held_notes) const;

@@ -44,7 +44,7 @@ struct OpenNote {
 void TakeRecorder::start_recording(std::string lesson_id, double bpm, double now_ms) {
   recording_ = true;
   lesson_id_ = std::move(lesson_id);
-  bpm_ = std::clamp(bpm, 30.0, 260.0);
+  bpm_ = std::isfinite(bpm) ? std::clamp(bpm, 30.0, 260.0) : 80.0;
   start_ms_ = std::isfinite(now_ms) ? now_ms : 0.0;
   note_on_count_ = 0U;
   damper_down_ = false;
@@ -384,10 +384,12 @@ std::expected<RecordedTake, std::string> take_from_json_string(std::string_view 
     take.recorded_epoch_day = root.at("recorded_epoch_day").get<std::int64_t>();
   }
   if (root.contains("bpm") && root.at("bpm").is_number()) {
-    take.bpm = std::clamp(root.at("bpm").get<double>(), 30.0, 260.0);
+    const double raw_bpm = root.at("bpm").get<double>();
+    take.bpm = std::isfinite(raw_bpm) ? std::clamp(raw_bpm, 30.0, 260.0) : 80.0;
   }
   if (root.contains("duration_ms") && root.at("duration_ms").is_number()) {
-    take.duration_ms = std::max(0.0, root.at("duration_ms").get<double>());
+    const double raw_dur = root.at("duration_ms").get<double>();
+    take.duration_ms = (std::isfinite(raw_dur) && raw_dur > 0.0) ? raw_dur : 0.0;
   }
   if (root.contains("events")) {
     const auto& arr = root.at("events");
@@ -401,13 +403,16 @@ std::expected<RecordedTake, std::string> take_from_json_string(std::string_view 
       }
       RecordedMidiEvent ev{};
       if (item.contains("t") && item.at("t").is_number()) {
-        ev.offset_ms = std::max(0.0, item.at("t").get<double>());
+        const double raw_t = item.at("t").get<double>();
+        ev.offset_ms = (std::isfinite(raw_t) && raw_t > 0.0) ? raw_t : 0.0;
       }
       if (item.contains("n") && item.at("n").is_number_integer()) {
-        ev.note = static_cast<std::uint8_t>(std::clamp(item.at("n").get<int>(), 0, 127));
+        const auto raw_n = item.at("n").get<std::int64_t>();
+        ev.note = static_cast<std::uint8_t>(std::clamp<std::int64_t>(raw_n, 0, 127));
       }
       if (item.contains("v") && item.at("v").is_number_integer()) {
-        ev.velocity = static_cast<std::uint8_t>(std::clamp(item.at("v").get<int>(), 0, 127));
+        const auto raw_v = item.at("v").get<std::int64_t>();
+        ev.velocity = static_cast<std::uint8_t>(std::clamp<std::int64_t>(raw_v, 0, 127));
       }
       if (item.contains("on") && item.at("on").is_boolean()) {
         ev.is_note_on = item.at("on").get<bool>();

@@ -189,10 +189,32 @@ load_unit0_catalog_json(std::string_view json_text) {
     FoundationLessonMeta m{};
     m.enum_id = *parsed_id;
     m.id = id;
-    m.title = item.value("title", std::string{});
-    m.subtitle = item.value("subtitle", std::string{});
-    m.summary = item.value("summary", std::string{});
-    m.estimated_minutes = std::clamp(item.value("estimated_minutes", 3), 1, 15);
+    if (item.contains("title")) {
+      if (!item.at("title").is_string()) {
+        return std::unexpected("Unit 0 lesson 'title' must be a string");
+      }
+      m.title = item.at("title").get<std::string>();
+    }
+    if (item.contains("subtitle")) {
+      if (!item.at("subtitle").is_string()) {
+        return std::unexpected("Unit 0 lesson 'subtitle' must be a string");
+      }
+      m.subtitle = item.at("subtitle").get<std::string>();
+    }
+    if (item.contains("summary")) {
+      if (!item.at("summary").is_string()) {
+        return std::unexpected("Unit 0 lesson 'summary' must be a string");
+      }
+      m.summary = item.at("summary").get<std::string>();
+    }
+    if (item.contains("estimated_minutes")) {
+      if (!item.at("estimated_minutes").is_number_integer()) {
+        return std::unexpected("Unit 0 lesson 'estimated_minutes' must be an integer");
+      }
+      m.estimated_minutes = std::clamp(item.at("estimated_minutes").get<int>(), 1, 15);
+    } else {
+      m.estimated_minutes = 3;
+    }
     if (item.contains("bullets") && item.at("bullets").is_array()) {
       for (const auto& b : item.at("bullets")) {
         if (b.is_string()) {
@@ -231,7 +253,7 @@ void FoundationsEngine::set_catalog(std::vector<FoundationLessonMeta> catalog) {
 
 void FoundationsEngine::load_lesson(FoundationLessonId id, double bpm) {
   lesson_id_ = id;
-  bpm_ = std::clamp(bpm, 40.0, 140.0);
+  bpm_ = std::isfinite(bpm) ? std::clamp(bpm, 40.0, 140.0) : 72.0;
   build_steps_for_lesson(id);
   reset();
 }
@@ -629,7 +651,8 @@ void FoundationsEngine::on_note_off(MidiPitch midi, double now_ms) {
 
   const double beat_ms = 60000.0 / bpm_;
   for (auto& note : std::views::reverse(touch_notes_)) {
-    if (note.midi == midi && note.release_ms <= 0.0) {
+    if (note.midi == midi && !note.released) {
+      note.released = true;
       note.release_ms = now_ms;
       const double dur_ms = std::max(0.0, now_ms - note.onset_ms);
       if (lesson_id_ == FoundationLessonId::ToneAndTouch && note.is_staccato_target) {
@@ -728,7 +751,7 @@ void FoundationsEngine::on_damper_pedal(bool down, double now_ms) {
   }
 }
 
-void FoundationsEngine::skip_pedal_requirement() noexcept {
+void FoundationsEngine::skip_pedal_requirement() {
   metrics_.pedal_skipped = true;
   feedback_positive_ = true;
   feedback_ = "Pedal check skipped — complete the I-IV-V-I chords cleanly!";

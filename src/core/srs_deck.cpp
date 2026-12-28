@@ -13,7 +13,11 @@
 namespace selfano::core {
 
 SrsCard review_card(SrsCard card, SrsRating rating, std::int64_t today_epoch_day) noexcept {
-  card.ease_factor = std::clamp(card.ease_factor, kMinEaseFactor, kMaxEaseFactor);
+  constexpr int kMaxIntervalDays = 36500;
+  card.ease_factor = std::isfinite(card.ease_factor)
+                         ? std::clamp(card.ease_factor, kMinEaseFactor, kMaxEaseFactor)
+                         : kDefaultEaseFactor;
+  card.interval_days = std::clamp(card.interval_days, 0, kMaxIntervalDays);
 
   switch (rating) {
   case SrsRating::Again:
@@ -28,9 +32,11 @@ SrsCard review_card(SrsCard card, SrsRating rating, std::int64_t today_epoch_day
     } else if (card.repetitions == 1) {
       card.interval_days = 3;
     } else {
+      const double scaled = std::min(static_cast<double>(kMaxIntervalDays),
+                                     static_cast<double>(card.interval_days) * 1.2);
       card.interval_days =
-          std::max(card.interval_days + 1,
-                   static_cast<int>(std::lround(static_cast<double>(card.interval_days) * 1.2)));
+          std::min(kMaxIntervalDays,
+                   std::max(card.interval_days + 1, static_cast<int>(std::lround(scaled))));
     }
     ++card.repetitions;
     break;
@@ -40,16 +46,18 @@ SrsCard review_card(SrsCard card, SrsRating rating, std::int64_t today_epoch_day
     } else if (card.repetitions == 1) {
       card.interval_days = 6;
     } else {
+      const double scaled = std::min(static_cast<double>(kMaxIntervalDays),
+                                     static_cast<double>(card.interval_days) * card.ease_factor);
       card.interval_days =
-          std::max(card.interval_days + 1,
-                   static_cast<int>(
-                       std::lround(static_cast<double>(card.interval_days) * card.ease_factor)));
+          std::min(kMaxIntervalDays,
+                   std::max(card.interval_days + 1, static_cast<int>(std::lround(scaled))));
     }
     ++card.repetitions;
     card.ease_factor = std::min(kMaxEaseFactor, std::max(kMinEaseFactor, card.ease_factor + 0.05));
     break;
   }
 
+  card.interval_days = std::clamp(card.interval_days, 1, kMaxIntervalDays);
   card.due_epoch_day = today_epoch_day + static_cast<std::int64_t>(card.interval_days);
   return card;
 }

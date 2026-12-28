@@ -86,8 +86,8 @@ public:
   void select_preset(std::size_t index);
   void select_preset_by_id(std::string_view id);
   void set_bpm(double bpm) noexcept;
-  void start() noexcept;
-  void stop() noexcept;
+  void start();
+  void stop();
 
   [[nodiscard]] RhythmTickResult update(double dt_ms);
   [[nodiscard]] RhythmTapResult on_tap(MidiPitch midi);

@@ -60,7 +60,7 @@ namespace {
 } // namespace
 
 double compute_ladder_bpm(double target_bpm, TempoLadderStep step, double custom_bpm) noexcept {
-  const double safe_target = std::clamp(target_bpm, 36.0, 220.0);
+  const double safe_target = std::isfinite(target_bpm) ? std::clamp(target_bpm, 36.0, 220.0) : 72.0;
   switch (step) {
   case TempoLadderStep::Slow60:
     return std::max(40.0, std::round(safe_target * 0.60));
@@ -69,7 +69,8 @@ double compute_ladder_bpm(double target_bpm, TempoLadderStep step, double custom
   case TempoLadderStep::Target100:
     return safe_target;
   case TempoLadderStep::Custom:
-    return std::clamp(custom_bpm > 0.0 ? custom_bpm : safe_target, 36.0, 220.0);
+    return std::clamp((std::isfinite(custom_bpm) && custom_bpm > 0.0) ? custom_bpm : safe_target,
+                      36.0, 220.0);
   }
   return safe_target;
 }
@@ -504,8 +505,9 @@ void enqueue_or_update_trouble_spot(std::vector<TroubleSpotCard>& queue, std::st
   }
   const std::size_t a = std::min(start_bar_index, end_bar_index);
   const std::size_t b = std::max(start_bar_index, end_bar_index);
-  const double safe_target = std::clamp(target_bpm, 40.0, 220.0);
-  const double safe_clean = std::clamp(current_clean_bpm, 0.0, safe_target);
+  const double safe_target = std::isfinite(target_bpm) ? std::clamp(target_bpm, 40.0, 220.0) : 72.0;
+  const double safe_clean =
+      std::isfinite(current_clean_bpm) ? std::clamp(current_clean_bpm, 0.0, safe_target) : 0.0;
 
   for (auto& card : queue) {
     if (card.lesson_id != lesson_id) {

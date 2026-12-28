@@ -575,6 +575,12 @@ void AppController::keep_active_take(double now_ms, std::int64_t today_epoch_day
   if (!active_take_.has_value() || active_take_->lesson_id.empty()) {
     return;
   }
+#ifdef __EMSCRIPTEN__
+  if (!idbfs_hydrated_) {
+    show_hud_toast("Storage still loading — try saving take again in a moment", now_ms);
+    return;
+  }
+#endif
   const std::filesystem::path take_path =
       takes_dir_ / core::sanitize_take_filename(active_take_->lesson_id);
   const auto saved = core::save_take_file(take_path, *active_take_);
@@ -582,6 +588,7 @@ void AppController::keep_active_take(double now_ms, std::int64_t today_epoch_day
     show_hud_toast("Could not save take: " + saved.error(), now_ms);
     return;
   }
+  idbfs_sync_to_disk();
   auto& lp = profile_.lesson_progress[active_take_->lesson_id];
   lp.last_recorded_epoch_day = today_epoch_day;
   lp.recorded_bpm = active_take_->bpm;

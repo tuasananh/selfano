@@ -66,12 +66,19 @@ bool AppController::select_active_lesson(std::string_view lesson_id, double now_
 
 void AppController::save_and_activate_imported_lesson(const core::LessonScore& score,
                                                       double now_ms) {
+#ifdef __EMSCRIPTEN__
+  if (!idbfs_hydrated_) {
+    show_hud_toast("Storage still loading — try saving again in a moment", now_ms);
+    return;
+  }
+#endif
   const auto saved = lesson_library_.save_imported_lesson(imported_lessons_dir_, score);
   if (!saved.has_value()) {
     lesson_view_.mutable_import_error() = saved.error();
     show_hud_toast("Import error: " + saved.error(), now_ms);
     return;
   }
+  idbfs_sync_to_disk();
   if (std::ranges::find(profile_.imported_lesson_ids, score.meta.id) ==
       profile_.imported_lesson_ids.end()) {
     profile_.imported_lesson_ids.push_back(score.meta.id);
@@ -84,6 +91,12 @@ void AppController::save_and_activate_imported_lesson(const core::LessonScore& s
 }
 
 void AppController::delete_imported_lesson(std::string_view lesson_id, double now_ms) {
+#ifdef __EMSCRIPTEN__
+  if (!idbfs_hydrated_) {
+    show_hud_toast("Storage still loading — try deleting again in a moment", now_ms);
+    return;
+  }
+#endif
   const auto del = lesson_library_.delete_imported_lesson_file(imported_lessons_dir_, lesson_id);
   if (!del.has_value()) {
     lesson_view_.mutable_import_error() = del.error();
@@ -92,6 +105,7 @@ void AppController::delete_imported_lesson(std::string_view lesson_id, double no
   }
   std::error_code ec;
   std::filesystem::remove(takes_dir_ / core::sanitize_take_filename(lesson_id), ec);
+  idbfs_sync_to_disk();
   if (active_take_.has_value() && active_take_->lesson_id == lesson_id) {
     stop_take_replay(now_ms);
     active_take_.reset();

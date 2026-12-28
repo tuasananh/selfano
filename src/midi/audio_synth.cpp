@@ -92,6 +92,12 @@ std::expected<void, std::string> AudioSynth::init() {
     return {};
   }
 
+  // Drain any stale pre-init commands and reset voice state before opening the audio stream.
+  SynthCommand stale{};
+  while (cmd_queue_.try_pop(stale)) {
+  }
+  voices_.fill(Voice{});
+
   SDL_AudioSpec spec{};
   spec.format = SDL_AUDIO_F32;
   spec.channels = 2;
@@ -124,6 +130,10 @@ void AudioSynth::shutdown() {
     SDL_DestroyAudioStream(stream_);
     stream_ = nullptr;
   }
+  SynthCommand stale{};
+  while (cmd_queue_.try_pop(stale)) {
+  }
+  voices_.fill(Voice{});
 }
 
 bool AudioSynth::is_running() const noexcept {
@@ -218,13 +228,16 @@ void AudioSynth::process_commands() noexcept {
 
 void AudioSynth::trigger_note_on(std::uint8_t midi_note, std::uint8_t velocity) noexcept {
   Voice* slot = nullptr;
-  // Prefer re-using an existing voice on the same pitch, else an idle slot, else oldest voice.
+  bool retrigger_same_pitch = false;
+  // 1. Prefer re-using an existing voice on the same pitch (smooth re-attack, no click).
   for (auto& voice : voices_) {
     if (voice.stage != EnvStage::Idle && voice.note == midi_note) {
       slot = &voice;
+      retrigger_same_pitch = true;
       break;
     }
   }
+  // 2. Else take any idle slot.
   if (slot == nullptr) {
     for (auto& voice : voices_) {
       if (voice.stage == EnvStage::Idle) {
@@ -233,6 +246,15 @@ void AudioSynth::trigger_note_on(std::uint8_t midi_note, std::uint8_t velocity) 
       }
     }
   }
+  // 3. Else prefer stealing the quietest voice already in Release stage.
+  if (slot == nullptr) {
+    for (auto& voice : voices_) {
+      if (voice.stage == EnvStage::Release && (slot == nullptr || voice.env < slot->env)) {
+        slot = &voice;
+      }
+    }
+  }
+  // 4. Finally fall back to stealing the oldest active voice.
   if (slot == nullptr) {
     slot = &voices_[0];
     for (auto& voice : voices_) {
@@ -244,10 +266,12 @@ void AudioSynth::trigger_note_on(std::uint8_t midi_note, std::uint8_t velocity) 
 
   const float freq = midi_note_to_freq(midi_note);
   slot->note = midi_note;
-  slot->phase = 0.0f;
+  if (!retrigger_same_pitch) {
+    slot->phase = 0.0f;
+    slot->env = 0.0f;
+  }
   slot->phase_inc = kTwoPi * freq / static_cast<float>(kSampleRate);
   slot->velocity_gain = 0.16f + 0.24f * (static_cast<float>(velocity) / 127.0f);
-  slot->env = 0.0f;
   slot->age = ++voice_counter_;
   slot->stage = EnvStage::Attack;
 }

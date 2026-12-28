@@ -846,4 +846,39 @@ TEST_CASE("MusicXmlImporter regressions: 150-tick durations, overflow safety, an
 </score-partwise>)xml";
     REQUIRE_FALSE(import_musicxml_string(kOutOfRangeXml).has_value());
   }
+
+  SECTION("Incomplete tuplet non-60-tick remainder rest gap validates cleanly") {
+    // Divisions = 3 -> 1/3 quarter = 160 ticks; two triplet 8ths = 320 ticks, leaving 1600 ticks
+    // (1600 % 60 == 40, not a multiple of 60).
+    constexpr const char* kIncompleteTupletXml = R"xml(<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="3.1">
+  <part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list>
+  <part id="P1">
+    <measure number="1">
+      <attributes>
+        <divisions>3</divisions>
+        <key><fifths>0</fifths><mode>major</mode></key>
+        <time><beats>4</beats><beat-type>4</beat-type></time>
+      </attributes>
+      <note>
+        <pitch><step>C</step><octave>4</octave></pitch>
+        <duration>1</duration><voice>1</voice><type>eighth</type>
+        <time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification>
+      </note>
+      <note>
+        <pitch><step>E</step><octave>4</octave></pitch>
+        <duration>1</duration><voice>1</voice><type>eighth</type>
+        <time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification>
+      </note>
+      <note>
+        <pitch><step>G</step><octave>4</octave></pitch>
+        <duration>9</duration><voice>1</voice><type>half</type>
+      </note>
+    </measure>
+  </part>
+</score-partwise>)xml";
+    const auto res = import_musicxml_string(kIncompleteTupletXml);
+    REQUIRE(res.has_value());
+    REQUIRE(validate_lesson_score(res->score).has_value());
+  }
 }

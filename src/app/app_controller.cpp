@@ -1087,6 +1087,9 @@ void AppController::handle_web_viewport_and_idbfs(double now_ms, std::int64_t to
 
   if (!idbfs_hydrated_ && idbfs_load_done()) {
     idbfs_hydrated_ = true;
+    if (!idbfs_storage_ok()) {
+      show_hud_toast("Browser storage unavailable — progress won't persist after reload", now_ms);
+    }
     std::error_code ec;
     const bool exists = std::filesystem::exists(profile_path_, ec) && !ec;
     if (exists) {
@@ -1109,6 +1112,7 @@ void AppController::handle_web_viewport_and_idbfs(double now_ms, std::int64_t to
         std::cerr << "Warning: failed to parse IDBFS profile (" << loaded.error()
                   << "); keeping existing file untouched\n";
         (void)core::backup_profile_file(profile_path_);
+        idbfs_sync_to_disk();
       }
     } else {
       persist_profile_now();

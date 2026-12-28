@@ -5,9 +5,11 @@
 #ifdef __EMSCRIPTEN__
 
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <emscripten.h>
 #include <mutex>
+#include <new>
 #include <utility>
 
 namespace {
@@ -87,22 +89,35 @@ EM_JS(void, selfano_ensure_send_helper_js, (), {
   if (globalThis.__selfanoSendImportedFile) {
     return;
   }
+  const kMaxImportBytes = 32 * 1024 * 1024;
   globalThis.__selfanoSendImportedFile = function(file) {
     if (!file) return;
+    if (file.size > kMaxImportBytes) {
+      console.warn("Selfano import rejected: file exceeds 32 MiB limit");
+      return;
+    }
     file.arrayBuffer().then(function(buf) {
       const bytes = new Uint8Array(buf);
+      if (bytes.length > kMaxImportBytes) {
+        return;
+      }
       const nameLen = Module.lengthBytesUTF8(file.name) + 1;
       const namePtr = Module._selfano_alloc_bytes(nameLen);
       const dataPtr = bytes.length > 0 ? Module._selfano_alloc_bytes(bytes.length) : 0;
-      if (namePtr && (bytes.length === 0 || dataPtr)) {
-        Module.stringToUTF8(file.name, namePtr, nameLen);
-        if (bytes.length > 0) {
-          Module.HEAPU8.set(bytes, dataPtr);
+      try {
+        if (namePtr && (bytes.length === 0 || dataPtr)) {
+          Module.stringToUTF8(file.name, namePtr, nameLen);
+          if (bytes.length > 0) {
+            Module.HEAPU8.set(bytes, dataPtr);
+          }
+          Module._selfano_on_imported_file(namePtr, dataPtr, bytes.length);
         }
-        Module._selfano_on_imported_file(namePtr, dataPtr, bytes.length);
+      } finally {
+        if (namePtr) Module._selfano_free_bytes(namePtr);
+        if (dataPtr) Module._selfano_free_bytes(dataPtr);
       }
-      if (namePtr) Module._selfano_free_bytes(namePtr);
-      if (dataPtr) Module._selfano_free_bytes(dataPtr);
+    }).catch(function(err) {
+      console.warn("Selfano file import read failed:", err);
     });
   };
 });
@@ -185,12 +200,17 @@ EMSCRIPTEN_KEEPALIVE void selfano_on_web_drag_state(int active) {
 }
 
 EMSCRIPTEN_KEEPALIVE void* selfano_alloc_bytes(int size) {
-  if (size <= 0) {
+  constexpr int kMaxAllocBytes = 32 * 1024 * 1024;
+  if (size <= 0 || size > kMaxAllocBytes) {
     return nullptr;
   }
-  std::lock_guard lock(g_web_import_mutex);
-  g_web_staging_buffers.emplace_back(static_cast<std::size_t>(size));
-  return g_web_staging_buffers.back().data();
+  try {
+    std::lock_guard lock(g_web_import_mutex);
+    g_web_staging_buffers.emplace_back(static_cast<std::size_t>(size));
+    return g_web_staging_buffers.back().data();
+  } catch (const std::bad_alloc&) {
+    return nullptr;
+  }
 }
 
 EMSCRIPTEN_KEEPALIVE void selfano_free_bytes(void* ptr) {
@@ -236,6 +256,10 @@ bool idbfs_load_done() noexcept {
   return g_idbfs_load_done.load(std::memory_order_acquire);
 }
 
+bool idbfs_storage_ok() noexcept {
+  return g_idbfs_ok.load(std::memory_order_acquire);
+}
+
 void idbfs_sync_to_disk() {
   selfano_idbfs_sync_to_disk();
 }
@@ -279,6 +303,10 @@ void idbfs_mount_and_load() {
 }
 
 bool idbfs_load_done() noexcept {
+  return true;
+}
+
+bool idbfs_storage_ok() noexcept {
   return true;
 }
 

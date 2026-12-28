@@ -46,9 +46,9 @@ public:
   }
 
   [[nodiscard]] std::size_t size() const noexcept {
-    const std::size_t tail = tail_.load(std::memory_order_acquire);
     const std::size_t head = head_.load(std::memory_order_acquire);
-    return tail - head;
+    const std::size_t tail = tail_.load(std::memory_order_acquire);
+    return (tail >= head) ? (tail - head) : 0U;
   }
 
   [[nodiscard]] static constexpr std::size_t capacity() noexcept { return Capacity; }

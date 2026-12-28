@@ -13,6 +13,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -73,9 +74,13 @@ struct MidiEngine::Impl {
       obs_cfg.output_removed = [this](const libremidi::output_port&) noexcept {
         ports_dirty.store(true, std::memory_order_release);
       };
+      obs_cfg.on_error = [](std::string_view, const libremidi::source_location&) noexcept {};
+      obs_cfg.on_warning = [](std::string_view, const libremidi::source_location&) noexcept {};
       observer = std::make_unique<libremidi::observer>(obs_cfg);
 
       libremidi::input_configuration in_cfg{};
+      in_cfg.on_error = [](std::string_view, const libremidi::source_location&) noexcept {};
+      in_cfg.on_warning = [](std::string_view, const libremidi::source_location&) noexcept {};
       in_cfg.on_message = [this](libremidi::message&& message) noexcept {
         // Strictly lock-free, allocation-free, log-free RT MIDI callback.
         const double ts_ms = MidiEngine::now_ms();

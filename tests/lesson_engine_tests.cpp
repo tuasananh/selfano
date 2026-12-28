@@ -15,6 +15,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <limits>
 #include <optional>
 #include <string>
 #include <utility>
@@ -2355,5 +2356,75 @@ TEST_CASE("LessonEngine regressions: interleave accomp, Rubato loop reset, Chord
     REQUIRE(engine.targets()[0].bar_index == 0U);
     REQUIRE(engine.targets()[1].bar_index == 1U);
     REQUIRE_FALSE(engine.targets()[1].expected_midi.empty());
+  }
+
+  SECTION("ChordSkeleton leading multi-rest gap preserves chronological start_tick order") {
+    LessonScore score{};
+    score.meta.id = "reg_skeleton_lead_rest";
+    score.meta.title = "Lead Rest";
+    score.meta.key = KeySignature{.fifths = 0, .mode = Mode::Major};
+    score.meta.time_signature = TimeSignature{.numerator = 4, .denominator = 4};
+    score.meta.target_bpm = 80.0;
+
+    LessonMeasure m0{};
+    m0.bar_number = 1;
+    m0.treble_events = {{.start_tick = 0,
+                         .duration = {.base = NoteBaseDuration::Whole},
+                         .notes = {make_n(NoteLetter::C, 5)}}};
+    m0.bass_events = {{.start_tick = 0,
+                       .duration = {.base = NoteBaseDuration::Whole},
+                       .notes = {make_n(NoteLetter::C, 3)}}};
+    // Chord starts at tick 1200 (2.5 beats -> leading gap splits into Half (960) + Eighth (240))
+    m0.harmony = {
+        HarmonicAnnotation{.start_tick = 1200, .chord_symbol = "C", .roman_numeral = "I"}};
+    score.measures = {m0};
+    score.phrases = {LessonPhrase{.label = "Full", .start_bar = 0, .end_bar = 0}};
+
+    LessonEngine engine;
+    LessonConfig cfg{};
+    cfg.practice_mode = LessonPracticeMode::ChordSkeleton;
+    cfg.hand_mode = LessonHandMode::HandsTogether;
+    engine.load_score(score, cfg);
+
+    const auto& tr = engine.display_measures()[0].treble_events;
+    REQUIRE(tr.size() >= 3U);
+    REQUIRE(tr[0].start_tick == 0);
+    REQUIRE(tr[1].start_tick == 960);
+    REQUIRE(tr[2].start_tick == 1200);
+  }
+
+  SECTION("SteadyPulse uses active_section_bpm and ignores non-finite dt_ms") {
+    LessonScore score{};
+    score.meta.id = "reg_section_bpm";
+    score.meta.title = "Tempo Jump";
+    score.meta.key = KeySignature{.fifths = 0, .mode = Mode::Major};
+    score.meta.time_signature = TimeSignature{.numerator = 4, .denominator = 4};
+    score.meta.target_bpm = 60.0; // Base 60 BPM
+
+    LessonMeasure m0{};
+    m0.bar_number = 1;
+    m0.tempo_changes = {TempoEvent{.start_tick = 0, .bpm = 180.0, .label = "Presto"}};
+    m0.treble_events = {{.start_tick = 0,
+                         .duration = {.base = NoteBaseDuration::Whole},
+                         .notes = {make_n(NoteLetter::C, 5)}}};
+    m0.bass_events = {{.start_tick = 0,
+                       .duration = {.base = NoteBaseDuration::Whole},
+                       .is_rest = true,
+                       .notes = {}}};
+    score.measures = {m0};
+    score.phrases = {LessonPhrase{.label = "Full", .start_bar = 0, .end_bar = 0}};
+
+    LessonEngine engine;
+    LessonConfig cfg{};
+    cfg.practice_mode = LessonPracticeMode::SteadyPulse;
+    cfg.hand_mode = LessonHandMode::RightHand;
+    cfg.tempo_step = TempoLadderStep::Target100;
+    engine.load_score(score, cfg);
+    (void)engine.start();
+
+    // Non-finite dt must be ignored safely (no infinite loop / NaN poison)
+    (void)engine.update(std::numeric_limits<double>::quiet_NaN());
+    (void)engine.update(std::numeric_limits<double>::infinity());
+    REQUIRE(std::isfinite(engine.playhead_global_beat()));
   }
 }

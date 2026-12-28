@@ -58,8 +58,30 @@ template <typename T>
       err = std::format("Field '{}' must be non-negative", key);
       return false;
     }
+    const auto raw = v.get<std::uint64_t>();
+    if (raw > static_cast<std::uint64_t>(std::numeric_limits<T>::max())) {
+      err = std::format("Field '{}' out of range", key);
+      return false;
+    }
+    out = static_cast<T>(raw);
+  } else {
+    if (v.is_number_unsigned()) {
+      const auto raw = v.get<std::uint64_t>();
+      if (raw > static_cast<std::uint64_t>(std::numeric_limits<T>::max())) {
+        err = std::format("Field '{}' out of range", key);
+        return false;
+      }
+      out = static_cast<T>(raw);
+    } else {
+      const auto raw = v.get<std::int64_t>();
+      if (raw < static_cast<std::int64_t>(std::numeric_limits<T>::min()) ||
+          raw > static_cast<std::int64_t>(std::numeric_limits<T>::max())) {
+        err = std::format("Field '{}' out of range", key);
+        return false;
+      }
+      out = static_cast<T>(raw);
+    }
   }
-  out = v.get<T>();
   return true;
 }
 
@@ -175,8 +197,7 @@ std::string format_epoch_day_iso(std::int64_t epoch_day) {
 }
 
 WeeklyRhythmSummary compute_weekly_rhythm(std::span<const PracticeHistoryEntry> history,
-                                          std::int64_t today_epoch_day,
-                                          int weekly_goal_days) noexcept {
+                                          std::int64_t today_epoch_day, int weekly_goal_days) {
   WeeklyRhythmSummary out{};
   out.weekly_goal_days = std::clamp(weekly_goal_days, 1, 7);
   if (history.empty()) {
@@ -268,7 +289,7 @@ void record_practice_activity(UserProfile& profile, const PracticeHistoryEntry& 
   profile.practice_history.push_back(std::move(normalized));
 }
 
-bool is_fresh_start_return(const UserProfile& profile, std::int64_t today_epoch_day) noexcept {
+bool is_fresh_start_return(const UserProfile& profile, std::int64_t today_epoch_day) {
   if (profile.practice_history.empty()) {
     return false;
   }

@@ -295,18 +295,18 @@ build_chord_skeleton_measures(const LessonScore& score, std::span<const KeySigna
         }
       }
       if (sorted_ha.front().start_tick > 0) {
+        std::vector<LessonEvent> lead_tr;
+        std::vector<LessonEvent> lead_bs;
         int t = 0;
         for (const auto& rv : split_ticks_to_values(sorted_ha.front().start_tick)) {
-          sk.treble_events.insert(
-              sk.treble_events.begin(),
-              LessonEvent{
-                  .start_tick = t, .duration = rv, .is_rest = true, .voice = 0, .notes = {}});
-          sk.bass_events.insert(
-              sk.bass_events.begin(),
-              LessonEvent{
-                  .start_tick = t, .duration = rv, .is_rest = true, .voice = 0, .notes = {}});
+          lead_tr.push_back(LessonEvent{
+              .start_tick = t, .duration = rv, .is_rest = true, .voice = 0, .notes = {}});
+          lead_bs.push_back(LessonEvent{
+              .start_tick = t, .duration = rv, .is_rest = true, .voice = 0, .notes = {}});
           t += rv.ticks();
         }
+        sk.treble_events.insert(sk.treble_events.begin(), lead_tr.begin(), lead_tr.end());
+        sk.bass_events.insert(sk.bass_events.begin(), lead_bs.begin(), lead_bs.end());
       }
     } else {
       int t = 0;
@@ -1277,7 +1277,7 @@ void LessonEngine::stop() {
 
 LessonTickResult LessonEngine::update(double dt_ms) {
   LessonTickResult out{};
-  if (dt_ms <= 0.0 || slice_bar_meters_.empty()) {
+  if (!std::isfinite(dt_ms) || dt_ms <= 0.0 || slice_bar_meters_.empty()) {
     return out;
   }
   if (!roll_accum_midi_.empty()) {
@@ -1865,7 +1865,7 @@ LessonEngine::submit_played_notes(std::span<const MidiPitch> played_midi,
     const TimeSignature cur_meter = slice_bar_meters_.empty()
                                         ? TimeSignature{.numerator = 4, .denominator = 4}
                                         : slice_bar_meters_[local_bar];
-    const double ms_per_beat = 60000.0 / std::max(30.0, effective_bpm());
+    const double ms_per_beat = 60000.0 / std::max(20.0, active_section_bpm());
     const double ms_per_tick =
         ms_per_beat / static_cast<double>(std::max(1, cur_meter.beat_ticks()));
     const double hit_window_ticks = std::max(140.0, 0.38 * ms_per_beat) / ms_per_tick;

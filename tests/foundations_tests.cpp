@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <limits>
 #include <vector>
 
 using namespace selfano::core;
@@ -206,5 +207,32 @@ TEST_CASE("FoundationsEngine regressions: overlapping finger legato, wrong-note 
     eng.on_damper_pedal(false, 1120.0);
     eng.on_damper_pedal(false, 1140.0);
     REQUIRE(eng.touch_metrics().pedal_changes_clean <= eng.touch_metrics().pedal_changes_total);
+  }
+
+  SECTION("load_unit0_catalog_json returns std::unexpected on wrong-type fields without throwing") {
+    const auto bad_title = load_unit0_catalog_json(R"({"lessons":[{"id":"u0_01","title":12345}]})");
+    REQUIRE_FALSE(bad_title.has_value());
+    const auto bad_mins =
+        load_unit0_catalog_json(R"({"lessons":[{"id":"u0_01","estimated_minutes":"fast"}]})");
+    REQUIRE_FALSE(bad_mins.has_value());
+  }
+
+  SECTION("on_note_off at now_ms == 0.0 releases once and NaN bpm falls back cleanly") {
+    FoundationsEngine eng;
+    eng.load_lesson(FoundationLessonId::ToneAndTouch, std::numeric_limits<double>::quiet_NaN());
+    REQUIRE(eng.bpm() == 72.0);
+    // Advance past the 4 legato steps (indices 0..3) to the first staccato step (index 4)
+    double t = 0.0;
+    for (int i = 0; i < 4; ++i) {
+      const auto m = eng.steps()[eng.active_step_index()].expected_midi.front();
+      REQUIRE(eng.on_note_on(m, 76, true, t));
+      eng.on_note_off(m, t + 100.0);
+      t += 120.0;
+    }
+    const auto stac = eng.steps()[eng.active_step_index()].expected_midi.front();
+    REQUIRE(eng.on_note_on(stac, 76, true, 0.0));
+    eng.on_note_off(stac, 0.0);
+    eng.on_note_off(stac, 0.0); // Duplicate release at t=0 must not double-count
+    REQUIRE(eng.touch_metrics().staccato_notes == 1);
   }
 }

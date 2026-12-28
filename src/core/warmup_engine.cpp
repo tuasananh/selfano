@@ -624,7 +624,7 @@ WarmUpEvalResult WarmUpEngine::submit_played_notes(std::span<const MidiPitch> pl
 
 WarmUpTickResult WarmUpEngine::update(double dt_ms) noexcept {
   WarmUpTickResult tick{};
-  if (paused_ || dt_ms <= 0.0) {
+  if (paused_ || !std::isfinite(dt_ms) || dt_ms <= 0.0) {
     return tick;
   }
 

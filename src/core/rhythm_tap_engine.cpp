@@ -193,10 +193,10 @@ void RhythmTapEngine::select_preset_by_id(std::string_view id) {
 }
 
 void RhythmTapEngine::set_bpm(double bpm) noexcept {
-  bpm_ = std::clamp(bpm, 40.0, 160.0);
+  bpm_ = std::isfinite(bpm) ? std::clamp(bpm, 40.0, 160.0) : 76.0;
 }
 
-void RhythmTapEngine::start() noexcept {
+void RhythmTapEngine::start() {
   rebuild_targets();
   state_ = RhythmPlaybackState::CountIn;
   count_in_remaining_ = preset().beats_per_bar;
@@ -206,7 +206,7 @@ void RhythmTapEngine::start() noexcept {
   last_feedback_ = "Listen to the count-in…";
 }
 
-void RhythmTapEngine::stop() noexcept {
+void RhythmTapEngine::stop() {
   state_ = RhythmPlaybackState::Idle;
   count_in_remaining_ = 0;
   count_in_accum_ms_ = 0.0;

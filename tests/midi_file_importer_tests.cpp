@@ -415,4 +415,24 @@ TEST_CASE("MidiFileImporter handles non-UTF8 track names, mixed straight+triplet
     REQUIRE(res.has_value());
     REQUIRE(validate_lesson_score(res->score).has_value());
   }
+
+  SECTION("Format 2, truncated MTrk, and GM channel 10 percussion are handled safely") {
+    const auto fmt2 = build_smf(2, 480, {{0x00, 0xFF, 0x2F, 0x00}});
+    REQUIRE_FALSE(import_midi_bytes(fmt2).has_value());
+
+    // Truncated MTrk chunk length
+    auto trunc = build_smf(0, 480, {{0x00, 0x90, 60, 80, 0x00, 0xFF, 0x2F, 0x00}});
+    trunc.resize(trunc.size() - 3U);
+    REQUIRE_FALSE(import_midi_bytes(trunc).has_value());
+
+    // Channel 10 (0x99 / 0x89) percussion only -> rejected as no pitched piano notes
+    std::vector<std::uint8_t> drums;
+    push_vlq(drums, 0);
+    drums.insert(drums.end(), {0x99, 36, 100});
+    push_vlq(drums, 480);
+    drums.insert(drums.end(), {0x89, 36, 0});
+    push_vlq(drums, 0);
+    drums.insert(drums.end(), {0xFF, 0x2F, 0x00});
+    REQUIRE_FALSE(import_midi_bytes(build_smf(0, 480, {drums})).has_value());
+  }
 }

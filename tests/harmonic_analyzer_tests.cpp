@@ -283,3 +283,40 @@ TEST_CASE("analyze_score_harmony preserves double-sharp accidentals in sharp min
   REQUIRE(parsed.has_value());
   REQUIRE(parsed->bass_pc == std::optional<std::uint8_t>{7U});
 }
+
+TEST_CASE("analyze_score_harmony classifies minor-key V7/III secondary dominant",
+          "[harmonic_analyzer][regression]") {
+  // A minor: G7 (G-B-D-F) resolving to C major (III) -> should classify as V7/III, not VII7.
+  LessonScore score{};
+  score.meta.id = "reg_minor_v7_of_iii";
+  score.meta.title = "Minor V7/III";
+  score.meta.key = KeySignature{.fifths = 0, .mode = Mode::Minor};
+
+  LessonMeasure m1{};
+  m1.bar_number = 1;
+  m1.bass_events = {{.start_tick = 0,
+                     .duration = {.base = NoteBaseDuration::Whole},
+                     .notes = {make_ln(NoteLetter::G, Accidental::Natural, 2)}}};
+  m1.treble_events = {{.start_tick = 0,
+                       .duration = {.base = NoteBaseDuration::Whole},
+                       .notes = {make_ln(NoteLetter::B, Accidental::Natural, 3),
+                                 make_ln(NoteLetter::D, Accidental::Natural, 4),
+                                 make_ln(NoteLetter::F, Accidental::Natural, 4)}}};
+
+  LessonMeasure m2{};
+  m2.bar_number = 2;
+  m2.bass_events = {{.start_tick = 0,
+                     .duration = {.base = NoteBaseDuration::Whole},
+                     .notes = {make_ln(NoteLetter::C, Accidental::Natural, 3)}}};
+  m2.treble_events = {{.start_tick = 0,
+                       .duration = {.base = NoteBaseDuration::Whole},
+                       .notes = {make_ln(NoteLetter::E, Accidental::Natural, 4),
+                                 make_ln(NoteLetter::G, Accidental::Natural, 4)}}};
+  score.measures = {m1, m2};
+
+  const auto out = analyze_score_harmony(score);
+  REQUIRE(out.size() == 2U);
+  REQUIRE_FALSE(out[0].empty());
+  CHECK(out[0][0].roman_numeral == "V7/III");
+  CHECK(out[0][0].chord_symbol == "G7");
+}

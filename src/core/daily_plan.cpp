@@ -48,7 +48,7 @@ namespace {
 }
 
 [[nodiscard]] std::size_t pick_warmup_key_index(const UserProfile& profile,
-                                                const LessonScore* active_course) noexcept {
+                                                const LessonScore* active_course) {
   if (active_course != nullptr) {
     if (const auto idx = find_weekly_key_index(active_course->meta.key); idx.has_value()) {
       return *idx;

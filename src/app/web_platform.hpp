@@ -16,6 +16,7 @@ struct WebImportedFile {
 
 void idbfs_mount_and_load();
 [[nodiscard]] bool idbfs_load_done() noexcept;
+[[nodiscard]] bool idbfs_storage_ok() noexcept;
 void idbfs_sync_to_disk();
 
 void web_open_file_picker();

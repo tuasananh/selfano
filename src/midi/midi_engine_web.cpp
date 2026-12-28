@@ -57,6 +57,9 @@ EM_JS(void, webmidi_init_js, (), {
         function() {
           globalThis.__selfanoMidiAccess = null;
           globalThis.__selfanoMidiStatus = 2;
+          if (Module._selfano_webmidi_on_state_change) {
+            Module._selfano_webmidi_on_state_change();
+          }
         }
       );
     } catch (e) {
@@ -215,6 +218,12 @@ struct MidiEngine::Impl {
   ~Impl() {
     if (!active_input_id.empty()) {
       webmidi_close_input_js(active_input_id.c_str());
+    }
+    if (!active_output_id.empty()) {
+      for (std::uint8_t ch = 0; ch < 16U; ++ch) {
+        const int status = static_cast<int>(0xB0U | ch);
+        (void)webmidi_send_3_js(active_output_id.c_str(), status, 123, 0);
+      }
     }
     WebMidiCallbackTarget* expected = &callback_target;
     (void)g_active_webmidi_target.compare_exchange_strong(expected, nullptr,

@@ -42,8 +42,17 @@ read_text_file(const std::filesystem::path& path) {
 }
 
 [[nodiscard]] bool is_safe_lesson_id(std::string_view id) noexcept {
-  return !id.empty() && id.find('/') == std::string_view::npos &&
-         id.find('\\') == std::string_view::npos && id.find("..") == std::string_view::npos;
+  if (id.empty() || id.size() > 128U) {
+    return false;
+  }
+  for (const char ch : id) {
+    const bool ok = (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') ||
+                    (ch >= '0' && ch <= '9') || ch == '_' || ch == '-';
+    if (!ok) {
+      return false;
+    }
+  }
+  return true;
 }
 
 } // namespace

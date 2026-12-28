@@ -305,8 +305,8 @@ struct RomanTag {
       }
       break;
     case 10:
-      if (q == CandidateQuality::Major || q == CandidateQuality::Dominant7) {
-        return {q == CandidateQuality::Dominant7 ? "VII7" : "VII", HarmonyRole::Other, true, 0.20};
+      if (q == CandidateQuality::Major) {
+        return {"VII", HarmonyRole::Other, true, 0.20};
       }
       if (q == CandidateQuality::Dominant7) {
         return {"V7/III", HarmonyRole::SecondaryDominant, false, 0.16};
@@ -430,8 +430,7 @@ struct RomanTag {
   return bonus;
 }
 
-[[nodiscard]] std::string spell_pc_name(std::uint8_t pc, KeySignature key,
-                                        bool force_flats) noexcept {
+[[nodiscard]] std::string spell_pc_name(std::uint8_t pc, KeySignature key, bool force_flats) {
   static constexpr std::array<char, 7> kLetters{'C', 'D', 'E', 'F', 'G', 'A', 'B'};
   const auto sp_exp =
       spell_midi_in_key(static_cast<MidiPitch>(60 + (pc % 12U)),
