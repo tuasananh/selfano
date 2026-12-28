@@ -102,7 +102,7 @@ FoundationsView::virtual_piano_highlights(const std::array<bool, 128>& held_note
   return hi;
 }
 
-void FoundationsView::draw_step_staff(ImFont* smufl_font, ImFont* ui_font) const {
+void FoundationsView::draw_step_staff(ImFont* smufl_font, ImFont* ui_font, float width) const {
   const auto lid = engine_.lesson_id();
   if (lid == core::FoundationLessonId::PostureAndMap ||
       lid == core::FoundationLessonId::PulseAndRhythm) {
@@ -138,7 +138,7 @@ void FoundationsView::draw_step_staff(ImFont* smufl_font, ImFont* ui_font) const
   opts.light_paper_theme = true;
   opts.show_time_signature_4_4 = false;
   const std::array<StaffMeasure, 1> arr{measure};
-  draw_staff_canvas("##u0_staff", smufl_font, ui_font, ImGui::GetContentRegionAvail().x, arr, opts);
+  draw_staff_canvas("##u0_staff", smufl_font, ui_font, width, arr, opts);
 }
 
 FoundationsViewActions FoundationsView::draw(ImFont* smufl_font, ImFont* ui_font,
@@ -317,7 +317,7 @@ FoundationsViewActions FoundationsView::draw(ImFont* smufl_font, ImFont* ui_font
     if (engine_.lesson_id() != core::FoundationLessonId::PostureAndMap &&
         engine_.lesson_id() != core::FoundationLessonId::PulseAndRhythm) {
       ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
-      draw_step_staff(smufl_font, ui_font);
+      draw_step_staff(smufl_font, ui_font, max_w);
     }
 
     ImGui::PopItemWidth();

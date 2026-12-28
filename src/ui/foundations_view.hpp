@@ -51,7 +51,7 @@ public:
                                             bool in_today_session = false);
 
 private:
-  void draw_step_staff(ImFont* smufl_font, ImFont* ui_font) const;
+  void draw_step_staff(ImFont* smufl_font, ImFont* ui_font, float width) const;
 
   core::FoundationsEngine engine_{};
   std::string breadcrumb_origin_{"Course"};
