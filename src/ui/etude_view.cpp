@@ -207,7 +207,7 @@ EtudeView::EtudeView()
           .hand_mode = core::EtudeHandMode::RightHand,
           .timing_mode = core::EtudeTimingMode::WaitForNote,
           .max_jump = core::EtudeMaxJump::Thirds,
-          .bpm = 60.0,
+          .bpm = 48.0,
           .hit_window_fraction = 0.40,
           .seed = 1337U,
       }) {
@@ -345,7 +345,11 @@ void EtudeView::draw(ImFont* smufl_font, ImFont* ui_font, bool& out_click, bool&
   const char* hand_label =
       (cfg.hand_mode == core::EtudeHandMode::RightHand)
           ? "Right Hand"
-          : ((cfg.hand_mode == core::EtudeHandMode::LeftHand) ? "Left Hand" : "Both Hands");
+          : ((cfg.hand_mode == core::EtudeHandMode::LeftHand)
+                 ? "Left Hand"
+                 : ((cfg.difficulty == core::EtudeDifficultyLevel::Level2AlternatingHands)
+                        ? "Alternating"
+                        : "Both Hands"));
   const std::string tier_pill =
       std::format("L{} \xC2\xB7 {}/{} \xC2\xB7 {}", static_cast<int>(cfg.difficulty),
                   engine_.active_system().time_signature.numerator,
@@ -529,6 +533,15 @@ void EtudeView::draw(ImFont* smufl_font, ImFont* ui_font, bool& out_click, bool&
       cfg.difficulty = static_cast<core::EtudeDifficultyLevel>(diff_idx + 1);
       rebuild = true;
     }
+    static constexpr std::array<const char*, 5> kDiffDescs{
+        "L1: 5-finger single hand (4/4)",  "L2: 5-finger alternating hands (4/4)",
+        "L3: Gentle hands-together (3/4)", "L4: Compound 6/8 & 4/4 Alberti",
+        "L5: Romantic textures (6/4)",
+    };
+    {
+      ScopedFont cap(TypeStyle::Caption);
+      ImGui::TextColored(c.text_secondary, "%s", kDiffDescs[static_cast<std::size_t>(diff_idx)]);
+    }
 
     ImGui::Spacing();
     {
@@ -553,6 +566,18 @@ void EtudeView::draw(ImFont* smufl_font, ImFont* ui_font, bool& out_click, bool&
   }
 
   ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
+
+  // Reset spoiler whenever a new passage is generated, promoted, or reconfigured
+  const std::uint32_t cur_bar_num = engine_.active_system().measures[0].bar_number;
+  const std::uint32_t cur_seed = engine_.config().seed;
+  const int cur_tier = static_cast<int>(engine_.config().difficulty);
+  if (cur_bar_num != hint_passage_bar_ || cur_seed != hint_passage_seed_ ||
+      cur_tier != hint_passage_tier_) {
+    hint_revealed_ = false;
+    hint_passage_bar_ = cur_bar_num;
+    hint_passage_seed_ = cur_seed;
+    hint_passage_tier_ = cur_tier;
+  }
 
   // Calm Transport Status Strip + 4-Beat Count-In Dots
   const float st_row_y = ImGui::GetCursorPosY();
@@ -583,13 +608,37 @@ void EtudeView::draw(ImFont* smufl_font, ImFont* ui_font, bool& out_click, bool&
   } else if (cur_state == core::EtudePlaybackState::Paused) {
     status_pill("Paused", StatusTone::Warning, IconId::Pause);
   } else if (wait_mode_now) {
-    status_pill(std::format("Wait-for-Note  \xC2\xB7  {}  \xC2\xB7  Play highlighted note to begin",
+    status_pill(std::format("Scan {}  \xC2\xB7  Play highlighted note to begin",
                             core::format_key_name(engine_.config().key)),
                 StatusTone::Accent, IconId::None, true);
   } else {
-    status_pill(std::format("Ready  \xC2\xB7  {}  \xC2\xB7  Press Start or Space for count-in",
+    status_pill(std::format("Scan {}  \xC2\xB7  Press Start when ready",
                             core::format_key_name(engine_.config().key)),
                 StatusTone::Neutral, IconId::None, true);
+  }
+
+  // Pre-Reading Scan Position Hint spoiler (closed by default, auto-reveals after 2 Beat-1 misses)
+  const std::string& pos_hint = engine_.active_system().hand_position_hint;
+  if (!pos_hint.empty()) {
+    const bool auto_revealed = (engine_.first_target_misses() >= 2U);
+    const bool show_hint = hint_revealed_ || auto_revealed;
+    const std::string hint_btn_lbl = show_hint ? std::format("{}##et_pos_hint", pos_hint)
+                                               : std::string("Position Hint##et_pos_hint");
+    const ButtonTone hint_tone = show_hint ? ButtonTone::SoftAccent : ButtonTone::Secondary;
+    const IconId hint_icon = show_hint ? IconId::None : IconId::Eye;
+    const float hint_w =
+        measure_pill_button(hint_btn_lbl.c_str(), hint_tone, hint_icon, 0.0f, true);
+    if (same_line_or_wrap(hint_w, 8.0f)) {
+      ImGui::SetCursorPosY(st_row_y + std::max(0.0f, (pill_h - 24.0f * scale) * 0.5f));
+    }
+    if (pill_button(hint_btn_lbl.c_str(), hint_tone, hint_icon, 24.0f, 0.0f, true)) {
+      hint_revealed_ = !show_hint;
+    }
+    if (ImGui::IsItemHovered()) {
+      ImGui::SetTooltip(show_hint
+                            ? "Click to hide hand-position hint"
+                            : "Scan the first note and range yourself first, then click to check");
+    }
   }
 
   const bool has_attempts = (engine_.hit_targets() + engine_.missed_targets()) > 0U;

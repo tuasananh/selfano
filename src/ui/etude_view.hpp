@@ -11,6 +11,7 @@
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
 
 struct ImFont;
 
@@ -54,6 +55,10 @@ private:
   core::EtudeEngine engine_;
   bool metronome_enabled_{true};
   bool light_paper_theme_{true};
+  bool hint_revealed_{false};
+  std::uint32_t hint_passage_bar_{0};
+  std::uint32_t hint_passage_seed_{0};
+  int hint_passage_tier_{0};
 };
 
 } // namespace selfano::ui
