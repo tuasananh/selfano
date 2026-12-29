@@ -52,7 +52,7 @@ struct UserPreferences {
   double chord_window_ms{100.0};
   std::string preferred_midi_in{};
   std::string preferred_midi_out{};
-  EtudeHandMode hand_mode{EtudeHandMode::EasyHandsTogether};
+  EtudeHandMode hand_mode{EtudeHandMode::RightHand};
   MinorScaleMode minor_scale_mode{MinorScaleMode::Harmonic};
   bool metronome_enabled{true};
   bool companion_chime_enabled{true};

@@ -204,10 +204,10 @@ EtudeView::EtudeView()
     : engine_(core::EtudeConfig{
           .key = core::weekly_key_at(0),
           .minor_mode = core::MinorScaleMode::Harmonic,
-          .hand_mode = core::EtudeHandMode::EasyHandsTogether,
-          .timing_mode = core::EtudeTimingMode::SteadyPulse,
+          .hand_mode = core::EtudeHandMode::RightHand,
+          .timing_mode = core::EtudeTimingMode::WaitForNote,
           .max_jump = core::EtudeMaxJump::Thirds,
-          .bpm = 72.0,
+          .bpm = 60.0,
           .hit_window_fraction = 0.40,
           .seed = 1337U,
       }) {
@@ -336,31 +336,40 @@ void EtudeView::draw(ImFont* smufl_font, ImFont* ui_font, bool& out_click, bool&
   const float ctrl_h = 32.0f * scale;
   const float pill_h = status_pill_height();
   const float pill_y = hdr_y + std::max(0.0f, (ctrl_h - pill_h) * 0.5f);
+  const bool is_wait_mode = (cfg.timing_mode == core::EtudeTimingMode::WaitForNote);
   {
     ScopedFont tf(TypeStyle::Title);
     ImGui::SetCursorPosY(hdr_y + std::max(0.0f, (ctrl_h - ImGui::GetTextLineHeight()) * 0.5f));
     ImGui::TextUnformatted("Continuous Etudes");
   }
-  const std::string bpm_pill = std::format("{:.0f} BPM", cfg.bpm);
-  if (same_line_or_wrap(measure_status_pill(bpm_pill, IconId::Metronome), 12.0f)) {
-    ImGui::SetCursorPosY(pill_y);
-  }
-  status_pill(bpm_pill, StatusTone::Accent, IconId::Metronome);
-  const std::string tier_pill = std::format("L{} \xC2\xB7 {}/{}", static_cast<int>(cfg.difficulty),
-                                            engine_.active_system().time_signature.numerator,
-                                            engine_.active_system().time_signature.denominator);
-  if (same_line_or_wrap(measure_status_pill(tier_pill), 6.0f)) {
+  const char* hand_label =
+      (cfg.hand_mode == core::EtudeHandMode::RightHand)
+          ? "Right Hand"
+          : ((cfg.hand_mode == core::EtudeHandMode::LeftHand) ? "Left Hand" : "Both Hands");
+  const std::string tier_pill =
+      std::format("L{} \xC2\xB7 {}/{} \xC2\xB7 {}", static_cast<int>(cfg.difficulty),
+                  engine_.active_system().time_signature.numerator,
+                  engine_.active_system().time_signature.denominator, hand_label);
+  if (same_line_or_wrap(measure_status_pill(tier_pill), 12.0f)) {
     ImGui::SetCursorPosY(pill_y);
   }
   status_pill(tier_pill, StatusTone::Neutral);
-  if (show_piano_key_hints()) {
-    if (same_line_or_wrap(measure_piano_key_hint_badge("C#7/D#7"), 5.0f)) {
-      ImGui::SetCursorPosY(hdr_y + std::max(0.0f, (ctrl_h - 19.0f * scale) * 0.5f));
+
+  if (!is_wait_mode) {
+    const std::string bpm_pill = std::format("{:.0f} BPM", cfg.bpm);
+    if (same_line_or_wrap(measure_status_pill(bpm_pill, IconId::Metronome), 6.0f)) {
+      ImGui::SetCursorPosY(pill_y);
     }
-    piano_key_hint_badge("C#7/D#7");
+    status_pill(bpm_pill, StatusTone::Accent, IconId::Metronome);
+    if (show_piano_key_hints()) {
+      if (same_line_or_wrap(measure_piano_key_hint_badge("C#7/D#7"), 5.0f)) {
+        ImGui::SetCursorPosY(hdr_y + std::max(0.0f, (ctrl_h - 19.0f * scale) * 0.5f));
+      }
+      piano_key_hint_badge("C#7/D#7");
+    }
   }
 
-  static constexpr std::array<std::string_view, 2> kTimings{"Steady-Pulse", "Wait-for-Note"};
+  static constexpr std::array<std::string_view, 2> kTimings{"Wait-for-Note", "Steady-Pulse"};
   int timing_idx = static_cast<int>(cfg.timing_mode);
   const float timing_w =
       measure_segmented_control(kTimings, 214.0f) +
@@ -384,6 +393,8 @@ void EtudeView::draw(ImFont* smufl_font, ImFont* ui_font, bool& out_click, bool&
   const auto st = engine_.playback_state();
   const bool running =
       (st == core::EtudePlaybackState::CountIn || st == core::EtudePlaybackState::Playing);
+  const bool show_transport = (cfg.timing_mode != core::EtudeTimingMode::WaitForNote ||
+                               st != core::EtudePlaybackState::Stopped);
   const char* play_lbl =
       running ? "Pause##et_play"
               : (st == core::EtudePlaybackState::Paused ? "Resume##et_play" : "Start##et_play");
@@ -395,31 +406,38 @@ void EtudeView::draw(ImFont* smufl_font, ImFont* ui_font, bool& out_click, bool&
   const float opts_w =
       measure_pill_button("Options##et_opts", ButtonTone::Secondary, IconId::Sliders, 0.0f, true);
   const float gap_w = 6.0f * scale;
-  const float right_w = play_w + gap_w + stop_w + gap_w + regen_w + gap_w + opts_w;
+  const float right_w =
+      (show_transport ? (play_w + gap_w + stop_w + gap_w) : 0.0f) + regen_w + gap_w + opts_w;
   const bool right_inline = place_right_aligned_or_wrap(right_w, 12.0f);
   if (right_inline) {
     ImGui::SetCursorPosY(timing_inline ? hdr_y : timing_row_y);
   }
   const float act_y = ImGui::GetCursorPosY();
 
-  if (pill_button(play_lbl, play_tone, play_icon, 32.0f, 0.0f, true, "F7")) {
-    toggle_play_pause(out_click, out_accent);
+  bool placed_any_right = false;
+  if (show_transport) {
+    if (pill_button(play_lbl, play_tone, play_icon, 32.0f, 0.0f, true, "F7")) {
+      toggle_play_pause(out_click, out_accent);
+    }
+    placed_any_right = true;
+    if (right_inline) {
+      ImGui::SameLine(0.0f, gap_w);
+      ImGui::SetCursorPosY(act_y);
+    } else if (same_line_or_wrap(stop_w, 6.0f)) {
+      ImGui::SetCursorPosY(act_y);
+    }
+    if (icon_button("##et_stop", IconId::Stop, "Stop Playback", false, 32.0f, ButtonTone::Secondary,
+                    "G7", true)) {
+      engine_.stop();
+    }
   }
-  if (right_inline) {
-    ImGui::SameLine(0.0f, gap_w);
-    ImGui::SetCursorPosY(act_y);
-  } else if (same_line_or_wrap(stop_w, 6.0f)) {
-    ImGui::SetCursorPosY(act_y);
-  }
-  if (icon_button("##et_stop", IconId::Stop, "Stop Playback", false, 32.0f, ButtonTone::Secondary,
-                  "G7", true)) {
-    engine_.stop();
-  }
-  if (right_inline) {
-    ImGui::SameLine(0.0f, gap_w);
-    ImGui::SetCursorPosY(act_y);
-  } else if (same_line_or_wrap(regen_w, 6.0f)) {
-    ImGui::SetCursorPosY(act_y);
+  if (placed_any_right) {
+    if (right_inline) {
+      ImGui::SameLine(0.0f, gap_w);
+      ImGui::SetCursorPosY(act_y);
+    } else if (same_line_or_wrap(regen_w, 6.0f)) {
+      ImGui::SetCursorPosY(act_y);
+    }
   }
   if (icon_button("##et_regen", IconId::Refresh, "Generate New Passage", false, 32.0f,
                   ButtonTone::Secondary, "A7", true)) {
@@ -539,6 +557,7 @@ void EtudeView::draw(ImFont* smufl_font, ImFont* ui_font, bool& out_click, bool&
   // Calm Transport Status Strip + 4-Beat Count-In Dots
   const float st_row_y = ImGui::GetCursorPosY();
   const auto cur_state = engine_.playback_state();
+  const bool wait_mode_now = (engine_.config().timing_mode == core::EtudeTimingMode::WaitForNote);
   if (cur_state == core::EtudePlaybackState::CountIn) {
     const int beat = engine_.count_in_beat_number();
     status_pill(std::format("Count-In  \xC2\xB7  Beat {} of 4", beat), StatusTone::Warning,
@@ -554,24 +573,33 @@ void EtudeView::draw(ImFont* smufl_font, ImFont* ui_font, bool& out_click, bool&
                           4.5f * scale, to_u32(lit ? c.warning : c.control_bg), 12);
     }
   } else if (cur_state == core::EtudePlaybackState::Playing) {
-    if (engine_.config().timing_mode == core::EtudeTimingMode::SteadyPulse) {
+    if (!wait_mode_now) {
       status_pill("Playing Steady-Pulse \xC2\xB7 Keep going through mistakes", StatusTone::Success,
                   IconId::None, true);
     } else {
-      status_pill("Wait-for-Note \xC2\xB7 Play highlighted beat", StatusTone::Accent, IconId::None,
-                  true);
+      status_pill("Wait-for-Note \xC2\xB7 Play highlighted beat at your own pace",
+                  StatusTone::Accent, IconId::None, true);
     }
   } else if (cur_state == core::EtudePlaybackState::Paused) {
     status_pill("Paused", StatusTone::Warning, IconId::Pause);
+  } else if (wait_mode_now) {
+    status_pill(std::format("Wait-for-Note  \xC2\xB7  {}  \xC2\xB7  Play highlighted note to begin",
+                            core::format_key_name(engine_.config().key)),
+                StatusTone::Accent, IconId::None, true);
   } else {
-    status_pill(std::format("Ready  \xC2\xB7  {}  \xC2\xB7  Press Space to begin",
+    status_pill(std::format("Ready  \xC2\xB7  {}  \xC2\xB7  Press Start or Space for count-in",
                             core::format_key_name(engine_.config().key)),
                 StatusTone::Neutral, IconId::None, true);
   }
 
-  const std::string stats_line = std::format(
-      "Bars: {}  \xC2\xB7  Hits: {}  \xC2\xB7  {:.0f}% accuracy", engine_.completed_bars(),
-      engine_.hit_targets(), engine_.accuracy_ratio() * 100.0);
+  const bool has_attempts = (engine_.hit_targets() + engine_.missed_targets()) > 0U;
+  const std::string stats_line =
+      has_attempts ? std::format("Bars: {}  \xC2\xB7  Hits: {}  \xC2\xB7  {:.0f}% accuracy",
+                                 engine_.completed_bars(), engine_.hit_targets(),
+                                 engine_.accuracy_ratio() * 100.0)
+                   : (wait_mode_now ? std::format("Bars: {}  \xC2\xB7  No timer — take your time",
+                                                  engine_.completed_bars())
+                                    : std::format("Bars: {}", engine_.completed_bars()));
   {
     ScopedFont sub(TypeStyle::Subheadline);
     const float sw = ImGui::CalcTextSize(stats_line.c_str()).x;
@@ -593,17 +621,18 @@ void EtudeView::draw(ImFont* smufl_font, ImFont* ui_font, bool& out_click, bool&
                  : StaffViewMode::GrandStaff);
 
   std::optional<std::size_t> wait_cursor;
-  if (engine_.config().timing_mode == core::EtudeTimingMode::WaitForNote &&
-      cur_state == core::EtudePlaybackState::Playing) {
+  if (wait_mode_now && cur_state != core::EtudePlaybackState::Paused) {
     wait_cursor = engine_.wait_target_index();
   }
 
+  const bool show_preview_system = !wait_mode_now;
   const float canvas_w = std::max(80.0f, ImGui::GetContentRegionAvail().x);
   const float avail_y = ImGui::GetContentRegionAvail().y;
   const float staves_spaces = (view_mode == StaffViewMode::GrandStaff) ? (8.0f + 5.2f) : 4.0f;
   const float per_system_spaces = 5.4f + staves_spaces + 5.0f;
-  const float reserved_label_h = 28.0f * scale;
-  const float space_by_h = (avail_y - reserved_label_h) / (2.0f * per_system_spaces);
+  const float reserved_label_h = show_preview_system ? (28.0f * scale) : (8.0f * scale);
+  const float system_divisor = show_preview_system ? 2.0f : 1.0f;
+  const float space_by_h = (avail_y - reserved_label_h) / (system_divisor * per_system_spaces);
   const float space_by_w = (canvas_w / std::max(0.5f, scale)) / (11.5f * 4.0f + 12.0f);
   const float staff_space = std::clamp(std::min(space_by_h, space_by_w), 9.5f, 15.0f);
 
@@ -632,26 +661,28 @@ void EtudeView::draw(ImFont* smufl_font, ImFont* ui_font, bool& out_click, bool&
   draw_staff_canvas("##etude_active_staff", smufl_font, ui_font, canvas_w, active_measures,
                     top_opts);
 
-  ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
-  if (!engine_.preview_system().source_label.empty()) {
-    const auto kicker =
-        std::format("UPCOMING 4 BARS \xC2\xB7 {}", engine_.preview_system().source_label);
-    section_kicker(kicker.c_str());
-  } else {
-    section_kicker("UPCOMING 4 BARS");
+  if (show_preview_system) {
+    ImGui::Dummy(ImVec2(0.0f, 6.0f * scale));
+    if (!engine_.preview_system().source_label.empty()) {
+      const auto kicker =
+          std::format("UPCOMING 4 BARS \xC2\xB7 {}", engine_.preview_system().source_label);
+      section_kicker(kicker.c_str());
+    } else {
+      section_kicker("UPCOMING 4 BARS");
+    }
+    ImGui::Spacing();
+
+    // System 2 (Bottom): Preview 4 Bars (rolling lookahead for Steady-Pulse)
+    const auto preview_measures = build_etude_staff_measures(
+        engine_.preview_system(), engine_.config().key, false, std::nullopt);
+    StaffRenderOptions bot_opts = top_opts;
+    bot_opts.playhead_beat.reset();
+    bot_opts.time_signature.reset();
+    bot_opts.dim_preview = true;
+
+    draw_staff_canvas("##etude_preview_staff", smufl_font, ui_font, canvas_w, preview_measures,
+                      bot_opts);
   }
-  ImGui::Spacing();
-
-  // System 2 (Bottom): Preview 4 Bars
-  const auto preview_measures = build_etude_staff_measures(
-      engine_.preview_system(), engine_.config().key, false, std::nullopt);
-  StaffRenderOptions bot_opts = top_opts;
-  bot_opts.playhead_beat.reset();
-  bot_opts.time_signature.reset();
-  bot_opts.dim_preview = true;
-
-  draw_staff_canvas("##etude_preview_staff", smufl_font, ui_font, canvas_w, preview_measures,
-                    bot_opts);
 }
 
 } // namespace selfano::ui

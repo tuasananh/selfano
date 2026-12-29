@@ -463,6 +463,9 @@ void OnboardingEngine::apply_to_profile(UserProfile& profile, const LessonLibrar
   profile.preferences.daily_budget_minutes =
       normalize_daily_budget_minutes(snapshot_.daily_budget_minutes);
   profile.preferences.etude_level = etude_level_for_reading_level(profile.onboarding.reading_level);
+  profile.preferences.hand_mode = (profile.onboarding.reading_level <= 1)
+                                      ? EtudeHandMode::RightHand
+                                      : EtudeHandMode::EasyHandsTogether;
   profile.preferences.flashcard_level =
       flashcard_level_for_reading_level(profile.onboarding.reading_level);
 
