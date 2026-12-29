@@ -337,13 +337,28 @@ TEST_CASE("Phase 30: 5-tier multi-meter EtudeEngine and HybridClassical SightRea
       const int expected_ticks = ex.time_signature.measure_ticks();
       for (const auto& m : ex.measures) {
         int tr_ticks = 0;
+        bool has_treble_notes = false;
+        bool has_bass_notes = false;
         for (const auto& ev : m.treble_events) {
           tr_ticks += ev.event_ticks();
           for (const auto& n : ev.notes) {
             REQUIRE(to_midi(n.spelled) == n.midi);
+            has_treble_notes = true;
+          }
+        }
+        for (const auto& ev : m.bass_events) {
+          for (const auto& n : ev.notes) {
+            REQUIRE(to_midi(n.spelled) == n.midi);
+            has_bass_notes = true;
           }
         }
         REQUIRE(tr_ticks == expected_ticks);
+        if (ex.level == 1) {
+          REQUIRE_FALSE(has_bass_notes);
+        } else if (ex.level == 2) {
+          // Level 2 alternates hands: never simultaneous treble + bass notes in the same bar
+          REQUIRE_FALSE((has_treble_notes && has_bass_notes));
+        }
       }
     }
     for (const std::size_t cnt : per_level) {

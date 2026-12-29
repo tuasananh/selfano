@@ -1,8 +1,8 @@
 {
   "excerpts": [
     {
-      "id": "l1_czerny_599_11",
-      "title": "Czerny Op. 599 No. 11",
+      "id": "l1_czerny_599_11_5f",
+      "title": "Czerny Op. 599 No. 11 (5-Finger)",
       "composer": "Carl Czerny",
       "level": 1,
       "key": {
@@ -22,8 +22,8 @@
               "dur": "quarter",
               "notes": [
                 {
-                  "spell": "C5",
-                  "midi": 72
+                  "spell": "C4",
+                  "midi": 60
                 }
               ]
             },
@@ -32,8 +32,8 @@
               "dur": "quarter",
               "notes": [
                 {
-                  "spell": "D5",
-                  "midi": 74
+                  "spell": "D4",
+                  "midi": 62
                 }
               ]
             },
@@ -42,8 +42,8 @@
               "dur": "quarter",
               "notes": [
                 {
-                  "spell": "E5",
-                  "midi": 76
+                  "spell": "E4",
+                  "midi": 64
                 }
               ]
             },
@@ -52,8 +52,8 @@
               "dur": "quarter",
               "notes": [
                 {
-                  "spell": "C5",
-                  "midi": 72
+                  "spell": "C4",
+                  "midi": 60
                 }
               ]
             }
@@ -62,20 +62,8 @@
             {
               "start_tick": 0,
               "dur": "whole",
-              "notes": [
-                {
-                  "spell": "C3",
-                  "midi": 48
-                },
-                {
-                  "spell": "E3",
-                  "midi": 52
-                },
-                {
-                  "spell": "G3",
-                  "midi": 55
-                }
-              ]
+              "is_rest": true,
+              "notes": []
             }
           ]
         },
@@ -87,8 +75,8 @@
               "dur": "half",
               "notes": [
                 {
-                  "spell": "F5",
-                  "midi": 77
+                  "spell": "F4",
+                  "midi": 65
                 }
               ]
             },
@@ -97,8 +85,8 @@
               "dur": "half",
               "notes": [
                 {
-                  "spell": "E5",
-                  "midi": 76
+                  "spell": "E4",
+                  "midi": 64
                 }
               ]
             }
@@ -107,16 +95,8 @@
             {
               "start_tick": 0,
               "dur": "whole",
-              "notes": [
-                {
-                  "spell": "F3",
-                  "midi": 53
-                },
-                {
-                  "spell": "A3",
-                  "midi": 57
-                }
-              ]
+              "is_rest": true,
+              "notes": []
             }
           ]
         },
@@ -128,8 +108,8 @@
               "dur": "quarter",
               "notes": [
                 {
-                  "spell": "D5",
-                  "midi": 74
+                  "spell": "D4",
+                  "midi": 62
                 }
               ]
             },
@@ -138,8 +118,8 @@
               "dur": "quarter",
               "notes": [
                 {
-                  "spell": "E5",
-                  "midi": 76
+                  "spell": "E4",
+                  "midi": 64
                 }
               ]
             },
@@ -148,8 +128,8 @@
               "dur": "quarter",
               "notes": [
                 {
-                  "spell": "F5",
-                  "midi": 77
+                  "spell": "F4",
+                  "midi": 65
                 }
               ]
             },
@@ -158,8 +138,8 @@
               "dur": "quarter",
               "notes": [
                 {
-                  "spell": "D5",
-                  "midi": 74
+                  "spell": "D4",
+                  "midi": 62
                 }
               ]
             }
@@ -168,16 +148,8 @@
             {
               "start_tick": 0,
               "dur": "whole",
-              "notes": [
-                {
-                  "spell": "G3",
-                  "midi": 55
-                },
-                {
-                  "spell": "B3",
-                  "midi": 59
-                }
-              ]
+              "is_rest": true,
+              "notes": []
             }
           ]
         },
@@ -186,11 +158,21 @@
           "treble": [
             {
               "start_tick": 0,
-              "dur": "whole",
+              "dur": "half",
               "notes": [
                 {
-                  "spell": "C5",
-                  "midi": 72
+                  "spell": "E4",
+                  "midi": 64
+                }
+              ]
+            },
+            {
+              "start_tick": 960,
+              "dur": "half",
+              "notes": [
+                {
+                  "spell": "C4",
+                  "midi": 60
                 }
               ]
             }
@@ -199,233 +181,17 @@
             {
               "start_tick": 0,
               "dur": "whole",
-              "notes": [
-                {
-                  "spell": "C3",
-                  "midi": 48
-                },
-                {
-                  "spell": "E3",
-                  "midi": 52
-                },
-                {
-                  "spell": "G3",
-                  "midi": 55
-                }
-              ]
+              "is_rest": true,
+              "notes": []
             }
           ]
         }
       ]
     },
     {
-      "id": "l1_czerny_599_12",
-      "title": "Czerny Op. 599 No. 12",
-      "composer": "Carl Czerny",
-      "level": 1,
-      "key": {
-        "fifths": 0,
-        "mode": "major"
-      },
-      "time_signature": {
-        "numerator": 4,
-        "denominator": 4
-      },
-      "measures": [
-        {
-          "bar_number": 1,
-          "treble": [
-            {
-              "start_tick": 0,
-              "dur": "half",
-              "notes": [
-                {
-                  "spell": "E5",
-                  "midi": 76
-                }
-              ]
-            },
-            {
-              "start_tick": 960,
-              "dur": "half",
-              "notes": [
-                {
-                  "spell": "G5",
-                  "midi": 79
-                }
-              ]
-            }
-          ],
-          "bass": [
-            {
-              "start_tick": 0,
-              "dur": "half",
-              "notes": [
-                {
-                  "spell": "C3",
-                  "midi": 48
-                }
-              ]
-            },
-            {
-              "start_tick": 960,
-              "dur": "half",
-              "notes": [
-                {
-                  "spell": "E3",
-                  "midi": 52
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "bar_number": 2,
-          "treble": [
-            {
-              "start_tick": 0,
-              "dur": "quarter",
-              "notes": [
-                {
-                  "spell": "F5",
-                  "midi": 77
-                }
-              ]
-            },
-            {
-              "start_tick": 480,
-              "dur": "quarter",
-              "notes": [
-                {
-                  "spell": "E5",
-                  "midi": 76
-                }
-              ]
-            },
-            {
-              "start_tick": 960,
-              "dur": "half",
-              "notes": [
-                {
-                  "spell": "D5",
-                  "midi": 74
-                }
-              ]
-            }
-          ],
-          "bass": [
-            {
-              "start_tick": 0,
-              "dur": "whole",
-              "notes": [
-                {
-                  "spell": "G3",
-                  "midi": 55
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "bar_number": 3,
-          "treble": [
-            {
-              "start_tick": 0,
-              "dur": "quarter",
-              "notes": [
-                {
-                  "spell": "E5",
-                  "midi": 76
-                }
-              ]
-            },
-            {
-              "start_tick": 480,
-              "dur": "quarter",
-              "notes": [
-                {
-                  "spell": "F5",
-                  "midi": 77
-                }
-              ]
-            },
-            {
-              "start_tick": 960,
-              "dur": "quarter",
-              "notes": [
-                {
-                  "spell": "G5",
-                  "midi": 79
-                }
-              ]
-            },
-            {
-              "start_tick": 1440,
-              "dur": "quarter",
-              "notes": [
-                {
-                  "spell": "E5",
-                  "midi": 76
-                }
-              ]
-            }
-          ],
-          "bass": [
-            {
-              "start_tick": 0,
-              "dur": "half",
-              "notes": [
-                {
-                  "spell": "C3",
-                  "midi": 48
-                }
-              ]
-            },
-            {
-              "start_tick": 960,
-              "dur": "half",
-              "notes": [
-                {
-                  "spell": "G3",
-                  "midi": 55
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "bar_number": 4,
-          "treble": [
-            {
-              "start_tick": 0,
-              "dur": "whole",
-              "notes": [
-                {
-                  "spell": "C5",
-                  "midi": 72
-                }
-              ]
-            }
-          ],
-          "bass": [
-            {
-              "start_tick": 0,
-              "dur": "whole",
-              "notes": [
-                {
-                  "spell": "C3",
-                  "midi": 48
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "l1_gurlitt_82_1",
-      "title": "Gurlitt Op. 82 No. 1",
-      "composer": "Cornelius Gurlitt",
+      "id": "l1_beyer_101_5f",
+      "title": "Beyer Op. 101 Stepwise Study",
+      "composer": "Ferdinand Beyer",
       "level": 1,
       "key": {
         "fifths": 0,
@@ -444,8 +210,8 @@
               "dur": "quarter",
               "notes": [
                 {
-                  "spell": "G4",
-                  "midi": 67
+                  "spell": "C4",
+                  "midi": 60
                 }
               ]
             },
@@ -454,8 +220,8 @@
               "dur": "quarter",
               "notes": [
                 {
-                  "spell": "A4",
-                  "midi": 69
+                  "spell": "D4",
+                  "midi": 62
                 }
               ]
             },
@@ -464,8 +230,8 @@
               "dur": "half",
               "notes": [
                 {
-                  "spell": "B4",
-                  "midi": 71
+                  "spell": "E4",
+                  "midi": 64
                 }
               ]
             }
@@ -474,16 +240,8 @@
             {
               "start_tick": 0,
               "dur": "whole",
-              "notes": [
-                {
-                  "spell": "C3",
-                  "midi": 48
-                },
-                {
-                  "spell": "G3",
-                  "midi": 55
-                }
-              ]
+              "is_rest": true,
+              "notes": []
             }
           ]
         },
@@ -495,8 +253,8 @@
               "dur": "quarter",
               "notes": [
                 {
-                  "spell": "C5",
-                  "midi": 72
+                  "spell": "D4",
+                  "midi": 62
                 }
               ]
             },
@@ -505,8 +263,8 @@
               "dur": "quarter",
               "notes": [
                 {
-                  "spell": "B4",
-                  "midi": 71
+                  "spell": "E4",
+                  "midi": 64
                 }
               ]
             },
@@ -515,8 +273,8 @@
               "dur": "half",
               "notes": [
                 {
-                  "spell": "A4",
-                  "midi": 69
+                  "spell": "F4",
+                  "midi": 65
                 }
               ]
             }
@@ -525,16 +283,8 @@
             {
               "start_tick": 0,
               "dur": "whole",
-              "notes": [
-                {
-                  "spell": "F3",
-                  "midi": 53
-                },
-                {
-                  "spell": "A3",
-                  "midi": 57
-                }
-              ]
+              "is_rest": true,
+              "notes": []
             }
           ]
         },
@@ -563,109 +313,11 @@
             },
             {
               "start_tick": 960,
-              "dur": "half",
+              "dur": "quarter",
               "notes": [
                 {
                   "spell": "E4",
                   "midi": 64
-                }
-              ]
-            }
-          ],
-          "bass": [
-            {
-              "start_tick": 0,
-              "dur": "whole",
-              "notes": [
-                {
-                  "spell": "G3",
-                  "midi": 55
-                },
-                {
-                  "spell": "B3",
-                  "midi": 59
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "bar_number": 4,
-          "treble": [
-            {
-              "start_tick": 0,
-              "dur": "whole",
-              "notes": [
-                {
-                  "spell": "G4",
-                  "midi": 67
-                }
-              ]
-            }
-          ],
-          "bass": [
-            {
-              "start_tick": 0,
-              "dur": "whole",
-              "notes": [
-                {
-                  "spell": "C3",
-                  "midi": 48
-                },
-                {
-                  "spell": "E3",
-                  "midi": 52
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "l1_gurlitt_82_2",
-      "title": "Gurlitt Op. 82 No. 2",
-      "composer": "Cornelius Gurlitt",
-      "level": 1,
-      "key": {
-        "fifths": 0,
-        "mode": "major"
-      },
-      "time_signature": {
-        "numerator": 4,
-        "denominator": 4
-      },
-      "measures": [
-        {
-          "bar_number": 1,
-          "treble": [
-            {
-              "start_tick": 0,
-              "dur": "quarter",
-              "notes": [
-                {
-                  "spell": "C5",
-                  "midi": 72
-                }
-              ]
-            },
-            {
-              "start_tick": 480,
-              "dur": "quarter",
-              "notes": [
-                {
-                  "spell": "E5",
-                  "midi": 76
-                }
-              ]
-            },
-            {
-              "start_tick": 960,
-              "dur": "quarter",
-              "notes": [
-                {
-                  "spell": "G5",
-                  "midi": 79
                 }
               ]
             },
@@ -674,8 +326,8 @@
               "dur": "quarter",
               "notes": [
                 {
-                  "spell": "E5",
-                  "midi": 76
+                  "spell": "D4",
+                  "midi": 62
                 }
               ]
             }
@@ -684,292 +336,8 @@
             {
               "start_tick": 0,
               "dur": "whole",
-              "notes": [
-                {
-                  "spell": "C3",
-                  "midi": 48
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "bar_number": 2,
-          "treble": [
-            {
-              "start_tick": 0,
-              "dur": "half",
-              "notes": [
-                {
-                  "spell": "F5",
-                  "midi": 77
-                }
-              ]
-            },
-            {
-              "start_tick": 960,
-              "dur": "half",
-              "notes": [
-                {
-                  "spell": "D5",
-                  "midi": 74
-                }
-              ]
-            }
-          ],
-          "bass": [
-            {
-              "start_tick": 0,
-              "dur": "whole",
-              "notes": [
-                {
-                  "spell": "F3",
-                  "midi": 53
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "bar_number": 3,
-          "treble": [
-            {
-              "start_tick": 0,
-              "dur": "quarter",
-              "notes": [
-                {
-                  "spell": "E5",
-                  "midi": 76
-                }
-              ]
-            },
-            {
-              "start_tick": 480,
-              "dur": "quarter",
-              "notes": [
-                {
-                  "spell": "D5",
-                  "midi": 74
-                }
-              ]
-            },
-            {
-              "start_tick": 960,
-              "dur": "quarter",
-              "notes": [
-                {
-                  "spell": "C5",
-                  "midi": 72
-                }
-              ]
-            },
-            {
-              "start_tick": 1440,
-              "dur": "quarter",
-              "notes": [
-                {
-                  "spell": "B4",
-                  "midi": 71
-                }
-              ]
-            }
-          ],
-          "bass": [
-            {
-              "start_tick": 0,
-              "dur": "whole",
-              "notes": [
-                {
-                  "spell": "G3",
-                  "midi": 55
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "bar_number": 4,
-          "treble": [
-            {
-              "start_tick": 0,
-              "dur": "whole",
-              "notes": [
-                {
-                  "spell": "C5",
-                  "midi": 72
-                }
-              ]
-            }
-          ],
-          "bass": [
-            {
-              "start_tick": 0,
-              "dur": "whole",
-              "notes": [
-                {
-                  "spell": "C3",
-                  "midi": 48
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "l1_diabelli_149",
-      "title": "Diabelli Melodious Piece",
-      "composer": "Anton Diabelli",
-      "level": 1,
-      "key": {
-        "fifths": 0,
-        "mode": "major"
-      },
-      "time_signature": {
-        "numerator": 4,
-        "denominator": 4
-      },
-      "measures": [
-        {
-          "bar_number": 1,
-          "treble": [
-            {
-              "start_tick": 0,
-              "dur": "half",
-              "notes": [
-                {
-                  "spell": "E4",
-                  "midi": 64
-                }
-              ]
-            },
-            {
-              "start_tick": 960,
-              "dur": "half",
-              "notes": [
-                {
-                  "spell": "G4",
-                  "midi": 67
-                }
-              ]
-            }
-          ],
-          "bass": [
-            {
-              "start_tick": 0,
-              "dur": "whole",
-              "notes": [
-                {
-                  "spell": "C3",
-                  "midi": 48
-                },
-                {
-                  "spell": "G3",
-                  "midi": 55
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "bar_number": 2,
-          "treble": [
-            {
-              "start_tick": 0,
-              "dur": "quarter",
-              "notes": [
-                {
-                  "spell": "F4",
-                  "midi": 65
-                }
-              ]
-            },
-            {
-              "start_tick": 480,
-              "dur": "quarter",
-              "notes": [
-                {
-                  "spell": "G4",
-                  "midi": 67
-                }
-              ]
-            },
-            {
-              "start_tick": 960,
-              "dur": "half",
-              "notes": [
-                {
-                  "spell": "A4",
-                  "midi": 69
-                }
-              ]
-            }
-          ],
-          "bass": [
-            {
-              "start_tick": 0,
-              "dur": "whole",
-              "notes": [
-                {
-                  "spell": "D3",
-                  "midi": 50
-                },
-                {
-                  "spell": "G3",
-                  "midi": 55
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "bar_number": 3,
-          "treble": [
-            {
-              "start_tick": 0,
-              "dur": "quarter",
-              "notes": [
-                {
-                  "spell": "G4",
-                  "midi": 67
-                }
-              ]
-            },
-            {
-              "start_tick": 480,
-              "dur": "quarter",
-              "notes": [
-                {
-                  "spell": "F4",
-                  "midi": 65
-                }
-              ]
-            },
-            {
-              "start_tick": 960,
-              "dur": "half",
-              "notes": [
-                {
-                  "spell": "E4",
-                  "midi": 64
-                }
-              ]
-            }
-          ],
-          "bass": [
-            {
-              "start_tick": 0,
-              "dur": "whole",
-              "notes": [
-                {
-                  "spell": "G3",
-                  "midi": 55
-                },
-                {
-                  "spell": "B3",
-                  "midi": 59
-                }
-              ]
+              "is_rest": true,
+              "notes": []
             }
           ]
         },
@@ -991,25 +359,17 @@
             {
               "start_tick": 0,
               "dur": "whole",
-              "notes": [
-                {
-                  "spell": "C3",
-                  "midi": 48
-                },
-                {
-                  "spell": "G3",
-                  "midi": 55
-                }
-              ]
+              "is_rest": true,
+              "notes": []
             }
           ]
         }
       ]
     },
     {
-      "id": "l1_beyer_101",
-      "title": "Beyer Op. 101 Study",
-      "composer": "Ferdinand Beyer",
+      "id": "l1_gurlitt_82_1_5f",
+      "title": "Gurlitt Op. 82 No. 1 (5-Finger)",
+      "composer": "Cornelius Gurlitt",
       "level": 1,
       "key": {
         "fifths": 0,
@@ -1028,8 +388,8 @@
               "dur": "quarter",
               "notes": [
                 {
-                  "spell": "C5",
-                  "midi": 72
+                  "spell": "E4",
+                  "midi": 64
                 }
               ]
             },
@@ -1038,8 +398,8 @@
               "dur": "quarter",
               "notes": [
                 {
-                  "spell": "D5",
-                  "midi": 74
+                  "spell": "E4",
+                  "midi": 64
                 }
               ]
             },
@@ -1048,8 +408,8 @@
               "dur": "quarter",
               "notes": [
                 {
-                  "spell": "E5",
-                  "midi": 76
+                  "spell": "F4",
+                  "midi": 65
                 }
               ]
             },
@@ -1058,10 +418,892 @@
               "dur": "quarter",
               "notes": [
                 {
-                  "spell": "F5",
-                  "midi": 77
+                  "spell": "G4",
+                  "midi": 67
                 }
               ]
+            }
+          ],
+          "bass": [
+            {
+              "start_tick": 0,
+              "dur": "whole",
+              "is_rest": true,
+              "notes": []
+            }
+          ]
+        },
+        {
+          "bar_number": 2,
+          "treble": [
+            {
+              "start_tick": 0,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "G4",
+                  "midi": 67
+                }
+              ]
+            },
+            {
+              "start_tick": 480,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "F4",
+                  "midi": 65
+                }
+              ]
+            },
+            {
+              "start_tick": 960,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "E4",
+                  "midi": 64
+                }
+              ]
+            },
+            {
+              "start_tick": 1440,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "D4",
+                  "midi": 62
+                }
+              ]
+            }
+          ],
+          "bass": [
+            {
+              "start_tick": 0,
+              "dur": "whole",
+              "is_rest": true,
+              "notes": []
+            }
+          ]
+        },
+        {
+          "bar_number": 3,
+          "treble": [
+            {
+              "start_tick": 0,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "C4",
+                  "midi": 60
+                }
+              ]
+            },
+            {
+              "start_tick": 480,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "C4",
+                  "midi": 60
+                }
+              ]
+            },
+            {
+              "start_tick": 960,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "D4",
+                  "midi": 62
+                }
+              ]
+            },
+            {
+              "start_tick": 1440,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "E4",
+                  "midi": 64
+                }
+              ]
+            }
+          ],
+          "bass": [
+            {
+              "start_tick": 0,
+              "dur": "whole",
+              "is_rest": true,
+              "notes": []
+            }
+          ]
+        },
+        {
+          "bar_number": 4,
+          "treble": [
+            {
+              "start_tick": 0,
+              "dur": "half",
+              "notes": [
+                {
+                  "spell": "E4",
+                  "midi": 64
+                }
+              ]
+            },
+            {
+              "start_tick": 960,
+              "dur": "half",
+              "notes": [
+                {
+                  "spell": "C4",
+                  "midi": 60
+                }
+              ]
+            }
+          ],
+          "bass": [
+            {
+              "start_tick": 0,
+              "dur": "whole",
+              "is_rest": true,
+              "notes": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "l1_diabelli_melody_5f",
+      "title": "Diabelli Melodious 5-Finger Study",
+      "composer": "Anton Diabelli",
+      "level": 1,
+      "key": {
+        "fifths": 0,
+        "mode": "major"
+      },
+      "time_signature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "measures": [
+        {
+          "bar_number": 1,
+          "treble": [
+            {
+              "start_tick": 0,
+              "dur": "half",
+              "notes": [
+                {
+                  "spell": "C4",
+                  "midi": 60
+                }
+              ]
+            },
+            {
+              "start_tick": 960,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "E4",
+                  "midi": 64
+                }
+              ]
+            },
+            {
+              "start_tick": 1440,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "G4",
+                  "midi": 67
+                }
+              ]
+            }
+          ],
+          "bass": [
+            {
+              "start_tick": 0,
+              "dur": "whole",
+              "is_rest": true,
+              "notes": []
+            }
+          ]
+        },
+        {
+          "bar_number": 2,
+          "treble": [
+            {
+              "start_tick": 0,
+              "dur": "half",
+              "notes": [
+                {
+                  "spell": "F4",
+                  "midi": 65
+                }
+              ]
+            },
+            {
+              "start_tick": 960,
+              "dur": "half",
+              "notes": [
+                {
+                  "spell": "D4",
+                  "midi": 62
+                }
+              ]
+            }
+          ],
+          "bass": [
+            {
+              "start_tick": 0,
+              "dur": "whole",
+              "is_rest": true,
+              "notes": []
+            }
+          ]
+        },
+        {
+          "bar_number": 3,
+          "treble": [
+            {
+              "start_tick": 0,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "E4",
+                  "midi": 64
+                }
+              ]
+            },
+            {
+              "start_tick": 480,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "D4",
+                  "midi": 62
+                }
+              ]
+            },
+            {
+              "start_tick": 960,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "C4",
+                  "midi": 60
+                }
+              ]
+            },
+            {
+              "start_tick": 1440,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "D4",
+                  "midi": 62
+                }
+              ]
+            }
+          ],
+          "bass": [
+            {
+              "start_tick": 0,
+              "dur": "whole",
+              "is_rest": true,
+              "notes": []
+            }
+          ]
+        },
+        {
+          "bar_number": 4,
+          "treble": [
+            {
+              "start_tick": 0,
+              "dur": "whole",
+              "notes": [
+                {
+                  "spell": "C4",
+                  "midi": 60
+                }
+              ]
+            }
+          ],
+          "bass": [
+            {
+              "start_tick": 0,
+              "dur": "whole",
+              "is_rest": true,
+              "notes": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "l1_gurlitt_82_2_5f",
+      "title": "Gurlitt Op. 82 No. 2 (Skips)",
+      "composer": "Cornelius Gurlitt",
+      "level": 1,
+      "key": {
+        "fifths": 0,
+        "mode": "major"
+      },
+      "time_signature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "measures": [
+        {
+          "bar_number": 1,
+          "treble": [
+            {
+              "start_tick": 0,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "C4",
+                  "midi": 60
+                }
+              ]
+            },
+            {
+              "start_tick": 480,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "E4",
+                  "midi": 64
+                }
+              ]
+            },
+            {
+              "start_tick": 960,
+              "dur": "half",
+              "notes": [
+                {
+                  "spell": "G4",
+                  "midi": 67
+                }
+              ]
+            }
+          ],
+          "bass": [
+            {
+              "start_tick": 0,
+              "dur": "whole",
+              "is_rest": true,
+              "notes": []
+            }
+          ]
+        },
+        {
+          "bar_number": 2,
+          "treble": [
+            {
+              "start_tick": 0,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "F4",
+                  "midi": 65
+                }
+              ]
+            },
+            {
+              "start_tick": 480,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "D4",
+                  "midi": 62
+                }
+              ]
+            },
+            {
+              "start_tick": 960,
+              "dur": "half",
+              "notes": [
+                {
+                  "spell": "E4",
+                  "midi": 64
+                }
+              ]
+            }
+          ],
+          "bass": [
+            {
+              "start_tick": 0,
+              "dur": "whole",
+              "is_rest": true,
+              "notes": []
+            }
+          ]
+        },
+        {
+          "bar_number": 3,
+          "treble": [
+            {
+              "start_tick": 0,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "D4",
+                  "midi": 62
+                }
+              ]
+            },
+            {
+              "start_tick": 480,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "F4",
+                  "midi": 65
+                }
+              ]
+            },
+            {
+              "start_tick": 960,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "E4",
+                  "midi": 64
+                }
+              ]
+            },
+            {
+              "start_tick": 1440,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "D4",
+                  "midi": 62
+                }
+              ]
+            }
+          ],
+          "bass": [
+            {
+              "start_tick": 0,
+              "dur": "whole",
+              "is_rest": true,
+              "notes": []
+            }
+          ]
+        },
+        {
+          "bar_number": 4,
+          "treble": [
+            {
+              "start_tick": 0,
+              "dur": "half",
+              "notes": [
+                {
+                  "spell": "C4",
+                  "midi": 60
+                }
+              ]
+            },
+            {
+              "start_tick": 960,
+              "dur": "half",
+              "is_rest": true,
+              "notes": []
+            }
+          ],
+          "bass": [
+            {
+              "start_tick": 0,
+              "dur": "whole",
+              "is_rest": true,
+              "notes": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "l1_czerny_599_12_5f",
+      "title": "Czerny Op. 599 No. 12 (5-Finger)",
+      "composer": "Carl Czerny",
+      "level": 1,
+      "key": {
+        "fifths": 0,
+        "mode": "major"
+      },
+      "time_signature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "measures": [
+        {
+          "bar_number": 1,
+          "treble": [
+            {
+              "start_tick": 0,
+              "dur": "half",
+              "notes": [
+                {
+                  "spell": "G4",
+                  "midi": 67
+                }
+              ]
+            },
+            {
+              "start_tick": 960,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "E4",
+                  "midi": 64
+                }
+              ]
+            },
+            {
+              "start_tick": 1440,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "F4",
+                  "midi": 65
+                }
+              ]
+            }
+          ],
+          "bass": [
+            {
+              "start_tick": 0,
+              "dur": "whole",
+              "is_rest": true,
+              "notes": []
+            }
+          ]
+        },
+        {
+          "bar_number": 2,
+          "treble": [
+            {
+              "start_tick": 0,
+              "dur": "half",
+              "notes": [
+                {
+                  "spell": "G4",
+                  "midi": 67
+                }
+              ]
+            },
+            {
+              "start_tick": 960,
+              "dur": "half",
+              "notes": [
+                {
+                  "spell": "E4",
+                  "midi": 64
+                }
+              ]
+            }
+          ],
+          "bass": [
+            {
+              "start_tick": 0,
+              "dur": "whole",
+              "is_rest": true,
+              "notes": []
+            }
+          ]
+        },
+        {
+          "bar_number": 3,
+          "treble": [
+            {
+              "start_tick": 0,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "D4",
+                  "midi": 62
+                }
+              ]
+            },
+            {
+              "start_tick": 480,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "E4",
+                  "midi": 64
+                }
+              ]
+            },
+            {
+              "start_tick": 960,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "F4",
+                  "midi": 65
+                }
+              ]
+            },
+            {
+              "start_tick": 1440,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "D4",
+                  "midi": 62
+                }
+              ]
+            }
+          ],
+          "bass": [
+            {
+              "start_tick": 0,
+              "dur": "whole",
+              "is_rest": true,
+              "notes": []
+            }
+          ]
+        },
+        {
+          "bar_number": 4,
+          "treble": [
+            {
+              "start_tick": 0,
+              "dur": "whole",
+              "notes": [
+                {
+                  "spell": "C4",
+                  "midi": 60
+                }
+              ]
+            }
+          ],
+          "bass": [
+            {
+              "start_tick": 0,
+              "dur": "whole",
+              "is_rest": true,
+              "notes": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "l2_alt_czerny_call",
+      "title": "Czerny Op. 599 Call & Response",
+      "composer": "Carl Czerny",
+      "level": 2,
+      "key": {
+        "fifths": 0,
+        "mode": "major"
+      },
+      "time_signature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "measures": [
+        {
+          "bar_number": 1,
+          "treble": [
+            {
+              "start_tick": 0,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "C4",
+                  "midi": 60
+                }
+              ]
+            },
+            {
+              "start_tick": 480,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "D4",
+                  "midi": 62
+                }
+              ]
+            },
+            {
+              "start_tick": 960,
+              "dur": "half",
+              "notes": [
+                {
+                  "spell": "E4",
+                  "midi": 64
+                }
+              ]
+            }
+          ],
+          "bass": [
+            {
+              "start_tick": 0,
+              "dur": "whole",
+              "is_rest": true,
+              "notes": []
+            }
+          ]
+        },
+        {
+          "bar_number": 2,
+          "treble": [
+            {
+              "start_tick": 0,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "F4",
+                  "midi": 65
+                }
+              ]
+            },
+            {
+              "start_tick": 480,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "E4",
+                  "midi": 64
+                }
+              ]
+            },
+            {
+              "start_tick": 960,
+              "dur": "half",
+              "notes": [
+                {
+                  "spell": "D4",
+                  "midi": 62
+                }
+              ]
+            }
+          ],
+          "bass": [
+            {
+              "start_tick": 0,
+              "dur": "whole",
+              "is_rest": true,
+              "notes": []
+            }
+          ]
+        },
+        {
+          "bar_number": 3,
+          "treble": [
+            {
+              "start_tick": 0,
+              "dur": "whole",
+              "is_rest": true,
+              "notes": []
+            }
+          ],
+          "bass": [
+            {
+              "start_tick": 0,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "C3",
+                  "midi": 48
+                }
+              ]
+            },
+            {
+              "start_tick": 480,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "D3",
+                  "midi": 50
+                }
+              ]
+            },
+            {
+              "start_tick": 960,
+              "dur": "half",
+              "notes": [
+                {
+                  "spell": "E3",
+                  "midi": 52
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "bar_number": 4,
+          "treble": [
+            {
+              "start_tick": 0,
+              "dur": "whole",
+              "is_rest": true,
+              "notes": []
+            }
+          ],
+          "bass": [
+            {
+              "start_tick": 0,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "D3",
+                  "midi": 50
+                }
+              ]
+            },
+            {
+              "start_tick": 480,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "G3",
+                  "midi": 55
+                }
+              ]
+            },
+            {
+              "start_tick": 960,
+              "dur": "half",
+              "notes": [
+                {
+                  "spell": "C3",
+                  "midi": 48
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "l2_alt_gurlitt_dialogue",
+      "title": "Gurlitt Two-Hand Dialogue",
+      "composer": "Cornelius Gurlitt",
+      "level": 2,
+      "key": {
+        "fifths": 0,
+        "mode": "major"
+      },
+      "time_signature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "measures": [
+        {
+          "bar_number": 1,
+          "treble": [
+            {
+              "start_tick": 0,
+              "dur": "whole",
+              "is_rest": true,
+              "notes": []
             }
           ],
           "bass": [
@@ -1077,7 +1319,17 @@
             },
             {
               "start_tick": 960,
-              "dur": "half",
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "E3",
+                  "midi": 52
+                }
+              ]
+            },
+            {
+              "start_tick": 1440,
+              "dur": "quarter",
               "notes": [
                 {
                   "spell": "G3",
@@ -1092,90 +1344,9 @@
           "treble": [
             {
               "start_tick": 0,
-              "dur": "half",
-              "notes": [
-                {
-                  "spell": "G5",
-                  "midi": 79
-                }
-              ]
-            },
-            {
-              "start_tick": 960,
-              "dur": "half",
-              "notes": [
-                {
-                  "spell": "E5",
-                  "midi": 76
-                }
-              ]
-            }
-          ],
-          "bass": [
-            {
-              "start_tick": 0,
-              "dur": "half",
-              "notes": [
-                {
-                  "spell": "E3",
-                  "midi": 52
-                }
-              ]
-            },
-            {
-              "start_tick": 960,
-              "dur": "half",
-              "notes": [
-                {
-                  "spell": "C3",
-                  "midi": 48
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "bar_number": 3,
-          "treble": [
-            {
-              "start_tick": 0,
-              "dur": "quarter",
-              "notes": [
-                {
-                  "spell": "F5",
-                  "midi": 77
-                }
-              ]
-            },
-            {
-              "start_tick": 480,
-              "dur": "quarter",
-              "notes": [
-                {
-                  "spell": "E5",
-                  "midi": 76
-                }
-              ]
-            },
-            {
-              "start_tick": 960,
-              "dur": "quarter",
-              "notes": [
-                {
-                  "spell": "D5",
-                  "midi": 74
-                }
-              ]
-            },
-            {
-              "start_tick": 1440,
-              "dur": "quarter",
-              "notes": [
-                {
-                  "spell": "B4",
-                  "midi": 71
-                }
-              ]
+              "dur": "whole",
+              "is_rest": true,
+              "notes": []
             }
           ],
           "bass": [
@@ -1194,8 +1365,239 @@
               "dur": "half",
               "notes": [
                 {
+                  "spell": "D3",
+                  "midi": 50
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "bar_number": 3,
+          "treble": [
+            {
+              "start_tick": 0,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "E4",
+                  "midi": 64
+                }
+              ]
+            },
+            {
+              "start_tick": 480,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "F4",
+                  "midi": 65
+                }
+              ]
+            },
+            {
+              "start_tick": 960,
+              "dur": "half",
+              "notes": [
+                {
+                  "spell": "G4",
+                  "midi": 67
+                }
+              ]
+            }
+          ],
+          "bass": [
+            {
+              "start_tick": 0,
+              "dur": "whole",
+              "is_rest": true,
+              "notes": []
+            }
+          ]
+        },
+        {
+          "bar_number": 4,
+          "treble": [
+            {
+              "start_tick": 0,
+              "dur": "half",
+              "notes": [
+                {
+                  "spell": "E4",
+                  "midi": 64
+                }
+              ]
+            },
+            {
+              "start_tick": 960,
+              "dur": "half",
+              "notes": [
+                {
+                  "spell": "C4",
+                  "midi": 60
+                }
+              ]
+            }
+          ],
+          "bass": [
+            {
+              "start_tick": 0,
+              "dur": "whole",
+              "is_rest": true,
+              "notes": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "l2_alt_beyer_echo",
+      "title": "Beyer Op. 101 Five-Finger Echo",
+      "composer": "Ferdinand Beyer",
+      "level": 2,
+      "key": {
+        "fifths": 0,
+        "mode": "major"
+      },
+      "time_signature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "measures": [
+        {
+          "bar_number": 1,
+          "treble": [
+            {
+              "start_tick": 0,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "E4",
+                  "midi": 64
+                }
+              ]
+            },
+            {
+              "start_tick": 480,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "G4",
+                  "midi": 67
+                }
+              ]
+            },
+            {
+              "start_tick": 960,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "F4",
+                  "midi": 65
+                }
+              ]
+            },
+            {
+              "start_tick": 1440,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "E4",
+                  "midi": 64
+                }
+              ]
+            }
+          ],
+          "bass": [
+            {
+              "start_tick": 0,
+              "dur": "whole",
+              "is_rest": true,
+              "notes": []
+            }
+          ]
+        },
+        {
+          "bar_number": 2,
+          "treble": [
+            {
+              "start_tick": 0,
+              "dur": "half",
+              "notes": [
+                {
+                  "spell": "D4",
+                  "midi": 62
+                }
+              ]
+            },
+            {
+              "start_tick": 960,
+              "dur": "half",
+              "notes": [
+                {
+                  "spell": "C4",
+                  "midi": 60
+                }
+              ]
+            }
+          ],
+          "bass": [
+            {
+              "start_tick": 0,
+              "dur": "whole",
+              "is_rest": true,
+              "notes": []
+            }
+          ]
+        },
+        {
+          "bar_number": 3,
+          "treble": [
+            {
+              "start_tick": 0,
+              "dur": "whole",
+              "is_rest": true,
+              "notes": []
+            }
+          ],
+          "bass": [
+            {
+              "start_tick": 0,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "E3",
+                  "midi": 52
+                }
+              ]
+            },
+            {
+              "start_tick": 480,
+              "dur": "quarter",
+              "notes": [
+                {
                   "spell": "G3",
                   "midi": 55
+                }
+              ]
+            },
+            {
+              "start_tick": 960,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "F3",
+                  "midi": 53
+                }
+              ]
+            },
+            {
+              "start_tick": 1440,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "E3",
+                  "midi": 52
                 }
               ]
             }
@@ -1207,18 +1609,24 @@
             {
               "start_tick": 0,
               "dur": "whole",
-              "notes": [
-                {
-                  "spell": "C5",
-                  "midi": 72
-                }
-              ]
+              "is_rest": true,
+              "notes": []
             }
           ],
           "bass": [
             {
               "start_tick": 0,
-              "dur": "whole",
+              "dur": "half",
+              "notes": [
+                {
+                  "spell": "D3",
+                  "midi": 50
+                }
+              ]
+            },
+            {
+              "start_tick": 960,
+              "dur": "half",
               "notes": [
                 {
                   "spell": "C3",
@@ -1231,10 +1639,564 @@
       ]
     },
     {
+      "id": "l2_alt_diabelli_answer",
+      "title": "Diabelli Bass & Treble Answer",
+      "composer": "Anton Diabelli",
+      "level": 2,
+      "key": {
+        "fifths": 0,
+        "mode": "major"
+      },
+      "time_signature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "measures": [
+        {
+          "bar_number": 1,
+          "treble": [
+            {
+              "start_tick": 0,
+              "dur": "whole",
+              "is_rest": true,
+              "notes": []
+            }
+          ],
+          "bass": [
+            {
+              "start_tick": 0,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "G3",
+                  "midi": 55
+                }
+              ]
+            },
+            {
+              "start_tick": 480,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "F3",
+                  "midi": 53
+                }
+              ]
+            },
+            {
+              "start_tick": 960,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "E3",
+                  "midi": 52
+                }
+              ]
+            },
+            {
+              "start_tick": 1440,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "D3",
+                  "midi": 50
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "bar_number": 2,
+          "treble": [
+            {
+              "start_tick": 0,
+              "dur": "whole",
+              "is_rest": true,
+              "notes": []
+            }
+          ],
+          "bass": [
+            {
+              "start_tick": 0,
+              "dur": "half",
+              "notes": [
+                {
+                  "spell": "C3",
+                  "midi": 48
+                }
+              ]
+            },
+            {
+              "start_tick": 960,
+              "dur": "half",
+              "notes": [
+                {
+                  "spell": "E3",
+                  "midi": 52
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "bar_number": 3,
+          "treble": [
+            {
+              "start_tick": 0,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "G4",
+                  "midi": 67
+                }
+              ]
+            },
+            {
+              "start_tick": 480,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "F4",
+                  "midi": 65
+                }
+              ]
+            },
+            {
+              "start_tick": 960,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "E4",
+                  "midi": 64
+                }
+              ]
+            },
+            {
+              "start_tick": 1440,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "D4",
+                  "midi": 62
+                }
+              ]
+            }
+          ],
+          "bass": [
+            {
+              "start_tick": 0,
+              "dur": "whole",
+              "is_rest": true,
+              "notes": []
+            }
+          ]
+        },
+        {
+          "bar_number": 4,
+          "treble": [
+            {
+              "start_tick": 0,
+              "dur": "whole",
+              "notes": [
+                {
+                  "spell": "C4",
+                  "midi": 60
+                }
+              ]
+            }
+          ],
+          "bass": [
+            {
+              "start_tick": 0,
+              "dur": "whole",
+              "is_rest": true,
+              "notes": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "l2_alt_turk_march",
+      "title": "Turk Little Alternating March",
+      "composer": "Daniel Gottlob Turk",
+      "level": 2,
+      "key": {
+        "fifths": 0,
+        "mode": "major"
+      },
+      "time_signature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "measures": [
+        {
+          "bar_number": 1,
+          "treble": [
+            {
+              "start_tick": 0,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "C4",
+                  "midi": 60
+                }
+              ]
+            },
+            {
+              "start_tick": 480,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "C4",
+                  "midi": 60
+                }
+              ]
+            },
+            {
+              "start_tick": 960,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "E4",
+                  "midi": 64
+                }
+              ]
+            },
+            {
+              "start_tick": 1440,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "G4",
+                  "midi": 67
+                }
+              ]
+            }
+          ],
+          "bass": [
+            {
+              "start_tick": 0,
+              "dur": "whole",
+              "is_rest": true,
+              "notes": []
+            }
+          ]
+        },
+        {
+          "bar_number": 2,
+          "treble": [
+            {
+              "start_tick": 0,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "F4",
+                  "midi": 65
+                }
+              ]
+            },
+            {
+              "start_tick": 480,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "D4",
+                  "midi": 62
+                }
+              ]
+            },
+            {
+              "start_tick": 960,
+              "dur": "half",
+              "notes": [
+                {
+                  "spell": "E4",
+                  "midi": 64
+                }
+              ]
+            }
+          ],
+          "bass": [
+            {
+              "start_tick": 0,
+              "dur": "whole",
+              "is_rest": true,
+              "notes": []
+            }
+          ]
+        },
+        {
+          "bar_number": 3,
+          "treble": [
+            {
+              "start_tick": 0,
+              "dur": "whole",
+              "is_rest": true,
+              "notes": []
+            }
+          ],
+          "bass": [
+            {
+              "start_tick": 0,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "C3",
+                  "midi": 48
+                }
+              ]
+            },
+            {
+              "start_tick": 480,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "E3",
+                  "midi": 52
+                }
+              ]
+            },
+            {
+              "start_tick": 960,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "G3",
+                  "midi": 55
+                }
+              ]
+            },
+            {
+              "start_tick": 1440,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "E3",
+                  "midi": 52
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "bar_number": 4,
+          "treble": [
+            {
+              "start_tick": 0,
+              "dur": "whole",
+              "is_rest": true,
+              "notes": []
+            }
+          ],
+          "bass": [
+            {
+              "start_tick": 0,
+              "dur": "half",
+              "notes": [
+                {
+                  "spell": "D3",
+                  "midi": 50
+                }
+              ]
+            },
+            {
+              "start_tick": 960,
+              "dur": "half",
+              "notes": [
+                {
+                  "spell": "C3",
+                  "midi": 48
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "l2_alt_kohler_phrase",
+      "title": "Kohler Op. 190 Phrase Exchange",
+      "composer": "Louis Kohler",
+      "level": 2,
+      "key": {
+        "fifths": 0,
+        "mode": "major"
+      },
+      "time_signature": {
+        "numerator": 4,
+        "denominator": 4
+      },
+      "measures": [
+        {
+          "bar_number": 1,
+          "treble": [
+            {
+              "start_tick": 0,
+              "dur": "whole",
+              "is_rest": true,
+              "notes": []
+            }
+          ],
+          "bass": [
+            {
+              "start_tick": 0,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "C3",
+                  "midi": 48
+                }
+              ]
+            },
+            {
+              "start_tick": 480,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "D3",
+                  "midi": 50
+                }
+              ]
+            },
+            {
+              "start_tick": 960,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "E3",
+                  "midi": 52
+                }
+              ]
+            },
+            {
+              "start_tick": 1440,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "F3",
+                  "midi": 53
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "bar_number": 2,
+          "treble": [
+            {
+              "start_tick": 0,
+              "dur": "whole",
+              "is_rest": true,
+              "notes": []
+            }
+          ],
+          "bass": [
+            {
+              "start_tick": 0,
+              "dur": "half",
+              "notes": [
+                {
+                  "spell": "G3",
+                  "midi": 55
+                }
+              ]
+            },
+            {
+              "start_tick": 960,
+              "dur": "half",
+              "notes": [
+                {
+                  "spell": "E3",
+                  "midi": 52
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "bar_number": 3,
+          "treble": [
+            {
+              "start_tick": 0,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "G4",
+                  "midi": 67
+                }
+              ]
+            },
+            {
+              "start_tick": 480,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "F4",
+                  "midi": 65
+                }
+              ]
+            },
+            {
+              "start_tick": 960,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "E4",
+                  "midi": 64
+                }
+              ]
+            },
+            {
+              "start_tick": 1440,
+              "dur": "quarter",
+              "notes": [
+                {
+                  "spell": "D4",
+                  "midi": 62
+                }
+              ]
+            }
+          ],
+          "bass": [
+            {
+              "start_tick": 0,
+              "dur": "whole",
+              "is_rest": true,
+              "notes": []
+            }
+          ]
+        },
+        {
+          "bar_number": 4,
+          "treble": [
+            {
+              "start_tick": 0,
+              "dur": "whole",
+              "notes": [
+                {
+                  "spell": "C4",
+                  "midi": 60
+                }
+              ]
+            }
+          ],
+          "bass": [
+            {
+              "start_tick": 0,
+              "dur": "whole",
+              "is_rest": true,
+              "notes": []
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "l2_bach_minuet_g",
       "title": "Minuet in G (Excerpt)",
       "composer": "Christian Petzold",
-      "level": 2,
+      "level": 3,
       "key": {
         "fifths": 1,
         "mode": "major"
@@ -1548,7 +2510,7 @@
       "id": "l2_czerny_599_16",
       "title": "Czerny Op. 599 No. 16",
       "composer": "Carl Czerny",
-      "level": 2,
+      "level": 3,
       "key": {
         "fifths": 1,
         "mode": "major"
@@ -1832,7 +2794,7 @@
       "id": "l2_schumann_melody",
       "title": "Melody Op. 68 No. 1",
       "composer": "Robert Schumann",
-      "level": 2,
+      "level": 3,
       "key": {
         "fifths": 1,
         "mode": "major"
@@ -2122,7 +3084,7 @@
       "id": "l2_gurlitt_waltz",
       "title": "Gurlitt Little Waltz",
       "composer": "Cornelius Gurlitt",
-      "level": 2,
+      "level": 3,
       "key": {
         "fifths": 1,
         "mode": "major"
@@ -2406,7 +3368,7 @@
       "id": "l2_haydn_waltz",
       "title": "Haydn German Dance",
       "composer": "Joseph Haydn",
-      "level": 2,
+      "level": 3,
       "key": {
         "fifths": 1,
         "mode": "major"
@@ -2702,7 +3664,7 @@
       "id": "l2_mozart_k15a",
       "title": "Mozart London Sketchbook",
       "composer": "W. A. Mozart",
-      "level": 2,
+      "level": 3,
       "key": {
         "fifths": 1,
         "mode": "major"
@@ -2972,7 +3934,7 @@
       "id": "l3_burgmuller_pastorale",
       "title": "Pastorale Op. 100 No. 3",
       "composer": "F. Burgmuller",
-      "level": 3,
+      "level": 4,
       "key": {
         "fifths": 1,
         "mode": "major"
@@ -3280,7 +4242,7 @@
       "id": "l3_gurlitt_hunting",
       "title": "Hunting Song Op. 101",
       "composer": "Cornelius Gurlitt",
-      "level": 3,
+      "level": 4,
       "key": {
         "fifths": 1,
         "mode": "major"
@@ -3544,7 +4506,7 @@
       "id": "l3_schumann_reaper",
       "title": "Reaper's Song Op. 68 No. 18",
       "composer": "Robert Schumann",
-      "level": 3,
+      "level": 4,
       "key": {
         "fifths": 1,
         "mode": "major"
@@ -3822,7 +4784,7 @@
       "id": "l3_mendelssohn_barcarolle",
       "title": "Venetian Boat Song Sketch",
       "composer": "F. Mendelssohn",
-      "level": 3,
+      "level": 4,
       "key": {
         "fifths": 1,
         "mode": "major"
@@ -4175,7 +5137,7 @@
       "id": "l3_heller_47_1",
       "title": "Heller Op. 47 No. 1",
       "composer": "Stephen Heller",
-      "level": 3,
+      "level": 4,
       "key": {
         "fifths": 1,
         "mode": "major"
@@ -4477,7 +5439,7 @@
       "id": "l3_burgmuller_ballade_68",
       "title": "Burgmuller 6/8 Etude",
       "composer": "F. Burgmuller",
-      "level": 3,
+      "level": 4,
       "key": {
         "fifths": 1,
         "mode": "major"
