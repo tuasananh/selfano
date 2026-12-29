@@ -31,4 +31,4 @@ CheckOptions:
   - key: modernize-use-nullptr.NullMacros
     value: 'NULL'
   - key: misc-include-cleaner.IgnoreHeaders
-    value: 'SDL3/.*;libremidi/.*;catch2/.*;nlohmann/.*;imgui.*;pugixml.*;miniz.*;emscripten/.*;bits/.*;__.*'
+    value: 'SDL3/.*;libremidi/.*;catch2/.*;nlohmann/.*;imgui.*;pugixml.*;miniz.*;webp/.*;emscripten/.*;bits/.*;__.*'

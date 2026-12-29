@@ -2,6 +2,7 @@
 
 #include "core/technique_checkpoints.hpp"
 
+#include "ui/animated_webp.hpp"
 #include "ui/design_system.hpp"
 #include "ui/icons.hpp"
 #include "ui/pedagogy_diagrams.hpp"
@@ -46,7 +47,9 @@ draw_technique_checkpoint_card(const core::TechniqueCheckpoint& checkpoint, floa
 
   ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
   const float diag_w = std::max(80.0f, ImGui::GetContentRegionAvail().x);
-  draw_technique_checkpoint_diagram(diag_w, checkpoint.id, telemetry);
+  if (!draw_technique_webp_player(checkpoint.id_str, diag_w, 224.0f)) {
+    draw_technique_checkpoint_diagram(diag_w, checkpoint.id, telemetry);
+  }
 
   ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
   {

@@ -93,7 +93,28 @@ FetchContent_Declare(
   SYSTEM
 )
 
-FetchContent_MakeAvailable(SDL3 imgui nlohmann_json pugixml miniz)
+set(WEBP_BUILD_ANIM_UTILS OFF CACHE BOOL "" FORCE)
+set(WEBP_BUILD_CWEBP OFF CACHE BOOL "" FORCE)
+set(WEBP_BUILD_DWEBP OFF CACHE BOOL "" FORCE)
+set(WEBP_BUILD_GIF2WEBP OFF CACHE BOOL "" FORCE)
+set(WEBP_BUILD_IMG2WEBP OFF CACHE BOOL "" FORCE)
+set(WEBP_BUILD_VWEBP OFF CACHE BOOL "" FORCE)
+set(WEBP_BUILD_WEBPINFO OFF CACHE BOOL "" FORCE)
+set(WEBP_BUILD_LIBWEBPMUX OFF CACHE BOOL "" FORCE)
+set(WEBP_BUILD_WEBPMUX OFF CACHE BOOL "" FORCE)
+set(WEBP_BUILD_EXTRAS OFF CACHE BOOL "" FORCE)
+set(WEBP_BUILD_WEBP_JS OFF CACHE BOOL "" FORCE)
+set(WEBP_LINK_STATIC ON CACHE BOOL "" FORCE)
+set(WEBP_USE_THREAD OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(
+  libwebp
+  GIT_REPOSITORY https://github.com/webmproject/libwebp.git
+  GIT_TAG v1.6.0
+  GIT_SHALLOW TRUE
+  SYSTEM
+)
+
+FetchContent_MakeAvailable(SDL3 imgui nlohmann_json pugixml miniz libwebp)
 
 add_library(miniz STATIC
   ${miniz_SOURCE_DIR}/miniz.c
@@ -274,6 +295,7 @@ add_library(piano_ui STATIC
   src/ui/today_runner_bar.cpp
   src/ui/onboarding_view.cpp
   src/ui/pedagogy_diagrams.cpp
+  src/ui/animated_webp.cpp
   src/ui/foundations_view.cpp
   src/ui/technique_checkpoint_card.cpp
   src/ui/rhythm_tap_view.cpp
@@ -297,6 +319,8 @@ target_link_libraries(piano_ui
     imgui
     SDL3::SDL3
   PRIVATE
+    webpdemux
+    webpdecoder
     selfano_warnings
     selfano_sanitizers
 )
@@ -337,9 +361,10 @@ if(NOT EMSCRIPTEN)
 else()
   file(GLOB SELFANO_LESSON_FILES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/lessons/*.json")
   file(GLOB SELFANO_SIGHT_READING_FILES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/sight_reading/*.json")
+  file(GLOB SELFANO_ANIM_FILES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/animations/*.webp")
   set_target_properties(selfano PROPERTIES
     SUFFIX ".html"
-    LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/web/shell.html;${SELFANO_LESSON_FILES};${SELFANO_SIGHT_READING_FILES}"
+    LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/web/shell.html;${SELFANO_LESSON_FILES};${SELFANO_SIGHT_READING_FILES};${SELFANO_ANIM_FILES}"
   )
   target_link_options(selfano PRIVATE
     "--shell-file=${CMAKE_CURRENT_SOURCE_DIR}/web/shell.html"
@@ -365,6 +390,7 @@ if(SELFANO_BUILD_TESTS AND NOT EMSCRIPTEN)
     tests/staff_layout_tests.cpp
     tests/staff_renderer_tests.cpp
     tests/ui_widgets_tests.cpp
+    tests/animated_webp_tests.cpp
     tests/warmup_tests.cpp
     tests/flashcard_tests.cpp
     tests/etude_tests.cpp

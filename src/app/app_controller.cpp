@@ -25,6 +25,7 @@
 #include "midi/midi_scheduler.hpp"
 #include "midi/qwerty_mapper.hpp"
 
+#include "ui/animated_webp.hpp"
 #include "ui/app_shell_chrome.hpp"
 #include "ui/course_view.hpp"
 #include "ui/design_system.hpp"
@@ -733,6 +734,8 @@ bool AppController::init(const CliOptions& cli_opts) {
   const auto loaded_fonts = ui::load_app_fonts(io, 14.5f);
   if (!loaded_fonts.has_value()) {
     std::cerr << "Error loading fonts: " << loaded_fonts.error() << '\n';
+    ui::shutdown_animation_renderer();
+
     ImGui_ImplSDLRenderer3_Shutdown();
     ImGui_ImplSDL3_Shutdown();
     ImGui::DestroyContext();
@@ -747,6 +750,7 @@ bool AppController::init(const CliOptions& cli_opts) {
   font_filename_ = std::filesystem::path(fonts_.loaded_smufl_path).filename().string();
 
   ui::init_design_system(fonts_, cli_.theme_override.value_or(ui::AppTheme::Light), main_scale);
+  ui::init_animation_renderer(renderer_);
 
   if (const auto audio_res = audio_synth_.init(); !audio_res.has_value()) {
     midi_bar_state_.status_banner = audio_res.error();
@@ -2647,6 +2651,8 @@ void AppController::shutdown() {
 
   midi_engine_.send_all_notes_off();
   audio_synth_.shutdown();
+
+  ui::shutdown_animation_renderer();
 
   ImGui_ImplSDLRenderer3_Shutdown();
   ImGui_ImplSDL3_Shutdown();
