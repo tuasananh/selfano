@@ -140,7 +140,7 @@ TEST_CASE("UserProfile JSON round-trip, missing fields, empty arrays, and malfor
   profile.preferences.warmup_circuit = WarmUpCircuitPreset::Romantic;
   profile.preferences.warmup_show_fingerings = false;
   profile.preferences.flashcard_level = FlashcardLevel::Romantic;
-  profile.preferences.etude_level = EtudeDifficultyLevel::Level4AlbertiAndAccidentals;
+  profile.preferences.etude_level = EtudeDifficultyLevel::Level4CompoundAndAlberti;
   profile.preferences.etude_source_mode = EtudeSourceMode::HybridClassical;
   profile.preferences.show_piano_remote_hints = true;
   profile.preferences.my_pieces_studio_tools = true;
@@ -205,7 +205,7 @@ TEST_CASE("UserProfile JSON round-trip, missing fields, empty arrays, and malfor
     REQUIRE(res->preferences.warmup_circuit == WarmUpCircuitPreset::Foundation);
     REQUIRE(res->preferences.warmup_show_fingerings);
     REQUIRE(res->preferences.flashcard_level == FlashcardLevel::Foundation);
-    REQUIRE(res->preferences.etude_level == EtudeDifficultyLevel::Level1Foundations);
+    REQUIRE(res->preferences.etude_level == EtudeDifficultyLevel::Level1FiveFinger);
     REQUIRE(res->preferences.etude_source_mode == EtudeSourceMode::Procedural);
     REQUIRE(res->warmup_key_bpm.empty());
     REQUIRE_FALSE(res->onboarding.completed);

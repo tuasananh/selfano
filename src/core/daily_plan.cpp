@@ -114,27 +114,27 @@ EtudeConfig recommended_etude_config_for_reading_level(int reading_level, KeySig
     cfg.hand_mode = EtudeHandMode::RightHand;
     cfg.timing_mode = EtudeTimingMode::WaitForNote;
     cfg.max_jump = is_unit0_or_beginner ? EtudeMaxJump::Steps : EtudeMaxJump::Thirds;
-    cfg.bpm = 60.0;
+    cfg.bpm = 48.0;
   } else if (lvl == 2) {
     cfg.hand_mode = EtudeHandMode::EasyHandsTogether;
     cfg.timing_mode = EtudeTimingMode::WaitForNote;
     cfg.max_jump = EtudeMaxJump::Thirds;
-    cfg.bpm = 64.0;
+    cfg.bpm = 52.0;
   } else if (lvl == 3) {
     cfg.hand_mode = EtudeHandMode::EasyHandsTogether;
     cfg.timing_mode = EtudeTimingMode::SteadyPulse;
     cfg.max_jump = EtudeMaxJump::Thirds;
-    cfg.bpm = 68.0;
+    cfg.bpm = 58.0;
   } else if (lvl == 4) {
     cfg.hand_mode = EtudeHandMode::EasyHandsTogether;
     cfg.timing_mode = EtudeTimingMode::SteadyPulse;
     cfg.max_jump = EtudeMaxJump::Fifths;
-    cfg.bpm = 72.0;
+    cfg.bpm = 66.0;
   } else {
     cfg.hand_mode = EtudeHandMode::EasyHandsTogether;
     cfg.timing_mode = EtudeTimingMode::SteadyPulse;
     cfg.max_jump = EtudeMaxJump::Fifths;
-    cfg.bpm = 76.0;
+    cfg.bpm = 72.0;
   }
   return cfg;
 }
@@ -399,14 +399,19 @@ bool register_mastered_key(UserProfile& profile, std::size_t key_index) {
   return true;
 }
 
-bool record_sight_reading_session(UserProfile& profile, double accuracy,
-                                  double avg_rt_ms) noexcept {
+bool record_sight_reading_session(UserProfile& profile, double accuracy, double avg_rt_ms,
+                                  bool used_steady_pulse, bool check_flashcard_rt) noexcept {
   const int cur_level = std::clamp(profile.onboarding.reading_level, 1, 5);
   if (cur_level >= 5) {
     profile.journey.reading_streak_for_promotion = 0;
     return false;
   }
-  const bool fast_enough = (avg_rt_ms > 0.0 && avg_rt_ms <= 2000.0);
+  if (!used_steady_pulse) {
+    // Wait-for-Note completes daily practice safely without advancing or erasing Steady-Pulse
+    // promotion progress.
+    return false;
+  }
+  const bool fast_enough = !check_flashcard_rt || (avg_rt_ms > 0.0 && avg_rt_ms <= 2000.0);
   if (accuracy >= 0.85 && fast_enough) {
     ++profile.journey.reading_streak_for_promotion;
     return profile.journey.reading_streak_for_promotion >= 3;

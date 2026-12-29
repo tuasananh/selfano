@@ -18,10 +18,10 @@
 namespace selfano::core {
 
 enum class EtudeDifficultyLevel : std::uint8_t {
-  Level1Foundations = 1,
-  Level2EighthsAndWaltz = 2,
-  Level3CompoundAndDotted = 3,
-  Level4AlbertiAndAccidentals = 4,
+  Level1FiveFinger = 1,
+  Level2AlternatingHands = 2,
+  Level3GentleHandsTogether = 3,
+  Level4CompoundAndAlberti = 4,
   Level5RomanticTextures = 5,
 };
 
@@ -67,7 +67,7 @@ struct EtudeConfig {
   EtudeHandMode hand_mode{EtudeHandMode::EasyHandsTogether};
   EtudeTimingMode timing_mode{EtudeTimingMode::WaitForNote};
   EtudeMaxJump max_jump{EtudeMaxJump::Thirds};
-  EtudeDifficultyLevel difficulty{EtudeDifficultyLevel::Level1Foundations};
+  EtudeDifficultyLevel difficulty{EtudeDifficultyLevel::Level1FiveFinger};
   EtudeSourceMode source_mode{EtudeSourceMode::Procedural};
   double bpm{72.0};
   double hit_window_fraction{0.40};
@@ -116,6 +116,7 @@ struct EtudeSystem {
   std::vector<EtudeBeatTarget> targets;
   TimeSignature time_signature{.numerator = 4, .denominator = 4};
   std::string source_label{};
+  std::string hand_position_hint{};
 };
 
 struct EtudeTickOutput {
@@ -170,6 +171,7 @@ public:
   [[nodiscard]] std::uint32_t completed_systems() const noexcept { return completed_systems_; }
   [[nodiscard]] std::uint32_t hit_targets() const noexcept { return hit_targets_; }
   [[nodiscard]] std::uint32_t missed_targets() const noexcept { return missed_targets_; }
+  [[nodiscard]] std::uint32_t first_target_misses() const noexcept { return beat1_misses_; }
   [[nodiscard]] double accuracy_ratio() const noexcept;
 
 private:
@@ -187,6 +189,7 @@ private:
   EtudeSystem active_system_{};
   EtudeSystem preview_system_{};
   std::uint32_t next_bar_number_{1};
+  std::uint32_t generated_system_count_{0};
   std::optional<std::size_t> last_melody_pool_idx_{};
   const SightReadingCorpus* corpus_{nullptr};
   std::size_t corpus_cursor_{0};
@@ -195,6 +198,7 @@ private:
   std::uint32_t completed_systems_{0};
   std::uint32_t hit_targets_{0};
   std::uint32_t missed_targets_{0};
+  std::uint32_t beat1_misses_{0};
 };
 
 } // namespace selfano::core

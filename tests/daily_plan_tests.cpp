@@ -134,7 +134,7 @@ TEST_CASE("Reading Level promotion streak and 24-Key mastery tracking work deter
   REQUIRE(promote_reading_level(profile));
   REQUIRE(profile.onboarding.reading_level == 2);
   REQUIRE(profile.journey.reading_streak_for_promotion == 0);
-  REQUIRE(etude_level_for_reading_level(2) == EtudeDifficultyLevel::Level2EighthsAndWaltz);
+  REQUIRE(etude_level_for_reading_level(2) == EtudeDifficultyLevel::Level2AlternatingHands);
   REQUIRE(flashcard_level_for_reading_level(4) == FlashcardLevel::Romantic);
 
   // 24-key mastery deduplicates and sorts cleanly
@@ -223,53 +223,77 @@ TEST_CASE("DailyPlan handles Unit 0 beginners, validates pinned refreshers, requ
   }
 }
 
-TEST_CASE("recommended_etude_config_for_reading_level scaffolds beginners from single-hand "
-          "Wait-for-Note to Steady-Pulse",
+TEST_CASE("recommended_etude_config_for_reading_level scaffolds beginners from 5-finger "
+          "Wait-for-Note to slow Steady-Pulse",
           "[daily_plan][beginner]") {
   const KeySignature c_maj{.fifths = 0, .mode = Mode::Major};
 
-  SECTION("Unit 0 / brand-new beginner starts single-hand RH Wait-for-Note with stepwise motion") {
+  SECTION("Unit 0 / brand-new beginner starts single-hand RH Wait-for-Note at 48 BPM") {
     const auto cfg =
         recommended_etude_config_for_reading_level(1, c_maj, MinorScaleMode::Harmonic, true);
-    REQUIRE(cfg.difficulty == EtudeDifficultyLevel::Level1Foundations);
+    REQUIRE(cfg.difficulty == EtudeDifficultyLevel::Level1FiveFinger);
     REQUIRE(cfg.hand_mode == EtudeHandMode::RightHand);
     REQUIRE(cfg.timing_mode == EtudeTimingMode::WaitForNote);
     REQUIRE(cfg.max_jump == EtudeMaxJump::Steps);
-    REQUIRE(cfg.bpm == 60.0);
+    REQUIRE(cfg.bpm == 48.0);
   }
 
-  SECTION("Reading Level 1 starts single-hand RH Wait-for-Note with up to 3rds") {
+  SECTION("Reading Level 1 starts single-hand RH Wait-for-Note with up to 3rds at 48 BPM") {
     const auto cfg =
         recommended_etude_config_for_reading_level(1, c_maj, MinorScaleMode::Harmonic, false);
-    REQUIRE(cfg.difficulty == EtudeDifficultyLevel::Level1Foundations);
+    REQUIRE(cfg.difficulty == EtudeDifficultyLevel::Level1FiveFinger);
     REQUIRE(cfg.hand_mode == EtudeHandMode::RightHand);
     REQUIRE(cfg.timing_mode == EtudeTimingMode::WaitForNote);
     REQUIRE(cfg.max_jump == EtudeMaxJump::Thirds);
-    REQUIRE(cfg.bpm == 60.0);
+    REQUIRE(cfg.bpm == 48.0);
   }
 
-  SECTION("Reading Level 2 introduces gentle hands-together in Wait-for-Note") {
+  SECTION("Reading Level 2 introduces Alternating Hands in Wait-for-Note at 52 BPM") {
     const auto cfg =
         recommended_etude_config_for_reading_level(2, c_maj, MinorScaleMode::Harmonic, false);
-    REQUIRE(cfg.difficulty == EtudeDifficultyLevel::Level2EighthsAndWaltz);
+    REQUIRE(cfg.difficulty == EtudeDifficultyLevel::Level2AlternatingHands);
     REQUIRE(cfg.hand_mode == EtudeHandMode::EasyHandsTogether);
     REQUIRE(cfg.timing_mode == EtudeTimingMode::WaitForNote);
     REQUIRE(cfg.max_jump == EtudeMaxJump::Thirds);
-    REQUIRE(cfg.bpm == 64.0);
+    REQUIRE(cfg.bpm == 52.0);
   }
 
-  SECTION("Reading Level 3+ graduates to Steady-Pulse hands-together") {
+  SECTION("Reading Level 3+ graduates to Steady-Pulse hands-together at 58/66/72 BPM") {
     const auto cfg3 =
         recommended_etude_config_for_reading_level(3, c_maj, MinorScaleMode::Harmonic, false);
-    REQUIRE(cfg3.difficulty == EtudeDifficultyLevel::Level3CompoundAndDotted);
+    REQUIRE(cfg3.difficulty == EtudeDifficultyLevel::Level3GentleHandsTogether);
     REQUIRE(cfg3.hand_mode == EtudeHandMode::EasyHandsTogether);
     REQUIRE(cfg3.timing_mode == EtudeTimingMode::SteadyPulse);
-    REQUIRE(cfg3.bpm == 68.0);
+    REQUIRE(cfg3.bpm == 58.0);
 
     const auto cfg4 =
         recommended_etude_config_for_reading_level(4, c_maj, MinorScaleMode::Harmonic, false);
-    REQUIRE(cfg4.difficulty == EtudeDifficultyLevel::Level4AlbertiAndAccidentals);
+    REQUIRE(cfg4.difficulty == EtudeDifficultyLevel::Level4CompoundAndAlberti);
     REQUIRE(cfg4.timing_mode == EtudeTimingMode::SteadyPulse);
     REQUIRE(cfg4.max_jump == EtudeMaxJump::Fifths);
+    REQUIRE(cfg4.bpm == 66.0);
+
+    const auto cfg5 =
+        recommended_etude_config_for_reading_level(5, c_maj, MinorScaleMode::Harmonic, false);
+    REQUIRE(cfg5.difficulty == EtudeDifficultyLevel::Level5RomanticTextures);
+    REQUIRE(cfg5.bpm == 72.0);
+  }
+
+  SECTION("Wait-for-Note neither increments nor resets Steady-Pulse promotion streak; standalone "
+          "Steady-Pulse rounds count immediately") {
+    UserProfile profile = make_default_profile(20860);
+    // 1 clean Steady-Pulse session
+    REQUIRE_FALSE(record_sight_reading_session(profile, 0.90, 1400.0, true));
+    REQUIRE(profile.journey.reading_streak_for_promotion == 1);
+
+    // Wait-for-Note session preserves the existing 1/3 streak without incrementing or resetting
+    REQUIRE_FALSE(record_sight_reading_session(profile, 1.0, 1200.0, false));
+    REQUIRE(profile.journey.reading_streak_for_promotion == 1);
+
+    // Two standalone Steady-Pulse follow-up rounds (check_flashcard_rt = false) immediately hit 3/3
+    REQUIRE_FALSE(record_sight_reading_session(profile, 0.88, 0.0, true, false));
+    REQUIRE(profile.journey.reading_streak_for_promotion == 2);
+    REQUIRE(record_sight_reading_session(profile, 0.92, 0.0, true, false));
+    REQUIRE(profile.journey.reading_streak_for_promotion == 3);
   }
 }

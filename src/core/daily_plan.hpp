@@ -92,9 +92,12 @@ struct DailyPlan {
 
 [[nodiscard]] bool register_mastered_key(UserProfile& profile, std::size_t key_index);
 
-// Returns true when 3 consecutive clean fast sessions have been reached and reading_level < 5.
+// Returns true when 3 consecutive clean Steady-Pulse sessions have been reached and
+// reading_level < 5. Wait-for-Note sessions (used_steady_pulse == false) neither increment nor
+// reset an existing Steady-Pulse promotion streak.
 [[nodiscard]] bool record_sight_reading_session(UserProfile& profile, double accuracy,
-                                                double avg_rt_ms) noexcept;
+                                                double avg_rt_ms, bool used_steady_pulse = true,
+                                                bool check_flashcard_rt = true) noexcept;
 
 [[nodiscard]] bool promote_reading_level(UserProfile& profile) noexcept;
 void defer_reading_level_promotion(UserProfile& profile) noexcept;

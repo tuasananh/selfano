@@ -70,7 +70,7 @@ struct UserPreferences {
   WarmUpCircuitPreset warmup_circuit{WarmUpCircuitPreset::Foundation};
   bool warmup_show_fingerings{true};
   FlashcardLevel flashcard_level{FlashcardLevel::Foundation};
-  EtudeDifficultyLevel etude_level{EtudeDifficultyLevel::Level1Foundations};
+  EtudeDifficultyLevel etude_level{EtudeDifficultyLevel::Level1FiveFinger};
   EtudeSourceMode etude_source_mode{EtudeSourceMode::Procedural};
 
   bool operator==(const UserPreferences&) const = default;

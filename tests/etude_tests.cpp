@@ -4,6 +4,7 @@
 #include "core/pitch.hpp"
 #include "core/sight_reading_corpus.hpp"
 
+#include <algorithm>
 #include <array>
 #include <catch2/catch_test_macros.hpp>
 #include <cmath>
@@ -283,10 +284,10 @@ TEST_CASE("Phase 30: 5-tier multi-meter EtudeEngine and HybridClassical SightRea
           "[etude][phase30]") {
   SECTION("All 5 difficulty levels produce valid multi-meter systems and targets") {
     const std::array<std::pair<EtudeDifficultyLevel, TimeSignature>, 5> kExpected{{
-        {EtudeDifficultyLevel::Level1Foundations, {.numerator = 4, .denominator = 4}},
-        {EtudeDifficultyLevel::Level2EighthsAndWaltz, {.numerator = 3, .denominator = 4}},
-        {EtudeDifficultyLevel::Level3CompoundAndDotted, {.numerator = 6, .denominator = 8}},
-        {EtudeDifficultyLevel::Level4AlbertiAndAccidentals, {.numerator = 4, .denominator = 4}},
+        {EtudeDifficultyLevel::Level1FiveFinger, {.numerator = 4, .denominator = 4}},
+        {EtudeDifficultyLevel::Level2AlternatingHands, {.numerator = 4, .denominator = 4}},
+        {EtudeDifficultyLevel::Level3GentleHandsTogether, {.numerator = 3, .denominator = 4}},
+        {EtudeDifficultyLevel::Level4CompoundAndAlberti, {.numerator = 6, .denominator = 8}},
         {EtudeDifficultyLevel::Level5RomanticTextures, {.numerator = 6, .denominator = 4}},
     }};
     for (const auto& [lvl, expected_meter] : kExpected) {
@@ -300,6 +301,7 @@ TEST_CASE("Phase 30: 5-tier multi-meter EtudeEngine and HybridClassical SightRea
       const auto& sys = engine.active_system();
       REQUIRE(sys.time_signature == expected_meter);
       REQUIRE_FALSE(sys.targets.empty());
+      REQUIRE_FALSE(sys.hand_position_hint.empty());
       for (const auto& m : sys.measures) {
         int sum_t = 0;
         for (const auto& ev : m.treble_events) {
@@ -354,7 +356,7 @@ TEST_CASE("Phase 30: 5-tier multi-meter EtudeEngine and HybridClassical SightRea
 
     EtudeEngine hybrid(EtudeConfig{
         .key = KeySignature{.fifths = 0, .mode = Mode::Major},
-        .difficulty = EtudeDifficultyLevel::Level2EighthsAndWaltz,
+        .difficulty = EtudeDifficultyLevel::Level2AlternatingHands,
         .source_mode = EtudeSourceMode::HybridClassical,
         .seed = 100U,
     });
@@ -393,9 +395,9 @@ TEST_CASE("Phase 40: EtudeEngine::configure_for_piece matches piece key and time
   REQUIRE(engine.active_system().time_signature == ballade.meta.time_signature);
 }
 
-TEST_CASE("EtudeEngine regressions: Level1 bass ticks/durations and Level3 LH barline tie",
+TEST_CASE("EtudeEngine regressions: Level1 bass ticks/durations and Level4 LH barline tie",
           "[etude][regression]") {
-  SECTION("Level1Foundations populates start_tick, rhythmic_value, and target tick_in_bar") {
+  SECTION("Level1FiveFinger populates start_tick, rhythmic_value, and target tick_in_bar") {
     bool saw_two_halves = false;
     bool saw_whole = false;
     for (std::uint32_t seed = 1U; seed <= 30U && (!saw_two_halves || !saw_whole); ++seed) {
@@ -403,7 +405,7 @@ TEST_CASE("EtudeEngine regressions: Level1 bass ticks/durations and Level3 LH ba
           .key = KeySignature{.fifths = 0, .mode = Mode::Major},
           .hand_mode = EtudeHandMode::EasyHandsTogether,
           .timing_mode = EtudeTimingMode::WaitForNote,
-          .difficulty = EtudeDifficultyLevel::Level1Foundations,
+          .difficulty = EtudeDifficultyLevel::Level1FiveFinger,
           .seed = seed,
       });
       const auto& sys = engine.active_system();
@@ -428,15 +430,16 @@ TEST_CASE("EtudeEngine regressions: Level1 bass ticks/durations and Level3 LH ba
     REQUIRE(saw_whole);
   }
 
-  SECTION("Level3CompoundAndDotted LeftHand ties bar 0 last bass note to bar 1 beat 0") {
+  SECTION("Level4CompoundAndAlberti LeftHand ties bar 0 last bass note to bar 1 beat 0 in 6/8") {
     EtudeEngine engine(EtudeConfig{
         .key = KeySignature{.fifths = 0, .mode = Mode::Major},
         .hand_mode = EtudeHandMode::LeftHand,
         .timing_mode = EtudeTimingMode::WaitForNote,
-        .difficulty = EtudeDifficultyLevel::Level3CompoundAndDotted,
+        .difficulty = EtudeDifficultyLevel::Level4CompoundAndAlberti,
         .seed = 4242U,
     });
     const auto& sys = engine.active_system();
+    REQUIRE(sys.time_signature == TimeSignature{.numerator = 6, .denominator = 8});
     REQUIRE(sys.measures[0].treble_events.empty());
     REQUIRE_FALSE(sys.measures[0].bass_events.empty());
     REQUIRE_FALSE(sys.measures[1].bass_events.empty());
@@ -455,8 +458,8 @@ TEST_CASE("EtudeEngine regressions: Level1 bass ticks/durations and Level3 LH ba
   }
 }
 
-TEST_CASE("EtudeEngine defaults to Wait-for-Note first, auto-starts on first note, and keeps L2 "
-          "accessible",
+TEST_CASE("EtudeEngine teacher ladder: 5-finger L1, alternating L2, gentle L3, alternating L4, "
+          "and Beat-1 miss tracking",
           "[etude][beginner]") {
   SECTION("WaitForNote precedes SteadyPulse and is the default timing mode") {
     REQUIRE(static_cast<int>(EtudeTimingMode::WaitForNote) == 0);
@@ -465,20 +468,30 @@ TEST_CASE("EtudeEngine defaults to Wait-for-Note first, auto-starts on first not
     REQUIRE(default_cfg.timing_mode == EtudeTimingMode::WaitForNote);
   }
 
-  SECTION(
-      "WaitForNote auto-starts cleanly from Stopped on first played note, ignores when Paused") {
+  SECTION("WaitForNote auto-starts from Stopped, tracks first_target_misses, ignores when Paused") {
     EtudeEngine engine(EtudeConfig{
         .key = KeySignature{.fifths = 0, .mode = Mode::Major},
         .hand_mode = EtudeHandMode::RightHand,
         .timing_mode = EtudeTimingMode::WaitForNote,
-        .difficulty = EtudeDifficultyLevel::Level1Foundations,
+        .difficulty = EtudeDifficultyLevel::Level1FiveFinger,
         .seed = 777U,
     });
     REQUIRE(engine.playback_state() == EtudePlaybackState::Stopped);
+    REQUIRE(engine.first_target_misses() == 0U);
+
+    // Miss beat 1 twice -> increments first_target_misses to 2
     const auto first_expected = engine.active_system().targets[0].expected_midi;
+    const auto wrong = static_cast<MidiPitch>(first_expected[0] + 1U);
+    REQUIRE(engine.submit_played_notes(std::array<MidiPitch, 1>{wrong}).status ==
+            EtudeInputStatus::Missed);
+    REQUIRE(engine.playback_state() == EtudePlaybackState::Playing);
+    REQUIRE(engine.first_target_misses() == 1U);
+    REQUIRE(engine.submit_played_notes(std::array<MidiPitch, 1>{wrong}).status ==
+            EtudeInputStatus::Missed);
+    REQUIRE(engine.first_target_misses() == 2U);
+
     const auto res = engine.submit_played_notes(first_expected);
     REQUIRE(res.status == EtudeInputStatus::Hit);
-    REQUIRE(engine.playback_state() == EtudePlaybackState::Playing);
     REQUIRE(engine.wait_target_index() == 1U);
 
     engine.pause();
@@ -487,15 +500,98 @@ TEST_CASE("EtudeEngine defaults to Wait-for-Note first, auto-starts on first not
         engine.submit_played_notes(engine.active_system().targets[1].expected_midi);
     REQUIRE(paused_res.status == EtudeInputStatus::Ignored);
     REQUIRE(engine.wait_target_index() == 1U);
+
+    engine.regenerate(778U);
+    REQUIRE(engine.first_target_misses() == 0U);
   }
 
-  SECTION("Level2EighthsAndWaltz keeps single-note bass anchor and <=2 simultaneous notes") {
+  SECTION("Level1FiveFinger locks melody strictly to a 5-finger position with zero hand shifts") {
+    const std::array<KeySignature, 6> keys{{
+        {.fifths = 0, .mode = Mode::Major},
+        {.fifths = 1, .mode = Mode::Major},
+        {.fifths = -1, .mode = Mode::Minor},
+        {.fifths = -3, .mode = Mode::Major},
+        {.fifths = 3, .mode = Mode::Minor},
+        {.fifths = 6, .mode = Mode::Major},
+    }};
+    for (const auto key : keys) {
+      for (const auto hm : {EtudeHandMode::RightHand, EtudeHandMode::LeftHand}) {
+        EtudeEngine engine(EtudeConfig{
+            .key = key,
+            .hand_mode = hm,
+            .timing_mode = EtudeTimingMode::WaitForNote,
+            .difficulty = EtudeDifficultyLevel::Level1FiveFinger,
+            .seed = 4242U,
+        });
+        const auto& sys = engine.active_system();
+        REQUIRE_FALSE(sys.hand_position_hint.empty());
+        int min_step = 1000;
+        int max_step = -1000;
+        for (const auto& m : sys.measures) {
+          const auto& evs = (hm == EtudeHandMode::LeftHand) ? m.bass_events : m.treble_events;
+          for (const auto& ev : evs) {
+            if (!ev.is_rest) {
+              const int st = diatonic_step(ev.notes[0]);
+              min_step = std::min(min_step, st);
+              max_step = std::max(max_step, st);
+            }
+          }
+        }
+        REQUIRE(max_step - min_step <= 4); // At most 5 adjacent diatonic notes
+      }
+    }
+  }
+
+  SECTION("Level2AlternatingHands plays 2-bar RH/LH call-and-response and swaps lead hand") {
+    EtudeEngine engine(EtudeConfig{
+        .key = KeySignature{.fifths = 0, .mode = Mode::Major},
+        .hand_mode = EtudeHandMode::EasyHandsTogether,
+        .timing_mode = EtudeTimingMode::WaitForNote,
+        .difficulty = EtudeDifficultyLevel::Level2AlternatingHands,
+        .seed = 101U,
+    });
+    const auto& active = engine.active_system();
+    const auto& preview = engine.preview_system();
+    REQUIRE(active.time_signature == TimeSignature{.numerator = 4, .denominator = 4});
+    REQUIRE_FALSE(active.hand_position_hint.empty());
+
+    auto all_rests = [](const std::vector<EtudeVoiceEvent>& evs) {
+      return !evs.empty() && std::ranges::all_of(evs, [](const auto& ev) { return ev.is_rest; });
+    };
+    // System 0: RH leads Bars 0-1 (LH whole rests), LH answers Bars 2-3 (RH whole rests)
+    REQUIRE_FALSE(all_rests(active.measures[0].treble_events));
+    REQUIRE_FALSE(all_rests(active.measures[1].treble_events));
+    REQUIRE(all_rests(active.measures[0].bass_events));
+    REQUIRE(all_rests(active.measures[1].bass_events));
+    REQUIRE(all_rests(active.measures[2].treble_events));
+    REQUIRE(all_rests(active.measures[3].treble_events));
+    REQUIRE_FALSE(all_rests(active.measures[2].bass_events));
+    REQUIRE_FALSE(all_rests(active.measures[3].bass_events));
+
+    // System 1 swaps lead hand: LH leads Bars 0-1, RH answers Bars 2-3
+    REQUIRE(all_rests(preview.measures[0].treble_events));
+    REQUIRE(all_rests(preview.measures[1].treble_events));
+    REQUIRE_FALSE(all_rests(preview.measures[0].bass_events));
+    REQUIRE_FALSE(all_rests(preview.measures[1].bass_events));
+    REQUIRE_FALSE(all_rests(preview.measures[2].treble_events));
+    REQUIRE_FALSE(all_rests(preview.measures[3].treble_events));
+    REQUIRE(all_rests(preview.measures[2].bass_events));
+    REQUIRE(all_rests(preview.measures[3].bass_events));
+
+    // Zero simultaneous two-hand notes
+    for (const auto& t : active.targets) {
+      REQUIRE(t.expected_midi.size() == 1U);
+    }
+  }
+
+  SECTION(
+      "Level3GentleHandsTogether keeps 3/4 single-note bass anchor and <=2 simultaneous notes") {
     for (std::uint32_t seed = 1U; seed <= 8U; ++seed) {
       EtudeEngine engine(EtudeConfig{
           .key = KeySignature{.fifths = 0, .mode = Mode::Major},
           .hand_mode = EtudeHandMode::EasyHandsTogether,
           .timing_mode = EtudeTimingMode::WaitForNote,
-          .difficulty = EtudeDifficultyLevel::Level2EighthsAndWaltz,
+          .difficulty = EtudeDifficultyLevel::Level3GentleHandsTogether,
           .seed = seed,
       });
       const auto& sys = engine.active_system();
@@ -514,5 +610,19 @@ TEST_CASE("EtudeEngine defaults to Wait-for-Note first, auto-starts on first not
         REQUIRE(t.expected_midi.size() <= 2U);
       }
     }
+  }
+
+  SECTION("Level4CompoundAndAlberti alternates 6/8 Compound and 4/4 Alberti across passages") {
+    EtudeEngine engine(EtudeConfig{
+        .key = KeySignature{.fifths = 0, .mode = Mode::Major},
+        .hand_mode = EtudeHandMode::EasyHandsTogether,
+        .timing_mode = EtudeTimingMode::SteadyPulse,
+        .difficulty = EtudeDifficultyLevel::Level4CompoundAndAlberti,
+        .seed = 4242U,
+    });
+    REQUIRE(engine.active_system().time_signature ==
+            TimeSignature{.numerator = 6, .denominator = 8});
+    REQUIRE(engine.preview_system().time_signature ==
+            TimeSignature{.numerator = 4, .denominator = 4});
   }
 }

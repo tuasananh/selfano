@@ -161,6 +161,98 @@ struct RhythmSlot {
   return out;
 }
 
+[[nodiscard]] std::vector<PoolNote> build_five_finger_pool(KeySignature key, bool for_bass) {
+  const auto tonic = tonic_of(key);
+  int base_oct = for_bass ? 3 : 4;
+  SpelledNote anchor{.letter = tonic.letter, .accidental = tonic.accidental, .octave = base_oct};
+  if (const auto m = to_midi(anchor); m.has_value()) {
+    if (for_bass) {
+      if (*m > 52U) {
+        --base_oct;
+      } else if (*m < 41U) {
+        ++base_oct;
+      }
+    } else {
+      if (*m < 60U) {
+        ++base_oct;
+      } else if (*m >= 72U) {
+        --base_oct;
+      }
+    }
+  }
+
+  std::vector<PoolNote> pool;
+  pool.reserve(5U);
+  const int t_idx = static_cast<int>(tonic.letter);
+  for (int offset = 0; offset < 5; ++offset) {
+    const int raw_idx = t_idx + offset;
+    const int oct = base_oct + (raw_idx / 7);
+    const auto letter = static_cast<NoteLetter>(raw_idx % 7);
+    const SpelledNote sn{
+        .letter = letter, .accidental = key_accidental_for(key, letter), .octave = oct};
+    if (const auto m = to_midi(sn); m.has_value()) {
+      pool.push_back(PoolNote{.spelled = sn, .midi = *m});
+    }
+  }
+  return pool;
+}
+
+[[nodiscard]] std::string format_range_hint_from_system(const EtudeSystem& sys) {
+  std::optional<SpelledNote> rh_lo;
+  std::optional<SpelledNote> rh_hi;
+  MidiPitch rh_lo_m = 127;
+  MidiPitch rh_hi_m = 0;
+  std::optional<SpelledNote> lh_lo;
+  std::optional<SpelledNote> lh_hi;
+  MidiPitch lh_lo_m = 127;
+  MidiPitch lh_hi_m = 0;
+
+  for (const auto& m : sys.measures) {
+    for (const auto& ev : m.treble_events) {
+      if (ev.is_rest) {
+        continue;
+      }
+      for (std::size_t i = 0; i < ev.notes.size() && i < ev.midi.size(); ++i) {
+        if (!rh_lo.has_value() || ev.midi[i] < rh_lo_m) {
+          rh_lo = ev.notes[i];
+          rh_lo_m = ev.midi[i];
+        }
+        if (!rh_hi.has_value() || ev.midi[i] > rh_hi_m) {
+          rh_hi = ev.notes[i];
+          rh_hi_m = ev.midi[i];
+        }
+      }
+    }
+    for (const auto& ev : m.bass_events) {
+      if (ev.is_rest) {
+        continue;
+      }
+      for (std::size_t i = 0; i < ev.notes.size() && i < ev.midi.size(); ++i) {
+        if (!lh_lo.has_value() || ev.midi[i] < lh_lo_m) {
+          lh_lo = ev.notes[i];
+          lh_lo_m = ev.midi[i];
+        }
+        if (!lh_hi.has_value() || ev.midi[i] > lh_hi_m) {
+          lh_hi = ev.notes[i];
+          lh_hi_m = ev.midi[i];
+        }
+      }
+    }
+  }
+
+  if (rh_lo.has_value() && lh_lo.has_value()) {
+    return std::format("RH {}\xE2\x80\x93{} \xC2\xB7 LH {}\xE2\x80\x93{}", format_note(*rh_lo),
+                       format_note(*rh_hi), format_note(*lh_lo), format_note(*lh_hi));
+  }
+  if (rh_lo.has_value()) {
+    return std::format("RH {}\xE2\x80\x93{}", format_note(*rh_lo), format_note(*rh_hi));
+  }
+  if (lh_lo.has_value()) {
+    return std::format("LH {}\xE2\x80\x93{}", format_note(*lh_lo), format_note(*lh_hi));
+  }
+  return {};
+}
+
 [[nodiscard]] bool is_cadential_degree_pc(KeySignature key, std::uint8_t pc) noexcept {
   const auto tonic = tonic_of(key);
   const int t_idx = static_cast<int>(tonic.letter);
@@ -202,15 +294,17 @@ void EtudeEngine::configure_for_piece(const LessonScore& score) {
   cfg.bpm = std::clamp(std::round(score.meta.target_bpm * 0.75), 56.0, 108.0);
   const auto ts = score.meta.time_signature;
   if (ts.numerator == 3 && ts.denominator == 4) {
-    cfg.difficulty = EtudeDifficultyLevel::Level2EighthsAndWaltz;
+    cfg.difficulty = EtudeDifficultyLevel::Level3GentleHandsTogether;
   } else if (ts.numerator == 6 && ts.denominator == 8) {
-    cfg.difficulty = EtudeDifficultyLevel::Level3CompoundAndDotted;
+    cfg.difficulty = EtudeDifficultyLevel::Level4CompoundAndAlberti;
   } else if (ts.numerator == 6 && ts.denominator == 4) {
     cfg.difficulty = EtudeDifficultyLevel::Level5RomanticTextures;
   } else if (score.meta.tier >= 4U) {
-    cfg.difficulty = EtudeDifficultyLevel::Level4AlbertiAndAccidentals;
+    cfg.difficulty = EtudeDifficultyLevel::Level4CompoundAndAlberti;
+  } else if (score.meta.tier >= 2U) {
+    cfg.difficulty = EtudeDifficultyLevel::Level2AlternatingHands;
   } else {
-    cfg.difficulty = EtudeDifficultyLevel::Level1Foundations;
+    cfg.difficulty = EtudeDifficultyLevel::Level1FiveFinger;
   }
   configure(cfg);
 }
@@ -417,6 +511,9 @@ EtudeInputResult EtudeEngine::submit_played_notes(std::span<const MidiPitch> pla
     target.status = EtudeTargetStatus::Missed;
     target.had_error = true;
     ++missed_targets_;
+    if (*best_idx == 0U) {
+      ++beat1_misses_;
+    }
     return EtudeInputResult{
         .status = EtudeInputStatus::Missed,
         .target_index = best_idx,
@@ -455,6 +552,9 @@ EtudeInputResult EtudeEngine::submit_played_notes(std::span<const MidiPitch> pla
   }
 
   target.status = EtudeTargetStatus::Missed;
+  if (wait_target_idx_ == 0U) {
+    ++beat1_misses_;
+  }
   if (!target.had_error) {
     target.had_error = true;
     ++missed_targets_;
@@ -523,12 +623,14 @@ void EtudeEngine::rebuild_systems() {
   stop();
   rng_.seed(config_.seed);
   next_bar_number_ = 1;
+  generated_system_count_ = 0;
   corpus_cursor_ = 0;
   last_melody_pool_idx_.reset();
   completed_bars_ = 0;
   completed_systems_ = 0;
   hit_targets_ = 0;
   missed_targets_ = 0;
+  beat1_misses_ = 0;
 
   active_system_ = generate_system(next_bar_number_);
   next_bar_number_ += 4U;
@@ -542,9 +644,11 @@ void EtudeEngine::promote_system() {
   next_bar_number_ += 4U;
   ++completed_systems_;
   completed_bars_ += 4U;
+  beat1_misses_ = 0;
 }
 
 EtudeSystem EtudeEngine::generate_system(std::uint32_t first_bar_number) {
+  const std::uint32_t sys_idx = generated_system_count_++;
   if (config_.source_mode == EtudeSourceMode::HybridClassical && corpus_ != nullptr &&
       !corpus_->excerpts.empty()) {
     std::vector<const SightReadingExcerpt*> matching;
@@ -632,21 +736,145 @@ EtudeSystem EtudeEngine::generate_system(std::uint32_t first_bar_number) {
           });
         }
       }
+      sys.hand_position_hint = format_range_hint_from_system(sys);
       return sys;
     }
   }
 
-  if (config_.difficulty != EtudeDifficultyLevel::Level1Foundations) {
+  // Level 2: 4/4 Alternating Hands (2-bar call-and-response in strict 5-finger positions)
+  if (config_.difficulty == EtudeDifficultyLevel::Level2AlternatingHands &&
+      config_.hand_mode == EtudeHandMode::EasyHandsTogether) {
     EtudeSystem sys{};
+    sys.time_signature = {.numerator = 4, .denominator = 4};
+    const auto rh_pool = build_five_finger_pool(config_.key, false);
+    const auto lh_pool = build_five_finger_pool(config_.key, true);
+    const bool rh_leads = ((sys_idx % 2U) == 0U);
+    const int max_jump = static_cast<int>(config_.max_jump);
+
+    std::size_t rh_idx = 0U;
+    std::size_t lh_idx = 0U;
+    auto pick_from_pool = [&](const std::vector<PoolNote>& pool, std::size_t& cur_idx,
+                              bool prefer_cadence) -> PoolNote {
+      if (pool.empty()) {
+        return PoolNote{.spelled = {NoteLetter::C, Accidental::Natural, 4}, .midi = 60};
+      }
+      const int cur = static_cast<int>(std::min(cur_idx, pool.size() - 1U));
+      const int lo = std::max(0, cur - max_jump);
+      const int hi = std::min(static_cast<int>(pool.size()) - 1, cur + max_jump);
+      std::vector<std::size_t> cands;
+      for (int i = lo; i <= hi; ++i) {
+        cands.push_back(static_cast<std::size_t>(i));
+      }
+      if (prefer_cadence) {
+        std::vector<std::size_t> cad;
+        for (const std::size_t c : cands) {
+          if (is_cadential_degree_pc(config_.key, pitch_class(pool[c].spelled))) {
+            cad.push_back(c);
+          }
+        }
+        if (!cad.empty()) {
+          cands = std::move(cad);
+        }
+      }
+      std::uniform_int_distribution<std::size_t> dist(0, cands.size() - 1U);
+      cur_idx = cands[dist(rng_)];
+      return pool[cur_idx];
+    };
+
+    auto make_whole_rest = []() {
+      EtudeVoiceEvent rest{};
+      rest.beat_start = 0;
+      rest.start_tick = 0;
+      rest.duration = EtudeDurationBeats::Whole;
+      rest.rhythmic_value = RhythmicValue{.base = NoteBaseDuration::Whole};
+      rest.is_rest = true;
+      return rest;
+    };
+
+    for (std::size_t b = 0; b < 4U; ++b) {
+      auto& measure = sys.measures[b];
+      measure.bar_number = first_bar_number + static_cast<std::uint32_t>(b);
+      const bool use_rh = (b < 2U) ? rh_leads : !rh_leads;
+      const bool is_phrase_end = (b == 1U || b == 3U);
+      const auto& rhythm = pick_melody_rhythm(is_phrase_end, rng_);
+
+      std::size_t last_note_slot = 0U;
+      for (std::size_t s = 0; s < rhythm.size(); ++s) {
+        if (!rhythm[s].is_rest) {
+          last_note_slot = s;
+        }
+      }
+
+      std::vector<EtudeVoiceEvent> active_evs;
+      active_evs.reserve(rhythm.size());
+      for (std::size_t s = 0; s < rhythm.size(); ++s) {
+        const auto& slot = rhythm[s];
+        EtudeVoiceEvent ev{};
+        ev.beat_start = slot.beat_start;
+        ev.start_tick = slot.beat_start * kTicksPerQuarter;
+        ev.duration = slot.duration;
+        ev.rhythmic_value.base =
+            (slot.duration == EtudeDurationBeats::Whole)
+                ? NoteBaseDuration::Whole
+                : ((slot.duration == EtudeDurationBeats::Half) ? NoteBaseDuration::Half
+                                                               : NoteBaseDuration::Quarter);
+        ev.is_rest = slot.is_rest;
+        if (!slot.is_rest) {
+          const bool prefer_cad = is_phrase_end && (s == last_note_slot);
+          const PoolNote pn = use_rh ? pick_from_pool(rh_pool, rh_idx, prefer_cad)
+                                     : pick_from_pool(lh_pool, lh_idx, prefer_cad);
+          ev.notes.push_back(pn.spelled);
+          ev.midi.push_back(pn.midi);
+        }
+        active_evs.push_back(std::move(ev));
+      }
+
+      if (use_rh) {
+        measure.treble_events = std::move(active_evs);
+        measure.bass_events.push_back(make_whole_rest());
+      } else {
+        measure.bass_events = std::move(active_evs);
+        measure.treble_events.push_back(make_whole_rest());
+      }
+
+      const auto& playing_evs = use_rh ? measure.treble_events : measure.bass_events;
+      for (const auto& ev : playing_evs) {
+        if (!ev.is_rest && !ev.midi.empty()) {
+          sys.targets.push_back(EtudeBeatTarget{
+              .bar_index = b,
+              .beat_in_bar = ev.beat_start,
+              .tick_in_bar = ev.start_tick,
+              .system_beat = static_cast<double>(b * 4U) + static_cast<double>(ev.beat_start),
+              .expected_midi = normalize_midi_set(ev.midi),
+              .status = EtudeTargetStatus::Pending,
+              .had_error = false,
+              .played_midi = {},
+          });
+        }
+      }
+    }
+
+    if (!rh_pool.empty() && !lh_pool.empty()) {
+      sys.hand_position_hint =
+          std::format("RH {}\xE2\x80\x93{} (1 on {}) \xC2\xB7 LH {}\xE2\x80\x93{} (5 on {})",
+                      format_note(rh_pool.front().spelled), format_note(rh_pool.back().spelled),
+                      format_note(rh_pool.front().spelled), format_note(lh_pool.front().spelled),
+                      format_note(lh_pool.back().spelled), format_note(lh_pool.front().spelled));
+    }
+    return sys;
+  }
+
+  if (config_.difficulty != EtudeDifficultyLevel::Level1FiveFinger &&
+      config_.difficulty != EtudeDifficultyLevel::Level2AlternatingHands) {
+    EtudeSystem sys{};
+    const bool l4_is_compound = ((sys_idx % 2U) == 0U);
     switch (config_.difficulty) {
-    case EtudeDifficultyLevel::Level2EighthsAndWaltz:
+    case EtudeDifficultyLevel::Level3GentleHandsTogether:
       sys.time_signature = {.numerator = 3, .denominator = 4};
       break;
-    case EtudeDifficultyLevel::Level3CompoundAndDotted:
-      sys.time_signature = {.numerator = 6, .denominator = 8};
-      break;
-    case EtudeDifficultyLevel::Level4AlbertiAndAccidentals:
-      sys.time_signature = {.numerator = 4, .denominator = 4};
+    case EtudeDifficultyLevel::Level4CompoundAndAlberti:
+      sys.time_signature = l4_is_compound ? TimeSignature{.numerator = 6, .denominator = 8}
+                                          : TimeSignature{.numerator = 4, .denominator = 4};
       break;
     case EtudeDifficultyLevel::Level5RomanticTextures:
       sys.time_signature = {.numerator = 6, .denominator = 4};
@@ -657,11 +885,11 @@ EtudeSystem EtudeEngine::generate_system(std::uint32_t first_bar_number) {
     }
 
     const bool melody_is_bass = (config_.hand_mode == EtudeHandMode::LeftHand);
-    const bool compact_l2_range =
-        (config_.difficulty == EtudeDifficultyLevel::Level2EighthsAndWaltz);
+    const bool compact_l3_range =
+        (config_.difficulty == EtudeDifficultyLevel::Level3GentleHandsTogether);
     const auto melody_pool = melody_is_bass
-                                 ? build_diatonic_pool(config_.key, compact_l2_range ? 48 : 41, 60)
-                                 : build_diatonic_pool(config_.key, 60, compact_l2_range ? 72 : 79);
+                                 ? build_diatonic_pool(config_.key, compact_l3_range ? 48 : 41, 60)
+                                 : build_diatonic_pool(config_.key, 60, compact_l3_range ? 72 : 79);
     if (!last_melody_pool_idx_.has_value() || *last_melody_pool_idx_ >= melody_pool.size()) {
       last_melody_pool_idx_ = melody_pool.empty() ? 0U : (melody_pool.size() / 3U);
     }
@@ -705,7 +933,7 @@ EtudeSystem EtudeEngine::generate_system(std::uint32_t first_bar_number) {
       };
 
       std::vector<EtudeVoiceEvent> mel_evs;
-      if (config_.difficulty == EtudeDifficultyLevel::Level2EighthsAndWaltz) {
+      if (config_.difficulty == EtudeDifficultyLevel::Level3GentleHandsTogether) {
         // 3/4 gentle phrasing (1440 ticks): sparse light eighths + breathing room + cadence rest
         if (b == 3U) {
           mel_evs.push_back(
@@ -719,7 +947,8 @@ EtudeSystem EtudeEngine::generate_system(std::uint32_t first_bar_number) {
           mel_evs.push_back(emit_mel_ev(720, {.base = NoteBaseDuration::Eighth}));
           mel_evs.push_back(emit_mel_ev(960, {.base = NoteBaseDuration::Quarter}));
         }
-      } else if (config_.difficulty == EtudeDifficultyLevel::Level3CompoundAndDotted) {
+      } else if (config_.difficulty == EtudeDifficultyLevel::Level4CompoundAndAlberti &&
+                 l4_is_compound) {
         // 6/8: Dotted Quarter + 3 Eighths (1440 ticks); Bar 0->1 tied across barline
         mel_evs.push_back(
             emit_mel_ev(0, {.base = NoteBaseDuration::Quarter, .dotted = true, .dots = 1}));
@@ -736,7 +965,7 @@ EtudeSystem EtudeEngine::generate_system(std::uint32_t first_bar_number) {
             mel_evs.front().tie_stop = true;
           }
         }
-      } else if (config_.difficulty == EtudeDifficultyLevel::Level4AlbertiAndAccidentals) {
+      } else if (config_.difficulty == EtudeDifficultyLevel::Level4CompoundAndAlberti) {
         // 4/4: 4x16ths + Quarter + Half (1920 ticks)
         mel_evs.push_back(emit_mel_ev(0, {.base = NoteBaseDuration::Sixteenth}));
         mel_evs.push_back(emit_mel_ev(120, {.base = NoteBaseDuration::Sixteenth}));
@@ -772,7 +1001,7 @@ EtudeSystem EtudeEngine::generate_system(std::uint32_t first_bar_number) {
           }
           return bev;
         };
-        if (config_.difficulty == EtudeDifficultyLevel::Level2EighthsAndWaltz) {
+        if (config_.difficulty == EtudeDifficultyLevel::Level3GentleHandsTogether) {
           // Single-note bass anchor (<=2 simultaneous notes across hands)
           if (b == 3U) {
             measure.bass_events.push_back(make_bass_ev(
@@ -783,13 +1012,14 @@ EtudeSystem EtudeEngine::generate_system(std::uint32_t first_bar_number) {
             measure.bass_events.push_back(
                 make_bass_ev(960, {.base = NoteBaseDuration::Quarter}, {triad.notes[2]}));
           }
-        } else if (config_.difficulty == EtudeDifficultyLevel::Level3CompoundAndDotted) {
+        } else if (config_.difficulty == EtudeDifficultyLevel::Level4CompoundAndAlberti &&
+                   l4_is_compound) {
           measure.bass_events.push_back(make_bass_ev(
               0, {.base = NoteBaseDuration::Quarter, .dotted = true, .dots = 1}, {triad.notes[0]}));
           measure.bass_events.push_back(
               make_bass_ev(720, {.base = NoteBaseDuration::Quarter, .dotted = true, .dots = 1},
                            {triad.notes[1], triad.notes[2]}));
-        } else if (config_.difficulty == EtudeDifficultyLevel::Level4AlbertiAndAccidentals) {
+        } else if (config_.difficulty == EtudeDifficultyLevel::Level4CompoundAndAlberti) {
           const std::array<SpelledNote, 4> alb{triad.notes[0], triad.notes[2], triad.notes[1],
                                                triad.notes[2]};
           for (int k = 0; k < 8; ++k) {
@@ -831,6 +1061,7 @@ EtudeSystem EtudeEngine::generate_system(std::uint32_t first_bar_number) {
         });
       }
     }
+    sys.hand_position_hint = format_range_hint_from_system(sys);
     return sys;
   }
 
@@ -842,8 +1073,8 @@ EtudeSystem EtudeEngine::generate_system(std::uint32_t first_bar_number) {
   }};
 
   const bool melody_is_bass = (config_.hand_mode == EtudeHandMode::LeftHand);
-  const auto melody_pool = melody_is_bass ? build_diatonic_pool(config_.key, 41, 60)
-                                          : build_diatonic_pool(config_.key, 60, 79);
+  // Strict 5-finger tonic-dominant position (zero hand shifts!) for L1 / single-hand L2
+  const auto melody_pool = build_five_finger_pool(config_.key, melody_is_bass);
 
   if (!last_melody_pool_idx_.has_value() || *last_melody_pool_idx_ >= melody_pool.size()) {
     last_melody_pool_idx_ = melody_pool.empty() ? 0U : (melody_pool.size() / 3U);
@@ -1001,6 +1232,22 @@ EtudeSystem EtudeEngine::generate_system(std::uint32_t first_bar_number) {
           .had_error = false,
           .played_midi = {},
       });
+    }
+  }
+
+  if (!melody_pool.empty()) {
+    const std::string lo_str = format_note(melody_pool.front().spelled);
+    const std::string hi_str = format_note(melody_pool.back().spelled);
+    if (config_.hand_mode == EtudeHandMode::LeftHand) {
+      sys.hand_position_hint =
+          std::format("LH 5-finger: {}\xE2\x80\x93{} (5 on {})", lo_str, hi_str, lo_str);
+    } else if (config_.hand_mode == EtudeHandMode::RightHand) {
+      sys.hand_position_hint =
+          std::format("RH 5-finger: {}\xE2\x80\x93{} (1 on {})", lo_str, hi_str, lo_str);
+    } else {
+      sys.hand_position_hint =
+          std::format("RH 5-finger: {}\xE2\x80\x93{} (1 on {}) \xC2\xB7 LH bass anchor", lo_str,
+                      hi_str, lo_str);
     }
   }
 
