@@ -1,6 +1,7 @@
 #include "core/onboarding.hpp"
 
 #include "core/daily_plan.hpp"
+#include "core/etude_engine.hpp"
 #include "core/foundations_engine.hpp"
 #include "core/lesson_library.hpp"
 #include "core/pitch.hpp"

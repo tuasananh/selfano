@@ -1,5 +1,6 @@
 #include "core/autopilot.hpp"
 #include "core/daily_plan.hpp"
+#include "core/etude_engine.hpp"
 #include "core/foundations_engine.hpp"
 #include "core/key_signature.hpp"
 #include "core/lesson_engine.hpp"
