@@ -850,3 +850,119 @@ TEST_CASE("Pedal lane aligns horizontally across bars and active cursor encloses
     CHECK((max_y - min_y) <= 1.0f);
   }
 }
+
+TEST_CASE("Steady-pulse playhead glides continuously across barlines while aligning to noteheads",
+          "[staff_renderer][regression]") {
+  StaffFrame frame;
+
+  auto playhead_center_x = [&](std::span<const ui::StaffMeasure> measures,
+                               ui::StaffRenderOptions opts, float beat, float width = 920.0f) {
+    opts.playhead_beat = beat;
+    frame.render(measures, opts, width);
+    const auto pal = ui::detail::palette_for(opts.light_paper_theme, opts.dim_preview);
+    const auto bounds = frame.color_bounds(pal.playhead);
+    REQUIRE(bounds.has_value());
+    return 0.5f * (bounds->min.x + bounds->max.x);
+  };
+
+  SECTION("Quarter-note 4-bar system aligns on every beat and does not jump at barlines") {
+    std::array<ui::StaffMeasure, 4> ms{};
+    for (auto& m : ms) {
+      m.beats_per_measure = 4.0f;
+      m.measure_ticks = 4 * core::kTicksPerQuarter;
+      for (int i = 0; i < 4; ++i) {
+        ui::StaffChord c{};
+        c.tick_offset = i * core::kTicksPerQuarter;
+        c.beat_offset = static_cast<float>(i);
+        c.duration = ui::NoteDuration::Quarter;
+        c.notes.push_back(ui::StaffNote{
+            .note = {core::NoteLetter::C, core::Accidental::Natural, 4},
+            .clef = core::Clef::Treble,
+        });
+        m.chords.push_back(std::move(c));
+      }
+    }
+
+    ui::StaffRenderOptions opts{};
+    opts.view_mode = ui::StaffViewMode::TrebleOnly;
+    opts.time_signature = core::TimeSignature{.numerator = 4, .denominator = 4};
+
+    // Collect rendered notehead centers from a single frame.
+    frame.render(ms, opts, 920.0f);
+    const float head_sz = 4 * opts.staff_space * ui::kBravuraEmToPixelHeightScale;
+    auto heads = frame.glyphs(frame.fonts.smufl_font, head_sz, 0xE0A4);
+    REQUIRE(heads.size() == 16U);
+    std::ranges::sort(heads,
+                      [](const GlyphQuad& a, const GlyphQuad& b) { return a.min.x < b.min.x; });
+
+    // Every beat onset aligns with its notehead center.
+    for (std::size_t b = 0; b < 16U; ++b) {
+      const float px = playhead_center_x(ms, opts, static_cast<float>(b));
+      const float head_cx = 0.5f * (heads[b].min.x + heads[b].max.x);
+      CHECK(std::abs(px - head_cx) <= 2.0f);
+    }
+
+    // No teleport across barlines (beats 4, 8, 12).
+    for (const float boundary : {4.0f, 8.0f, 12.0f}) {
+      const float before = playhead_center_x(ms, opts, boundary - 0.01f);
+      const float exact = playhead_center_x(ms, opts, boundary);
+      const float after = playhead_center_x(ms, opts, boundary + 0.01f);
+      CHECK(before <= exact + 1.0f);
+      CHECK(exact <= after + 1.0f);
+      CHECK((exact - before) <= 4.0f);
+      CHECK((after - exact) <= 4.0f);
+    }
+
+    // Strictly non-decreasing across the full system.
+    float prev_x = playhead_center_x(ms, opts, 0.0f);
+    for (int step = 1; step <= 160; ++step) {
+      const float x = playhead_center_x(ms, opts, static_cast<float>(step) * 0.1f);
+      CHECK(x >= prev_x - 1.0f);
+      prev_x = x;
+    }
+  }
+
+  SECTION("Whole-note bar and mid-system meter change stay continuous across barline") {
+    std::array<ui::StaffMeasure, 2> ms{};
+    ms[0].beats_per_measure = 4.0f;
+    ms[0].measure_ticks = 4 * core::kTicksPerQuarter;
+    {
+      ui::StaffChord c{};
+      c.tick_offset = 0;
+      c.duration = ui::NoteDuration::Whole;
+      c.notes.push_back(ui::StaffNote{
+          .note = {core::NoteLetter::G, core::Accidental::Natural, 4},
+          .clef = core::Clef::Treble,
+      });
+      ms[0].chords.push_back(std::move(c));
+    }
+
+    ms[1].beats_per_measure = 3.0f;
+    ms[1].measure_ticks = 3 * core::kTicksPerQuarter;
+    ms[1].time_signature = core::TimeSignature{.numerator = 3, .denominator = 4};
+    for (int i = 0; i < 3; ++i) {
+      ui::StaffChord c{};
+      c.tick_offset = i * core::kTicksPerQuarter;
+      c.duration = ui::NoteDuration::Quarter;
+      c.notes.push_back(ui::StaffNote{
+          .note = {core::NoteLetter::E, core::Accidental::Natural, 4},
+          .clef = core::Clef::Treble,
+      });
+      ms[1].chords.push_back(std::move(c));
+    }
+
+    ui::StaffRenderOptions opts{};
+    opts.view_mode = ui::StaffViewMode::TrebleOnly;
+    opts.time_signature = core::TimeSignature{.numerator = 4, .denominator = 4};
+
+    const float b0 = playhead_center_x(ms, opts, 0.0f);
+    const float b2 = playhead_center_x(ms, opts, 2.0f);
+    const float b4_before = playhead_center_x(ms, opts, 3.99f);
+    const float b4_exact = playhead_center_x(ms, opts, 4.0f);
+    const float b4_after = playhead_center_x(ms, opts, 4.01f);
+
+    CHECK(std::abs(b2 - 0.5f * (b0 + b4_exact)) <= 2.0f);
+    CHECK((b4_exact - b4_before) <= 4.0f);
+    CHECK((b4_after - b4_exact) <= 4.0f);
+  }
+}

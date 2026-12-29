@@ -1802,13 +1802,31 @@ StaffSystemLayout layout_staff(ImFont* smufl_font, ImFont* ui_font, float width,
                              pal.ink, kGlyphBrace);
   }
   if (options.playhead_beat && *options.playhead_beat >= 0) {
+    const float notehead_half = kNoteheadBlackWidthSpaces * 0.5f * s;
     float beat = *options.playhead_beat;
     for (std::size_t m = 0; m < measures.size(); ++m) {
       const float beats = std::max(0.25f, measures[m].beats_per_measure);
       if (beat <= beats) {
-        const float frac = measure_maps[m].map(std::clamp(beat / beats, 0.0f, 1.0f));
-        result.playhead_x = inner_m_x0s[m] + pad_lefts[m] + frac * usable_ws[m] +
-                            kNoteheadBlackWidthSpaces * 0.5f * s;
+        const float raw = std::clamp(beat / beats, 0.0f, 1.0f);
+        const auto& xmap = measure_maps[m];
+        const float bar_x0 = inner_m_x0s[m] + pad_lefts[m] + notehead_half;
+        const float bar_end_x = (m + 1U < measures.size())
+                                    ? (inner_m_x0s[m + 1U] + pad_lefts[m + 1U] + notehead_half)
+                                    : system_right_x;
+        if (xmap.raw_fracs.size() >= 2U) {
+          const std::size_t last_onset_idx = xmap.raw_fracs.size() - 2U;
+          const float last_raw = xmap.raw_fracs[last_onset_idx];
+          if (raw >= last_raw && (1.0f - last_raw) > 1e-5f) {
+            const float x_last = bar_x0 + xmap.mapped_fracs[last_onset_idx] * usable_ws[m];
+            const float target_end_x = std::max(x_last, bar_end_x);
+            const float t = std::clamp((raw - last_raw) / (1.0f - last_raw), 0.0f, 1.0f);
+            result.playhead_x = x_last + t * (target_end_x - x_last);
+          } else {
+            result.playhead_x = bar_x0 + xmap.map(raw) * usable_ws[m];
+          }
+        } else {
+          result.playhead_x = bar_x0 + raw * std::max(0.0f, bar_end_x - bar_x0);
+        }
         break;
       }
       beat -= beats;
