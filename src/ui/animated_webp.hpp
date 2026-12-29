@@ -72,10 +72,12 @@ private:
   std::unique_ptr<Impl> impl_;
 };
 
-// Draws a cached looping 3D WebP clip for a technique ID (e.g. "tech_wrist_rotation")
-// inside an elevated Apple-HIG stage with Play/Pause, 0.5x Slow-Mo, and loop progress bar.
+// Draws a cached looping 3D WebP clip for an animation ID (e.g. "tech_wrist_rotation",
+// "found_hand_arch", "found_legato_touch", "found_syncopated_pedal") inside an elevated
+// Apple-HIG stage with Play/Pause, 0.5x Slow-Mo, and loop progress bar.
 // Returns true if the animation was drawn, or false if unavailable (caller may fall back to 2D).
 [[nodiscard]] bool draw_technique_webp_player(std::string_view technique_id, float avail_width,
-                                              float max_height_dp = 228.0f);
+                                              float max_height_dp = 228.0f,
+                                              std::string_view badge_label = {});
 
 } // namespace selfano::ui

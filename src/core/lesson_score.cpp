@@ -866,4 +866,49 @@ std::string recommended_checkpoint_for_score(const LessonScore& score) {
   return {};
 }
 
+std::string recommended_technique_animation_for_score(const LessonScore& score) {
+  if (!score.meta.theory.recommended_checkpoint.empty()) {
+    return score.meta.theory.recommended_checkpoint;
+  }
+
+  std::string tip_lower = score.meta.theory.technique_tip;
+  for (char& ch : tip_lower) {
+    if (ch >= 'A' && ch <= 'Z') {
+      ch = static_cast<char>(ch - 'A' + 'a');
+    }
+  }
+  auto has = [&](std::string_view needle) { return tip_lower.find(needle) != std::string::npos; };
+
+  if (has("octave") || has("wrist bounce")) {
+    return "tech_relaxed_octaves";
+  }
+  if (has("alberti") || has("forearm rotation") || has("rotat")) {
+    return "tech_wrist_rotation";
+  }
+  if (has("thumb-under") || has("thumb under") || has("scale")) {
+    return "tech_thumb_under";
+  }
+  if (has("voic") || has("soprano") || has("pinky")) {
+    return "tech_arm_weight_voicing";
+  }
+  if (has("leap") || has("stride") || has("bass-to-chord") || has("waltz")) {
+    return "tech_lh_stride_arc";
+  }
+  const bool explicit_no_pedal = has("zero sustain pedal") || has("no pedal") || has("no sustain");
+  if (!explicit_no_pedal && has("pedal")) {
+    return "found_syncopated_pedal";
+  }
+  if (has("legato") || has("staccato") || has("detached") || has("transfer arm weight")) {
+    return "found_legato_touch";
+  }
+  if (has("c4-g4") || has("rest gently") || has("curved") || has("posture") || has("arch")) {
+    return "found_hand_arch";
+  }
+  if (!score.pedals.empty() && score.meta.tier >= 5U) {
+    return "found_syncopated_pedal";
+  }
+  const std::string fallback = recommended_checkpoint_for_score(score);
+  return fallback.empty() ? std::string("found_hand_arch") : fallback;
+}
+
 } // namespace selfano::core

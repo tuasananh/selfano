@@ -7,6 +7,7 @@
 #include "midi/chord_grouper.hpp"
 #include "midi/midi_scheduler.hpp"
 
+#include "ui/animated_webp.hpp"
 #include "ui/design_system.hpp"
 #include "ui/icons.hpp"
 #include "ui/pedagogy_diagrams.hpp"
@@ -305,9 +306,17 @@ FoundationsViewActions FoundationsView::draw(ImFont* smufl_font, ImFont* ui_font
       clicked_pitch = draw_accidentals_spotlight_diagram(diag_w, cur_hi, &held_notes);
       break;
     case core::FoundationLessonId::ToneAndTouch:
+      if (draw_technique_webp_player("found_legato_touch", diag_w, 168.0f,
+                                     "3D GUIDE  \xC2\xB7  LEGATO OVERLAP vs. STACCATO")) {
+        ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
+      }
       draw_touch_and_dynamics_diagram(diag_w, engine_);
       break;
     case core::FoundationLessonId::ChordsAndPedal:
+      if (draw_technique_webp_player("found_syncopated_pedal", diag_w, 168.0f,
+                                     "3D GUIDE  \xC2\xB7  SYNCOPATED PEDAL (HEEL PLANTED)")) {
+        ImGui::Dummy(ImVec2(0.0f, 8.0f * scale));
+      }
       draw_syncopated_pedal_wave_diagram(diag_w, engine_);
       break;
     }

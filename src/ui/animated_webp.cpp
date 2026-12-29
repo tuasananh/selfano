@@ -388,7 +388,7 @@ ImTextureRef AnimatedWebPPlayer::texture_ref() const noexcept {
 }
 
 bool draw_technique_webp_player(std::string_view technique_id, float avail_width,
-                                float max_height_dp) {
+                                float max_height_dp, std::string_view badge_label) {
   auto& cache = anim_cache();
   if (cache.renderer == nullptr || technique_id.empty()) {
     return false;
@@ -530,12 +530,21 @@ bool draw_technique_webp_player(std::string_view technique_id, float avail_width
     player.set_speed(is_slow ? 1.0f : 0.5f);
   }
 
-  // Subtle top-left badge so learners immediately know it's an interactive 3D studio loop
+  // Subtle top-left frosted pill badge so caption stays legible even over dark 3D geometry
   {
-    const char* badge = is_slow ? "3D STUDIO LOOP  \xC2\xB7  0.5x" : "3D STUDIO LOOP";
-    const ImVec2 bpos(p0.x + 12.0f * scale, p0.y + 9.0f * scale);
+    const std::string_view base_badge = badge_label.empty() ? "3D STUDIO LOOP" : badge_label;
+    const std::string badge =
+        is_slow ? std::format("{}  \xC2\xB7  0.5x", base_badge) : std::string(base_badge);
+    const float badge_px = draw_font_size(9.5f);
     if (cap_f != nullptr) {
-      dl->AddText(cap_f, draw_font_size(9.5f), bpos, to_u32(c.text_tertiary), badge);
+      const ImVec2 bsz = cap_f->CalcTextSizeA(badge_px, 1000.0f, 0.0f, badge.c_str());
+      const ImVec2 bp0(p0.x + 9.0f * scale, p0.y + 7.0f * scale);
+      const ImVec2 bp1(bp0.x + bsz.x + 14.0f * scale, bp0.y + bsz.y + 7.0f * scale);
+      dl->AddRectFilled(bp0, bp1, with_alpha(c.card_elevated_bg, 0.84f), (bp1.y - bp0.y) * 0.5f);
+      dl->AddRect(bp0, bp1, with_alpha(c.hairline_strong, 0.70f), (bp1.y - bp0.y) * 0.5f, 0, 1.0f);
+      dl->AddText(cap_f, badge_px,
+                  ImVec2(std::round(bp0.x + 7.0f * scale), std::round(bp0.y + 3.5f * scale)),
+                  to_u32(c.text_secondary), badge.c_str());
     }
   }
 

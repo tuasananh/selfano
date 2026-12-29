@@ -4,6 +4,7 @@
 #include "core/lesson_score.hpp"
 #include "core/theory_glossary.hpp"
 
+#include "ui/animated_webp.hpp"
 #include "ui/design_system.hpp"
 #include "ui/icons.hpp"
 #include "ui/pedagogy_diagrams.hpp"
@@ -36,6 +37,34 @@ namespace {
     }
   }
   return out;
+}
+
+[[nodiscard]] std::string_view badge_label_for_animation(std::string_view anim_id) noexcept {
+  if (anim_id == "tech_thumb_under") {
+    return "3D GUIDE  \xC2\xB7  THUMB-UNDER CROSSING";
+  }
+  if (anim_id == "tech_wrist_rotation") {
+    return "3D GUIDE  \xC2\xB7  FOREARM ROTATION";
+  }
+  if (anim_id == "tech_arm_weight_voicing") {
+    return "3D GUIDE  \xC2\xB7  ARM-WEIGHT MELODY VOICING";
+  }
+  if (anim_id == "tech_lh_stride_arc") {
+    return "3D GUIDE  \xC2\xB7  LOW LEFT-HAND STRIDE ARC";
+  }
+  if (anim_id == "tech_relaxed_octaves") {
+    return "3D GUIDE  \xC2\xB7  RELAXED OCTAVES & WRIST BOUNCE";
+  }
+  if (anim_id == "found_hand_arch") {
+    return "3D GUIDE  \xC2\xB7  LEVEL FOREARM & CURVED ARCH";
+  }
+  if (anim_id == "found_legato_touch") {
+    return "3D GUIDE  \xC2\xB7  LEGATO OVERLAP vs. STACCATO";
+  }
+  if (anim_id == "found_syncopated_pedal") {
+    return "3D GUIDE  \xC2\xB7  SYNCOPATED SUSTAIN PEDAL";
+  }
+  return "3D STUDIO LOOP";
 }
 
 } // namespace
@@ -290,6 +319,13 @@ LessonBriefActions draw_lesson_brief(const core::LessonScore& score, bool alread
       };
       draw_cue("Pattern", theory.pattern_tip);
       draw_cue("Technique", theory.technique_tip);
+      const std::string rec_anim = core::recommended_technique_animation_for_score(score);
+      if (!rec_anim.empty()) {
+        vspace(6.0f);
+        const float anim_w = std::max(120.0f, ImGui::GetContentRegionAvail().x);
+        (void)draw_technique_webp_player(rec_anim, anim_w, 196.0f,
+                                         badge_label_for_animation(rec_anim));
+      }
       if (show_ballade_link) {
         draw_cue("Road to Ballade", theory.ballade_link);
       }
@@ -382,6 +418,34 @@ LessonBriefActions draw_lesson_brief(const core::LessonScore& score, bool alread
   ImGui::EndChild();
   ImGui::PopID();
   return actions;
+}
+
+[[nodiscard]] std::string_view badge_label_for_animation(std::string_view anim_id) noexcept {
+  if (anim_id == "tech_thumb_under") {
+    return "3D GUIDE  \xC2\xB7  THUMB-UNDER CROSSING";
+  }
+  if (anim_id == "tech_wrist_rotation") {
+    return "3D GUIDE  \xC2\xB7  FOREARM ROTATION";
+  }
+  if (anim_id == "tech_arm_weight_voicing") {
+    return "3D GUIDE  \xC2\xB7  ARM-WEIGHT MELODY VOICING";
+  }
+  if (anim_id == "tech_lh_stride_arc") {
+    return "3D GUIDE  \xC2\xB7  LOW LEFT-HAND STRIDE ARC";
+  }
+  if (anim_id == "tech_relaxed_octaves") {
+    return "3D GUIDE  \xC2\xB7  RELAXED OCTAVES & WRIST BOUNCE";
+  }
+  if (anim_id == "found_hand_arch") {
+    return "3D GUIDE  \xC2\xB7  LEVEL FOREARM & CURVED ARCH";
+  }
+  if (anim_id == "found_legato_touch") {
+    return "3D GUIDE  \xC2\xB7  LEGATO OVERLAP vs. STACCATO";
+  }
+  if (anim_id == "found_syncopated_pedal") {
+    return "3D GUIDE  \xC2\xB7  SYNCOPATED SUSTAIN PEDAL";
+  }
+  return "3D STUDIO LOOP";
 }
 
 } // namespace selfano::ui

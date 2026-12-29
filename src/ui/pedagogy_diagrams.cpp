@@ -6,6 +6,7 @@
 #include "core/technique_checkpoints.hpp"
 #include "core/theory_glossary.hpp"
 
+#include "ui/animated_webp.hpp"
 #include "ui/design_system.hpp"
 #include "ui/smufl_glyphs.hpp"
 
@@ -426,18 +427,70 @@ std::optional<core::MidiPitch>
 draw_posture_and_keyboard_diagram(float width, const std::array<bool, 128>& held_notes) {
   const auto& c = colors();
   const float scale = ImGui::GetStyle().FontScaleDpi;
-  const float h = 180.0f * scale;
-  const ImVec2 p0 = ImGui::GetCursorScreenPos();
-  ImGui::Dummy(ImVec2(width, h));
+  const float gap = 10.0f * scale;
+  const float r = 10.0f * scale;
   ImDrawList* dl = ImGui::GetWindowDrawList();
   ImFont* cap_f = font_for_style(TypeStyle::Caption);
   const float cap_px = draw_font_size(11.0f);
 
-  const float gap = 10.0f * scale;
+  // When the 3D studio WebP player is available, replace the 2D stick-figure & Bezier-arch panels
+  // with the real-human-referenced 3D Hand Arch & Level Forearm loop beside the interactive map!
+  const ImVec2 start_pos = ImGui::GetCursorScreenPos();
+  const bool side_by_side = (width >= 600.0f * scale);
+  const float w_3d = side_by_side ? (width * 0.48f - gap * 0.5f) : width;
+  if (draw_technique_webp_player("found_hand_arch", w_3d, side_by_side ? 168.0f : 184.0f,
+                                 "3D GUIDE  \xC2\xB7  LEVEL FOREARM & CURVED ARCH")) {
+    const float rendered_h = ImGui::GetItemRectSize().y;
+    const float kb_panel_h = side_by_side ? rendered_h : (152.0f * scale);
+    const float kb_panel_w = side_by_side ? (width - w_3d - gap) : width;
+    const ImVec2 c0 = side_by_side ? ImVec2(start_pos.x + w_3d + gap, start_pos.y)
+                                   : ImVec2(start_pos.x, start_pos.y + rendered_h + gap);
+    const ImVec2 c1(c0.x + kb_panel_w, c0.y + kb_panel_h);
+
+    draw_panel_box(dl, c0, c1, r);
+    dl->PushClipRect(ImVec2(c0.x + 4.0f * scale, c0.y + 2.0f * scale),
+                     ImVec2(c1.x - 4.0f * scale, c1.y - 2.0f * scale), true);
+    const char* kb_title = (kb_panel_w < 320.0f * scale)
+                               ? "BLACK-KEY GROUPS (C3\xE2\x80\x93"
+                                 "B4)"
+                               : "BLACK-KEY GROUPS & FINGERS (C3\xE2\x80\x93"
+                                 "B4)";
+    draw_centered_text(dl, cap_f, cap_px, ImVec2((c0.x + c1.x) * 0.5f, c0.y + 13.0f * scale),
+                       to_u32(c.text_secondary), kb_title);
+
+    const float pad = 14.0f * scale;
+    const float kb_top_off = 52.0f * scale;
+    const float kb_bot_off = 24.0f * scale;
+    const float kb_h = std::max(54.0f * scale, kb_panel_h - kb_top_off - kb_bot_off);
+    const ImVec2 kb_p0(c0.x + pad, c0.y + kb_top_off);
+    const std::array<core::MidiPitch, 1> hi_c4{60};
+    const MiniKeyboardSpec spec{
+        .start_octave = 3,
+        .octaves = 2,
+        .held_notes = &held_notes,
+        .target_notes = hi_c4,
+        .show_c_f_brackets = true,
+        .show_finger_numbers = true,
+    };
+    const auto clicked =
+        draw_mini_keyboard_internal(dl, kb_p0, kb_panel_w - pad * 2.0f, kb_h, spec, scale, true);
+    dl->PopClipRect();
+
+    // Advance ImGui layout cursor cleanly past the full composite diagram block
+    const float total_h = side_by_side ? rendered_h : (rendered_h + gap + kb_panel_h);
+    ImGui::SetCursorScreenPos(start_pos);
+    ImGui::Dummy(ImVec2(width, total_h));
+    return clicked;
+  }
+
+  // Fallback 2D panels when no GPU renderer is attached (e.g. headless unit tests)
+  const float h = 180.0f * scale;
+  const ImVec2 p0 = ImGui::GetCursorScreenPos();
+  ImGui::Dummy(ImVec2(width, h));
+
   const float w_left = width * 0.27f;
   const float w_mid = width * 0.25f;
   const float w_right = width - w_left - w_mid - gap * 2.0f;
-  const float r = 10.0f * scale;
 
   // Panel 1: Side-profile posture silhouette
   {

@@ -440,6 +440,7 @@ struct ReachPieceSummary {
 [[nodiscard]] std::string recommended_rhythm_preset_for_score(const LessonScore& score);
 [[nodiscard]] std::string recommended_harmony_preset_for_score(const LessonScore& score);
 [[nodiscard]] std::string recommended_checkpoint_for_score(const LessonScore& score);
+[[nodiscard]] std::string recommended_technique_animation_for_score(const LessonScore& score);
 
 [[nodiscard]] std::string lesson_score_to_json(const LessonScore& score);
 [[nodiscard]] std::expected<LessonScore, std::string>
