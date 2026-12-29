@@ -90,12 +90,55 @@ void draw_keycap_box(ImDrawList* dl, ImVec2 pos, const KeyCapMetrics& m, std::st
 }
 
 void draw_focus_ring(ImDrawList* dl, ImVec2 pmin, ImVec2 pmax, float rounding, float scale) {
-  if (!ImGui::IsItemFocused()) {
+  if (dl == nullptr || !ImGui::IsItemFocused()) {
     return;
   }
+  const ImVec2 clip_min = dl->GetClipRectMin();
+  const ImVec2 clip_max = dl->GetClipRectMax();
+  if (pmax.x <= clip_min.x || pmin.x >= clip_max.x || pmax.y <= clip_min.y ||
+      pmin.y >= clip_max.y) {
+    return;
+  }
+
   const float pad = 2.0f * scale;
-  dl->AddRect(ImVec2(pmin.x - pad, pmin.y - pad), ImVec2(pmax.x + pad, pmax.y + pad),
-              to_u32(colors().accent), rounding + pad, 0, 2.0f * scale);
+  const float thickness = 2.0f * scale;
+  const ImVec2 rmin(pmin.x - pad, pmin.y - pad);
+  const ImVec2 rmax(pmax.x + pad, pmax.y + pad);
+
+  // Expand only clip edges where the widget's own edge is visible so outset focus rings flush
+  // with a borderless child window aren't masked, while scrolled-off widgets stay cleanly clipped.
+  const float bleed = std::ceil(thickness * 0.5f + 1.5f * scale);
+  ImVec2 exp_min = clip_min;
+  ImVec2 exp_max = clip_max;
+  if (pmin.x >= clip_min.x - 0.5f) {
+    exp_min.x = std::min(exp_min.x, std::floor(rmin.x - bleed));
+  }
+  if (pmin.y >= clip_min.y - 0.5f) {
+    exp_min.y = std::min(exp_min.y, std::floor(rmin.y - bleed));
+  }
+  if (pmax.x <= clip_max.x + 0.5f) {
+    exp_max.x = std::max(exp_max.x, std::ceil(rmax.x + bleed));
+  }
+  if (pmax.y <= clip_max.y + 0.5f) {
+    exp_max.y = std::max(exp_max.y, std::ceil(rmax.y + bleed));
+  }
+  if (const ImGuiViewport* vp = ImGui::GetMainViewport();
+      vp != nullptr && vp->Size.x > 0.0f && vp->Size.y > 0.0f) {
+    exp_min.x = std::max(exp_min.x, vp->Pos.x);
+    exp_min.y = std::max(exp_min.y, vp->Pos.y);
+    exp_max.x = std::min(exp_max.x, vp->Pos.x + vp->Size.x);
+    exp_max.y = std::min(exp_max.y, vp->Pos.y + vp->Size.y);
+  }
+
+  const bool expanded = (exp_min.x < clip_min.x || exp_min.y < clip_min.y ||
+                         exp_max.x > clip_max.x || exp_max.y > clip_max.y);
+  if (expanded) {
+    dl->PushClipRect(exp_min, exp_max, false);
+  }
+  dl->AddRect(rmin, rmax, to_u32(colors().accent), rounding + pad, 0, thickness);
+  if (expanded) {
+    dl->PopClipRect();
+  }
 }
 
 } // namespace

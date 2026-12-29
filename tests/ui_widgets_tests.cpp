@@ -210,3 +210,111 @@ TEST_CASE("Narrow 980x710 Skill Lab bar stays within bounds and SessionClosureMo
   CHECK_FALSE(cact.save_and_finish);
   CHECK_FALSE(modal.is_open());
 }
+
+TEST_CASE("Outset focus ring at top edge of zero-padded child window is not clipped",
+          "[ui][widgets][focus]") {
+  UiTestFrame frame(ui::AppTheme::Light, 1.0f);
+  ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
+
+  static constexpr std::array<std::string_view, 2> kTabs{"Roadmap", "Concert List"};
+  int idx = 1;
+
+  // Simulate clicking the flush-top segmented control (exactly as on Course -> Concert List).
+  // Frame 0: initial layout (captures widget center).
+  // Frame 1: mouse press on widget -> focuses it.
+  // Frame 2: mouse release -> widget remains focused; inspect its DrawList clip rects.
+  float min_cmd_clip_y = 1e9f;
+  float min_cmd_clip_x = 1e9f;
+  float final_clip_y = 0.0f;
+  float child_top = 0.0f;
+  float child_left = 0.0f;
+  ImVec2 click_pos(100.0f, 30.0f);
+  bool was_focused = false;
+
+  for (int pass = 0; pass < 3; ++pass) {
+    if (pass == 1) {
+      ImGui::GetIO().AddMousePosEvent(click_pos.x, click_pos.y);
+      ImGui::GetIO().AddMouseButtonEvent(0, true);
+    } else if (pass == 2) {
+      ImGui::GetIO().AddMouseButtonEvent(0, false);
+    }
+    frame.begin_frame();
+    ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f));
+    ImGui::SetNextWindowSize(ImVec2(800.0f, 600.0f));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(24.0f, 18.0f));
+    REQUIRE(ImGui::Begin("##focus_clip_host", nullptr, ImGuiWindowFlags_NoDecoration));
+    if (ImGui::BeginChild("##focus_clip_child", ImVec2(400.0f, 200.0f))) {
+      child_left = ImGui::GetWindowPos().x;
+      child_top = ImGui::GetWindowPos().y;
+      (void)ui::segmented_control("##top_seg", &idx, kTabs, 248.0f, 32.0f);
+      if (pass == 0) {
+        const ImVec2 rmin = ImGui::GetItemRectMin();
+        const ImVec2 rmax = ImGui::GetItemRectMax();
+        click_pos = ImVec2((rmin.x + rmax.x) * 0.5f, (rmin.y + rmax.y) * 0.5f);
+      }
+      was_focused = ImGui::IsItemFocused();
+
+      if (pass == 2) {
+        const ImDrawList* dl = ImGui::GetWindowDrawList();
+        min_cmd_clip_y = 1e9f;
+        min_cmd_clip_x = 1e9f;
+        for (int i = 0; i < dl->CmdBuffer.Size; ++i) {
+          min_cmd_clip_x = std::min(min_cmd_clip_x, dl->CmdBuffer[i].ClipRect.x);
+          min_cmd_clip_y = std::min(min_cmd_clip_y, dl->CmdBuffer[i].ClipRect.y);
+        }
+        final_clip_y = dl->GetClipRectMin().y;
+      }
+    }
+    ImGui::EndChild();
+    ImGui::End();
+    ImGui::PopStyleVar();
+  }
+
+  REQUIRE(was_focused);
+  // Outset focus ring has 2px pad + 1px half-stroke = 3px protrusion beyond widget bounds.
+  CHECK(min_cmd_clip_y <= child_top - 3.0f);
+  CHECK(min_cmd_clip_x <= child_left - 3.0f);
+  // Clip rect must be cleanly restored after drawing the focus ring.
+  CHECK(final_clip_y == Catch::Approx(child_top).margin(0.5f));
+
+  // Partially scrolled past the top edge: clip rect must NOT expand upward above child_top.
+  float scrolled_min_clip_y = 1e9f;
+  bool scrolled_focused = false;
+  for (int pass = 0; pass < 3; ++pass) {
+    if (pass == 1) {
+      ImGui::GetIO().AddMousePosEvent(click_pos.x, click_pos.y);
+      ImGui::GetIO().AddMouseButtonEvent(0, true);
+    } else if (pass == 2) {
+      ImGui::GetIO().AddMouseButtonEvent(0, false);
+    }
+    frame.begin_frame();
+    ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f));
+    ImGui::SetNextWindowSize(ImVec2(800.0f, 600.0f));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(24.0f, 18.0f));
+    REQUIRE(ImGui::Begin("##focus_scroll_host", nullptr, ImGuiWindowFlags_NoDecoration));
+    if (ImGui::BeginChild("##focus_scroll_child", ImVec2(400.0f, 120.0f))) {
+      child_top = ImGui::GetWindowPos().y;
+      ImGui::SetScrollY(12.0f);
+      (void)ui::segmented_control("##scrolled_seg", &idx, kTabs, 248.0f, 32.0f);
+      if (pass == 0) {
+        const ImVec2 rmin = ImGui::GetItemRectMin();
+        const ImVec2 rmax = ImGui::GetItemRectMax();
+        click_pos = ImVec2((rmin.x + rmax.x) * 0.5f, child_top + 6.0f);
+      }
+      scrolled_focused = ImGui::IsItemFocused();
+      ImGui::Dummy(ImVec2(10.0f, 300.0f));
+      if (pass == 2) {
+        const ImDrawList* dl = ImGui::GetWindowDrawList();
+        scrolled_min_clip_y = 1e9f;
+        for (int i = 0; i < dl->CmdBuffer.Size; ++i) {
+          scrolled_min_clip_y = std::min(scrolled_min_clip_y, dl->CmdBuffer[i].ClipRect.y);
+        }
+      }
+    }
+    ImGui::EndChild();
+    ImGui::End();
+    ImGui::PopStyleVar();
+  }
+  REQUIRE(scrolled_focused);
+  CHECK(scrolled_min_clip_y >= child_top - 0.5f);
+}
