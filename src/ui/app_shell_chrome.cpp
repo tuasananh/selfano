@@ -39,12 +39,15 @@ ShellChromeActions draw_sidebar(const SidebarViewState& state, midi::MidiEngine&
   if (ImGui::BeginChild("##selfano_sidebar", ImVec2(sidebar_w, 0.0f),
                         ImGuiChildFlags_AlwaysUseWindowPadding,
                         ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)) {
-    // Brand Header + Collapse Focus button
+    // Brand Header + Collapse Focus button (all three elements centered on one horizontal axis)
+    const float brand_x = ImGui::GetCursorPosX();
+    const float brand_y = ImGui::GetCursorPosY();
     const ImVec2 hpos = ImGui::GetCursorScreenPos();
     const float brand_h = 32.0f * scale;
+    const float brand_mid_y = brand_y + brand_h * 0.5f;
     ImDrawList* dl = ImGui::GetWindowDrawList();
     const float emb = 25.0f * scale;
-    const ImVec2 emin(hpos.x + 2.0f * scale, hpos.y + (brand_h - emb) * 0.5f);
+    const ImVec2 emin(hpos.x + 2.0f * scale, std::round(hpos.y + (brand_h - emb) * 0.5f));
     const ImVec2 emax(emin.x + emb, emin.y + emb);
     const float erad = 7.0f * scale;
     dl->AddRectFilled(emin, emax, to_u32(c.accent), erad);
@@ -53,27 +56,30 @@ ShellChromeActions draw_sidebar(const SidebarViewState& state, midi::MidiEngine&
     draw_icon(dl, IconId::Piano, ImVec2(emin.x + emb * 0.5f, emin.y + emb * 0.5f), 14.5f * scale,
               to_u32(c.text_on_accent), 1.55f);
 
-    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + emb + 10.0f * scale);
-    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 4.0f * scale);
     {
       ScopedFont tf(TypeStyle::Title2);
+      const float title_h = ImGui::GetTextLineHeight();
+      ImGui::SetCursorPosX(brand_x + 2.0f * scale + emb + 9.0f * scale);
+      ImGui::SetCursorPosY(std::round(brand_mid_y - title_h * 0.5f));
       ImGui::TextUnformatted("Selfano");
     }
 
     const bool on_lessons = (state.active_section == ShellSection::FreePractice &&
                              state.active_free_stage == core::AutopilotStage::Stage3Lessons);
     const char* collapse_hint = on_lessons ? "" : "G#7";
-    const float collapse_w = measure_icon_button(28.0f, collapse_hint);
+    const float collapse_sz = 28.0f;
+    const float collapse_w = measure_icon_button(collapse_sz, collapse_hint);
     ImGui::SameLine();
     ImGui::SetCursorPosX(
         std::max(previous_item_right_x() + 6.0f * scale, content_right_x() - collapse_w));
-    ImGui::SetCursorPosY(ImGui::GetCursorPosY() - 3.0f * scale);
+    ImGui::SetCursorPosY(std::round(brand_mid_y - (collapse_sz * scale) * 0.5f));
     if (icon_button("##sb_collapse", IconId::SidebarToggle, "Hide Sidebar (Focus Mode)", false,
-                    28.0f, ButtonTone::Ghost, collapse_hint)) {
+                    collapse_sz, ButtonTone::Ghost, collapse_hint)) {
       actions.collapse_sidebar = true;
     }
 
-    ImGui::Dummy(ImVec2(0.0f, 10.0f * scale));
+    ensure_cursor_y(brand_y + brand_h);
+    vspace(10.0f);
 
     // 3 Unmistakable Destinations: Today, Course, Studio
     // 1. Today (Daily 4-step guided piano session)
@@ -117,14 +123,21 @@ ShellChromeActions draw_sidebar(const SidebarViewState& state, midi::MidiEngine&
       actions.switch_section = ShellSection::Studio;
     }
 
-    // Pin Footer to bottom of sidebar with exact measured height so bottom padding never clips
-    const float footer_h = 114.0f * scale;
+    // Pin Footer cleanly to bottom of sidebar (respecting WindowPadding.y on the bottom edge)
+    const float spacing_y = ImGui::GetStyle().ItemSpacing.y;
+    constexpr float kSepPad = 6.0f;
+    constexpr float kUtilGapY = 8.0f;
+    constexpr float kUtilBtnH = 30.0f;
+    const float sep_h = (kSepPad * 2.0f * scale) + 1.0f;
+    const float midi_pill_h = 44.0f * scale;
+    const float footer_h =
+        sep_h + spacing_y + midi_pill_h + spacing_y + (kUtilGapY * scale) + (kUtilBtnH * scale);
     const float remain_y = ImGui::GetContentRegionAvail().y - footer_h;
-    if (remain_y > 4.0f) {
-      ImGui::Dummy(ImVec2(0.0f, remain_y));
+    if (remain_y > 0.0f) {
+      ImGui::SetCursorPosY(ImGui::GetCursorPosY() + remain_y);
     }
 
-    hairline_separator(6.0f);
+    hairline_separator(kSepPad);
 
     if (draw_midi_status_pill(midi_engine, midi_bar_state, now_ms)) {
       ImGui::OpenPopup("##midi_audio_popover");
@@ -134,7 +147,7 @@ ShellChromeActions draw_sidebar(const SidebarViewState& state, midi::MidiEngine&
         draw_midi_audio_popover("##midi_audio_popover", midi_engine, audio_synth, chord_grouper,
                                 midi_bar_state, qwerty_base_octave, now_ms);
 
-    vspace(2.0f);
+    vspace(kUtilGapY);
 
     // Balanced 3-Column Bottom Utility Row: Virtual Piano | Light/Dark Theme | More & Tools
     const float util_gap = 6.0f * scale;
@@ -143,7 +156,7 @@ ShellChromeActions draw_sidebar(const SidebarViewState& state, midi::MidiEngine&
     const float util_w_unscaled = util_w / scale;
     if (pill_button("##ft_piano",
                     state.show_piano_dock ? ButtonTone::SoftAccent : ButtonTone::Secondary,
-                    IconId::Piano, 30.0f, util_w_unscaled)) {
+                    IconId::Piano, kUtilBtnH, util_w_unscaled)) {
       actions.toggle_piano_dock = true;
     }
     if (ImGui::IsItemHovered()) {
@@ -153,8 +166,8 @@ ShellChromeActions draw_sidebar(const SidebarViewState& state, midi::MidiEngine&
     ImGui::SameLine(0.0f, util_gap);
 
     const bool dark = is_dark_theme();
-    if (pill_button("##ft_theme", ButtonTone::Secondary, dark ? IconId::Sun : IconId::Moon, 30.0f,
-                    util_w_unscaled)) {
+    if (pill_button("##ft_theme", ButtonTone::Secondary, dark ? IconId::Sun : IconId::Moon,
+                    kUtilBtnH, util_w_unscaled)) {
       actions.toggle_theme = true;
     }
     if (ImGui::IsItemHovered()) {
@@ -166,7 +179,7 @@ ShellChromeActions draw_sidebar(const SidebarViewState& state, midi::MidiEngine&
     const bool util_active = (state.active_section == ShellSection::DevTools ||
                               state.active_section == ShellSection::MidiMonitor);
     if (pill_button("##ft_dev", util_active ? ButtonTone::SoftAccent : ButtonTone::Secondary,
-                    IconId::DotsHorizontal, 30.0f, util_w_unscaled)) {
+                    IconId::DotsHorizontal, kUtilBtnH, util_w_unscaled)) {
       ImGui::OpenPopup("##developer_menu_pop");
     }
     if (ImGui::IsItemHovered()) {
