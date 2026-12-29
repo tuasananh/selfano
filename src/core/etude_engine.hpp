@@ -37,8 +37,8 @@ enum class EtudeHandMode : std::uint8_t {
 };
 
 enum class EtudeTimingMode : std::uint8_t {
-  SteadyPulse = 0,
-  WaitForNote = 1,
+  WaitForNote = 0,
+  SteadyPulse = 1,
 };
 
 enum class EtudeMaxJump : std::uint8_t {
@@ -65,7 +65,7 @@ struct EtudeConfig {
   KeySignature key{.fifths = 0, .mode = Mode::Major};
   MinorScaleMode minor_mode{MinorScaleMode::Harmonic};
   EtudeHandMode hand_mode{EtudeHandMode::EasyHandsTogether};
-  EtudeTimingMode timing_mode{EtudeTimingMode::SteadyPulse};
+  EtudeTimingMode timing_mode{EtudeTimingMode::WaitForNote};
   EtudeMaxJump max_jump{EtudeMaxJump::Thirds};
   EtudeDifficultyLevel difficulty{EtudeDifficultyLevel::Level1Foundations};
   EtudeSourceMode source_mode{EtudeSourceMode::Procedural};

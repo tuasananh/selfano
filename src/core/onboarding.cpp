@@ -294,7 +294,7 @@ void OnboardingEngine::finish_reading_check() {
   }
   snapshot_.reading_accuracy = acc;
   snapshot_.reading_median_rt_ms = median_rt;
-  if (acc < 0.70 || median_rt > 2500.0) {
+  if (acc < 0.80 || median_rt > 1800.0) {
     snapshot_.reading_level = 1;
   } else if (acc >= 0.90 && median_rt < 900.0) {
     snapshot_.reading_level = 5;

@@ -102,6 +102,43 @@ EtudeDifficultyLevel etude_level_for_reading_level(int reading_level) noexcept {
   return static_cast<EtudeDifficultyLevel>(lvl);
 }
 
+EtudeConfig recommended_etude_config_for_reading_level(int reading_level, KeySignature key,
+                                                       MinorScaleMode minor_mode,
+                                                       bool is_unit0_or_beginner) noexcept {
+  const int lvl = is_unit0_or_beginner ? 1 : std::clamp(reading_level, 1, 5);
+  EtudeConfig cfg{};
+  cfg.key = key;
+  cfg.minor_mode = minor_mode;
+  cfg.difficulty = etude_level_for_reading_level(lvl);
+  if (lvl <= 1) {
+    cfg.hand_mode = EtudeHandMode::RightHand;
+    cfg.timing_mode = EtudeTimingMode::WaitForNote;
+    cfg.max_jump = is_unit0_or_beginner ? EtudeMaxJump::Steps : EtudeMaxJump::Thirds;
+    cfg.bpm = 60.0;
+  } else if (lvl == 2) {
+    cfg.hand_mode = EtudeHandMode::EasyHandsTogether;
+    cfg.timing_mode = EtudeTimingMode::WaitForNote;
+    cfg.max_jump = EtudeMaxJump::Thirds;
+    cfg.bpm = 64.0;
+  } else if (lvl == 3) {
+    cfg.hand_mode = EtudeHandMode::EasyHandsTogether;
+    cfg.timing_mode = EtudeTimingMode::SteadyPulse;
+    cfg.max_jump = EtudeMaxJump::Thirds;
+    cfg.bpm = 68.0;
+  } else if (lvl == 4) {
+    cfg.hand_mode = EtudeHandMode::EasyHandsTogether;
+    cfg.timing_mode = EtudeTimingMode::SteadyPulse;
+    cfg.max_jump = EtudeMaxJump::Fifths;
+    cfg.bpm = 72.0;
+  } else {
+    cfg.hand_mode = EtudeHandMode::EasyHandsTogether;
+    cfg.timing_mode = EtudeTimingMode::SteadyPulse;
+    cfg.max_jump = EtudeMaxJump::Fifths;
+    cfg.bpm = 76.0;
+  }
+  return cfg;
+}
+
 FlashcardLevel flashcard_level_for_reading_level(int reading_level) noexcept {
   return (reading_level >= 4) ? FlashcardLevel::Romantic : FlashcardLevel::Foundation;
 }

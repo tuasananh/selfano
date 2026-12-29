@@ -454,3 +454,65 @@ TEST_CASE("EtudeEngine regressions: Level1 bass ticks/durations and Level3 LH ba
     REQUIRE(engine.config().bpm == initial_bpm);
   }
 }
+
+TEST_CASE("EtudeEngine defaults to Wait-for-Note first, auto-starts on first note, and keeps L2 "
+          "accessible",
+          "[etude][beginner]") {
+  SECTION("WaitForNote precedes SteadyPulse and is the default timing mode") {
+    REQUIRE(static_cast<int>(EtudeTimingMode::WaitForNote) == 0);
+    REQUIRE(static_cast<int>(EtudeTimingMode::SteadyPulse) == 1);
+    const EtudeConfig default_cfg{};
+    REQUIRE(default_cfg.timing_mode == EtudeTimingMode::WaitForNote);
+  }
+
+  SECTION(
+      "WaitForNote auto-starts cleanly from Stopped on first played note, ignores when Paused") {
+    EtudeEngine engine(EtudeConfig{
+        .key = KeySignature{.fifths = 0, .mode = Mode::Major},
+        .hand_mode = EtudeHandMode::RightHand,
+        .timing_mode = EtudeTimingMode::WaitForNote,
+        .difficulty = EtudeDifficultyLevel::Level1Foundations,
+        .seed = 777U,
+    });
+    REQUIRE(engine.playback_state() == EtudePlaybackState::Stopped);
+    const auto first_expected = engine.active_system().targets[0].expected_midi;
+    const auto res = engine.submit_played_notes(first_expected);
+    REQUIRE(res.status == EtudeInputStatus::Hit);
+    REQUIRE(engine.playback_state() == EtudePlaybackState::Playing);
+    REQUIRE(engine.wait_target_index() == 1U);
+
+    engine.pause();
+    REQUIRE(engine.playback_state() == EtudePlaybackState::Paused);
+    const auto paused_res =
+        engine.submit_played_notes(engine.active_system().targets[1].expected_midi);
+    REQUIRE(paused_res.status == EtudeInputStatus::Ignored);
+    REQUIRE(engine.wait_target_index() == 1U);
+  }
+
+  SECTION("Level2EighthsAndWaltz keeps single-note bass anchor and <=2 simultaneous notes") {
+    for (std::uint32_t seed = 1U; seed <= 8U; ++seed) {
+      EtudeEngine engine(EtudeConfig{
+          .key = KeySignature{.fifths = 0, .mode = Mode::Major},
+          .hand_mode = EtudeHandMode::EasyHandsTogether,
+          .timing_mode = EtudeTimingMode::WaitForNote,
+          .difficulty = EtudeDifficultyLevel::Level2EighthsAndWaltz,
+          .seed = seed,
+      });
+      const auto& sys = engine.active_system();
+      REQUIRE(sys.time_signature == TimeSignature{.numerator = 3, .denominator = 4});
+      for (const auto& m : sys.measures) {
+        int bass_ticks = 0;
+        for (const auto& bev : m.bass_events) {
+          bass_ticks += bev.rhythmic_value.ticks();
+          if (!bev.is_rest) {
+            REQUIRE(bev.notes.size() == 1U);
+          }
+        }
+        REQUIRE(bass_ticks == sys.time_signature.measure_ticks());
+      }
+      for (const auto& t : sys.targets) {
+        REQUIRE(t.expected_midi.size() <= 2U);
+      }
+    }
+  }
+}

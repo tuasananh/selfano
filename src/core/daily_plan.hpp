@@ -3,8 +3,10 @@
 #include "core/etude_engine.hpp"
 #include "core/flashcard_engine.hpp"
 #include "core/foundations_engine.hpp"
+#include "core/key_signature.hpp"
 #include "core/lesson_library.hpp"
 #include "core/profile_store.hpp"
+#include "core/weekly_key.hpp"
 
 #include <array>
 #include <cstddef>
@@ -99,6 +101,10 @@ void defer_reading_level_promotion(UserProfile& profile) noexcept;
 void advance_step4_rotation(UserProfile& profile) noexcept;
 
 [[nodiscard]] EtudeDifficultyLevel etude_level_for_reading_level(int reading_level) noexcept;
+[[nodiscard]] EtudeConfig
+recommended_etude_config_for_reading_level(int reading_level, KeySignature key,
+                                           MinorScaleMode minor_mode,
+                                           bool is_unit0_or_beginner = false) noexcept;
 [[nodiscard]] FlashcardLevel flashcard_level_for_reading_level(int reading_level) noexcept;
 
 } // namespace selfano::core

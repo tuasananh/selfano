@@ -366,9 +366,16 @@ EtudeTickOutput EtudeEngine::update(double dt_ms) {
 
 EtudeInputResult EtudeEngine::submit_played_notes(std::span<const MidiPitch> played_midi) {
   auto normalized = normalize_midi_set(played_midi);
-  if (normalized.empty() || state_ == EtudePlaybackState::Stopped ||
-      state_ == EtudePlaybackState::Paused) {
+  if (normalized.empty() || state_ == EtudePlaybackState::Paused) {
     return EtudeInputResult{};
+  }
+  if (state_ == EtudePlaybackState::Stopped) {
+    if (config_.timing_mode != EtudeTimingMode::WaitForNote) {
+      return EtudeInputResult{};
+    }
+    state_ = EtudePlaybackState::Playing;
+    wait_target_idx_ = 0;
+    playhead_beat_ = active_system_.targets.empty() ? 0.0 : active_system_.targets[0].system_beat;
   }
 
   if (config_.timing_mode == EtudeTimingMode::SteadyPulse) {
@@ -650,8 +657,11 @@ EtudeSystem EtudeEngine::generate_system(std::uint32_t first_bar_number) {
     }
 
     const bool melody_is_bass = (config_.hand_mode == EtudeHandMode::LeftHand);
-    const auto melody_pool = melody_is_bass ? build_diatonic_pool(config_.key, 41, 60)
-                                            : build_diatonic_pool(config_.key, 60, 79);
+    const bool compact_l2_range =
+        (config_.difficulty == EtudeDifficultyLevel::Level2EighthsAndWaltz);
+    const auto melody_pool = melody_is_bass
+                                 ? build_diatonic_pool(config_.key, compact_l2_range ? 48 : 41, 60)
+                                 : build_diatonic_pool(config_.key, 60, compact_l2_range ? 72 : 79);
     if (!last_melody_pool_idx_.has_value() || *last_melody_pool_idx_ >= melody_pool.size()) {
       last_melody_pool_idx_ = melody_pool.empty() ? 0U : (melody_pool.size() / 3U);
     }
@@ -696,11 +706,19 @@ EtudeSystem EtudeEngine::generate_system(std::uint32_t first_bar_number) {
 
       std::vector<EtudeVoiceEvent> mel_evs;
       if (config_.difficulty == EtudeDifficultyLevel::Level2EighthsAndWaltz) {
-        // 3/4: Quarter + 2 Eighths + Quarter (1440 ticks)
-        mel_evs.push_back(emit_mel_ev(0, {.base = NoteBaseDuration::Quarter}));
-        mel_evs.push_back(emit_mel_ev(480, {.base = NoteBaseDuration::Eighth}));
-        mel_evs.push_back(emit_mel_ev(720, {.base = NoteBaseDuration::Eighth}));
-        mel_evs.push_back(emit_mel_ev(960, {.base = NoteBaseDuration::Quarter}));
+        // 3/4 gentle phrasing (1440 ticks): sparse light eighths + breathing room + cadence rest
+        if (b == 3U) {
+          mel_evs.push_back(
+              emit_mel_ev(0, {.base = NoteBaseDuration::Half, .dotted = true, .dots = 1}));
+        } else if (b == 1U) {
+          mel_evs.push_back(emit_mel_ev(0, {.base = NoteBaseDuration::Half}));
+          mel_evs.push_back(emit_mel_ev(960, {.base = NoteBaseDuration::Quarter}));
+        } else {
+          mel_evs.push_back(emit_mel_ev(0, {.base = NoteBaseDuration::Quarter}));
+          mel_evs.push_back(emit_mel_ev(480, {.base = NoteBaseDuration::Eighth}));
+          mel_evs.push_back(emit_mel_ev(720, {.base = NoteBaseDuration::Eighth}));
+          mel_evs.push_back(emit_mel_ev(960, {.base = NoteBaseDuration::Quarter}));
+        }
       } else if (config_.difficulty == EtudeDifficultyLevel::Level3CompoundAndDotted) {
         // 6/8: Dotted Quarter + 3 Eighths (1440 ticks); Bar 0->1 tied across barline
         mel_evs.push_back(
@@ -755,12 +773,16 @@ EtudeSystem EtudeEngine::generate_system(std::uint32_t first_bar_number) {
           return bev;
         };
         if (config_.difficulty == EtudeDifficultyLevel::Level2EighthsAndWaltz) {
-          measure.bass_events.push_back(
-              make_bass_ev(0, {.base = NoteBaseDuration::Quarter}, {triad.notes[0]}));
-          measure.bass_events.push_back(make_bass_ev(480, {.base = NoteBaseDuration::Quarter},
-                                                     {triad.notes[1], triad.notes[2]}));
-          measure.bass_events.push_back(make_bass_ev(960, {.base = NoteBaseDuration::Quarter},
-                                                     {triad.notes[1], triad.notes[2]}));
+          // Single-note bass anchor (<=2 simultaneous notes across hands)
+          if (b == 3U) {
+            measure.bass_events.push_back(make_bass_ev(
+                0, {.base = NoteBaseDuration::Half, .dotted = true, .dots = 1}, {triad.notes[0]}));
+          } else {
+            measure.bass_events.push_back(
+                make_bass_ev(0, {.base = NoteBaseDuration::Half}, {triad.notes[0]}));
+            measure.bass_events.push_back(
+                make_bass_ev(960, {.base = NoteBaseDuration::Quarter}, {triad.notes[2]}));
+          }
         } else if (config_.difficulty == EtudeDifficultyLevel::Level3CompoundAndDotted) {
           measure.bass_events.push_back(make_bass_ev(
               0, {.base = NoteBaseDuration::Quarter, .dotted = true, .dots = 1}, {triad.notes[0]}));

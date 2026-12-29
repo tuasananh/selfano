@@ -1,9 +1,11 @@
 #include "core/daily_plan.hpp"
 #include "core/etude_engine.hpp"
 #include "core/flashcard_engine.hpp"
+#include "core/key_signature.hpp"
 #include "core/lesson_engine.hpp"
 #include "core/lesson_library.hpp"
 #include "core/profile_store.hpp"
+#include "core/weekly_key.hpp"
 
 #include <catch2/catch_test_macros.hpp>
 #include <cstdint>
@@ -218,5 +220,56 @@ TEST_CASE("DailyPlan handles Unit 0 beginners, validates pinned refreshers, requ
     REQUIRE(plan_odd.steps[0].step1_micro_drill_kind != Step1MicroDrillKind::None);
     REQUIRE(plan_even.steps[0].step1_micro_drill_kind != plan_odd.steps[0].step1_micro_drill_kind);
     REQUIRE_FALSE(plan_even.steps[0].micro_drill_id.empty());
+  }
+}
+
+TEST_CASE("recommended_etude_config_for_reading_level scaffolds beginners from single-hand "
+          "Wait-for-Note to Steady-Pulse",
+          "[daily_plan][beginner]") {
+  const KeySignature c_maj{.fifths = 0, .mode = Mode::Major};
+
+  SECTION("Unit 0 / brand-new beginner starts single-hand RH Wait-for-Note with stepwise motion") {
+    const auto cfg =
+        recommended_etude_config_for_reading_level(1, c_maj, MinorScaleMode::Harmonic, true);
+    REQUIRE(cfg.difficulty == EtudeDifficultyLevel::Level1Foundations);
+    REQUIRE(cfg.hand_mode == EtudeHandMode::RightHand);
+    REQUIRE(cfg.timing_mode == EtudeTimingMode::WaitForNote);
+    REQUIRE(cfg.max_jump == EtudeMaxJump::Steps);
+    REQUIRE(cfg.bpm == 60.0);
+  }
+
+  SECTION("Reading Level 1 starts single-hand RH Wait-for-Note with up to 3rds") {
+    const auto cfg =
+        recommended_etude_config_for_reading_level(1, c_maj, MinorScaleMode::Harmonic, false);
+    REQUIRE(cfg.difficulty == EtudeDifficultyLevel::Level1Foundations);
+    REQUIRE(cfg.hand_mode == EtudeHandMode::RightHand);
+    REQUIRE(cfg.timing_mode == EtudeTimingMode::WaitForNote);
+    REQUIRE(cfg.max_jump == EtudeMaxJump::Thirds);
+    REQUIRE(cfg.bpm == 60.0);
+  }
+
+  SECTION("Reading Level 2 introduces gentle hands-together in Wait-for-Note") {
+    const auto cfg =
+        recommended_etude_config_for_reading_level(2, c_maj, MinorScaleMode::Harmonic, false);
+    REQUIRE(cfg.difficulty == EtudeDifficultyLevel::Level2EighthsAndWaltz);
+    REQUIRE(cfg.hand_mode == EtudeHandMode::EasyHandsTogether);
+    REQUIRE(cfg.timing_mode == EtudeTimingMode::WaitForNote);
+    REQUIRE(cfg.max_jump == EtudeMaxJump::Thirds);
+    REQUIRE(cfg.bpm == 64.0);
+  }
+
+  SECTION("Reading Level 3+ graduates to Steady-Pulse hands-together") {
+    const auto cfg3 =
+        recommended_etude_config_for_reading_level(3, c_maj, MinorScaleMode::Harmonic, false);
+    REQUIRE(cfg3.difficulty == EtudeDifficultyLevel::Level3CompoundAndDotted);
+    REQUIRE(cfg3.hand_mode == EtudeHandMode::EasyHandsTogether);
+    REQUIRE(cfg3.timing_mode == EtudeTimingMode::SteadyPulse);
+    REQUIRE(cfg3.bpm == 68.0);
+
+    const auto cfg4 =
+        recommended_etude_config_for_reading_level(4, c_maj, MinorScaleMode::Harmonic, false);
+    REQUIRE(cfg4.difficulty == EtudeDifficultyLevel::Level4AlbertiAndAccidentals);
+    REQUIRE(cfg4.timing_mode == EtudeTimingMode::SteadyPulse);
+    REQUIRE(cfg4.max_jump == EtudeMaxJump::Fifths);
   }
 }

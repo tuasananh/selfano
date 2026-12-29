@@ -205,4 +205,45 @@ TEST_CASE("OnboardingEngine preserves Unit 0 with LessonLibrary, rejects chromat
     }
     REQUIRE(eng.snapshot().reading_accuracy == 0.0);
   }
+
+  SECTION("2.1s/note or 70% reading stays in Reading Level 1; 1.7s at 80% earns Reading Level 2") {
+    {
+      OnboardingEngine eng;
+      double t = 1000.0;
+      eng.choose_played_before(t);
+      for (std::size_t i = 0; i < 10U; ++i) {
+        t += 2100.0; // >1800ms -> stays Level 1
+        REQUIRE(eng.submit_reading_notes(eng.current_reading_prompt().expected_midi, t));
+      }
+      REQUIRE(eng.snapshot().reading_level == 1);
+    }
+    {
+      OnboardingEngine eng;
+      double t = 1000.0;
+      eng.choose_played_before(t);
+      for (std::size_t i = 0; i < 10U; ++i) {
+        t += 1650.0;
+        if (i < 7U) {
+          REQUIRE(eng.submit_reading_notes(eng.current_reading_prompt().expected_midi, t));
+        } else {
+          eng.skip_reading_prompt(t); // 70% < 80% -> stays Level 1
+        }
+      }
+      REQUIRE(eng.snapshot().reading_level == 1);
+    }
+    {
+      OnboardingEngine eng;
+      double t = 1000.0;
+      eng.choose_played_before(t);
+      for (std::size_t i = 0; i < 10U; ++i) {
+        t += 1700.0;
+        if (i < 8U) {
+          REQUIRE(eng.submit_reading_notes(eng.current_reading_prompt().expected_midi, t));
+        } else {
+          eng.skip_reading_prompt(t); // 80% at 1700ms -> earns Level 2
+        }
+      }
+      REQUIRE(eng.snapshot().reading_level == 2);
+    }
+  }
 }
