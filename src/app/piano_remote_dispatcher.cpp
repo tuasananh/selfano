@@ -48,6 +48,31 @@ void AppController::repeat_current_today_step(double now_ms) {
       harmony_challenge_view_.mutable_engine().reset();
     }
   } else if (today_session_.current_step_index == 1U) {
+    if (today_session_.step2_completed_in_wait_mode ||
+        free_stage_ == core::AutopilotStage::Stage2BEtudes) {
+      // Jump straight into a fresh slow Steady-Pulse passage without re-doing flashcards
+      const bool was_wait_bridge = today_session_.step2_completed_in_wait_mode;
+      today_session_.step2_subphase = 1;
+      today_session_.step2_completed_in_wait_mode = false;
+      today_session_.step2_steady_pulse_followup = true;
+      today_session_.step2_etude_acc_hint_shown = false;
+      auto cfg = etude_view_.engine().config();
+      cfg.timing_mode = core::EtudeTimingMode::SteadyPulse;
+      if (was_wait_bridge) {
+        cfg.bpm = today_session_.step2_slow_pulse_bpm;
+      }
+      cfg.seed += 1U;
+      etude_view_.mutable_engine().configure(cfg);
+      free_stage_ = core::AutopilotStage::Stage2BEtudes;
+      today_session_.base_etude_bars = etude_view_.engine().completed_bars();
+      today_session_.base_etude_hits = etude_view_.engine().hit_targets();
+      today_session_.base_etude_misses = etude_view_.engine().missed_targets();
+      show_hud_toast(
+          std::format("Slow Steady-Pulse ({:.0f} BPM) \xE2\x80\x94 scan first, then press Start",
+                      cfg.bpm),
+          now_ms);
+      return;
+    }
     today_session_.step2_subphase = 0;
     flashcard_view_.mutable_engine().reset_session_metrics();
     today_session_.base_flashcard_attempts = 0U;

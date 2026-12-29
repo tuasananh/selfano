@@ -17,6 +17,8 @@ struct TodayRunnerBarState {
   bool is_final_step{false};
   bool offer_reading_promotion{false};
   int next_reading_level{2};
+  std::string_view repeat_button_label{};
+  std::string_view promotion_progress_note{};
 };
 
 struct TodayRunnerActions {

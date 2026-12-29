@@ -89,12 +89,21 @@ TodayRunnerActions draw_today_runner_bar(const TodayRunnerBarState& state) {
                       "C8")) {
         actions.advance_next_step = true;
       }
-      const float more_w = measure_pill_button("Do one more round##tr_more", ButtonTone::Secondary,
-                                               IconId::Refresh, 0.0f, true, "G7");
+      const std::string repeat_btn = state.repeat_button_label.empty()
+                                         ? std::string("Do one more round##tr_more")
+                                         : std::format("{}##tr_more", state.repeat_button_label);
+      const IconId repeat_icon = state.repeat_button_label.empty() ? IconId::Refresh : IconId::Play;
+      const float more_w = measure_pill_button(repeat_btn.c_str(), ButtonTone::Secondary,
+                                               repeat_icon, 0.0f, true, "G7");
       (void)same_line_or_wrap(more_w, 8.0f);
-      if (pill_button("Do one more round##tr_more", ButtonTone::Secondary, IconId::Refresh, 32.0f,
-                      0.0f, true, "G7")) {
+      if (pill_button(repeat_btn.c_str(), ButtonTone::Secondary, repeat_icon, 32.0f, 0.0f, true,
+                      "G7")) {
         actions.repeat_one_more_round = true;
+      }
+      if (!state.offer_reading_promotion && !state.promotion_progress_note.empty()) {
+        ImGui::Dummy(ImVec2(0.0f, 4.0f * scale));
+        ScopedFont cap(TypeStyle::Caption);
+        text_wrapped_colored(c.text_secondary, state.promotion_progress_note);
       }
     }
 

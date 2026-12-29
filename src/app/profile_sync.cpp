@@ -408,6 +408,7 @@ void AppController::launch_today_step(std::size_t step_index, double now_ms,
         step.reading_level, key, profile_.preferences.minor_scale_mode, is_unit0);
     etude_cfg.source_mode = etude_view_.engine().config().source_mode;
     etude_cfg.seed = etude_view_.engine().config().seed;
+    today_session_.step2_slow_pulse_bpm = etude_cfg.bpm;
     etude_view_.mutable_engine().configure(etude_cfg);
     free_stage_ = core::AutopilotStage::Stage2AFlashcards;
   } else if (clamped_idx == 2U) {
@@ -475,6 +476,9 @@ void AppController::launch_today_step(std::size_t step_index, double now_ms,
   today_session_.step4_clean_runs = 0;
   today_session_.base_ear_solved = ear_trainer_view_.engine().melodies_solved();
   today_session_.step2_acc_hint_shown = false;
+  today_session_.step2_etude_acc_hint_shown = false;
+  today_session_.step2_completed_in_wait_mode = false;
+  today_session_.step2_steady_pulse_followup = false;
   app_mode_ = AppMode::FreePractice;
 }
 
@@ -769,27 +773,62 @@ void AppController::update_today_goal_progress(double now_ms, std::int64_t today
     } else {
       const int done_bars =
           static_cast<int>(etude_view_.engine().completed_bars() - today_session_.base_etude_bars);
-      if (done_bars >= step.etude_passage_goal * 4) {
-        today_session_.step_goal_reached = true;
-        today_session_.completed_steps[1] = true;
-        const double fc_acc = flashcard_view_.engine().session_accuracy();
-        const std::uint32_t e_hits =
-            etude_view_.engine().hit_targets() - today_session_.base_etude_hits;
-        const std::uint32_t e_misses =
-            etude_view_.engine().missed_targets() - today_session_.base_etude_misses;
-        const double etude_acc =
-            (e_hits + e_misses > 0U)
-                ? static_cast<double>(e_hits) / static_cast<double>(e_hits + e_misses)
-                : fc_acc;
-        const double combined_acc = std::min(fc_acc, etude_acc);
-        const double rt = flashcard_view_.engine().session_avg_reaction_ms();
-        today_session_.evidence_summary =
-            std::format("{} flashcards \xC2\xB7 {} passages \xC2\xB7 {:.0f}% accuracy",
-                        step.flashcard_goal, step.etude_passage_goal, combined_acc * 100.0);
-        if (core::record_sight_reading_session(profile_, combined_acc, rt)) {
-          today_session_.offer_reading_promotion = true;
+      const std::uint32_t e_hits =
+          etude_view_.engine().hit_targets() - today_session_.base_etude_hits;
+      const std::uint32_t e_misses =
+          etude_view_.engine().missed_targets() - today_session_.base_etude_misses;
+      const double etude_acc = (e_hits + e_misses > 0U) ? static_cast<double>(e_hits) /
+                                                              static_cast<double>(e_hits + e_misses)
+                                                        : 1.0;
+
+      if (today_session_.step2_steady_pulse_followup) {
+        if (done_bars >= 4) {
+          etude_view_.stop();
+          today_session_.step_goal_reached = true;
+          today_session_.completed_steps[1] = true;
+          today_session_.step2_completed_in_wait_mode = false;
+          today_session_.step2_steady_pulse_followup = false;
+          const bool used_steady_pulse =
+              (etude_view_.engine().config().timing_mode == core::EtudeTimingMode::SteadyPulse);
+          today_session_.evidence_summary =
+              used_steady_pulse
+                  ? std::format("Steady-Pulse ({:.0f} BPM) \xC2\xB7 1 passage \xC2\xB7 {:.0f}% "
+                                "accuracy",
+                                etude_view_.engine().config().bpm, etude_acc * 100.0)
+                  : std::format("Wait-for-Note \xC2\xB7 1 passage \xC2\xB7 {:.0f}% accuracy",
+                                etude_acc * 100.0);
+          if (core::record_sight_reading_session(profile_, etude_acc, 0.0, used_steady_pulse,
+                                                 false)) {
+            today_session_.offer_reading_promotion = true;
+          }
+          persist_profile_now();
         }
-        persist_profile_now();
+      } else {
+        const int target_bars = step.etude_passage_goal * 4;
+        const bool acc_met = (etude_acc >= 0.80) || (done_bars >= target_bars * 2);
+        if (done_bars >= target_bars && acc_met) {
+          etude_view_.stop();
+          today_session_.step_goal_reached = true;
+          today_session_.completed_steps[1] = true;
+          const bool used_steady_pulse =
+              (etude_view_.engine().config().timing_mode == core::EtudeTimingMode::SteadyPulse);
+          today_session_.step2_completed_in_wait_mode = !used_steady_pulse;
+          const double fc_acc = flashcard_view_.engine().session_accuracy();
+          const double combined_acc = std::min(fc_acc, etude_acc);
+          const double rt = flashcard_view_.engine().session_avg_reaction_ms();
+          const int done_passages = std::max(step.etude_passage_goal, done_bars / 4);
+          today_session_.evidence_summary = std::format(
+              "{} flashcards \xC2\xB7 {} {} \xC2\xB7 {:.0f}% accuracy", step.flashcard_goal,
+              done_passages, done_passages == 1 ? "passage" : "passages", combined_acc * 100.0);
+          if (core::record_sight_reading_session(profile_, combined_acc, rt, used_steady_pulse,
+                                                 true)) {
+            today_session_.offer_reading_promotion = true;
+          }
+          persist_profile_now();
+        } else if (done_bars >= target_bars && !today_session_.step2_etude_acc_hint_shown) {
+          today_session_.step2_etude_acc_hint_shown = true;
+          show_hud_toast("Aim for 80%+ accuracy \xE2\x80\x94 try one cleaner passage", now_ms);
+        }
       }
     }
   } else if (today_session_.current_step_index == 2U) {

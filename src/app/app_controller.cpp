@@ -1909,12 +1909,15 @@ void AppController::draw_today_runner_bar_section(double now_ms, std::int64_t to
       progress_detail = std::format(
           "{}/{} flashcards", std::min<int>(static_cast<int>(done_fc), cur_step.flashcard_goal),
           cur_step.flashcard_goal);
+    } else if (today_session_.step2_steady_pulse_followup) {
+      progress_detail = std::format("Steady-Pulse ({:.0f} BPM) \xC2\xB7 1 passage",
+                                    etude_view_.engine().config().bpm);
     } else {
       const int done_passages = static_cast<int>(
           (etude_view_.engine().completed_bars() - today_session_.base_etude_bars) / 4U);
-      progress_detail =
-          std::format("{}/{} passages", std::min(done_passages, cur_step.etude_passage_goal),
-                      cur_step.etude_passage_goal);
+      progress_detail = std::format(
+          "{}/{} {}", std::min(done_passages, cur_step.etude_passage_goal),
+          cur_step.etude_passage_goal, cur_step.etude_passage_goal == 1 ? "passage" : "passages");
     }
   } else if (today_session_.current_step_index == 2U) {
     if (app_mode_ == AppMode::Foundations) {
@@ -1943,6 +1946,19 @@ void AppController::draw_today_runner_bar_section(double now_ms, std::int64_t to
       (today_session_.current_step_index + 1U < 4U)
           ? today_session_.plan.steps[today_session_.current_step_index + 1U].title
           : std::string{};
+  std::string repeat_btn_lbl;
+  std::string promo_note;
+  if (today_session_.current_step_index == 1U && today_session_.step_goal_reached) {
+    if (today_session_.step2_completed_in_wait_mode) {
+      repeat_btn_lbl =
+          std::format("Try Slow Steady-Pulse ({:.0f} BPM)", today_session_.step2_slow_pulse_bpm);
+    }
+    if (!today_session_.offer_reading_promotion && profile_.onboarding.reading_level < 5) {
+      promo_note = std::format("Steady-Pulse progress: {}/3 clean sessions toward Level {}",
+                               profile_.journey.reading_streak_for_promotion,
+                               profile_.onboarding.reading_level + 1);
+    }
+  }
   const ui::TodayRunnerBarState tr_state{
       .step_index = today_session_.current_step_index,
       .step_title = cur_step.title,
@@ -1953,6 +1969,8 @@ void AppController::draw_today_runner_bar_section(double now_ms, std::int64_t to
       .is_final_step = (today_session_.current_step_index == 3U),
       .offer_reading_promotion = today_session_.offer_reading_promotion,
       .next_reading_level = std::min(5, profile_.onboarding.reading_level + 1),
+      .repeat_button_label = repeat_btn_lbl,
+      .promotion_progress_note = promo_note,
   };
   const auto tr_act = ui::draw_today_runner_bar(tr_state);
   if (tr_act.return_to_today) {

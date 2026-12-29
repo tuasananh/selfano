@@ -98,6 +98,10 @@ struct TodaySessionState {
   int step4_clean_runs{0};
   std::uint32_t base_ear_solved{0};
   bool step2_acc_hint_shown{false};
+  bool step2_etude_acc_hint_shown{false};
+  bool step2_completed_in_wait_mode{false};
+  bool step2_steady_pulse_followup{false};
+  double step2_slow_pulse_bpm{48.0};
 };
 
 class AppController {
