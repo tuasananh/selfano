@@ -154,10 +154,10 @@ void AppController::sync_profile_from_views() {
   profile_.ear_progress = ear_trainer_view_.progress();
   profile_.repertoire_phrases = companion_view_.phrases();
   profile_.srs_cards.assign(srs_view_.deck().cards().begin(), srs_view_.deck().cards().end());
-  profile_.preferences.default_bpm = etude_view_.engine().config().bpm;
   profile_.preferences.chord_window_ms = chord_grouper_.window_ms();
-  profile_.preferences.hand_mode = etude_view_.engine().config().hand_mode;
   if (!today_session_.active) {
+    profile_.preferences.default_bpm = etude_view_.engine().config().bpm;
+    profile_.preferences.hand_mode = etude_view_.engine().config().hand_mode;
     profile_.preferences.flashcard_level = flashcard_view_.engine().level();
     profile_.preferences.etude_level = etude_view_.engine().config().difficulty;
   }
@@ -402,8 +402,12 @@ void AppController::launch_today_step(std::size_t step_index, double now_ms,
     flashcard_view_.mutable_engine().reset_session_metrics();
     flashcard_view_.set_level(core::flashcard_level_for_reading_level(step.reading_level), now_ms);
     flashcard_view_.set_key(key, profile_.preferences.minor_scale_mode, now_ms);
-    etude_view_.set_difficulty(core::etude_level_for_reading_level(step.reading_level));
-    etude_view_.set_key(key, profile_.preferences.minor_scale_mode);
+    const bool is_unit0 = core::parse_foundation_lesson_id(profile_.active_lesson_id).has_value();
+    auto etude_cfg = core::recommended_etude_config_for_reading_level(
+        step.reading_level, key, profile_.preferences.minor_scale_mode, is_unit0);
+    etude_cfg.source_mode = etude_view_.engine().config().source_mode;
+    etude_cfg.seed = etude_view_.engine().config().seed;
+    etude_view_.mutable_engine().configure(etude_cfg);
     free_stage_ = core::AutopilotStage::Stage2AFlashcards;
   } else if (clamped_idx == 2U) {
     if (const auto u0 = core::parse_foundation_lesson_id(step.target_lesson_id); u0.has_value()) {
@@ -752,7 +756,11 @@ void AppController::update_today_goal_progress(double now_ms, std::int64_t today
         today_session_.base_etude_hits = etude_view_.engine().hit_targets();
         today_session_.base_etude_misses = etude_view_.engine().missed_targets();
         free_stage_ = core::AutopilotStage::Stage2BEtudes;
-        show_hud_toast("Flashcards done! Now read fresh passages", now_ms);
+        const bool wait_mode =
+            (etude_view_.engine().config().timing_mode == core::EtudeTimingMode::WaitForNote);
+        show_hud_toast(wait_mode ? "Flashcards done! Play the highlighted note at your own pace"
+                                 : "Flashcards done! Now read fresh passages in steady pulse",
+                       now_ms);
       } else if (done_fc >= step.flashcard_goal && !today_session_.step2_acc_hint_shown) {
         today_session_.step2_acc_hint_shown = true;
         show_hud_toast("Aim for 75%+ accuracy — keep drilling a few more shapes", now_ms);
