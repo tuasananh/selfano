@@ -233,9 +233,14 @@ TEST_CASE("WarmUpEngine evaluates input, advances automatically, and tracks tele
   for (std::size_t i = 0; i < 4; ++i) {
     const auto& expected = engine.steps()[i].expected_midi;
     REQUIRE_FALSE(expected.empty());
-    std::vector<MidiPitch> target(expected.rbegin(), expected.rend());
-    const MidiPitch dup = target.front();
-    target.push_back(dup); // duplicate note should still match
+    std::vector<MidiPitch> target;
+    target.reserve(expected.size() + 1U);
+    for (std::size_t k = expected.size(); k > 0U; --k) {
+      target.push_back(expected[k - 1U]);
+    }
+    if (!expected.empty()) {
+      target.push_back(expected.back()); // duplicate note should still match
+    }
     const auto hit = engine.submit_played_notes(target);
     REQUIRE(hit.status == WarmUpEvalStatus::Correct);
     REQUIRE(hit.evaluated_step_index == i);
