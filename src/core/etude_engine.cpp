@@ -296,11 +296,9 @@ void EtudeEngine::configure_for_piece(const LessonScore& score) {
   const auto ts = score.meta.time_signature;
   if (ts.numerator == 3 && ts.denominator == 4) {
     cfg.difficulty = EtudeDifficultyLevel::Level3GentleHandsTogether;
-  } else if (ts.numerator == 6 && ts.denominator == 8) {
-    cfg.difficulty = EtudeDifficultyLevel::Level4CompoundAndAlberti;
   } else if (ts.numerator == 6 && ts.denominator == 4) {
     cfg.difficulty = EtudeDifficultyLevel::Level5RomanticTextures;
-  } else if (score.meta.tier >= 4U) {
+  } else if ((ts.numerator == 6 && ts.denominator == 8) || score.meta.tier >= 4U) {
     cfg.difficulty = EtudeDifficultyLevel::Level4CompoundAndAlberti;
   } else if (score.meta.tier >= 2U) {
     cfg.difficulty = EtudeDifficultyLevel::Level2AlternatingHands;

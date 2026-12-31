@@ -28,8 +28,9 @@ knownConditionTrueFalse
 mismatchingContainerExpression
 # - Thread-safe mutex-locked getter intentionally returns std::string by value
 returnByReference:src/midi/midi_engine.hpp
-# - Cppcheck misses that `return WarmUpEvalResult{..., .played_midi = std::move(normalized)}` exits
+# - Cppcheck 2.13 misses that designated-initializer `return {... std::move(...)}` exits
 accessMoved:src/core/warmup_engine.cpp
+accessMoved:src/core/flashcard_engine.cpp
 # - Cppcheck mis-models std::span returned from flashcard_shape_bank() as a scalar address
 objectIndex:src/core/flashcard_engine.cpp
 # - Bounds-checked ternary `(idx + 1U < ordered.size()) ? ordered[idx + 1U].start_tick : win.ticks`

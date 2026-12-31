@@ -1658,12 +1658,14 @@ import_musicxml_file(const std::filesystem::path& path, MusicXmlImportOptions op
     options.fallback_title = path.stem().string();
   }
 
-  std::expected<MusicXmlImportResult, std::string> res =
-      (is_mxl_zip_bytes(bytes) || ascii_iends_with(path.extension().string(), ".mxl"))
-          ? import_mxl_bytes(bytes, std::move(options))
-          : import_musicxml_string(
-                std::string_view(reinterpret_cast<const char*>(bytes.data()), bytes.size()),
-                std::move(options));
+  std::expected<MusicXmlImportResult, std::string> res;
+  if (is_mxl_zip_bytes(bytes) || ascii_iends_with(path.extension().string(), ".mxl")) {
+    res = import_mxl_bytes(bytes, std::move(options));
+  } else {
+    res = import_musicxml_string(
+        std::string_view(reinterpret_cast<const char*>(bytes.data()), bytes.size()),
+        std::move(options));
+  }
 
   if (res.has_value()) {
     res->score.meta.source_filename = path.filename().string();

@@ -36,7 +36,6 @@ struct CardFrameState {
   ImVec2 start_pos;
   float rounding{14.0f};
   bool elevated{true};
-  bool accent_border{false};
 };
 
 // Small static stack (max nesting 8) for card shadows/borders
@@ -165,10 +164,8 @@ bool begin_card(const char* id, ImVec2 size, float padding, float rounding, bool
   }
 
   if (g_card_depth < 8) {
-    g_card_stack[g_card_depth++] = CardFrameState{.start_pos = ImGui::GetCursorScreenPos(),
-                                                  .rounding = rad,
-                                                  .elevated = elevated,
-                                                  .accent_border = accent_border};
+    g_card_stack[g_card_depth++] = CardFrameState{
+        .start_pos = ImGui::GetCursorScreenPos(), .rounding = rad, .elevated = elevated};
   }
 
   return ImGui::BeginChild(id, size, child_flags, ImGuiWindowFlags_NoScrollbar);

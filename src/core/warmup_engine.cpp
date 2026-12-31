@@ -323,7 +323,7 @@ constexpr std::array<ScaleFingerSeq, 15> kLhMinorFingerings{{
 
 } // namespace
 
-WarmUpEngine::WarmUpEngine(WarmUpConfig config) : config_{config} {
+WarmUpEngine::WarmUpEngine(const WarmUpConfig& config) : config_{config} {
   config_.octaves = std::clamp(config_.octaves, 1, 2);
   config_.start_bpm = std::clamp(config_.start_bpm, kMinWarmUpBpm, kMaxWarmUpBpm);
   current_bpm_ = config_.start_bpm;

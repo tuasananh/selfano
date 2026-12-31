@@ -734,10 +734,12 @@ import_midi_bytes(std::span<const std::uint8_t> bytes, MidiImportOptions options
         } else if (status == 0xF2U) {
           skip_bytes = 2U;
         }
-        if (skip_bytes > chunk_end - pos) {
-          return std::unexpected("Truncated MIDI System Common event");
+        if (skip_bytes > 0U) {
+          if (skip_bytes > chunk_end - pos) {
+            return std::unexpected("Truncated MIDI System Common event");
+          }
+          pos += skip_bytes;
         }
-        pos += skip_bytes;
         continue;
       }
 

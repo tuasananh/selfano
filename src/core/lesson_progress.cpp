@@ -147,14 +147,13 @@ LessonProgressUpdateResult apply_run_to_progress(LessonProgress& prog, const Les
         continue;
       }
       auto& rec = prog.bar_mastery[bd.bar_index];
-      BarMasteryLevel earned = BarMasteryLevel::Unplayed;
-      if (run.practice_mode == LessonPracticeMode::WaitForNote ||
-          run.practice_mode == LessonPracticeMode::ChordSkeleton) {
-        earned = BarMasteryLevel::WaitClean;
-      } else {
-        // SteadyPulse or RubatoFollow
-        earned = (run.effective_bpm >= safe_target_bpm * 0.95) ? BarMasteryLevel::FluentAtTempo
-                                                               : BarMasteryLevel::SlowClean;
+      const bool is_wait_mode = (run.practice_mode == LessonPracticeMode::WaitForNote ||
+                                 run.practice_mode == LessonPracticeMode::ChordSkeleton);
+      const BarMasteryLevel earned = is_wait_mode ? BarMasteryLevel::WaitClean
+                                                  : ((run.effective_bpm >= safe_target_bpm * 0.95)
+                                                         ? BarMasteryLevel::FluentAtTempo
+                                                         : BarMasteryLevel::SlowClean);
+      if (!is_wait_mode) {
         rec.best_clean_bpm = std::max(rec.best_clean_bpm, run.effective_bpm);
       }
       if (static_cast<std::uint8_t>(earned) > static_cast<std::uint8_t>(rec.level)) {

@@ -163,7 +163,7 @@ struct WarmUpTickResult {
 
 class WarmUpEngine {
 public:
-  explicit WarmUpEngine(WarmUpConfig config = {});
+  explicit WarmUpEngine(const WarmUpConfig& config = {});
 
   void configure(WarmUpConfig config);
   void configure_for_piece(const LessonScore& score);
