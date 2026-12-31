@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 project(selfano
-  VERSION 0.1.0
+  VERSION 0.5.0
   DESCRIPTION "Selfano - Offline C++23 Piano Trainer"
   LANGUAGES C CXX
 )
