@@ -727,19 +727,15 @@ import_midi_bytes(std::span<const std::uint8_t> bytes, MidiImportOptions options
         continue;
       }
 
-      if (status >= 0xF1U && status <= 0xF6U) {
-        std::size_t skip_bytes = 0U;
-        if (status == 0xF1U || status == 0xF3U) {
-          skip_bytes = 1U;
-        } else if (status == 0xF2U) {
-          skip_bytes = 2U;
+      if (status == 0xF1U || status == 0xF2U || status == 0xF3U) {
+        const std::size_t skip_bytes = (status == 0xF2U) ? 2U : 1U;
+        if (skip_bytes > chunk_end - pos) {
+          return std::unexpected("Truncated MIDI System Common event");
         }
-        if (skip_bytes > 0U) {
-          if (skip_bytes > chunk_end - pos) {
-            return std::unexpected("Truncated MIDI System Common event");
-          }
-          pos += skip_bytes;
-        }
+        pos += skip_bytes;
+        continue;
+      }
+      if (status >= 0xF4U && status <= 0xF6U) {
         continue;
       }
 
