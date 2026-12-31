@@ -231,9 +231,9 @@ TEST_CASE("WarmUpEngine evaluates input, advances automatically, and tracks tele
   // Play all 4 cadence chords correctly (testing duplicate/unsorted input normalization too)
   REQUIRE(engine.steps().size() == 4U);
   for (std::size_t i = 0; i < 4; ++i) {
-    auto target = engine.steps()[i].expected_midi;
-    REQUIRE_FALSE(target.empty());
-    std::ranges::reverse(target);
+    const auto& expected = engine.steps()[i].expected_midi;
+    REQUIRE_FALSE(expected.empty());
+    std::vector<MidiPitch> target(expected.rbegin(), expected.rend());
     const MidiPitch dup = target.front();
     target.push_back(dup); // duplicate note should still match
     const auto hit = engine.submit_played_notes(target);
